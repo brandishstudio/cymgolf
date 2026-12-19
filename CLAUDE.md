@@ -1,0 +1,41 @@
+# CymGolf project notes
+
+CymGolf is Brent Bamberger's golf course building and club management game. Brent built the first versions with ChatGPT and moved development to Claude on December 19, 2026. Write anything meant for Brent in plain, conversational English with no em dashes.
+
+## How we work
+
+Brent tests and approves changes himself. When he says go, test the change in a headless browser (new game, reload, an older save, phone width), push straight to main, wait for the Cloudflare build to pass, then tell him it's live and what you checked. Don't push anything he hasn't asked for.
+
+Cloudflare's preview builds for non-main branches fail, and Brent decided on December 19, 2026 that he doesn't need them. Don't spend time fixing them unless he asks.
+
+## Hosting and deploys
+
+The repo is brandishstudio/cymgolf on GitHub (public). Cloudflare Workers Builds deploys every push to main to the Worker named `cymgolf`. The name in `wrangler.jsonc` has to stay `cymgolf` or the build fails. The Worker serves static files from the repo root, and `.assetsignore` keeps the config, the README and this file off the public site.
+
+The site is live at cymgolf.com. A Cloudflare redirect rule sends www.cymgolf.com to cymgolf.com, so every player gets the same browser save. The domain is registered at GoDaddy and its DNS is managed in Cloudflare.
+
+The README.txt describes the old zip upload workflow and is out of date.
+
+## Site layout
+
+`index.html` at the root is the marketing homepage. It's about 4 MB because the images, GIFs and fonts are embedded as base64. It also has a guest setup dialog (club name, public or private, landscape) that saves to localStorage under `cymgolf-onboarding-v1` and then stops. It isn't connected to the game yet.
+
+`play/` is the game: plain JavaScript and CSS with no build step and nothing to install. Start with `engine.js` (simulation and saves), `ui.js` (dialogs and controls), `world.js` and `view.js` (terrain and rendering), `club.js` and `clubhouse.js` (club operations) and `regulars.js` (the recurring characters). The game saves to localStorage under `fairway-club.pine-hollow.v1`. Saves are tied to the browser and the exact domain.
+
+## Analytics
+
+Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (property "CymGolf"). Tag Manager container GTM-P93JNSV3 exists somewhere, but it isn't in the Google account Brent uses for Tag Manager (brent@brandishstudio.com), so we don't use it.
+
+## Decisions
+
+Players choose public course or private club at the start of a new game, right after the landscape. Older saves without a choice get asked once when they load. Before December 19, 2026 this choice happened at nine holes.
+
+The club name is hard-coded as "Chime Country Club" in `engine.js`. Whether players should name their own club is still open.
+
+## Next up
+
+Connect the homepage's Play free flow to the game. The setup choices (club name, public or private, landscape) should carry into a new game, and returning players should get a Continue option that resumes their save. Starting over should be an explicit choice that never wipes a save silently. The homepage and the game offer different landscape lists, and those need to match.
+
+After that, add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
+
+Open QA: finishing a full round, reloading a save mid-game, and each disaster.
