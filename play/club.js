@@ -9,10 +9,11 @@
     drone:{name:'Drone delivery',icon:'drone',setup:1800,wages:18,supply:4,prices:[10,14,18],unit:'Delivered meal',costName:'ingredients',description:'Hungry golfers order from the clubhouse grill. A drone flies their lunch anywhere on the property and returns home. Requires nine holes and an open grill. One delivery at a time. Meals are charged on delivery.'},
     cart:{name:'Beverage cart',icon:'bevcart',setup:450,wages:24,supply:2,prices:[5,7,9],unit:'Snack and drink',costName:'supplies',description:'Hire Maya to drive snacks and cold drinks out to hungry groups. She patrols the tees between orders.'},
     shop:{name:'Pro shop',icon:'golfbag',setup:650,wages:10,supply:7,prices:[12,18,26],unit:'Golf gear',costName:'stock',description:'Sell balls and gloves at check-in. Golfers who lose a ball may stop by after their round.'},
+    atm:{name:'Clubhouse ATM',icon:'funds',setup:900,wages:8,supply:1,prices:[2,3,5],unit:'Withdrawal',priceLabel:'ATM fee',costName:'network fee',description:'Install an ATM by the clubhouse. Golfers who withdraw cash pay your ATM fee, and they\u2019re more likely to spend at the pro shop, beverage cart, grill and other club businesses that day. Higher fees mean fewer withdrawals.'},
     grill:{name:'Clubhouse grill',icon:'grill',setup:850,wages:12,supply:5,prices:[10,16,23],unit:'Meal',costName:'ingredients',description:'Serve a hot meal after the last putt. Longer rounds and hungry golfers bring more diners.'}
   };
   const entrants=['Robin Lane','Ari Kim','Drew Brooks','Piper Cole','Jo Avery','Mika Tan','Casey Banks','Nico Vale','Sage Diaz','Toby Reed','Mara West','Dev Tran','Inez Ochoa','Finn Gray','Tess Long','Remy Dale','Wes Park','Jules Young','Rory Nash','Lena Moss'];
-  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
+  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',atm:'ATM fees',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
   function ledger(){return Object.fromEntries(Object.keys(receiptNames).map(key=>[key,0]))}
   function outletState(cfg){return {owned:false,trading:false,price:cfg.prices[1],units:0,sales:0,wagesPaid:0,staffDay:0,todayUnits:0}}
   function create(s,api,openingFees){
@@ -99,13 +100,16 @@
     function trySale(id,g,chance,seed){
       const o=book.outlets[id],cfg=outlets[id];if(!unlocked()||!o.trading||outletBlock(id))return false;
       const priceEffect=(o.price/cfg.prices[1]-1)*(id==='shop'?.70:.82);
-      const probability=A.clamp(chance+(api.rating()-3.7)*.09-priceEffect,.03,.97);
+      // Golfers who took cash from the ATM today spend a little more freely.
+      const cashBoost=id!=='atm'&&g.atmDay===s.day?.10:0;
+      const probability=A.clamp(chance+cashBoost+(api.rating()-3.7)*.09-priceEffect,.03,.97);
       if(A.hash(g.id,g.visitDay??s.day,seed)>=probability)return false;
       api.earn(o.price,id);api.spend(cfg.supply);
       o.sales+=o.price;o.units++;o.todayUnits++;return true;
     }
     function checkIn(g){
       g.visitDay=s.day;
+      if(trySale('atm',g,[.24,.30,.20][api.profileIndex(g)],211))g.atmDay=s.day;
       const interest=[.43,.38,.61][api.profileIndex(g)];
       if(trySale('shop',g,interest+(g.eventId ? .10 : 0),47))g.shopBought=true;
       if(book.outlets.rental.trading&&activeRentals()<outlets.rental.capacity){

@@ -903,7 +903,7 @@
       amenityIncome();
       const expense=upkeep();spend(expense);club.closeDay();
       const receipts={...club.book.today};
-      const operatingIncome=['green','dues','snacks','cart','shop','grill','drone','amenities','rental','lessons']
+      const operatingIncome=['green','dues','snacks','cart','shop','grill','drone','amenities','rental','lessons','atm']
         .reduce((total,key)=>total+receipts[key],0);
       const supplies=Object.entries(club.outlets).reduce((total,[id,outlet])=>
         total+(club.book.outlets[id].todayUnits||0)*outlet.supply,0);

@@ -34,6 +34,8 @@ Players name their club in the game, right after the landscape and before public
 
 Start a new club lives in the How to play (?) dialog. It asks for confirmation, then `G.startOver()` blocks autosave, deletes the game save and the old homepage setup, and reloads. The homepage's Play free buttons go straight to /play/, so the homepage setup dialog is no longer reachable (its code is still in index.html).
 
+The clubhouse ATM (a nod to Chime) is an optional club business, `atm` in `club.js` outlets, unlocked at nine holes. It's drawn on the map only once installed. Withdrawals pay the ATM fee, and golfers who withdrew that day (`g.atmDay`) get a +0.10 boost to every other `trySale`. Snack huts don't use `trySale`, so they get no boost.
+
 ## Next up
 
 Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
