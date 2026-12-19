@@ -18,7 +18,7 @@ The README.txt describes the old zip upload workflow and is out of date.
 
 ## Site layout
 
-`index.html` at the root is the marketing homepage. It's about 4 MB because the images, GIFs and fonts are embedded as base64. Its old guest setup dialog is no longer used; Play free goes straight to the game.
+`index.html` at the root is the marketing homepage (about 64 KB). Its images, animations and fonts live in `assets/home/`. The animated clips are lossless animated WebP (converted from the original GIFs with identical frames and timing), and each one starts only when it scrolls into view. The headline sits over the hero image (`section.hero.hero-overlay`), with a dark green gradient behind the text. Its old guest setup dialog is no longer used; Play free goes straight to the game.
 
 `play/` is the game: plain JavaScript and CSS with no build step and nothing to install. Start with `engine.js` (simulation and saves), `ui.js` (dialogs and controls), `world.js` and `view.js` (terrain and rendering), `club.js` and `clubhouse.js` (club operations) and `regulars.js` (the recurring characters). The game saves to localStorage under `fairway-club.pine-hollow.v1`. Saves are tied to the browser and the exact domain.
 
