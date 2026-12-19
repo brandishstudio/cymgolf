@@ -92,7 +92,7 @@
     if(requests.active!=='school'||!club.book.active)requests.active=null;
   }
   unlockBusiness();
-  function charterPending(){return s.holes.length>=9&&!s.charter.mode}
+  function charterPending(){return !s.terrainPending&&!s.charter.mode}
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
@@ -345,7 +345,7 @@
     return {id,text,target,reward,value:earned[id]?target:Math.min(read()||0,target),done:!!earned[id]};
   }
   function objectives(){
-    return [{text:"Choose public access or private membership at nine holes",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode},...goals.map((g,i)=>({...milestone(g),done:i<s.milestones})),...honors.map(honor)];
+    return [{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode},...goals.map((g,i)=>({...milestone(g),done:i<s.milestones})),...honors.map(honor)];
   }
   function goal(){
     if(goals[s.milestones])return milestone(goals[s.milestones]);
