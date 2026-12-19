@@ -288,9 +288,13 @@
       if(baseMaterial(px,py)==='path')basePathCells.add(key(px,py));
     }
   }
+  // Painted surfaces get rounded corners so square tiles read as natural shapes.
+  const SMOOTH=new Set(['bunker','fairway','green','water','rough']);
+  // Bunkers keep their original tighter corners; turf and water use wider curves.
+  const cornerRadius=(i,j,paint)=>(paint==='bunker'?.38:.47)+.025*Math.sin(i*1.7+j*2.3);
   function paintedMaterial(s,x,y){
     const i=Math.floor(x),j=Math.floor(y),paint=s.tiles[key(x,y)];
-    if(paint!=='bunker'&&paint!=='path')return paint;
+    if(!SMOOTH.has(paint)&&paint!=='path')return paint;
     const u=x-i,v=y-j;
     const sameSurfaceAt=(a,b)=>(s.tiles[key(a,b)]||baseMaterial(a,b,s.holes))===paint;
     const left=sameSurfaceAt(i-.5,j+.5),right=sameSurfaceAt(i+1.5,j+.5);
@@ -322,17 +326,34 @@
     }
     const inset=paint==='path'?.012:.025+.012*Math.sin(x*2.1+y*1.7);
     let inside=(left||u>inset)&&(right||u<1-inset)&&(top||v>inset)&&(bottom||v<1-inset);
-    const radius=paint==='path'?.45:.38+.025*Math.sin(i*1.7+j*2.3);
+    const radius=paint==='path'?.45:cornerRadius(i,j,paint);
     const dx=u<.5?radius-u:u-(1-radius),dy=v<.5?radius-v:v-(1-radius);
     if(!(u<.5?left:right)&&!(v<.5?top:bottom)&&dx>0&&dy>0){
       inside=inside&&dx*dx+dy*dy<radius*radius;
     }
     return inside?paint:grass;
   }
+  // Fills the inside corner where two painted neighbors meet, so diagonal
+  // edges and L shapes curve instead of stepping.
+  function filletMaterial(s,x,y,current){
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const cx=u<.5?0:1,cy=v<.5?0:1,dx=Math.abs(u-cx),dy=Math.abs(v-cy);
+    if(dx>=.5||dy>=.5)return null;
+    const sideX=s.tiles[key(i+(cx?1.5:-.5),j+.5)],sideY=s.tiles[key(i+.5,j+(cy?1.5:-.5))];
+    const surface=(paint,a,b)=>paint||baseMaterial(a,b,s.holes);
+    const a=surface(sideX,i+(cx?1.5:-.5),j+.5),b=surface(sideY,i+.5,j+(cy?1.5:-.5));
+    if(a!==b||a===current||!SMOOTH.has(a)||(!SMOOTH.has(sideX)&&!SMOOTH.has(sideY)))return null;
+    const r=cornerRadius(i,j,a);
+    return dx<r&&dy<r&&Math.hypot(r-dx,r-dy)>r?a:null;
+  }
+  function smoothedMaterial(s,x,y){
+    const paint=paintedMaterial(s,x,y);
+    return filletMaterial(s,x,y,paint||baseMaterial(x,y,s.holes))||paint;
+  }
   function material(s,x,y) {
     if(!valid(x,y))return 'outside';
     for(let i=0;i<s.holes.length;i++){if(i<3&&!s.holes[i].rerouted)continue;const special=pinSurface(x,y,s.holes[i]);if(special)return special}
-    const paint=paintedMaterial(s,x,y);
+    const paint=smoothedMaterial(s,x,y);
     return paint || baseMaterial(x,y,s.holes);
   }
   function brushCells(x,y,size=1) {
@@ -486,5 +507,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={terrains,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={terrains,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

@@ -319,7 +319,7 @@
     s.landSize=18;A.openGrounds(18);touch(true);save();return true;
   }
   function tileRegion(x,y){
-    const i=Math.floor(x),j=Math.floor(y);return {minX:i,minY:j,maxX:i+1,maxY:j+1};
+    const i=Math.floor(x),j=Math.floor(y);return {minX:i-1,minY:j-1,maxX:i+2,maxY:j+2};
   }
   function spend(amount,category){
     s.cash-=amount;s.expenses+=amount;
@@ -495,8 +495,8 @@
     else {s.income+=last.cost;club.receipt(last.cost,'other')}
     for(const [k,z] of Object.entries(last.heights||{})){if(z)s.elevation[k]=z;else delete s.elevation[k]}
     const cells=last.entries.map(e=>e.key.split(',').map(Number));
-    if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0])),minY:Math.min(...cells.map(p=>p[1])),
-      maxX:1+Math.max(...cells.map(p=>p[0])),maxY:1+Math.max(...cells.map(p=>p[1]))});
+    if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0]))-1,minY:Math.min(...cells.map(p=>p[1]))-1,
+      maxX:2+Math.max(...cells.map(p=>p[0])),maxY:2+Math.max(...cells.map(p=>p[1]))});
     save();return 'Last edit undone. '+money(last.cost-reservedRefund)+' refunded to club funds.'+(reservedRefund?' '+money(reservedRefund)+' returned to the project reserve.':'');
   }
   function validEndpoint(x,y,index=-1){

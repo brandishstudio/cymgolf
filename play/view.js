@@ -141,8 +141,12 @@
       for(const key of Object.keys(state.bridges||{})){
         const [i,j]=key.split(',').map(Number);if(A.valid(i,j))this.bridges[this.index(i,j)]=1;
       }
+      this.near=new Uint8Array(b.width*b.height);
       for(const [key,type] of Object.entries(state.tiles)){
-        const [i,j]=key.split(',').map(Number);if(A.valid(i,j))this.paint[this.index(i,j)]=idx[type]||0;
+        const [i,j]=key.split(',').map(Number);if(!A.valid(i,j))continue;
+        this.paint[this.index(i,j)]=idx[type]||0;
+        // Cells next to smoothed paint may need a rounded inside corner.
+        if(A.SMOOTH.has(type))for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(A.valid(i+di,j+dj))this.near[this.index(i+di,j+dj)]=1;
       }
       this.raised=new Set();this.heights=new Float32Array((b.width+2)*(b.height+2));
       for(const [key,z] of Object.entries(state.elevation)){
@@ -190,9 +194,9 @@
       for(let k=0;k<mat.length;k++){
         if(!base[k])continue;
         const n=cells[k];mat[k]=this.paint[n]||base[k];
-        if(this.paint[n]===idx.bunker||this.paint[n]===idx.path){
+        if(this.paint[n]||this.near[n]){
           const p=samplePoint(left+k%stride-padding+.5,top+Math.floor(k/stride)-padding+.5);
-          mat[k]=idx[A.paintedMaterial(G.s,p.x,p.y)]||base[k];
+          mat[k]=idx[A.smoothedMaterial(G.s,p.x,p.y)]||base[k];
         }
         const holes=this.special.get(n);if(!holes)continue;
         const p=samplePoint(left+k%stride-padding+.5,top+Math.floor(k/stride)-padding+.5);

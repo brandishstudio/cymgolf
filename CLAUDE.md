@@ -36,6 +36,8 @@ Start a new club lives in the How to play (?) dialog. It asks for confirmation, 
 
 The clubhouse ATM (a nod to Chime) is an optional club business, `atm` in `club.js` outlets, unlocked at nine holes. It's drawn on the map only once installed. Withdrawals pay the ATM fee, and golfers who withdrew that day (`g.atmDay`) get a +0.10 boost to every other `trySale`. Snack huts don't use `trySale`, so they get no boost.
 
+Painted bunkers, fairways, greens, water and rough get rounded outside corners and filled inside corners (`SMOOTH`, `paintedMaterial` and `filletMaterial` in `world.js`). Bunkers keep their tighter 0.38 radius; the others use about 0.47. The renderer re-samples painted cells and their neighbors (`this.near` in `view.js`), and painting refreshes a one-tile border around each edit.
+
 ## Next up
 
 Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
