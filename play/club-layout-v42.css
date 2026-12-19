@@ -372,3 +372,6 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .incident-table{overflow-x:auto}
 .incident-table table{min-width:430px}
 #incident-response:empty{display:none}
+.name-field{margin:16px 0}.name-field label{display:block;font-weight:700;margin-bottom:6px}
+.name-row{display:flex;gap:8px}.name-row input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid #b6c7af;border-radius:7px;background:#fff}
+.name-error{color:#a33a2a;margin:6px 0 0}

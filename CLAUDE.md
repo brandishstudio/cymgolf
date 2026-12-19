@@ -18,7 +18,7 @@ The README.txt describes the old zip upload workflow and is out of date.
 
 ## Site layout
 
-`index.html` at the root is the marketing homepage. It's about 4 MB because the images, GIFs and fonts are embedded as base64. It also has a guest setup dialog (club name, public or private, landscape) that saves to localStorage under `cymgolf-onboarding-v1` and then stops. It isn't connected to the game yet.
+`index.html` at the root is the marketing homepage. It's about 4 MB because the images, GIFs and fonts are embedded as base64. Its old guest setup dialog is no longer used; Play free goes straight to the game.
 
 `play/` is the game: plain JavaScript and CSS with no build step and nothing to install. Start with `engine.js` (simulation and saves), `ui.js` (dialogs and controls), `world.js` and `view.js` (terrain and rendering), `club.js` and `clubhouse.js` (club operations) and `regulars.js` (the recurring characters). The game saves to localStorage under `fairway-club.pine-hollow.v1`. Saves are tied to the browser and the exact domain.
 
@@ -30,11 +30,11 @@ Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (
 
 Players choose public course or private club at the start of a new game, right after the landscape. Older saves without a choice get asked once when they load. Before December 19, 2026 this choice happened at nine holes.
 
-The club name is hard-coded as "Chime Country Club" in `engine.js`. Whether players should name their own club is still open.
+Players name their club in the game, right after the landscape and before public or private. If the homepage's old setup dialog saved a name in this browser, it's prefilled. Saves still on the old default name, "Chime Country Club", get asked once. The homepage's Play free buttons go straight to /play/, so the homepage setup dialog is no longer reachable (its code is still in index.html).
 
 ## Next up
 
-Connect the homepage's Play free flow to the game. The setup choices (club name, public or private, landscape) should carry into a new game, and returning players should get a Continue option that resumes their save. Starting over should be an explicit choice that never wipes a save silently. The homepage and the game offer different landscape lists, and those need to match.
+Starting over is not possible yet without clearing browser storage. Add an explicit "Start a new club" option that never wipes a save silently.
 
 After that, add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
 

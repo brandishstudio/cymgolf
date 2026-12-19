@@ -21,7 +21,7 @@
   function fresh(){
     const holes=copy(A.holes);
     const starters=[[0,8.7,10.7],[0,6.45,15.4],[1,11.3,21.7],[1,17.7,22.45],[2,23.7,16.15],[2,22.8,7.95]];
-    return {mapSeed:1+Math.floor(Math.random()*2147483646),terrainPending:true,welcomePending:true,version:1,name:CLUB_NAME,cash:18500,fee:28,day:1,minutes:480,speed:1,paused:false,grid:false,sound:false,
+    return {mapSeed:1+Math.floor(Math.random()*2147483646),terrainPending:true,namePending:true,welcomePending:true,version:1,name:'',cash:18500,fee:28,day:1,minutes:480,speed:1,paused:false,grid:false,sound:false,
       guests:starters.map(([i,x,y],n)=>guest(n,i,x,y,28)),nextGuest:6,
       holes,tiles:{},props:{},undo:[],best:{},history:[],round:null,
       income:168,expenses:0,visits:6,rounds:0,totalVisits:6,totalRounds:0,revenue:168,
@@ -29,7 +29,7 @@
   }
   const saved=read(),s=saved||fresh();
   if(!saved)regulars.assign(s,s.guests[0],'walter');
-  if(saved&&(!s.name||s.name===PREVIOUS_NAME)){
+  if(saved&&s.namePending===undefined&&(!s.name||s.name===PREVIOUS_NAME)){
     s.name=CLUB_NAME;
     for(const item of s.log||[]){
       if(item.name==='Tournament desk'&&item.text.startsWith(PREVIOUS_NAME+' open '))item.text=item.text.replace(PREVIOUS_NAME,CLUB_NAME);
@@ -38,6 +38,9 @@
   // Tile keys stay in their original coordinate system as the property grows.
   s.landSize=s.landSize===18||s.holes.length>9?18:9;
   A.openGrounds(s.landSize);
+  // Saves from before club naming still carry the old default name, so ask once.
+  if(saved&&s.namePending===undefined)s.namePending=s.name===CLUB_NAME;
+  if(saved&&!s.name)s.namePending=true;
   s.charter ||= {mode:null,members:0,dues:20,paidDay:0};
   s.amenityUnlocks ||= {};
   s.elevation ||= {};
@@ -92,7 +95,13 @@
     if(requests.active!=='school'||!club.book.active)requests.active=null;
   }
   unlockBusiness();
-  function charterPending(){return !s.terrainPending&&!s.charter.mode}
+  function namePending(){return !s.terrainPending&&!!s.namePending}
+  function setName(value){
+    const name=String(value||'').replace(/\s+/g,' ').trim().slice(0,50);
+    if(!name)return false;
+    s.name=name;s.namePending=false;touch();save();return true;
+  }
+  function charterPending(){return !s.terrainPending&&!namePending()&&!s.charter.mode}
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
@@ -929,11 +938,11 @@
     if((s.minutes-FIRST_TEE)%TEE_INTERVAL===0)bookTeeTime();
   }
   function tick(seconds){
-    if(s.terrainPending||s.paused||charterPending())return false;
+    if(s.terrainPending||s.paused||namePending()||charterPending())return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
     if(!n)return false;
-    elapsed-=n;for(let i=0;i<n&&!charterPending();i++)minute();
+    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending();i++)minute();
     touch();return true;
   }
   function slopeFactor(from,to){
@@ -1075,5 +1084,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,charterPending,chooseCharter,decideRequest,LAND_COST,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,charterPending,chooseCharter,decideRequest,LAND_COST,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

@@ -378,6 +378,27 @@
   dlg.addEventListener('cancel',event=>{if(S.terrainPending)event.preventDefault();else finishWelcome()});
   function closeDialog(){finishWelcome();if(dlg.open)dlg.close();activeDialog='';nav('course')}
   dlg.addEventListener('close',()=>{if(!dlg.open){activeDialog='';nav('course')}});
+  const clubNames=['Bogey Pines','The Divot Ranch','Shady Acres','Pine Hollow','Fore Seasons','The Mulligan Club','Fairway to Heaven','The Sand Trap'];
+  function suggestedName(){
+    try{const setup=JSON.parse(localStorage.getItem('cymgolf-onboarding-v1'));if(typeof setup?.name==='string'&&setup.name.trim())return setup.name.trim().slice(0,50)}catch{}
+    return S.name&&S.name!==G.CLUB_NAME?S.name:'';
+  }
+  function nameDialog(){
+    modal('name','Name your club','flag','<p>Make it sound legendary. Or at least respectable.</p><div class="name-field"><label for="club-name-input">Club name</label><div class="name-row"><input id="club-name-input" maxlength="50" autocomplete="off" placeholder="e.g. Pine Hollow" value="'+safe(suggestedName())+'"><button class="secondary" data-name-random="1">Random</button></div><p class="name-error" id="club-name-error" role="alert" hidden>Give your club a name first.</p></div><div class="actions"><button class="primary yellow" data-name-save="1">Name the club</button></div>');
+    const input=$('#club-name-input');input.focus();input.select();
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveName()}});
+  }
+  function afterSetupStep(){
+    if(G.namePending())nameDialog();
+    else if(G.charterPending())charterDialog();
+    else if(S.welcomePending)welcome();
+    else closeDialog();
+    update();
+  }
+  function saveName(){
+    if(G.setName($('#club-name-input').value)){$('#course-name').textContent=S.name;document.title='CymGolf | '+S.name;afterSetupStep()}
+    else{$('#club-name-error').hidden=false;$('#club-name-input').focus()}
+  }
   function charterDialog(){
     modal('charter','Public course or private club?','trophy','<p>Decide how your club runs before the first tee time. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, from 10 to 60 members.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
   }
@@ -517,7 +538,9 @@
   dlg.addEventListener('click',e=>{
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain)){if(G.charterPending())charterDialog();else welcome();update()}return}
+    if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
+    if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;input.focus();return}
+    if(b.dataset.nameSave){saveName();return}
     if(b.dataset.repair||b.dataset.protect){
       const error=b.dataset.repair?G.disasters.repair(b.dataset.repair):G.disasters.invest(b.dataset.protect);
       refreshDisaster(true);update();
@@ -525,7 +548,7 @@
       response.textContent=error||(b.dataset.repair==='defer'?'Repairs deferred.':'Club records updated.');
       response.focus({preventScroll:true});return;
     }
-    if(b.dataset.charter){if(G.chooseCharter(b.dataset.charter)){if(S.welcomePending)welcome();else closeDialog();update()}return}
+    if(b.dataset.charter){if(G.chooseCharter(b.dataset.charter))afterSetupStep();return}
     if(b.dataset.answer){const err=G.decideRequest(b.dataset.request,Number(b.dataset.issued),b.dataset.answer==='yes');notices();update();if(err){const msg=document.createElement('p');msg.setAttribute('role','alert');msg.textContent=err;dlg.querySelector('.actions')?.before(msg)}return}
     if(b.dataset.dialog==='purchase-land'){expandLand();update();return}
     if(b.hasAttribute('data-redo')){newHole(Number(b.dataset.redo));return}
@@ -741,7 +764,8 @@
     if(!lastClock)lastClock=now;
     const delta=(now-lastClock)/1000;lastClock=now;
     if(!document.hidden){
-      if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
+      if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
+      else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
@@ -751,12 +775,12 @@
     requestAnimationFrame(frame);
   }
   $('#course-name').textContent=S.name;
-  document.title='CymGolf | '+S.name;
+  document.title=S.name?'CymGolf | '+S.name:'CymGolf';
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize===18)setTip('The full 18-hole property is open. Use the property map to find a hole or scout the next one.');
   update();
   if(S.terrainPending)terrainPicker();
-  else if(S.welcomePending)welcome();
+  else if(G.namePending()||G.charterPending()||S.welcomePending)afterSetupStep();
   requestAnimationFrame(frame);
 })();

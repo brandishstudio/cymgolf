@@ -19,7 +19,7 @@
     const formats={
       school:{name:'High school fundraiser',holes:9,capacity:12,prices:[],hosting:0,purse:0},
       invitational:{name:'Club invitational',holes:9,capacity:8,prices:[30,45,65],hosting:80,purse:100},
-      open:{name:s.name+' open',holes:9,capacity:12,prices:[65,90,130],hosting:220,purse:360},
+      open:{get name(){return s.name+' open'},holes:9,capacity:12,prices:[65,90,130],hosting:220,purse:360},
       championship:{name:'Club championship',holes:18,capacity:16,prices:[100,150,215],hosting:560,purse:800}
     };
     if(!s.business){
