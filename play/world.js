@@ -1,0 +1,490 @@
+/* The course is simulated in tiles. The renderer projects these same coordinates. */
+(() => {
+  'use strict';
+  const YARDS = 21, HOUSE = {x:7.6,y:5.65};
+  function parcel(minX,minY,width,height) {
+    return Object.freeze({minX,minY,maxX:minX+width,maxY:minY+height,width,height});
+  }
+  const starter=parcel(0,0,29,26);
+  const estates={9:parcel(-14,-13,58,52),18:parcel(-29,-26,87,78)};
+  let grounds=estates[9];
+  function openGrounds(size){grounds=estates[size===18?18:9]}
+  const key = (x,y) => Math.floor(x) + ',' + Math.floor(y);
+  const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+  const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+  function hash(x,y,seed=0) {
+    let n=Math.imul(x+135,374761393)+Math.imul(y-257,668265263)+Math.imul(seed+1,69069);
+    n=Math.imul(n^(n>>>13),1274126177);
+    return ((n^(n>>>16))>>>0)/4294967296;
+  }
+  function originalLand(x,y) {
+    const i=Math.floor(x),j=Math.floor(y),W=starter.width,H=starter.height;
+    if(i<0||j<0||i>=W||j>=H)return false;
+    if(i+j<3||(W-1-i)+j<3||i+H-1-j<4||W+H-2-i-j<4)return false;
+    if((i===0&&(j<6||j>20))||(j===0&&(i<6||i>22)))return false;
+    return !((i===W-1&&(j<4||j>20))||(j===H-1&&(i<5||i>21)));
+  }
+  function valid(x,y,b=grounds) {
+    const i=Math.floor(x)-b.minX,j=Math.floor(y)-b.minY;
+    if(i<0||j<0||i>=b.width||j>=b.height)return false;
+    const oppositeX=b.width-1-i,oppositeY=b.height-1-j;
+    return i+j>=3&&oppositeX+j>=4&&i+oppositeY>=4&&oppositeX+oppositeY>=5;
+  }
+  function curve(points) {
+    const line=[];
+    for(let j=0;j<points.length-1;j++) {
+      const a=points[Math.max(j-1,0)], b=points[j], c=points[j+1], d=points[Math.min(points.length-1,j+2)];
+      for(let i=0;i<6;i++) {
+        const t=i/6,t2=t*t,t3=t2*t;
+        const v=k=>0.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(-a[k]+3*b[k]-3*c[k]+d[k])*t3);
+        line.push([v(0),v(1)]);
+      }
+    }
+    return [...line,points.at(-1)];
+  }
+  function lineGeom(points) {
+    const bounds=[Infinity,Infinity,-Infinity,-Infinity],segments=[];
+    for(let i=0;i<points.length;i++) {
+      const [x,y]=points[i];
+      bounds[0]=Math.min(bounds[0],x); bounds[1]=Math.min(bounds[1],y);
+      bounds[2]=Math.max(bounds[2],x); bounds[3]=Math.max(bounds[3],y);
+      if(i) {
+        const [a,b]=points[i-1], dx=x-a, dy=y-b;
+        segments.push([a,b,dx,dy,1/(dx*dx+dy*dy || 1)]);
+      }
+    }
+    return {segments,bounds};
+  }
+  function nearLine(x,y,line,width) {
+    const b=line.bounds;
+    if(x<b[0]-width || y<b[1]-width || x>b[2]+width || y>b[3]+width) return false;
+    const w2=width*width;
+    for(const [a,b,dx,dy,inv] of line.segments) {
+      const t=clamp(((x-a)*dx+(y-b)*dy)*inv,0,1);
+      if((x-a-t*dx)**2+(y-b-t*dy)**2 < w2) return true;
+    }
+    return false;
+  }
+  const holes = [
+    {name:'Meadow run',par:3,tee:{x:8.7,y:10.7},pin:{x:5.1,y:18.8},points:[[8.7,10.7],[7.2,13.3],[6.4,16],[5.1,18.8]]},
+    {name:'Willow bend',par:4,tee:{x:8.4,y:21.6},pin:{x:19.6,y:21},points:[[8.4,21.6],[11.8,21.6],[15.1,23],[17.2,22.8],[19.6,21]]},
+    {name:'The lookout',par:4,tee:{x:23.8,y:19.5},pin:{x:21.7,y:5.1},points:[[23.8,19.5],[23.5,16.5],[24.1,13.6],[24.3,10.8],[22,7.8],[21.7,5.1]]}
+  ].map((h,i)=>({...h,id:i+1,yards:Math.round(curve(h.points).reduce((sum,p,i,line)=>sum+(i?Math.hypot(p[0]-line[i-1][0],p[1]-line[i-1][1]):0),0)*YARDS)}));
+  const courses=holes.map(h=>lineGeom(curve(h.points)));
+  const paths=[
+    [[7.2,5.7],[9.9,7.6],[9.8,10.3],[9.5,13.7],[8.9,16.2],[8.2,19.1],[7.2,21.1]],
+    [[7.2,21.1],[10,19.3],[14.6,19.5],[18.6,18.5],[20.7,17.6],[22,19.2],[23.9,20.7]],
+    [[9.5,7.4],[11.8,7.9],[13.7,7],[16.5,5.8],[19.2,5.9],[20,7.2],[20.9,9.3],[21.4,13.1],[20.1,16.6],[20.7,17.6]],
+    [[6.5,1.5],[6.5,3.2],[7.2,5.7]]
+  ].map(p=>lineGeom(curve(p)));
+  const sand=[
+    [4.25,16.7,1.65,0.7,-.45],[7.6,19.3,1.22,.64,.25],
+    [13,23.6,1.4,.7,-.2],[18.2,20,1.52,.72,-.56],
+    [23.6,7,1.6,.7,.5],[25.4,13.9,.9,1.7,.4],
+    [20.5,4.15,1.1,.58,-.25]
+  ];
+  function inOval(x,y,cx,cy,rx,ry,angle=0,wobble=0) {
+    const dx=x-cx,dy=y-cy;
+    if(Math.abs(dx)>rx+ry || Math.abs(dy)>rx+ry) return false;
+    const c=Math.cos(angle),s=Math.sin(angle),a=(dx*c+dy*s)/rx,b=(-dx*s+dy*c)/ry;
+    return a*a+b*b < 1+wobble*(Math.sin(3*dx+.5*dy)+.65*Math.sin(dx-3.1*dy));
+  }
+  const outerPonds=[
+    [-6.6,21.7,2.8,2.2,.46],[35.6,6.3,3.4,2.15,-.49],[8.6,-8.3,2.4,1.55,.22],
+    [30.5,32.7,2.45,1.55,.55],[-20.3,7,3.8,2.1,.32],[47.6,30,3.3,2.45,-.3],
+    [26.3,-19.2,3.7,1.8,-.5],[-7.8,44.5,3.5,2.35,.18]
+  ];
+  // Most of the outer property is open meadow. Index pond candidates by tile
+  // so the renderer can sample shoreline pixels without searching the estate.
+  const pondCells=new Map();
+  for(const spec of outerPonds){
+    const [x,y,rx,ry]=spec,r=Math.ceil(Math.max(rx,ry)*1.25)+1;
+    for(let j=Math.floor(y)-r;j<=Math.floor(y)+r;j++)for(let i=Math.floor(x)-r;i<=Math.floor(x)+r;i++){
+      const k=(j+50)*160+i+60;
+      const list=pondCells.get(k)||[];list.push(spec);pondCells.set(k,list);
+    }
+  }
+  function outerWater(x,y) {
+    const specs=pondCells.get((Math.floor(y)+50)*160+Math.floor(x)+60);
+    return !!specs&&specs.some(p=>inOval(x,y,...p,.10));
+  }
+  function openMeadow(i,j){
+    if(landscape)return false;
+    const outsideStarter=i<0||j<0||i>=starter.width||j>=starter.height;
+    return outsideStarter&&!pondCells.has((j+50)*160+i+60);
+  }
+  function lake(x,y) {
+    if(x>8&&x<21&&y>8&&y<18.2) {
+      return inOval(x,y,14.4,12.9,3.85,2.9,-.6,.11)||inOval(x,y,16.0,14.6,3.0,1.8,.5,.09)||inOval(x,y,12.45,13.8,1.9,2.05,.1,.10);
+    }
+    return outerWater(x,y);
+  }
+  function pinSurface(x,y,h) {
+    if(inOval(x,y,h.pin.x,h.pin.y,1.57,1.18,-.26,.09)) return 'green';
+    if(Math.abs(x-h.tee.x)<.77 && Math.abs(y-h.tee.y)<.65) return 'tee';
+    return null;
+  }
+  function originalMaterial(x,y,layouts) {
+    if(x<0||y<0||x>=starter.width||y>=starter.height)return outerWater(x,y)?'water':'rough';
+    for(const h of holes){if(layouts?.[h.id-1]?.rerouted)continue;const special=pinSurface(x,y,h);if(special)return special}
+    if(lake(x,y))return 'water';
+    for(const b of sand) if(inOval(x,y,...b,.18)) return 'bunker';
+    for(const p of paths) if(nearLine(x,y,p,.29))return 'path';
+    if(inOval(x,y,7.9,6.1,2.9,1.85,.05,.02)) return 'path';
+    for(let i=0;i<courses.length;i++){
+      if(layouts?.[i]?.rerouted)continue;
+      const width=1.64+.33*Math.sin(x*.7+y*.65+i)+.16*Math.sin(y*1.2-x*.34);
+      if(nearLine(x,y,courses[i],width))return 'fairway';
+      if(nearLine(x,y,courses[i],width+.42))return 'fringe';
+    }
+    return 'rough';
+  }
+  const terrains=Object.freeze({
+    countryside:{name:'Rolling countryside', description:'Gentle hills, mixed woodland and reed-fringed ponds. Look for rabbits and ducks.',
+      height:5, trees:.24, ponds:9, creek:true, sand:.79, wildlife:['rabbit','duck'], wind:5},
+    mountain:{name:'Mountain valley', description:'Pine slopes, granite outcrops and a creek. Deer cross the fairways and hawks circle overhead.',
+      height:13, trees:.39, ponds:3, creek:true, sand:.86, wildlife:['deer','hawk'], wind:8},
+    coast:{name:'Coastal cliffs', description:'Rocky headlands, low scrub and sea cliffs. Gulls ride the onshore breeze.',
+      height:8, trees:.065, ponds:1, shore:32, sand:.78, wildlife:['gull','rabbit'], wind:12},
+    desert:{name:'Desert oasis', description:'Dry washes, scattered rocks and a spring-fed oasis. Lizards dart between patches of scrub.',
+      height:6, trees:.018, ponds:1, sand:.59, wildlife:['lizard','hawk'], wind:8},
+    links:{name:'Irish Links', description:'Coastal dunes, tall grass and very few trees, with the ocean on one side. Watch for hares, gulls and heavy gusts.',
+      height:5, trees:.009, ponds:0, shore:31, sand:.63, wildlife:['hare','gull'], wind:14}
+  });
+  function chooseTerrain(choice,seed){
+    const ids=Object.keys(terrains);
+    if(choice==='random')return ids[Math.floor(hash(seed,19,495)*ids.length)];
+    return ids.includes(choice)?choice:null;
+  }
+  let landscape=null;
+  function oceanAt(x,y){
+    return landscape?.shore!=null&&x>landscape.shore+Math.sin(y*.18+landscape.phase)*1.65;
+  }
+  function windAt(s){
+    if(!s.terrain||!landscape?.profile)return null;
+    const {profile,seed}=landscape, period=Math.floor(s.minutes/35);
+    const strength=hash(s.day,period,seed+311);
+    const gust=s.terrain==='links'&&strength>.70;
+    const mph=gust?Math.round(24+hash(period,s.day,seed+313)*12):Math.round(2+strength*profile.wind);
+    // Coastal wind usually blows inland from the ocean on the east side.
+    const angle=profile.shore==null?hash(s.day,period,seed+317)*2*Math.PI:Math.PI+(hash(s.day,period,seed+317)-.5)*1.3;
+    const direction=['east','southeast','south','southwest','west','northwest','north','northeast'][(Math.round(angle/(Math.PI/4))+8)%8];
+    return {x:Math.cos(angle),y:Math.sin(angle),mph,gust,direction};
+  }
+  const legacyProps={};
+  function smoothNoise(x,y,seed){
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const a=u*u*(3-2*u),b=v*v*(3-2*v);
+    return (1-b)*(hash(i,j,seed)*(1-a)+hash(i+1,j,seed)*a)+
+      b*(hash(i,j+1,seed)*(1-a)+hash(i+1,j+1,seed)*a);
+  }
+  function baseMaterial(x,y,layouts){
+    if(!landscape)return originalMaterial(x,y,layouts);
+    if(oceanAt(x,y))return 'water';
+    const old=originalMaterial(x,y,layouts);
+    if(['green','tee','fairway','fringe','path'].includes(old))return old;
+    if(naturalClearance(x,y))return old==='bunker'?'bunker':'rough';
+    const {seed,ponds,creek,wetness}=landscape;
+    if(ponds.some(p=>inOval(x,y,...p,.1)))return 'water';
+    if(creek&&Math.abs(x-creek.x-Math.sin(y*.15+creek.phase)*4)<creek.width)return 'water';
+    if(landscape.id==='desert'&&Math.abs(x-4-Math.sin(y*.13+landscape.phase)*3)<.85)return 'bunker';
+    const patch=smoothNoise(x/7,y/7,seed+73);
+    if(patch>(landscape.profile?.sand??.70))return 'bunker';
+    if(landscape.id!=='desert'&&patch<.21+wetness*.08)return 'heather';
+    if(patch<(landscape.id==='links'?.51:.36))return 'fescue';
+    return 'rough';
+  }
+  function naturalClearance(x,y){
+    return Math.hypot(x-HOUSE.x,y-HOUSE.y)<4||
+      courses.some(c=>nearLine(x,y,c,2.6))||paths.some(p=>nearLine(x,y,p,1));
+  }
+  function configureLandscape(seed,id){
+    if(!seed)return;
+    const r=n=>hash(n,seed,seed);
+    const profile=terrains[chooseTerrain(id,seed)];
+    landscape={id,profile,seed,wetness:r(0),woodland:profile?.trees??(.10+r(1)*.26),
+      amplitude:profile?profile.height*(.76+r(2)*.48):3+r(2)*7,
+      phase:r(3)*Math.PI*2,ponds:[],shore:profile?.shore,
+      creek:(profile?profile.creek:r(4)>.45)?{x:profile?-4+r(5)*8:-8+r(5)*48,phase:r(6)*6,width:.35+r(7)*.6}:null};
+    const pondCount=profile?.ponds??(3+Math.floor(r(8)*10));
+    for(let n=0;n<pondCount;n++){
+      const nearCourse=profile&&n===0;
+      landscape.ponds.push([nearCourse?14+r(10)*2:-25+r(n*7+10)*79,nearCourse?12+r(11)*2:-22+r(n*7+11)*70,
+        1.4+r(n*7+12)*4.8,1.1+r(n*7+13)*3.2,r(n*7+14)*Math.PI]);
+    }
+    for(const k of Object.keys(baseProps))delete baseProps[k];
+    Object.assign(baseProps,legacyProps);
+    for(const [k,p] of Object.entries(baseProps)){
+      if(!['cart','bench'].includes(p.kind))delete baseProps[k];
+    }
+    const b=estates[18];
+    for(let y=b.minY;y<b.maxY;y++)for(let x=b.minX;x<b.maxX;x++){
+      const px=x+.25+r(x*277+y*19+31)*.5,py=y+.25+r(x*131+y*37+41)*.5;
+      if(!valid(px,py,b)||naturalClearance(px,py))continue;
+      const type=baseMaterial(px,py),chance=hash(x,y,seed+21);
+      const grove=smoothNoise(x/9,y/9,seed+23);
+      if(type==='water'){
+        if(!oceanAt(px,py)&&chance<.18)add(px,py,'reeds',.7+chance,seed+x+y);
+      }else if(chance<landscape.woodland*grove*1.7){
+        const variety=hash(x,y,seed+29);
+        const kind=id==='mountain'?'pine':id==='desert'?'bush':variety<.35?'birch':variety<.68?'pine':'oak';
+        add(px,py,kind,.65+grove*.5,seed+x+y);
+      }else if(chance>(id==='mountain'?.88:id==='links'?.98:.94)){
+        const kind=id==='mountain'||id==='coast'||grove>.56?'rock':grove<.3&&id!=='desert'?'flowers':'bush';
+        add(px,py,kind,.65+grove*.3,seed+x+y);
+      }
+    }
+  }
+  function wildlifeAt(s,time){
+    if(!landscape?.profile)return [];
+    const {profile,seed}=landscape;
+    return profile.wildlife.flatMap((animal,index)=>{
+      const seconds=time/1000;
+      const cycle=38+index*11;
+      const elapsed=(seconds+cycle*hash(index,4,seed))%cycle;
+      const progress=elapsed/20;
+      if(progress>=1)return [];
+      const flock=animal==='deer'?3:animal==='gull'||animal==='duck'?2:1;
+      const airborne=animal==='hawk'||animal==='gull';
+      return Array.from({length:flock},(_,n)=>{
+        let x,y;
+        if(animal==='duck'){
+          const pond=landscape.ponds[0];
+          x=pond[0]+Math.sin(seconds*.23+n)*pond[2]*.35;
+          y=pond[1]+Math.cos(seconds*.23+n)*pond[3]*.35;
+        }else if(airborne){
+          x=(animal==='gull'?30:18)+Math.cos(progress*6.28+n*.2)*7;
+          y=13+Math.sin(progress*6.28+n*.2)*7;
+        }else{
+          const shift=(hash(index,9,seed)-.5)*4;
+          x=3+progress*20-n*.85;
+          y=animal==='deer'?11+shift+Math.sin(progress*4)*3+n*.55:17+shift+Math.sin(progress*5)*2+n*.55;
+        }
+        return {animal,x,y,height:airborne?22+n*5:0,phase:seconds*8+n};
+      }).filter(p=>{
+        const surface=material(s,p.x,p.y);
+        return surface!=='outside'&&(airborne||(animal==='duck'?surface==='water':surface!=='water'&&!houseArea(p.x,p.y)));
+      });
+    });
+  }
+  function generatedElevations(){
+    const result={},b=estates[18],{seed,phase,amplitude}=landscape;
+    for(let y=b.minY-1;y<=b.maxY+1;y++)for(let x=b.minX-1;x<=b.maxX+1;x++){
+      const home=clamp((Math.hypot(x-HOUSE.x,y-HOUSE.y)-3)/5,0,1);
+      const z=amplitude*(Math.sin(x*.075+phase)*.55+Math.cos(y*.09-phase)*.45)+
+        (smoothNoise(x/18,y/18,seed+45)-.5)*3;
+      const dunes=landscape.id==='links'?3.2*Math.sin(x*.54+y*.12+phase):0;
+      const coastal=landscape.id==='coast'?8*clamp((x-24)/4,0,1):0;
+      result[key(x,y)]=oceanAt(x,y)?-3:Math.round((z+dunes+coastal)*home*100)/100;
+    }
+    return result;
+  }
+  // Narrow original paths cross some tiles without touching their centers.
+  const basePathCells=new Set();
+  for(const path of paths)for(const [x,y,dx,dy] of path.segments){
+    const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)*5));
+    for(let i=0;i<=n;i++){
+      const px=x+dx*i/n,py=y+dy*i/n;
+      if(baseMaterial(px,py)==='path')basePathCells.add(key(px,py));
+    }
+  }
+  function paintedMaterial(s,x,y){
+    const i=Math.floor(x),j=Math.floor(y),paint=s.tiles[key(x,y)];
+    if(paint!=='bunker'&&paint!=='path')return paint;
+    const u=x-i,v=y-j;
+    const sameSurfaceAt=(a,b)=>(s.tiles[key(a,b)]||baseMaterial(a,b,s.holes))===paint;
+    const left=sameSurfaceAt(i-.5,j+.5),right=sameSurfaceAt(i+1.5,j+.5);
+    const top=sameSurfaceAt(i+.5,j-.5),bottom=sameSurfaceAt(i+.5,j+1.5);
+    const underlying=s.bridges?.[key(x,y)]?'water':baseMaterial(x,y,s.holes);
+    const grass=underlying===paint?'rough':underlying;
+    if(paint==='path'){
+      const count=Number(left)+Number(right)+Number(top)+Number(bottom);
+      if(count<2){
+        const ends=[];
+        if(left)ends.push([-.5,0]);if(right)ends.push([.5,0]);
+        if(top)ends.push([0,-.5]);if(bottom)ends.push([0,.5]);
+        for(const dx of [-1,1])for(const dy of [-1,1]){
+          if(!(dx<0?left:right)&&!(dy<0?top:bottom)&&sameSurfaceAt(i+.5+dx,j+.5+dy))ends.push([dx*.5,dy*.5]);
+        }
+        let nearest=Math.hypot(u-.5,v-.5);
+        for(const [dx,dy] of ends){
+          const t=clamp(((u-.5)*dx+(v-.5)*dy)/(dx*dx+dy*dy),0,1);
+          nearest=Math.min(nearest,Math.hypot(u-.5-dx*t,v-.5-dy*t));
+        }
+        return nearest<.46?'path':grass;
+      }
+      if(count===2&&left!==right&&top!==bottom){
+        const cx=left?0:1,cy=top?0:1;
+        if(!sameSurfaceAt(i+(left?-.5:1.5),j+(top?-.5:1.5))){
+          return Math.abs(Math.hypot(u-cx,v-cy)-.5)<.44?'path':grass;
+        }
+      }
+    }
+    const inset=paint==='path'?.012:.025+.012*Math.sin(x*2.1+y*1.7);
+    let inside=(left||u>inset)&&(right||u<1-inset)&&(top||v>inset)&&(bottom||v<1-inset);
+    const radius=paint==='path'?.45:.38+.025*Math.sin(i*1.7+j*2.3);
+    const dx=u<.5?radius-u:u-(1-radius),dy=v<.5?radius-v:v-(1-radius);
+    if(!(u<.5?left:right)&&!(v<.5?top:bottom)&&dx>0&&dy>0){
+      inside=inside&&dx*dx+dy*dy<radius*radius;
+    }
+    return inside?paint:grass;
+  }
+  function material(s,x,y) {
+    if(!valid(x,y))return 'outside';
+    for(let i=0;i<s.holes.length;i++){if(i<3&&!s.holes[i].rerouted)continue;const special=pinSurface(x,y,s.holes[i]);if(special)return special}
+    const paint=paintedMaterial(s,x,y);
+    return paint || baseMaterial(x,y,s.holes);
+  }
+  function brushCells(x,y,size=1) {
+    const cells=[],n=clamp(Math.floor(size),1,3),startX=Math.floor(x)-Math.floor((n-1)/2),startY=Math.floor(y)-Math.floor((n-1)/2);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++)cells.push({x:startX+i+.5,y:startY+j+.5});
+    return cells;
+  }
+  function houseArea(x,y) {
+    return x>5.3&&x<9.55&&y>4.25&&y<7.15;
+  }
+  const PRACTICE_GREEN_RADIUS=1.42;
+  function practiceGreenAt(s,x,y){
+    const green=s.practiceGreen;
+    return !!green&&Math.hypot(x-green.x,y-green.y)<PRACTICE_GREEN_RADIUS;
+  }
+  function practicePins(green){
+    return [[0,0],[-.68,0],[0,-.68],[.68,0],[0,.68]].map(([x,y])=>({x:green.x+x,y:green.y+y}));
+  }
+  function findPracticeGreen(s,range){
+    const homeSites=[[4.2,7.5],[10.4,5.2],[5.1,2.4],[9.5,2.7],[12,5.6],[3.2,4.9]];
+    const last=s.holes[17];
+    const lastRoute=last&&lineGeom(last.points||[[last.tee.x,last.tee.y],[last.pin.x,last.pin.y]]);
+    const clear=([x,y])=>{
+      if(lastRoute&&nearLine(x,y,lastRoute,5))return false;
+      if(houseArea(x,y)||s.holes.some(h=>distance({x,y},h.tee)<2.35||distance({x,y},h.pin)<2.9))return false;
+      const cells=brushCells(x,y,3).filter(p=>distance(p,{x,y})<PRACTICE_GREEN_RADIUS+.3);
+      return cells.every(p=>valid(p.x,p.y)&&!houseArea(p.x,p.y)&&!amenityAt(s,p.x,p.y)&&
+        !s.tiles[key(p.x,p.y)]&&!s.props[key(p.x,p.y)]&&['rough','fescue','heather'].includes(material(s,p.x,p.y)));
+    };
+    function around(anchor,radius){
+      const sites=[];
+      for(let y=Math.floor(anchor.y-radius);y<=anchor.y+radius;y++)for(let x=Math.floor(anchor.x-radius);x<=anchor.x+radius;x++){
+        if(distance(anchor,{x:x+.5,y:y+.5})<=radius)sites.push([x+.5,y+.5]);
+      }
+      return sites.sort(([ax,ay],[bx,by])=>distance(anchor,{x:ax,y:ay})-distance(anchor,{x:bx,y:by}));
+    }
+    const site=(range?around(range,8).find(clear):null)||[...homeSites,...around(HOUSE,10)].find(clear);
+    return site?{x:site[0],y:site[1]}:null;
+  }
+  function protectedArea(s,x,y) {
+    if(houseArea(x,y)||practiceGreenAt(s,x,y)||amenityAt(s,x,y))return true;
+    return s.holes.some(h=>Math.hypot(x-h.pin.x,y-h.pin.y)<1.43 || Math.hypot(x-h.tee.x,y-h.tee.y)<.88);
+  }
+  const baseProps={};
+  function add(x,y,kind,scale,variant=0) {
+    baseProps[key(x,y)]={x,y,kind,scale,variant};
+  }
+  const full=estates[18];
+  for(let j=full.minY;j<full.maxY;j++)for(let i=full.minX;i<full.maxX;i++){
+    const x=i+.25+.5*hash(i,j,8),y=j+.24+.52*hash(i,j,5);
+    if(!valid(x,y,full)||houseArea(x,y)||Math.hypot(x-HOUSE.x,y-HOUSE.y)<3.25)continue;
+    const ground=baseMaterial(x,y), n=hash(i,j,3);
+    if(ground==='water'){
+      if(!lake(x-.7,y) || !lake(x,y+.7)){if(n<.48)add(x,y,'reeds',.68+n*.33,i+j)}
+      continue;
+    }
+    if(ground!=='rough')continue;
+    const original=originalLand(x,y);
+    const boundary=original?Math.min(x,y,starter.width-x,starter.height-y):Math.min(x-full.minX,y-full.minY,full.maxX-x,full.maxY-y);
+    const grove=(Math.sin(x*.62+y*.23)+Math.sin(y*.92-x*.24))*.5;
+    const woodland=Math.sin(x*.24+y*.08)+Math.cos(y*.32-x*.13)+.47*Math.sin(x*.42+y*.33);
+    const density=original?(boundary<2.6?.56:.12+.10*grove):(boundary<1.6?.40:woodland>1.2?.31:woodland>.5?.12:.019);
+    const nearPin=holes.some(h=>Math.hypot(x-h.pin.x,y-h.pin.y)<2.6||Math.hypot(x-h.tee.x,y-h.tee.y)<1.8);
+    if(n<density&&!nearPin) {
+      const type=hash(i,j,12);
+      add(x,y,type<.45?'pine':type<.83?'oak':'birch',.69+hash(i,j,17)*.4,Math.floor(20*hash(i,j,88)));
+    } else if(n>(original?.90:.96)) add(x,y,n>.975?'rock':n>.94?'bush':'flowers',.55+hash(i,j,1)*.45,i+j);
+  }
+  add(9.7,7.55,'cart',.88,1);
+  add(10.5,7.85,'cart',.77,2);
+  add(9.9,10.9,'bench',.82,0);
+  add(7.9,20.15,'bench',.77,1);
+  add(19.8,7.45,'bench',.80,0);
+  add(11.5,15.8,'reeds',.78,0);
+  add(11.2,14.9,'rock',.85,1);
+  add(17.5,16.05,'reeds',.83,2);
+  add(18.3,15.4,'rock',.73,1);
+  Object.assign(legacyProps,baseProps);
+  const sceneryRange={view:3.35,landmark:3.5,snack:2.65,restroom:4.5};
+  const scenicHint=`Within ${sceneryRange.view} tiles of the hole’s route, this improves the scenery rating.`;
+  const landmarkHint=` ${scenicHint} Golfers passing within ${sceneryRange.landmark} tiles can comment and give the hole a higher rating.`;
+  const tools={
+    fairway:{name:'Fairway',cost:60,tab:'terrain',hint:'Short, striped grass gives golfers a clean lie.'},
+    rough:{name:'Rough',cost:20,tab:'terrain',hint:'Natural grass slows the ball and costs little to maintain.'},
+    bunker:{name:'Bunker',cost:90,tab:'terrain',hint:'A sand trap rewards golfers who place their shots well.'},
+    water:{name:'Water',cost:150,tab:'terrain',hint:'A water hazard adds risk. A splash costs a stroke.'},
+    path:{name:'Cart path',cost:35,tab:'terrain',hint:'Connect holes with rounded cart paths. Land costs $35 per tile. Over water, a wooden bridge is built automatically for $180 per tile. Hover to preview the total brush cost. Clear a bridge to restore the water.'},
+    green:{name:'Green',cost:100,tab:'terrain',hint:'Smooth turf lets golfers use a putter.'},
+    oak:{name:'Oak tree',cost:120,tab:'terrain',prop:true,hint:'A shade tree adds character and can catch a shot.'},
+    pine:{name:'Pine tree',cost:95,tab:'terrain',prop:true,hint:'Plant a tall evergreen to frame a fairway.'},
+    flowers:{name:'Flowers',cost:45,tab:'terrain',prop:true,hint:'A burst of color improves the view for visiting golfers.'},
+    bench:{name:'Bench',cost:80,tab:'scenery',hint:scenicHint},
+    kiosk:{name:'Snack hut',cost:350,tab:'scenery',hint:`Relieves hunger when a golfer passes within ${sceneryRange.snack} tiles and can reach the hut on dry ground. Earns $3 per snack once 9 holes are open.`},
+    restroom:{name:'Restroom',cost:450,tab:'scenery',hint:`Free to use. Serves golfers within ${sceneryRange.restroom} tiles who can reach it on dry ground.`},
+    erase:{name:'Clear tile',cost:15,tab:'scenery',hint:'Clears the selected tile and returns it to rough. Removing scenery also removes its benefit. Range: 1 selected tile.'}
+  };
+  const additions=[
+    ['hill','Raise hill',75,'terrain','Lift the ground in a rounded mound. Repeat to build height.'],
+    ['valley','Carve valley',75,'terrain','Lower the ground into a hollow. Downhill shots carry farther.'],
+    ['level','Level ground',40,'terrain','Ease the ground back toward its original height.'],
+    ['fringe','First cut',45,'terrain','Lay a short collar of grass between fairway and rough.'],
+    ['fescue','Tall fescue',35,'terrain','Golden, wiry grass takes distance off a shot.'],
+    ['heather','Heather',55,'terrain','Flowering purple scrub makes for a tricky recovery.'],
+    ['piggy','Giant piggy bank',550,'scenery','Give your fairway a very well-funded mascot.'+' '+scenicHint],
+    ['waterfall','Waterfall',420,'scenery','Place a cascading rock pool on dry ground or in water.'+' '+scenicHint],
+    ['windmill','Windmill',310,'scenery','A miniature windmill with turning sails.'+' '+scenicHint],
+    ['duckling','Giant rubber duck',260,'scenery','Float a giant yellow duck on a pond or park it on the lawn.'+' '+scenicHint],
+    ['flamingo','Flamingo fountain',390,'scenery','A pink flamingo spits a stream of water into its own pool.'+landmarkHint],
+    ['saucer','Lost flying saucer',610,'scenery','Someone from out of town missed the landing area.'+landmarkHint],
+    ['gumball','Giant gumball machine',325,'scenery','A glass globe full of candy the size of golf balls. Display only.'+landmarkHint],
+    ['beacon','Links lighthouse',475,'scenery','A striped lighthouse sweeps its lamp over the fairway.'+landmarkHint],
+    ['birch','Birch grove',110,'terrain','Frame the hole with a pale-trunked birch.'],
+    ['rock','Boulders',60,'terrain','Cluster weathered stone alongside the fairway.'],
+    ['reeds','Reeds',35,'terrain','Plant a tuft of reeds along the bank or in shallow water.']
+  ];
+  for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds'].includes(id)};
+  for(const kind of ['saucer','flamingo','gumball','beacon'])tools[kind].landmark=true;
+  const amenities={
+    bar:{name:'The turn bar',cost:3500,golfers:50,members:20,width:3,height:3,upkeep:45,rate:8,capacity:30,description:'A terrace bar earns from post-round refreshments.'},
+    drivingRange:{name:'Driving range',cost:6000,golfers:100,members:30,width:5,height:3,upkeep:80,rate:12,capacity:35,description:'Practice bays earn bucket fees from golfers and members.'},
+    ballroom:{name:'Grand ballroom',cost:12500,golfers:175,members:40,width:3,height:3,upkeep:125,rate:18,capacity:45,description:'Host receptions and private functions as club demand grows.'},
+    spa:{name:'Lakeside spa',cost:16000,golfers:250,members:45,width:3,height:3,upkeep:160,rate:22,capacity:40,description:'Earn from treatments and pool passes.'},
+    lodge:{name:'Golf lodge',cost:22000,golfers:400,members:50,width:3,height:3,upkeep:220,rate:30,capacity:40,description:'Guest suites bring overnight golf income.'}
+  };
+  function amenityCells(kind,x,y){
+    const a=amenities[kind],cells=[],left=Math.floor(x)-Math.floor(a.width/2),top=Math.floor(y)-Math.floor(a.height/2);
+    for(let j=0;j<a.height;j++)for(let i=0;i<a.width;i++)cells.push({x:left+i+.5,y:top+j+.5});
+    return cells;
+  }
+  function amenityAt(s,x,y){
+    return Object.values(s.props).find(p=>{
+      const a=p&&amenities[p.kind];
+      return a&&Math.abs(Math.floor(x)-Math.floor(p.x))<=Math.floor(a.width/2)&&Math.abs(Math.floor(y)-Math.floor(p.y))<=Math.floor(a.height/2);
+    });
+  }
+  for(const [kind,a] of Object.entries(amenities)){
+    tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,
+      hint:a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
+  }
+  function elevation(s,x,y){
+    const z=s.elevation;if(!z)return 0;
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const at=(a,b)=>z[a+','+b]||0;
+    return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
+  }
+  const clubs=[
+    {id:'driver',name:'Driver',yards:255}, {id:'iron',name:'7 iron',yards:158},
+    {id:'wedge',name:'Wedge',yards:82}, {id:'putter',name:'Putter',yards:30}
+  ];
+  const lies={fescue:'Tall fescue',heather:'Heather',fairway:'Fairway',rough:'Rough',fringe:'First cut',green:'Green',tee:'Tee box',bunker:'Bunker',water:'Water',path:'Cart path',outside:'Out of bounds'};
+  function props(s) {
+    return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
+  }
+  window.FairWorld={terrains,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+})();

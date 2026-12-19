@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#223e31">
+  <meta name="description" content="Build an isometric golf course, look after your golfers, and play the holes you design.">
+  <title>CymGolf | Chime Country Club</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preload" href="assets/fairway-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="club-layout-v42.css?v=disasters49">
+  <script defer src="assets/sprites.js?v=restrooms51"></script>
+  <script defer src="world.js?v=restrooms51"></script>
+  <script defer src="regulars.js?v=regulars52"></script>
+  <script defer src="survey.js?v=restrooms51"></script>
+  <script defer src="feedback.js?v=regulars52"></script>
+  <script defer src="club.js?v=regulars52"></script>
+  <script defer src="disasters.js?v=disasters49"></script>
+  <script defer src="engine.js?v=regulars52"></script>
+  <script defer src="actors.js?v=regulars52"></script>
+  <script defer src="assets/golfers.js"></script>
+  <script defer src="icons.js?v=drone33"></script>
+  <script defer src="disaster-view.js?v=disasters49"></script>
+  <script defer src="view.js?v=regulars52"></script>
+  <script defer src="report.js?v=scenery2"></script>
+  <script defer src="clubhouse.js?v=disasters49"></script>
+  <script defer src="course-score.js?v=disasters49"></script>
+  <script defer src="disaster-panel.js?v=disasters49"></script>
+  <script defer src="ui.js?v=regulars52"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner">
+    <div class="brand"><i class="ico brand-mark" data-icon="logo" aria-hidden="true"></i><span>CymGolf</span></div>
+    <nav class="main-nav" aria-label="Club navigation">
+      <button id="nav-course" class="nav-item active" aria-current="page"><i class="ico" data-icon="course"></i><span>Course</span></button>
+      <button id="nav-club" class="nav-item"><i class="ico" data-icon="club"></i><span>Clubhouse</span></button>
+      <button id="nav-score" class="nav-item"><i class="ico" data-icon="score"></i><span>Scorecard</span></button>
+    </nav>
+    <div class="mast-actions">
+      <span class="save-state" id="save-state"><i class="ico" data-icon="check"></i><span>Autosaved</span></span>
+      <button class="mail-button" id="messages" aria-haspopup="dialog">Messages <b id="unread" hidden>0</b></button>
+      <button class="top-icon" id="sound" aria-label="Turn sound on" title="Turn sound on"><i class="ico" data-icon="off"></i></button>
+      <button class="top-icon" id="help" aria-label="How to play" title="How to play"><i class="ico" data-icon="help"></i></button>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <section class="course-heading" aria-label="Course overview">
+    <div class="course-id"><h1 id="course-name">Chime Country Club</h1><div class="course-meta"><span class="open-status"><i></i><span id="open-label">Course open</span></span><span class="meta-dot"></span><span id="hole-total">3 holes</span><span class="meta-dot"></span><span id="par-total">Par 11</span></div></div>
+    <div class="metrics" aria-label="Live club statistics">
+      <button type="button" class="metric rating-link" id="manage-funds" title="Manage club operations" aria-label="Manage club funds"><i class="ico metric-icon" data-icon="funds" aria-hidden="true"></i><span class="rating-label"><span>Club funds</span><strong id="cash">$18,500</strong></span></button>
+      <div class="metric"><i class="ico metric-icon" data-icon="guests"></i><div><span>Golfers</span><strong id="guests">6</strong></div></div>
+      <button type="button" class="metric rating-link" id="read-course-score" aria-label="Open the course rating" title="Open the course rating" aria-haspopup="dialog"><i class="ico metric-icon" data-icon="rating" aria-hidden="true"></i><span class="rating-label"><span>Course rating</span><strong id="course-rating">…</strong></span></button>
+    </div>
+    <button class="primary yellow play-cta" id="start-round"><i class="ico" data-icon="teeoff"></i><span>Play a round</span></button>
+  </section>
+  <div class="game-layout">
+    <section class="map-window" aria-label="Golf course map and simulation controls">
+      <div class="stage" id="stage">
+        <canvas id="course-canvas" tabindex="0" aria-label="Interactive isometric course. Use the arrow keys to choose a tile and Enter to build or aim."></canvas>
+        <div id="sunset-light" aria-hidden="true"><span></span></div>
+        <div class="map-top">
+          <div class="map-view-group">
+            <div class="view-badge"><span class="live-lamp"></span><span id="view-label">Course view</span></div>
+            <button class="map-switch" id="property-map" title="Open the property map (M)" aria-pressed="false"><i class="ico" data-icon="map" aria-hidden="true"></i><span>Property map</span></button>
+          </div>
+          <div class="plan-size" id="plan-size" hidden></div>
+          <div class="camera-bar" id="camera-bar" aria-label="Course camera controls">
+            <button id="rotate-left" class="camera-button" title="Rotate left (Q)" aria-label="Rotate left">↶</button>
+            <output id="camera-angle" aria-label="Camera rotation">0°</output>
+            <button id="rotate-right" class="camera-button" title="Rotate right (E)" aria-label="Rotate right">↷</button>
+            <button id="zoom-out" class="camera-button" title="Zoom out" aria-label="Zoom out"><i class="ico" data-icon="minus"></i></button>
+            <button id="zoom-label" title="Return to the clubhouse view" aria-label="Return to the clubhouse view">100%</button>
+            <button id="zoom-in" class="camera-button" title="Zoom in" aria-label="Zoom in"><i class="ico" data-icon="plus"></i></button>
+            <button id="fit" class="camera-button fit" title="Fit whole course" aria-label="Fit whole course"><i class="ico" data-icon="fit"></i></button>
+          </div>
+        </div>
+        <div class="map-foot"><span class="tool-chip" id="tool-chip"><i class="ico" data-icon="cursor"></i><span>Fairway</span></span><button id="event-board" class="event-board" hidden><i class="ico" data-icon="trophy" aria-hidden="true"></i><span>Tournament leaderboard</span></button></div>
+        <div class="notice" id="notice" role="status"></div>
+      </div>
+      <div class="transport">
+        <div class="clock"><i class="ico" data-icon="sun"></i><strong id="day">Day 1</strong><span class="clock-dot"></span><time id="clock-time">8:00 AM</time></div>
+        <div class="speed-controls" aria-label="Simulation speed">
+          <button class="transport-button pause" id="pause" title="Pause simulation" aria-label="Pause simulation"><i class="ico" data-icon="pause"></i></button>
+          <button class="speed" data-speed="1">1×</button><button class="speed" data-speed="2">2×</button><button class="speed" data-speed="4">4×</button>
+        </div>
+        <div class="map-tools">
+          <button class="transport-button" id="undo" title="Undo last landscape edit" aria-label="Undo last landscape edit"><i class="ico" data-icon="undo"></i></button>
+          <button class="transport-button" id="grid" title="Toggle tile grid (G)" aria-label="Toggle tile grid"><i class="ico" data-icon="grid"></i></button>
+          <button class="transport-button" id="pan" title="Pan map (H)" aria-label="Pan map"><i class="ico" data-icon="hand"></i></button>
+        </div>
+      </div>
+    </section>
+    <aside class="side" aria-label="Design and play controls">
+      <section class="panel" id="main-panel"></section>
+      <button class="secondary full" id="course-incident" hidden aria-haspopup="dialog"></button>
+      <button class="secondary full" id="noticeboard">Club noticeboard</button>
+      <section class="objective" id="objective"></section>
+    </aside>
+  </div>
+  <section class="keeper-bar" aria-label="Groundskeeper's advice">
+    <div class="portrait"><i class="ico" data-icon="keeper"></i></div>
+    <div class="tip-copy"><h2>Groundskeeper</h2><p id="tip">Your nine-hole grounds are open. Use the property map to scout a tee site, or expand the land for 18 holes.</p></div>
+    <button id="next-tip" class="tip-button" title="Next groundskeeper tip"><i class="ico" data-icon="refresh"></i><span>Next tip</span></button>
+  </section>
+</main>
+<aside id="message-preview" hidden aria-label="Incoming club message">
+  <button id="read-message"><small>Club text</small><strong id="message-from"></strong><span id="message-text" role="status"></span></button>
+  <button id="dismiss-message" aria-label="Dismiss message preview">×</button>
+</aside>
+<dialog id="dialog" aria-labelledby="dialog-heading"><div id="dialog-content"></div></dialog>
+<noscript>Turn on JavaScript to play CymGolf.</noscript>
+</body>
+</html>

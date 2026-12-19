@@ -1,0 +1,243 @@
+/* Presentation of a golfer in world coordinates. One tile projects to an
+   11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
+(() => {
+  'use strict';
+  const A=window.FairWorld;
+  const unit=11*Math.SQRT2, guestScale=1, playerScale=1.12;
+  const impact=.56, top=.40;
+  const clamp=t=>Math.max(0,Math.min(1,t));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const between=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)});
+  const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+  function heading(from,to,fallback=0){
+    if(!from||!to||distance(from,to)<.0001)return fallback;
+    return Math.atan2(to.y-from.y,to.x-from.x);
+  }
+  const bearings=32;
+  function bearingIndex(angle){return (Math.round(angle*bearings/(2*Math.PI))%bearings+bearings)%bearings}
+  // Local +forward points down the target line. The ball lies to the
+  // right of a right-handed golfer. These are also the rig's contact points.
+  const contacts={driver:[1.25,7.55],iron:[.55,6.8],wedge:[.12,6.25],putter:[.2,5.65]};
+  function contact(club){return contacts[club]||contacts.iron}
+  function stance(ball,angle,club,scale){
+    const facing=bearingIndex(angle)*2*Math.PI/bearings;
+    const [lead,reach]=contact(club),c=Math.cos(facing),s=Math.sin(facing);
+    return {x:ball.x-(c*lead-s*reach)*scale/unit,y:ball.y-(s*lead+c*reach)*scale/unit};
+  }
+  function paced(t,edge){
+    // Ramp into and out of a route at constant cruising speed in the middle.
+    t=clamp(t);const k=1/(1-edge);
+    if(t<edge)return k*t*t/(2*edge);
+    if(t>1-edge)return 1-k*(1-t)*(1-t)/(2*edge);
+    return k*(t-edge/2);
+  }
+  const routes=new WeakMap();
+  let terrainRevision=-1,passable;
+  function routeBetween(from,to,ride=false,entry,exit,preferPath=ride){
+    const game=window.FairGame,b=A.bounds;
+    if(terrainRevision!==game.revision){
+      terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);
+    }
+    const index=p=>(Math.floor(p.y)-b.minY)*b.width+Math.floor(p.x)-b.minX;
+    const center=i=>({x:b.minX+i%b.width+.5,y:b.minY+Math.floor(i/b.width)+.5});
+    const start=index(from),end=index(to);
+    function open(x,y){
+      if(!A.valid(x,y))return false;
+      const i=(Math.floor(y)-b.minY)*b.width+Math.floor(x)-b.minX;
+      if(i===start)return true;
+      if(game.disasters?.blocked({x,y}))return false;
+      if(i===end)return true;
+      if(!passable[i]){
+        const p=center(i);passable[i]=A.houseArea(p.x,p.y)||A.material(game.s,p.x,p.y)==='water'?-1:1;
+      }
+      return passable[i]>0;
+    }
+    function clear(a,b){
+      const steps=Math.ceil(distance(a,b)*2.5);
+      for(let k=1;k<steps;k++){const t=k/steps;if(!open(mix(a.x,b.x,t),mix(a.y,b.y,t)))return false}
+      return true;
+    }
+    const link=preferPath?game.feedback.survey.pathLink(from,to):null;
+    const paved=link&&(!game.disasters?.book.active||
+      (clear(from,link.nodes[0]||to)&&clear(link.nodes.at(-1)||from,to)))?link:null;
+    let waypoints=paved?[from,...paved.nodes,to]:[from,to];
+    let shuttle=false;
+    if(!paved&&!clear(from,to)&&A.valid(from.x,from.y)&&A.valid(to.x,to.y)){
+      // Find dry tiles only when the direct walk crosses a pond or building.
+      const parents=new Int16Array(b.width*b.height).fill(-1),queue=[start];parents[start]=start;
+      const moves=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+      for(let k=0;k<queue.length&&parents[end]<0;k++){
+        const n=queue[k],p=center(n);
+        for(const [dx,dy] of moves){
+          const x=p.x+dx,y=p.y+dy,next=n+dy*b.width+dx;
+          if(!open(x,y)||parents[next]>=0)continue;
+          if(dx&&dy&&(!open(x,p.y)||!open(p.x,y)))continue;
+          parents[next]=n;queue.push(next);
+        }
+      }
+      if(parents[end]>=0){
+        const tiles=[to];for(let n=parents[end];n!==start;n=parents[n])tiles.push(center(n));
+        tiles.push(from);tiles.reverse();waypoints=[from];
+        for(let i=0;i<tiles.length-1;){
+          let j=tiles.length-1;while(j>i+1&&!clear(tiles[i],tiles[j]))j--;
+          waypoints.push(tiles[j]);i=j;
+        }
+      }else if(game.disasters?.book.active){
+        // If the only bridge is out, the grounds crew shuttles groups around the affected parcel.
+        const steps=Math.ceil(distance(from,to)*4);
+        shuttle=Array.from({length:steps},(_,i)=>between(from,to,i/steps)).some(p=>game.disasters.blocked(p));
+      }
+    }
+    // Ease a cart out of its parking position and into the next tee.
+    const bearing=heading(from,to);
+    if(ride&&waypoints.length===2&&distance(from,to)>3){
+      const reach=Math.min(1.3,distance(from,to)*.19);
+      const control=(p,angle,sign)=>{
+        const delta=Math.atan2(Math.sin(angle-bearing),Math.cos(angle-bearing)),turn=bearing+clampTurn(delta,.80);
+        return {x:p.x+sign*Math.cos(turn)*reach,y:p.y+sign*Math.sin(turn)*reach};
+      };
+      const a=control(from,entry??bearing,1),z=control(to,exit??bearing,-1);
+      if(open(a.x,a.y)&&open(z.x,z.y)&&clear(from,a)&&clear(a,z)&&clear(z,to))waypoints=[from,a,z,to];
+    }
+    const pts=[{...from,length:0}];
+    const append=p=>{const last=pts[pts.length-1],d=distance(last,p);if(d>.00001)pts.push({...p,length:last.length+d})};
+    for(let i=1;i<waypoints.length-1;i++){
+      const a=waypoints[i-1],b=waypoints[i],c=waypoints[i+1],ab=distance(a,b),bc=distance(b,c);
+      const r=Math.min(ride?1.10:.40,ab*.42,bc*.42);
+      if(r<.02){append(b);continue}
+      const enter=between(b,a,r/ab),leave=between(b,c,r/bc);
+      if(!clear(enter,leave)){append(b);continue}
+      append(enter);
+      for(let n=1;n<=6;n++){const t=n/6;append(between(between(enter,b,t),between(b,leave,t),t))}
+    }
+    append(to);return {points:pts,length:pts[pts.length-1].length,bearing,shuttle};
+  }
+  function clampTurn(a,limit){return Math.max(-limit,Math.min(limit,a))}
+  function onPath(path,d){
+    const pts=path.points;if(pts.length===1)return {...pts[0],heading:path.bearing};
+    let lo=1,hi=pts.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(pts[mid].length<d)lo=mid+1;else hi=mid}
+    const a=pts[lo-1],b=pts[lo];return {...between(a,b,clamp((d-a.length)/(b.length-a.length))),heading:heading(a,b)};
+  }
+  function routeForTravel(route){
+    let path=routes.get(route);
+    if(!path||path.revision!==window.FairGame.revision){
+      const from=stance(route.from,route.entry,route.startClub,guestScale),to=stance(route.to,route.exit,route.endClub,guestScale);
+      path=routeBetween(from,to,route.ride,route.entry,route.exit,route.stage==='transfer');
+      path.revision=window.FairGame.revision;routes.set(route,path);
+    }
+    return path;
+  }
+  function travelDistance(path,t,riding){
+    const progress=riding?paced(t,Math.min(.15,.7/Math.max(path.length,.1))):clamp(t);
+    return path.length*progress;
+  }
+  function traveler(path,t,riding,seed,travelOffset=0,scale=guestScale){
+    if(path.shuttle){
+      const p=t<.5?path.points[0]:path.points.at(-1);
+      return {x:p.x,y:p.y,heading:path.bearing,action:'rest',phase:0};
+    }
+    const d=travelDistance(path,t,riding),at=onPath(path,d);
+    const near=onPath(path,Math.max(0,d-.18)),ahead=onPath(path,Math.min(path.length,d+.30));
+    const direction=heading(near,ahead,at.heading),delta=ahead.heading-near.heading;
+    return {x:at.x,y:at.y,heading:direction,steer:riding?clampTurn(Math.atan2(Math.sin(delta),Math.cos(delta)),.52):0,
+      action:riding?'ride':'walk',phase:(travelOffset+d)/(riding?1.05:.70*scale)+seed};
+  }
+  function guestAt(g,state,fraction,clock){
+    const hole=state.holes[g.hole];if(!hole)return null;
+    const prior={x:g.priorX??g.x,y:g.priorY??g.y};
+    if(distance(prior,g)>.0001){
+      const route=g.travel;
+      if(route){
+        const len=distance(route.from,route.to),position=between(prior,g,fraction);
+        const t=len>.0001?distance(route.from,position)/len:1;
+        const path=routeForTravel(route);
+        const pose=traveler(path,t,route.ride,g.id*.31,route.odometer||0);
+        if(route.stage==='walk'&&!route.toCup)pose.ball=route.to;
+        return pose;
+      }
+      return traveler(routeBetween(prior,g),fraction,g.phase==='transfer'&&state.holes.length>=9,g.id*.31);
+    }
+    if(g.phase==='puttPractice'&&g.puttVisit){
+      const {from,to}=g.puttVisit,angle=heading(from,to);
+      const elapsed=3-g.wait+fraction;
+      const cycle=Math.max(0,elapsed)%1;
+      const ball=cycle<.86?ballAt(from,to,'putter',clamp((cycle-.3)/.52)):null;
+      return {...stance(from,angle,'putter',guestScale),heading:angle,
+        action:elapsed<0?'address':'swing',club:'putter',phase:cycle,ball};
+    }
+    if(g.phase==='rangePractice'&&g.practice){
+      const {from,to,duration,bay}=g.practice,angle=heading(from,to);
+      const elapsed=duration-g.wait+fraction;
+      const swing=Math.max(0,elapsed)/2%1;
+      const pose=stance(from,angle,'iron',guestScale);
+      const flight=clamp((swing-.36)/.56);
+      const ball=swing<.93?ballAt(from,to,'iron',flight,bay%2?.25:-.25):null;
+      return {...pose,heading:angle,action:elapsed<0?'address':'swing',club:'iron',phase:swing,ball};
+    }
+    if(g.phase==='rangeQueue'||(g.phase==='transfer'&&distance(g,hole.tee)>.4)){
+      return {x:g.x,y:g.y,heading:heading(g,hole.tee),action:'rest',club:'iron',phase:0};
+    }
+    if(g.phase==='regroup'||g.teeHold){
+      const angle=heading(g,hole.pin,g.lastHeading),side=g.id%2?1:-1;
+      const offset=.32+(g.id%4)*.13;
+      return {x:g.x-Math.sin(angle)*side*offset,y:g.y+Math.cos(angle)*side*offset,
+        heading:angle,action:'rest',club:'putter',phase:0};
+    }
+    if(g.preShot?.type==='read'){
+      const elapsed=clamp((g.preShot.duration-g.wait+fraction)/g.preShot.duration);
+      const side=Math.min(3,Math.floor(elapsed*4)),angle=heading(g.ball,hole.pin)+side*Math.PI/2;
+      return {x:g.ball.x-.67*Math.cos(angle),y:g.ball.y-.67*Math.sin(angle),heading:angle,
+        club:'putter',action:'rest',phase:0,ball:g.ball};
+    }
+    const striking=g.phase==='shot'&&g.from&&g.to;
+    const ball=striking?g.from:g.ball,target=striking?(g.landing||g.to):hole.pin;
+    const angle=heading(ball,target,g.lastHeading??heading(g,hole.pin));
+    const club=striking&&g.shotClub?g.shotClub:window.FairGame.guestClub(ball,hole.pin);
+    const at=stance(ball,angle,club,guestScale);
+    if(!striking)return {...at,heading:angle,action:'address',club,phase:clock/1850+g.id*.37,ball};
+    const duration=g.shotDuration||2,cycle=clamp((duration-g.wait+fraction)/duration);
+    // The swing leads, then the airborne ball and the finish overlap.
+    const strikeAt=club==='putter'?.33:.41;
+    const swing=cycle<strikeAt?impact*cycle/strikeAt:Math.min(1,impact+(cycle-strikeAt)*(club==='putter'?1.08:1.2));
+    const flight=clamp((cycle-strikeAt)/(.96-strikeAt));
+    return {...at,heading:angle,action:'swing',club,phase:swing,ball:ballAt(ball,target,club,flight,g.shotCurve||0)};
+  }
+  function backswing(elapsed,club){
+    const t=clamp(elapsed/(club==='putter'?320:530));return top*t*t*(3-2*t);
+  }
+  function launch(shot,start,windup){
+    const putt=shot.club==='putter',yards=distance(shot.from,shot.to)*A.YARDS;
+    const take=(1-clamp(windup/top))*(putt?160:270),down=putt?115:155;
+    const air=putt?Math.max(390,Math.min(950,340+yards*15)):Math.max(1000,Math.min(4200,900+yards*9));
+    return {...shot,start,windup,take,down,air,release:take+down,duration:take+down+air,heading:heading(shot.from,shot.aim||shot.to),struck:false};
+  }
+  function playerStroke(f,now){
+    const age=Math.max(0,now-f.start),progress=clamp((age-f.release)/f.air);
+    let phase;
+    if(age<f.take)phase=mix(f.windup,top,age/f.take);
+    else if(age<f.release)phase=mix(top,impact,(age-f.take)/f.down);
+    else phase=mix(impact,1,clamp((age-f.release)/(f.club==='putter'?315:655)));
+    return {...stance(f.from,f.heading,f.club,playerScale),heading:f.heading,action:'swing',club:f.club,phase,
+      ball:ballAt(f.from,f.to,f.club,progress,f.curve||0),contact:age>=f.release,done:age>=f.duration};
+  }
+  function ballAt(from,to,club,t,curve=0){
+    t=clamp(t);
+    const tiles=distance(from,to);let along,height=0;
+    if(club==='putter')along=1-(1-t)*(1-t);
+    else{
+      const carry=club==='wedge'?.94:club==='driver'?.83:.88;
+      const peak=Math.min(78,6+tiles*(club==='wedge'?7:club==='driver'?5.3:6));
+      if(t<=.84){const k=t/.84;along=carry*k;height=4*peak*k*(1-k)}
+      else if(t<=.94){const k=(t-.84)/.10;along=mix(carry,(1+carry)/2,k);height=(club==='wedge'?.09:.15)*peak*4*k*(1-k)}
+      else{const k=(t-.94)/.06;along=mix((1+carry)/2,1,1-(1-k)*(1-k))}
+    }
+    const point=between(from,to,along);
+    if(club!=='putter'&&tiles>.01&&t<.84){
+      const bend=Math.sin(Math.PI*t/.84)*Math.min(.4,tiles*.035)*curve;
+      point.x-=(to.y-from.y)/tiles*bend;point.y+=(to.x-from.x)/tiles*bend;
+    }
+    return {...point,height};
+  }
+  window.FairMotion=Object.freeze({guestScale,playerScale,bearings,bearingIndex,contact,stance,heading,guestAt,routeBetween,routeForTravel,travelDistance,onPath,traveler,backswing,launch,playerStroke});
+})();

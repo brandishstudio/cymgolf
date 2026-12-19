@@ -1,0 +1,177 @@
+(() => {
+  'use strict';
+  const A=window.FairWorld;
+  function create(G,safe,ico){
+    const s=G.s,B=G.club,book=B.book,cash=G.money;
+    let format='invitational',fee=B.formats.invitational.prices[1],planning=false,resultId=null;
+    const text=(root,id,value)=>{const el=root.querySelector('#'+id);if(el&&el.textContent!==String(value))el.textContent=value};
+    const span=(id,value)=>'<b id="'+id+'">'+safe(value)+'</b>';
+    function facility(id){
+      const cfg=B.outlets[id],o=book.outlets[id],name=cfg.name;
+      if(!B.unlocked())return '<article class="facility"><h3>'+name+'</h3><p>'+cfg.description+'</p><b>Opens at nine holes · '+s.holes.length+'/9</b></article>';
+      const blocked=B.outletBlock(id);
+      if(blocked)return '<article class="facility"><h3>'+name+'</h3><p>'+cfg.description+'</p><b>'+blocked+'</b></article>';
+      const head='<header><span class="retail-icon">'+ico(cfg.icon)+'</span><div><h3>'+name+'</h3><small>'+(o.owned?(o.trading?'Open today':'Service paused'):'Available to open')+'</small></div></header>';
+      const rates='<p class="facility-cost">'+cash(cfg.supply)+' '+cfg.costName+' per sale · '+cash(cfg.wages)+' staffing per open day</p>';
+      if(!o.owned)return '<article class="facility">'+head+'<p>'+cfg.description+'</p>'+rates+'<button class="secondary buy-facility" data-open-outlet="'+id+'" id="open-'+id+'" '+(s.cash<cfg.setup?'disabled':'')+'>'+ (id==='cart'?'Hire Maya':'Open '+name.toLowerCase())+' · '+cash(cfg.setup)+'</button></article>';
+      const capacity=id==='rental'?'<p id="rental-capacity">'+B.activeRentals()+' / '+cfg.capacity+' carts out</p>':
+        id==='lessons'?'<p id="lesson-capacity">'+o.todayUnits+' / '+cfg.capacity+' lessons booked today</p>':'';
+      const prices=cfg.prices.map(price=>'<option value="'+price+'" '+(o.price===price?'selected':'')+'>'+cash(price)+'</option>').join('');
+      return '<article class="facility">'+head+'<p>'+cfg.description+'</p>'+rates+'<div class="retail-price"><label for="price-'+id+'">'+cfg.unit+' price</label><select id="price-'+id+'" data-outlet-price="'+id+'">'+prices+'</select></div>'+
+        capacity+'<div class="retail-line"><span>Sales today</span>'+span('sales-'+id,cash(book.today[id]))+'</div><div class="retail-line"><span>Orders today</span>'+span('orders-'+id,o.todayUnits)+'</div><div class="retail-line" title="After fit-out, supplies and staffing paid to date"><span>Lifetime net</span>'+span('net-'+id,cash(B.netToDate(id)))+'</div>'+
+        '<button class="plain-link" data-trade="'+id+'" id="trade-'+id+'">'+(o.trading?'Pause service':'Resume service')+'</button></article>';
+    }
+    function journal(){
+      const entries=s.log.slice(0,5).map(m=>'<div class="feedback-entry">'+safe(m.text)+'<small>'+safe(m.name)+'</small></div>').join('');
+      const last=s.finished[0];
+      return (last?'<p>Last day closed at '+cash(last.income-last.expenses)+' net.</p>':'')+(entries||'<p>Club updates appear here as the day progresses.</p>');
+    }
+    function sponsorRows(){
+      if(!B.unlocked())return '<p>Open nine holes to offer tee sponsorships.</p>';
+      return '<div class="facility-grid">'+s.holes.map(hole=>{
+        const active=B.sponsorAt(hole.id),deal=active||B.sponsorOffer(hole);
+        return '<article class="facility"><h4>Hole '+hole.id+' · '+safe(hole.name)+'</h4><p>'+safe(deal.name)+' · '+cash(deal.fee)+'</p>'+
+          (active?'<p>Active through day '+(deal.until-1)+'</p>':'<button class="secondary" data-sponsor="'+hole.id+'">Accept seven-day deal</button>')+'</article>';
+      }).join('')+'</div>';
+    }
+    function marshalCard(){
+      return '<article class="facility"><h3>Course marshal</h3><p>Monitors tee backups, nudges slow groups, and waves faster groups through at a safe tee.</p>'+
+        (G.marshal.hired?'<p id="marshal-status">'+safe(G.marshal.status)+'</p><p>'+cash(G.marshalWages)+' per day</p>':
+          B.unlocked()?'<button class="secondary" id="hire-marshal" data-dialog="hire-marshal">Hire marshal · '+cash(G.marshalCost)+'</button><p>'+cash(G.marshalWages)+' per day</p>':'<p>Opens at nine holes</p>')+'</article>';
+    }
+    const memberCharge=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+    let selectedProject='land';
+    function selectAssessmentProject(id){selectedProject=id}
+    function assessmentPanel(){
+      const {active,last,nextDay}=G.assessments;
+      const lastName=last?.name?' · '+safe(last.name):'';
+      const result=last?'<p><b>Last vote'+lastName+'</b> · '+(last.cancelled?'Cancelled. The project was completed before the vote.':
+        cash(last.amount)+' '+(last.passed?'passed':'failed')+' · '+last.yes+' yes, '+last.no+' no.')+'</p>':'';
+      const projects=G.assessmentProjects();
+      const funded=projects.filter(p=>G.projectFunds(p.id)>0).map(p=>safe(p.name)+' '+cash(G.projectFunds(p.id)));
+      const reserves=funded.length?'<p><b>Reserved for projects</b> · '+funded.join(' · ')+'. Funds apply when you buy land or build the amenity.</p>':'';
+      if(active){
+        return '<p><b>'+cash(active.amount)+' vote open'+(active.name?' · '+safe(active.name):'')+'</b> · '+active.members+' eligible members. Results on day '+active.closeDay+'.</p>'+result+reserves;
+      }
+      if(s.day<nextDay)return result+reserves+'<p>Next proposal available on day '+nextDay+'.</p>';
+      const project=projects.find(p=>p.id===selectedProject)||projects[0];
+      const select='<label for="assessment-project">Project</label> <select id="assessment-project">'+projects.map(p=>
+        '<option value="'+p.id+'" '+(p===project?'selected':'')+'>'+safe(p.name)+(p.complete?' · Complete':p.eligible?'':' · Locked')+'</option>').join('')+'</select>';
+      let details='<p>Project cost <b>'+cash(project.cost)+'</b></p>';
+      if(project.complete)details+='<p>This project is already complete.</p>';
+      else if(!project.eligible)details+='<p>Unlock with '+safe(project.requirement)+'.</p>';
+      else{
+        const amounts=G.assessmentOptions(project.id);
+        if(!amounts.length)details+='<p>This project is fully funded.</p>';
+        else{
+          const {satisfaction,reason}=G.assessmentSupport(project.id,amounts[0]);
+          details+='<p>Member satisfaction <b>'+satisfaction.toFixed(1)+' / 5</b>. '+safe(reason)+'</p>';
+          const options=amounts.map(amount=>{
+            const estimate=G.assessmentSupport(project.id,amount);
+            return '<article class="facility"><h4>'+cash(amount)+'</h4><p>About '+memberCharge.format(estimate.perMember)+' per member</p><p>'+Math.round(estimate.support*100)+'% estimated support</p>'+
+              '<button class="secondary" data-assessment="'+amount+'" data-assessment-project="'+project.id+'" aria-label="Call vote for '+cash(amount)+' for '+safe(project.name)+'">Call vote</button></article>';
+          }).join('');
+          details+='<div class="facility-grid">'+options+'</div>';
+        }
+      }
+      return result+reserves+select+details;
+    }
+    function operations(){
+      const amenities='<section><h3>Course amenities</h3><p>Unlock these in Scenery with golfer arrivals or private members. Income settles at day’s end using daily visits or membership, whichever is higher, adjusted for the club rating. Limits apply per building.</p><div class="feedback-entry">'+Object.entries(A.amenities).map(([id,a])=>{
+        const status=G.amenityStatus(id);
+        return '<p><b>'+a.name+'</b> · '+(status.owned?'Built':status.unlocked?'Available in Scenery':'Locked')+'<br>'+status.progress+'<br>Build '+cash(a.cost)+' · Upkeep '+cash(a.upkeep)+'/day · Up to '+cash(a.capacity*a.rate)+'/day gross</p>';
+      }).join('')+'</div></section>';
+      const fees=s.charter?.mode==='private'?'<section class="green-fees"><h3>Private membership</h3><p><b>'+s.charter.members+'</b> members pay '+cash(s.charter.dues)+' each per game day. Collected today '+cash(book.today.dues)+'.</p><p>Foursomes tee off on a seven-minute schedule when there’s room. Membership adjusts daily with the club rating. Private service adds $120 to daily upkeep. Members expect better scenery and cart paths.</p></section>':'<section class="green-fees"><h3>Green fee</h3><p>Every seven minutes, up to four golfers can book a tee time. Higher green fees can mean fewer seats sold.</p><div class="fee-line"><label><span class="field-row"><span>Per golfer</span><span id="fee-value">'+cash(s.fee)+'</span></span><input id="fee" type="range" min="8" max="100" step="1" value="'+s.fee+'" aria-label="Green fee per golfer"></label><button class="secondary" data-dialog="fee">Set fee</button></div><p id="fee-response" aria-live="polite"></p></section>';
+      const ledger='<section class="receipts"><h3>Today’s takings</h3><dl>'+Object.entries(B.receiptNames).map(([k,label])=>'<div><dt>'+label+'</dt><dd id="receipt-'+k+'">'+cash(book.today[k])+'</dd></div>').join('')+'</dl><small>Other income includes awards, refunds and earlier unitemized receipts.</small><p>Disaster repairs today '+span('disaster-expenses',cash(s.disasterRepairExpenses||0))+'</p></section>';
+      return '<div class="ops-heading"><h3>'+ (s.charter?.mode==='private'?'Private club':s.charter?.mode==='public'?'Public course':'Club operations')+'</h3><span>Day <b id="club-day">'+s.day+'</b> · <b id="club-visits">'+s.visits+'</b> visits today</span></div>'+
+        '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+
+        '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('grill')+facility('drone')+facility('rental')+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
+        (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds are reserved for that project.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
+        '<details class="club-journal"><summary>Tee box sponsorships</summary><p>Get paid upfront for seven days of signage. Busier holes earn more. Crowding nearby tees with signs can lower scenery reviews.</p><p id="sponsor-response" role="status"></p><div id="sponsor-offers">'+sponsorRows()+'</div></details>'+
+        amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
+    }
+    let lastJournal=null;
+    function updateOperations(root){
+      text(root,'club-day',s.day);text(root,'club-visits',s.visits);text(root,'club-cash',cash(s.cash));text(root,'club-income',cash(s.income));text(root,'club-upkeep',cash(G.upkeep()));
+      const assessment=root.querySelector('#assessment-panel');
+      if(assessment){
+        const html=assessmentPanel();
+        if(assessment.innerHTML!==html&&assessment.dataset.panel!==html){
+          const focused=document.activeElement;
+          assessment.innerHTML=html;assessment.dataset.panel=html;
+          if(focused?.id==='assessment-project')assessment.querySelector('#assessment-project')?.focus({preventScroll:true});
+        }
+      }
+      text(root,'marshal-status',G.marshal.status);
+      const hire=root.querySelector('#hire-marshal');if(hire)hire.disabled=s.cash<G.marshalCost;
+      text(root,'rental-capacity',B.activeRentals()+' / '+B.outlets.rental.capacity+' carts out');
+      text(root,'lesson-capacity',book.outlets.lessons.todayUnits+' / '+B.outlets.lessons.capacity+' lessons booked today');
+      const offers=root.querySelector('#sponsor-offers');
+      if(offers?.parentElement.open){
+        const rows=sponsorRows();
+        if(offers.dataset.rows!==rows){offers.innerHTML=rows;offers.dataset.rows=rows}
+      }
+      text(root,'snack-sales',cash(s.soldSnacks||0));text(root,'disaster-expenses',cash(s.disasterRepairExpenses||0));
+      for(const id of Object.keys(B.receiptNames))text(root,'receipt-'+id,cash(book.today[id]));
+      for(const [id,o] of Object.entries(book.outlets)){
+        const buy=root.querySelector('#open-'+id);if(buy)buy.disabled=s.cash<B.outlets[id].setup;
+        text(root,'sales-'+id,cash(book.today[id]));text(root,'orders-'+id,o.todayUnits);text(root,'net-'+id,cash(B.netToDate(id)));
+      }
+      if(lastJournal!==s.log[0]){lastJournal=s.log[0];const box=root.querySelector('#ops-journal');if(box)box.innerHTML=journal()}
+    }
+    function selectFormat(kind){if(!Object.hasOwn(B.formats,kind))return;format=kind;fee=B.formats[kind].prices[1]}
+    function selectFee(price){if(B.formats[format].prices.includes(price))fee=price}
+    function plan(){resultId=null;planning=true}
+    function selectResult(id){if(book.history.some(e=>e.id===id)){resultId=id;planning=false}}
+    function host(){const result=B.host(format,fee);if(result.ok){planning=false;resultId=null}return result}
+    function displayed(){
+      if(book.active)return book.active;
+      if(resultId)return book.history.find(e=>e.id===resultId);
+      if(!planning&&book.history[0]?.endDay===s.day)return book.history[0];
+      return null;
+    }
+    function eventStamp(){
+      const event=displayed();if(event)return [event.id,event.scoresPosted,event.endDay||0,s.paused].join('/');
+      const q=B.quote(format,fee);
+      return ['plan',format,fee,s.day,q.low,q.high,q.reason,book.history[0]?.id||0].join('/');
+    }
+    function pastEvents(){
+      if(!book.history.length)return '';
+      return '<section class="event-history"><h3>Past tournaments</h3>'+book.history.map(e=>'<button id="past-'+e.id+'" data-result="'+e.id+'"><span>'+safe(B.formats[e.kind].name)+' <small>· Day '+e.endDay+'</small></span><b>'+cash(B.eventNet(e))+' net</b></button>').join('')+'</section>';
+    }
+    function planner(){
+      const f=B.formats[format],q=B.quote(format,fee);
+      const options=Object.entries(B.formats).filter(([,item])=>item.prices.length).map(([id,item])=>'<option value="'+id+'" '+(id===format?'selected':'')+'>'+item.name+' · '+item.holes+' holes</option>').join('');
+      const prices=f.prices.map(p=>'<option value="'+p+'" '+(p===fee?'selected':'')+'>'+cash(p)+'</option>').join('');
+      return '<div class="meet-title"><span class="meet-icon">'+ico('trophy')+'</span><div><h3>Host a tournament</h3><p>Golfers play your course for the prize purse. You set the entry fee.</p></div></div>'+
+        '<div class="event-columns"><section class="event-options"><div class="event-field"><label for="event-format">Tournament</label><select id="event-format">'+options+'</select></div><div class="event-field"><label for="event-fee">Entry per golfer</label><select id="event-fee">'+prices+'</select></div><p>Stroke play on holes 1 to '+f.holes+'. Up to '+f.capacity+' golfers start on different tees. Course reputation and the entry fee affect turnout.</p></section>'+
+        '<section class="event-budget"><h3>Event budget</h3><dl><div><dt>Expected field</dt><dd>'+q.low+'–'+q.high+' golfers</dd></div><div><dt>Entry fees</dt><dd>'+cash(q.low*fee)+' to '+cash(q.high*fee)+'</dd></div><div><dt>Hosting costs</dt><dd>'+cash(f.hosting)+'</dd></div><div><dt>Prize purse</dt><dd>'+cash(f.purse)+'</dd></div><div class="event-total"><dt>Projected net</dt><dd>'+cash(q.lowNet)+' to '+cash(q.highNet)+'</dd></div></dl></section></div>'+
+        '<div class="booking-foot"><p>'+safe(q.reason||('Break even with '+q.breakEven+' entries. Hosting and purse are paid when the field registers.'))+'</p><button class="primary yellow" id="host-event" data-dialog="host-event" '+(q.reason?'disabled':'')+'>'+ico('trophy')+'Host for '+cash(q.cost)+'</button></div>'+pastEvents();
+    }
+    function board(event){
+      const done=!!event.endDay,f=B.formats[event.kind],ranked=B.leaders(event),winners=done?B.winners(event):[];
+      let last=null,rank=0;
+      const rows=ranked.map((r,i)=>{
+        const thru=r.cards.length,diff=r.strokes-r.par;
+        if(last!==diff)rank=i+1;last=diff;
+        const tied=thru>0&&ranked.some(o=>o!==r&&o.cards.length&&o.strokes-o.par===diff);
+        const rankText=thru?((tied?'T':'')+rank):'·',relative=!thru?'·':diff===0?'E':diff>0?'+'+diff:String(diff);
+        return '<tr'+(done&&rank===1?' class="winning-row"':'')+'><td>'+rankText+'</td><th scope="row">'+safe(r.name)+'</th><td>'+(done?'F':thru||('Tee '+r.start))+'</td><td>'+relative+'</td><td>'+(thru?r.strokes:'·')+'</td>'+(done?'<td>'+cash(r.prize||0)+'</td>':'')+'</tr>';
+      }).join('');
+      let subtitle=event.finished+' of '+event.field.length+' golfers have finished. '+(s.paused?'The course clock is paused.':'Scores update when a golfer finishes a hole.');
+      if(done)subtitle=winners.join(' and ')+(winners.length===1?' won the ':' tied for first and share the ')+cash(event.purse)+' purse.';
+      return '<div class="meet-title"><span class="meet-icon">'+ico('trophy')+'</span><div><small>'+(done?'Final results · Day '+event.endDay:'Live leaderboard · Day '+event.day)+'</small><h3>'+f.name+'</h3><p>'+safe(subtitle)+'</p></div></div>'+
+        '<div class="event-totals"><div><small>Entry fees</small><b>'+cash(event.entries)+'</b></div><div><small>Hosting and purse</small><b>'+cash(event.hosting+event.purse)+'</b></div><div><small>Event net</small><b>'+cash(B.eventNet(event))+'</b></div></div>'+
+        '<table class="leaderboard"><thead><tr><th>Pos</th><th>Golfer</th><th>Thru</th><th>To par</th><th>Strokes</th>'+(done?'<th>Prize</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+        (done?'<div class="actions"><button id="plan-event" class="secondary" data-dialog="plan-event">Plan next tournament</button></div>':'<div class="board-foot"><small>Play carries over if the course closes for the day.</small><div class="actions">'+(s.paused?'<button class="secondary" data-dialog="event-resume" id="event-resume">Resume play</button>':'')+'<button class="secondary" data-dialog="watch-event" id="watch-event">Watch on course</button></div></div>');
+    }
+    function tournaments(){const e=displayed();return e?board(e):planner()}
+    function watching(){
+      const event=book.active;if(!event)return null;
+      const row=B.leaders(event).find(r=>r.cards.length<event.holes);
+      return row?s.guests.find(g=>g.id===row.guest&&g.eventId===event.id):null;
+    }
+    return {operations,updateOperations,selectAssessmentProject,selectFormat,selectFee,plan,selectResult,host,tournaments,eventStamp,watching};
+  }
+  window.FairClubhouse=Object.freeze({create});
+})();
