@@ -30,13 +30,13 @@ Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (
 
 Players choose public course or private club at the start of a new game, right after the landscape. Older saves without a choice get asked once when they load. Before December 19, 2026 this choice happened at nine holes.
 
-Players name their club in the game, right after the landscape and before public or private. If the homepage's old setup dialog saved a name in this browser, it's prefilled. Saves still on the old default name, "Chime Country Club", get asked once. The homepage's Play free buttons go straight to /play/, so the homepage setup dialog is no longer reachable (its code is still in index.html).
+Players name their club in the game, right after the landscape and before public or private. If the homepage's old setup dialog saved a name in this browser, it's prefilled. Saves still on the old default name, "Chime Country Club", get asked once.
+
+Start a new club lives in the How to play (?) dialog. It asks for confirmation, then `G.startOver()` blocks autosave, deletes the game save and the old homepage setup, and reloads. The homepage's Play free buttons go straight to /play/, so the homepage setup dialog is no longer reachable (its code is still in index.html).
 
 ## Next up
 
-Starting over is not possible yet without clearing browser storage. Add an explicit "Start a new club" option that never wipes a save silently.
-
-After that, add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
+Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
 
 Open QA: finishing a full round, reloading a save mid-game, and each disaster.
 

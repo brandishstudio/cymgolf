@@ -295,7 +295,15 @@
     save();
     return true;
   }
+  let resetting=false;
+  function startOver(){
+    // Block autosave so nothing writes the old club back before the reload.
+    resetting=true;
+    try{localStorage.removeItem(SAVE);localStorage.removeItem('cymgolf-onboarding-v1')}catch{}
+    location.reload();
+  }
   function save(){
+    if(resetting)return true;
     try{localStorage.setItem(SAVE,JSON.stringify(s));saveOk=true}catch{saveOk=false}
     return saveOk;
   }
@@ -1084,5 +1092,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,charterPending,chooseCharter,decideRequest,LAND_COST,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,LAND_COST,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();
