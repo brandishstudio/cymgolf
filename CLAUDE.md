@@ -39,3 +39,7 @@ Connect the homepage's Play free flow to the game. The setup choices (club name,
 After that, add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
 
 Open QA: finishing a full round, reloading a save mid-game, and each disaster.
+
+## Release notes page
+
+Brent's private release notes live at /release-notes-97a6d105/ (unlisted, noindex, not linked anywhere, no analytics). Only game-facing changes go there, newest first, in plain player-friendly language. Add an entry whenever a game change ships.
