@@ -4,7 +4,7 @@
   'use strict';
   const A=window.FairWorld,dist=A.distance,limit=(v,lo=0,hi=100)=>Math.max(lo,Math.min(hi,v));
   const blend=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
-  const treeTypes=new Set(['oak','pine','birch']);
+  const treeTypes=new Set(['oak','pine','birch','cypress','palm']);
   const pavedSteps=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
   function lineFor(h){return h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin]}
   function crossing(a,b,c,d){

@@ -90,7 +90,7 @@
         center=bunker||bridge||center;
       }
       if(id==='lightning'){
-        const trees=A.props(s).filter(p=>['oak','birch','pine'].includes(p.kind)&&A.distance(p,center)<3.6);
+        const trees=A.props(s).filter(p=>['oak','birch','pine','cypress','palm'].includes(p.kind)&&A.distance(p,center)<3.6);
         fallen=trees[0]||null;
       }
       const radius=green?3:major?6:5;
@@ -147,9 +147,11 @@
         progress();api.changed();
       }
       if(book.active||s.day<book.due||s.minutes<book.minute||!api.canStart())return;
-      const total=Object.values(types).reduce((sum,type)=>sum+type.weight,0);
+      // Wildlife incidents follow the landscape's wildlife rules (no boars on the links).
+      const ids=Object.keys(types).filter(id=>A.incidentAllowed(s.terrain,id));
+      const total=ids.reduce((sum,id)=>sum+types[id].weight,0);
       let draw=random()*total;
-      const id=Object.keys(types).find(id=>(draw-=types[id].weight)<0);
+      const id=ids.find(id=>(draw-=types[id].weight)<0)||ids.at(-1);
       if(random()>=risk(id)){schedule(8,15);return}
       begin(id);
     }

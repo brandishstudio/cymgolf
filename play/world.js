@@ -140,17 +140,44 @@
     return 'rough';
   }
   const terrains=Object.freeze({
-    countryside:{name:'Rolling countryside', description:'Gentle hills, mixed woodland and reed-fringed ponds. Look for rabbits and ducks.',
-      height:5, trees:.24, ponds:9, creek:true, sand:.79, wildlife:['rabbit','duck'], wind:5},
-    mountain:{name:'Mountain valley', description:'Pine slopes, granite outcrops and a creek. Deer cross the fairways and hawks circle overhead.',
-      height:13, trees:.39, ponds:3, creek:true, sand:.86, wildlife:['deer','hawk'], wind:8},
-    coast:{name:'Coastal cliffs', description:'Rocky headlands, low scrub and sea cliffs. Gulls ride the onshore breeze.',
-      height:8, trees:.065, ponds:1, shore:32, sand:.78, wildlife:['gull','rabbit'], wind:12},
-    desert:{name:'Desert oasis', description:'Dry washes, scattered rocks and a spring-fed oasis. Lizards dart between patches of scrub.',
-      height:6, trees:.018, ponds:1, sand:.59, wildlife:['lizard','hawk'], wind:8},
-    links:{name:'Irish Links', description:'Coastal dunes, tall grass and very few trees, with the ocean on one side. Watch for hares, gulls and heavy gusts.',
-      height:5, trees:.009, ponds:0, shore:31, sand:.63, wildlife:['hare','gull'], wind:14}
+    countryside:{name:'Rolling countryside', description:'Gentle hills, oak and birch woods, hawthorn hedgerows and reed-fringed ponds. Look for rabbits, ducks and foxes.',
+      height:5, trees:.24, ponds:9, creek:true, sand:.79, wind:5},
+    mountain:{name:'Mountain valley', description:'Pine and aspen slopes, granite outcrops and a creek. Deer cross the fairways and hawks circle overhead.',
+      height:13, trees:.39, ponds:3, creek:true, sand:.86, wind:8},
+    coast:{name:'Coastal cliffs', description:'Rocky headlands, wind-bent cypress and coastal scrub above the sea. Gulls ride the breeze and deer wander the fairways.',
+      height:8, trees:.065, ponds:1, shore:32, sand:.78, wind:12},
+    desert:{name:'Desert oasis', description:'Fan palms around a spring-fed oasis, with cactus, creosote and dry washes beyond. Watch for lizards, jackrabbits and hawks.',
+      height:6, trees:.018, ponds:1, sand:.59, wind:8},
+    links:{name:'Irish Links', description:'Tall marram dunes, golden gorse and no trees, with the ocean on one side. Watch for hares, rabbits, gulls and heavy gusts.',
+      height:5, trees:.009, ponds:0, shore:31, sand:.63, wind:14}
   });
+  // What grows and lives in each landscape. The build menu, the generated
+  // scenery, ambient wildlife and wildlife incidents all read these rules.
+  const NATURAL=new Set(['oak','pine','birch','flowers','rock','reeds','bush','hawthorn','cypress','palm','cactus','creosote','gorse','marram']);
+  const LEGACY_NATURAL=['oak','pine','birch','flowers','rock','reeds'];
+  const flora=Object.freeze({
+    countryside:{natural:['oak','birch','hawthorn','flowers','rock','reeds'],wildlife:['rabbit','duck','fox'],incidents:['boar','goose'],
+      names:{flowers:['Wildflowers','Scatter meadow flowers such as ox-eye daisies and poppies.']}},
+    mountain:{natural:['pine','birch','rock','flowers','reeds'],wildlife:['deer','hawk'],incidents:['boar','goose'],
+      names:{birch:['Aspen grove','Plant quaking aspen, the white-barked tree of mountain meadows.'],rock:['Granite boulders','Set weathered granite alongside the fairway.'],flowers:['Alpine wildflowers','Add columbine and paintbrush color to a mountain meadow.']}},
+    coast:{natural:['cypress','bush','rock','flowers','reeds'],wildlife:['gull','deer'],incidents:['boar','goose'],
+      names:{bush:['Coastal scrub','Low, salt-tolerant shrubs that hug the bluffs.'],rock:['Sea rocks','Craggy headland stone weathered by spray.'],flowers:['Sea thrift','Pink cushions of thrift that flower on the cliff tops.']}},
+    desert:{natural:['palm','cactus','creosote','rock','flowers','reeds'],wildlife:['lizard','hawk','jackrabbit'],incidents:['goose'],surfacesHidden:['heather'],
+      names:{flowers:['Desert wildflowers','Globemallow and desert marigold for a splash of spring color.'],reeds:['Oasis reeds','Plant reeds where the spring meets the pond.']}},
+    links:{natural:['gorse','marram','rock','flowers'],wildlife:['hare','rabbit','gull'],incidents:['goose'],
+      names:{flowers:['Dune wildflowers','Bird’s-foot trefoil and wild thyme that carpet the fixed dunes.'],rock:['Stone outcrop','A low outcrop of weathered coastal stone.']}}
+  });
+  function toolAllowed(terrain,id){
+    const rules=flora[terrain];
+    if(NATURAL.has(id))return rules?rules.natural.includes(id):LEGACY_NATURAL.includes(id);
+    return !rules?.surfacesHidden?.includes(id);
+  }
+  function toolName(terrain,id){return flora[terrain]?.names?.[id]?.[0]||tools[id]?.name||id}
+  function toolHint(terrain,id){return flora[terrain]?.names?.[id]?.[1]||tools[id]?.hint||''}
+  function incidentAllowed(terrain,id){
+    const rules=flora[terrain];
+    return !rules||!['boar','goose'].includes(id)||rules.incidents.includes(id);
+  }
   function chooseTerrain(choice,seed){
     const ids=Object.keys(terrains);
     if(choice==='random')return ids[Math.floor(hash(seed,19,495)*ids.length)];
@@ -178,12 +205,59 @@
     return (1-b)*(hash(i,j,seed)*(1-a)+hash(i+1,j,seed)*a)+
       b*(hash(i,j+1,seed)*(1-a)+hash(i+1,j+1,seed)*a);
   }
+  // Irish Links dunes: tall ridges that run parallel to the shore with low
+  // corridors between them. The starter holes, paths and clubhouse sit in
+  // carved-out corridors, and saddles let new holes cross from one valley
+  // to the next. Heights are cached on a grid because the renderer samples
+  // terrain per pixel.
+  const DUNE_HEIGHT=16, DUNE_PERIOD=16, DUNE_HALF_WIDTH=4.5;
+  let duneGrid=null;
+  function lineDistance(x,y,line){
+    let best=Infinity;
+    for(const [a,b,dx,dy,inv] of line.segments){
+      const t=clamp(((x-a)*dx+(y-b)*dy)*inv,0,1);
+      best=Math.min(best,Math.hypot(x-a-t*dx,y-b-t*dy));
+    }
+    return best;
+  }
+  const smoothstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+  function rawDune(x,y){
+    const {seed,phase}=landscape;
+    const u=x+3.4*Math.sin(y*.11+phase)+4*(smoothNoise(x/11,y/11,seed+61)-.5);
+    const t=((u/DUNE_PERIOD)%1+1)%1, d=Math.abs(t-.5)*DUNE_PERIOD;
+    const ridge=d<DUNE_HALF_WIDTH?(1-(d/DUNE_HALF_WIDTH)**2)**2:0;
+    const along=.45+.85*smoothNoise(x/7,y/8,seed+67);
+    const hummocks=.25+.75*smoothNoise(x/3.2,y/3.2,seed+71);
+    const corridor=Math.min(...courses.map(c=>lineDistance(x,y,c)),...paths.map(p=>lineDistance(x,y,p)+.8));
+    const clear=smoothstep(3,6.5,corridor)*smoothstep(4,8.5,Math.hypot(x-HOUSE.x,y-HOUSE.y));
+    return DUNE_HEIGHT*ridge*along*(.75+.25*hummocks)*clear+.8*hummocks*clear;
+  }
+  function buildDunes(){
+    duneGrid=null;
+    if(landscape?.id!=='links')return;
+    const b=estates[18],w=b.width+3,h=b.height+3,grid=new Float32Array(w*h);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++)grid[j*w+i]=rawDune(b.minX-1+i,b.minY-1+j);
+    duneGrid={grid,w,h,x0:b.minX-1,y0:b.minY-1};
+  }
+  function duneHeight(x,y){
+    if(!duneGrid)return 0;
+    const {grid,w,h,x0,y0}=duneGrid,gx=x-x0,gy=y-y0,i=Math.floor(gx),j=Math.floor(gy);
+    if(i<0||j<0||i>=w-1||j>=h-1)return 0;
+    const u=gx-i,v=gy-j,at=(a,b)=>grid[b*w+a];
+    return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
+  }
   function baseMaterial(x,y,layouts){
     if(!landscape)return originalMaterial(x,y,layouts);
     if(oceanAt(x,y))return 'water';
     const old=originalMaterial(x,y,layouts);
     if(['green','tee','fairway','fringe','path'].includes(old))return old;
     if(naturalClearance(x,y))return old==='bunker'?'bunker':'rough';
+    if(duneGrid){
+      const dune=duneHeight(x,y);
+      // Marram covers the dune faces, with wind-scoured sand blowouts on the tallest crests.
+      if(dune>10&&smoothNoise(x/2.6,y/2.6,landscape.seed+77)>.68)return 'bunker';
+      if(dune>3.5)return 'fescue';
+    }
     const {seed,ponds,creek,wetness}=landscape;
     if(ponds.some(p=>inOval(x,y,...p,.1)))return 'water';
     if(creek&&Math.abs(x-creek.x-Math.sin(y*.15+creek.phase)*4)<creek.width)return 'water';
@@ -198,7 +272,23 @@
     return Math.hypot(x-HOUSE.x,y-HOUSE.y)<4||
       courses.some(c=>nearLine(x,y,c,2.6))||paths.some(p=>nearLine(x,y,p,1));
   }
-  function configureLandscape(seed,id){
+  function generatedTree(id,variety){
+    if(id==='countryside')return variety<.48?'oak':variety<.78?'birch':'hawthorn';
+    if(id==='mountain')return variety<.8?'pine':'birch';
+    if(id==='coast')return variety<.62?'cypress':'bush';
+    if(id==='desert')return variety<.55?'creosote':'cactus';
+    // Saves made before landscapes keep the original mixed woodland.
+    return variety<.35?'birch':variety<.68?'pine':'oak';
+  }
+  function generatedAccent(id,grove){
+    if(id==='countryside')return grove>.6?'rock':grove<.32?'flowers':'hawthorn';
+    if(id==='mountain')return grove>.42?'rock':'flowers';
+    if(id==='coast')return grove>.48?'rock':grove<.3?'flowers':'bush';
+    if(id==='desert')return grove>.55?'rock':grove<.3?'flowers':'cactus';
+    return grove>.56?'rock':grove<.3?'flowers':'bush';
+  }
+  function configureLandscape(seed,id,options={}){
+    duneGrid=null;
     if(!seed)return;
     const r=n=>hash(n,seed,seed);
     const profile=terrains[chooseTerrain(id,seed)];
@@ -206,6 +296,7 @@
       amplitude:profile?profile.height*(.76+r(2)*.48):3+r(2)*7,
       phase:r(3)*Math.PI*2,ponds:[],shore:profile?.shore,
       creek:(profile?profile.creek:r(4)>.45)?{x:profile?-4+r(5)*8:-8+r(5)*48,phase:r(6)*6,width:.35+r(7)*.6}:null};
+    if(options.dunes!==false)buildDunes();
     const pondCount=profile?.ponds??(3+Math.floor(r(8)*10));
     for(let n=0;n<pondCount;n++){
       const nearCourse=profile&&n===0;
@@ -225,20 +316,30 @@
       const grove=smoothNoise(x/9,y/9,seed+23);
       if(type==='water'){
         if(!oceanAt(px,py)&&chance<.18)add(px,py,'reeds',.7+chance,seed+x+y);
-      }else if(chance<landscape.woodland*grove*1.7){
+      }else if(id==='links'){
+        // Gorse grows in thick patches on the fixed dunes; marram binds the faces.
+        const gorseField=smoothNoise(x/6,y/6,seed+91),dune=duneHeight(px,py);
+        if(gorseField>.62&&chance<.42)add(px,py,'gorse',.7+grove*.4,seed+x+y);
+        else if(dune>3.5&&chance>.80)add(px,py,'marram',.75+grove*.35,seed+x+y);
+        else if(chance<.012)add(px,py,grove>.72?'rock':'flowers',.6+grove*.3,seed+x+y);
+      }else if(id==='desert'&&landscape.ponds.some(p=>inOval(px,py,p[0],p[1],p[2]+2.6,p[3]+2.6,p[4]))){
+        // Fan palms crowd the wet ground around the spring.
+        if(chance<.38)add(px,py,'palm',.8+grove*.35,seed+x+y);
+        else if(chance<.46)add(px,py,'reeds',.7+chance,seed+x+y);
+      }else if(chance<landscape.woodland*grove*1.7||(id==='desert'&&chance<.05)){
         const variety=hash(x,y,seed+29);
-        const kind=id==='mountain'?'pine':id==='desert'?'bush':variety<.35?'birch':variety<.68?'pine':'oak';
-        add(px,py,kind,.65+grove*.5,seed+x+y);
-      }else if(chance>(id==='mountain'?.88:id==='links'?.98:.94)){
-        const kind=id==='mountain'||id==='coast'||grove>.56?'rock':grove<.3&&id!=='desert'?'flowers':'bush';
-        add(px,py,kind,.65+grove*.3,seed+x+y);
+        const kind=generatedTree(id,variety);
+        if(kind)add(px,py,kind,.65+grove*.5,seed+x+y);
+      }else if(chance>(id==='mountain'?.88:.94)){
+        const kind=generatedAccent(id,grove);
+        if(kind)add(px,py,kind,.65+grove*.3,seed+x+y);
       }
     }
   }
   function wildlifeAt(s,time){
     if(!landscape?.profile)return [];
-    const {profile,seed}=landscape;
-    return profile.wildlife.flatMap((animal,index)=>{
+    const {seed}=landscape;
+    return (flora[landscape.id]?.wildlife||[]).flatMap((animal,index)=>{
       const seconds=time/1000;
       const cycle=38+index*11;
       const elapsed=(seconds+cycle*hash(index,4,seed))%cycle;
@@ -258,7 +359,7 @@
         }else{
           const shift=(hash(index,9,seed)-.5)*4;
           x=3+progress*20-n*.85;
-          y=animal==='deer'?11+shift+Math.sin(progress*4)*3+n*.55:17+shift+Math.sin(progress*5)*2+n*.55;
+          y=animal==='deer'?11+shift+Math.sin(progress*4)*3+n*.55:animal==='fox'?14+shift+Math.sin(progress*3)*2:17+shift+Math.sin(progress*5)*2+n*.55;
         }
         return {animal,x,y,height:airborne?22+n*5:0,phase:seconds*8+n};
       }).filter(p=>{
@@ -273,7 +374,7 @@
       const home=clamp((Math.hypot(x-HOUSE.x,y-HOUSE.y)-3)/5,0,1);
       const z=amplitude*(Math.sin(x*.075+phase)*.55+Math.cos(y*.09-phase)*.45)+
         (smoothNoise(x/18,y/18,seed+45)-.5)*3;
-      const dunes=landscape.id==='links'?3.2*Math.sin(x*.54+y*.12+phase):0;
+      const dunes=duneHeight(x,y);
       const coastal=landscape.id==='coast'?8*clamp((x-24)/4,0,1):0;
       result[key(x,y)]=oceanAt(x,y)?-3:Math.round((z+dunes+coastal)*home*100)/100;
     }
@@ -467,9 +568,17 @@
     ['beacon','Links lighthouse',475,'scenery','A striped lighthouse sweeps its lamp over the fairway.'+landmarkHint],
     ['birch','Birch grove',110,'terrain','Frame the hole with a pale-trunked birch.'],
     ['rock','Boulders',60,'terrain','Cluster weathered stone alongside the fairway.'],
-    ['reeds','Reeds',35,'terrain','Plant a tuft of reeds along the bank or in shallow water.']
+    ['reeds','Reeds',35,'terrain','Plant a tuft of reeds along the bank or in shallow water.'],
+    ['hawthorn','Hawthorn',70,'terrain','A hedgerow shrub with white spring blossom and red haws.'],
+    ['bush','Shrub',45,'terrain','A low shrub that softens the edge of the rough.'],
+    ['cypress','Monterey cypress',130,'terrain','A wind-sculpted cypress that leans away from the sea.'],
+    ['palm','Fan palm',140,'terrain','A shaggy California fan palm, at home where the oasis keeps the ground wet.'],
+    ['cactus','Cactus',65,'terrain','Columnar and barrel cactus. Spiny, slow growing and very desert.'],
+    ['creosote','Creosote bush',40,'terrain','The olive-green shrub that covers the open desert.'],
+    ['gorse','Gorse',50,'terrain','A spiny, golden-flowered shrub. Lose a ball in here and it stays lost.'],
+    ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.']
   ];
-  for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds'].includes(id)};
+  for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
   for(const kind of ['saucer','flamingo','gumball','beacon'])tools[kind].landmark=true;
   const amenities={
     bar:{name:'The turn bar',cost:3500,golfers:50,members:20,width:3,height:3,upkeep:45,rate:8,capacity:30,description:'A terrace bar earns from post-round refreshments.'},
@@ -499,6 +608,11 @@
     const at=(a,b)=>z[a+','+b]||0;
     return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
   }
+  // Steepest rise across a tile, in elevation units.
+  function slopeAt(s,x,y){
+    const i=Math.floor(x),j=Math.floor(y),z=s.elevation||{},at=(a,b)=>z[a+','+b]||0;
+    return Math.max(Math.abs(at(i+1,j)-at(i,j)),Math.abs(at(i,j+1)-at(i,j)),Math.abs(at(i+1,j+1)-at(i,j+1)),Math.abs(at(i+1,j+1)-at(i+1,j)));
+  }
   const clubs=[
     {id:'driver',name:'Driver',yards:255}, {id:'iron',name:'7 iron',yards:158},
     {id:'wedge',name:'Wedge',yards:82}, {id:'putter',name:'Putter',yards:30}
@@ -507,5 +621,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={terrains,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

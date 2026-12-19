@@ -69,7 +69,7 @@
       return header(editor.redo<0?'Add a hole':'Reroute hole','flag')+'<div class="panel-copy"><div class="step-label">Hole '+String(editor.redo<0?S.holes.length+1:S.holes[editor.redo].id).padStart(2,'0')+' · '+cash(editor.redo<0?G.HOLE_COST:350)+'</div><h3>'+(first?'Place the tee':'Place the flag')+'</h3><p>'+(first?'Pick a grassy tile where golfers will start this hole.':'Pick a grassy tile at least 95 yards away. The crew will cut a fairway and a putting green.')+'</p><ol class="hole-instructions"><li class="'+(first?'current':'')+'">Choose the tee box</li><li class="'+(!first?'current':'')+'">Choose the pin position</li></ol>'+(editor.redo<0?'':'<p>The new pin commits the $350 reroute. The hole keeps its number and name. Its best score resets.</p>')+'<button class="secondary full" data-act="cancel-hole">Cancel construction</button></div>';
     }
     if(view.overview)return propertyPanel();
-    const tools=Object.entries(A.tools).filter(([,v])=>v.tab===editor.tab);
+    const tools=Object.entries(A.tools).filter(([id,v])=>v.tab===editor.tab&&A.toolAllowed(S.terrain,id)).map(([id,v])=>[id,{...v,name:A.toolName(S.terrain,id),hint:A.toolHint(S.terrain,id)}]);
     const effect=editor.tool==='kiosk'?'snack service':A.tools[editor.tool]?.landmark?A.tools[editor.tool].name.toLowerCase()+' reactions':'scenery appeal';
     const sceneryHint=editor.tool==='erase'?'Select a tile to clear it.':editor.tool==='restroom'?'Hover on dry ground to see what a new restroom would cover.':'Blue shows existing '+effect+'. Gold shows the tiles this placement would add.';
     const amenity=A.amenities[editor.tool],status=amenity?G.amenityStatus(editor.tool):null;
@@ -116,7 +116,7 @@
   }
   function panelRender(force=false){
     const r=S.round;
-    const key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',editor.tab,editor.tool,editor.brush,editor.pan,editor.hole,!!editor.draft,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
+    const key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.hole,!!editor.draft,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
@@ -228,7 +228,7 @@
     $('#view-label').previousElementSibling.style.backgroundColor=S.paused?'#e8c37c':'';
     const tool=A.tools[editor.tool];
     const coverage=tool?.tab==='scenery'&&editor.tool!=='erase'?(editor.tool==='kiosk'?'Snack reach '+A.sceneryRange.snack:editor.tool==='restroom'?'Restroom reach '+A.sceneryRange.restroom:tool.landmark?'Reaction range '+A.sceneryRange.landmark:'Scenery range '+A.sceneryRange.view)+' tiles':'';
-    const note=view.overview&&!editor.hole?'Select land to zoom in':S.round?(editor.pan?'Pan map':'Aim your shot'):editor.pan?'Pan map':editor.hole?(editor.draft?'Place flag':'Place tee'):A.tools[editor.tool].name+' · '+cash(A.tools[editor.tool].cost)+(A.amenities[editor.tool]?'/building':'/tile')+(coverage?' · '+coverage:'');
+    const note=view.overview&&!editor.hole?'Select land to zoom in':S.round?(editor.pan?'Pan map':'Aim your shot'):editor.pan?'Pan map':editor.hole?(editor.draft?'Place flag':'Place tee'):A.toolName(S.terrain,editor.tool)+' · '+cash(A.tools[editor.tool].cost)+(A.amenities[editor.tool]?'/building':'/tile')+(coverage?' · '+coverage:'');
     $('#tool-chip span').textContent=note;$('#tool-chip .ico').dataset.icon=view.overview&&!editor.hole?'map':editor.pan?'hand':editor.hole||S.round?'flag':'cursor';
     $('#start-round span').textContent=S.round?'Round in play':'Play a round';$('#start-round').disabled=!!S.round||req.active==='school';
     $('#sound .ico').dataset.icon=S.sound?'on':'off';$('#sound').setAttribute('aria-label',S.sound?'Mute sound':'Turn sound on');$('#sound').title=S.sound?'Mute sound':'Turn sound on';$('#sound').setAttribute('aria-pressed',S.sound);
@@ -363,7 +363,7 @@
       else if(result.error&&!error)error=result.error;
     }
     if(added){if(!moving)sound('build');update()}
-    else if(!moving){if(error)sound('error');notify(error||'This tile already has '+A.tools[editor.tool].name.toLowerCase()+'.')}
+    else if(!moving){if(error)sound('error');notify(error||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
 
   }
   function artCanvas(kind,width,height){return '<canvas width="'+width+'" height="'+height+'" data-art="'+kind+'" aria-hidden="true"></canvas>'}
@@ -639,9 +639,9 @@
   dlg.addEventListener('input',e=>{if(e.target.id==='fee')$('#fee-value').textContent=cash(Number(e.target.value))});
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab);editor.pan=false;update();return}
+    if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.pan=false;update();return}
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
-    if(b.dataset.tool){resetBuild();editor.tool=b.dataset.tool;setTip(A.tools[editor.tool].hint+' Click or drag to place it.');sound('click');update();return}
+    if(b.dataset.tool){resetBuild();editor.tool=b.dataset.tool;setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it.');sound('click');update();return}
     switch(b.dataset.act){
       case 'choose-reroute':scoreDialog();break;
       case 'new-hole':newHole();break;

@@ -44,7 +44,9 @@
   s.charter ||= {mode:null,members:0,dues:20,paidDay:0};
   s.amenityUnlocks ||= {};
   s.elevation ||= {};
-  A.configureLandscape(s.mapSeed,s.terrain);
+  // Links saves from before dunes keep their original ground.
+  if(!saved)s.dunes=true;
+  A.configureLandscape(s.mapSeed,s.terrain,{dunes:!!s.dunes});
   if(!saved)s.elevation=A.generatedElevations();
   refreshPracticeGreen();
   s.bridges ||= {};
@@ -288,7 +290,8 @@
     if(!terrain)return false;
     s.terrain=terrain;
     s.terrainPending=false;
-    A.configureLandscape(s.mapSeed,terrain);
+    s.dunes=true;
+    A.configureLandscape(s.mapSeed,terrain,{dunes:true});
     s.elevation=A.generatedElevations();
     refreshPracticeGreen();
     touch(true);
@@ -416,6 +419,8 @@
     if(A.oceanAt(x,y))return {error:'The ocean is outside the buildable shore.'};
     if(disasters.at({x,y}))return {error:'The grounds crew has marked this tile for disaster repair.'};
     if(A.protectedArea(s,x,y)&&!(kind==='erase'&&existingAmenity))return {error:'This space belongs to a tee, green, or the clubhouse.'};
+    if(!A.toolAllowed(s.terrain,kind))return {error:A.toolName(s.terrain,kind)+' doesn’t grow in '+(A.terrains[s.terrain]?.name||'this landscape')+'.'};
+    if(['fairway','green'].includes(kind)&&steepDune(x,y))return {error:'This dune face is too steep for '+kind+'. Build in the valley, or use Level ground first.'};
     const k=A.key(x,y), surface=A.material(s,x,y), existing=Object.hasOwn(s.props,k)?s.props[k]:A.baseProps[k];
     const amenity=A.amenities[kind];
     if(amenity){
@@ -499,11 +504,16 @@
       maxX:2+Math.max(...cells.map(p=>p[0])),maxY:2+Math.max(...cells.map(p=>p[1]))});
     save();return 'Last edit undone. '+money(last.cost-reservedRefund)+' refunded to club funds.'+(reservedRefund?' '+money(reservedRefund)+' returned to the project reserve.':'');
   }
+  // On the links, dunes decide where turf can go: tees, greens and fairways
+  // need the low corridors or ground the player has leveled.
+  const DUNE_SLOPE_LIMIT=1.7;
+  function steepDune(x,y){return s.terrain==='links'&&A.slopeAt(s,x,y)>DUNE_SLOPE_LIMIT}
   function validEndpoint(x,y,index=-1){
     if(!A.valid(x,y)||!A.valid(x-1,y-1)||!A.valid(x+1,y+1))return 'Choose a spot a little farther inside the property.';
     if(disasters.at({x,y}))return 'Choose a spot outside the affected area.';
     if(A.houseArea(x,y)||A.practiceGreenAt(s,x,y)||s.holes.some((h,i)=>i!==index&&Math.min(A.distance(h.pin,{x,y}),A.distance(h.tee,{x,y}))<2.2))return 'Give the clubhouse and existing holes a little room.';
     if(['water','bunker'].includes(A.material(s,x,y)))return 'Choose grass for your tee and pin.';
+    if(steepDune(x,y))return 'That dune face is too steep for a tee or green. Build in a valley between the dunes, or use Level ground first.';
     return '';
   }
   function makeHole(tee,pin,index=-1){

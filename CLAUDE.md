@@ -38,6 +38,12 @@ The clubhouse ATM (a nod to Chime) is an optional club business, `atm` in `club.
 
 Painted bunkers, fairways, greens, water and rough get rounded outside corners and filled inside corners (`SMOOTH`, `paintedMaterial` and `filletMaterial` in `world.js`). Bunkers keep their tighter 0.38 radius; the others use about 0.47. The renderer re-samples painted cells and their neighbors (`this.near` in `view.js`), and painting refreshes a one-tile border around each edit.
 
+Landscapes each have their own flora and fauna, defined once in `flora` in `world.js`: which natural props the build menu offers (`toolAllowed`), local names and hints (`toolName`, `toolHint`), ambient wildlife (`wildlifeAt`) and which wildlife incidents can happen (`incidentAllowed`, used by `disasters.js`). Generated scenery uses `generatedTree` and `generatedAccent`, plus special cases for desert palms near the oasis and links gorse and marram. Club facilities and novelty scenery are shared by every landscape. New plant sprites (hawthorn, cypress, palm, cactus, creosote, gorse, marram) are in `assets/sprites.js`; fox and jackrabbit are drawn in `view.js`.
+
+Irish Links has tall dunes (`rawDune`, `buildDunes`, `duneHeight` in `world.js`): ridges about 16 tiles apart running parallel to the shore, carved away from the starter holes, paths and clubhouse. On the links, tees, greens and fairways can't go where `slopeAt` exceeds 1.7. Links saves from before dunes have no `s.dunes` flag and keep their original ground.
+
+Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
+
 ## Next up
 
 Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).

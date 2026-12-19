@@ -238,6 +238,11 @@
           color=pal[mow?1:0];if(r>.975)color=mow?pal[3]:pal[1];if(edge)color='#9fca66';
         }else if(name==='fringe'){
           color=pal[(Math.floor(p.x*.84-p.y*.65)&1)?0:1];if(r>.95)color=pal[2];
+        }else if(name==='fescue'&&G.s.terrain==='links'){
+          // Wind-combed marram on the links dunes instead of mown bands.
+          const field=Math.sin(p.x*1.3+p.y*.35)*.55+Math.sin(p.y*1.1-p.x*.5)*.45+(cluster-.5)*.9;
+          color=pal[field>.55?3:field>0?2:field>-.5?1:0];
+          if(r>.95)color='#efe2a8';else if(r<.03)color='#8f8447';
         }else{
           const mow=(Math.floor(p.x*.73+p.y*.64)&1);
           color=pal[mow?2:0];if(r>.966)color=pal[mow?3:1];
@@ -430,9 +435,19 @@
       line(c,x-3,y-1,x-7,y-2+step,'#547640');
       return;
     }
-    c.fillStyle=animal==='hare'?'#927657':'#786c58';
+    if(animal==='fox'){
+      c.fillStyle='#c0662f';c.fillRect(x-4,y-5,8,3);c.fillRect(x+3,y-7,3,3);c.fillRect(x+3,y-8,1,1);c.fillRect(x+5,y-8,1,1);
+      c.fillStyle='#f1e4c8';c.fillRect(x+5,y-5,2,1);c.fillRect(x-9,y-6+step,2,2);
+      c.fillStyle='#9e4e24';c.fillRect(x-8,y-5+step,4,2);
+      line(c,x-3,y-2,x-3-step,y,'#3c2a1e');line(c,x+2,y-2,x+2+step,y,'#3c2a1e');
+      return;
+    }
+    // Rabbits, Irish hares and desert jackrabbits share a body; ears and coat differ.
+    const long=animal==='hare'||animal==='jackrabbit';
+    c.fillStyle=animal==='hare'?'#927657':animal==='jackrabbit'?'#a68f6a':'#786c58';
     c.fillRect(x-3,y-4-step,6,4);c.fillRect(x+2,y-6-step,3,4);
-    c.fillRect(x+2,y-(animal==='hare'?10:8)-step,1,4);
+    c.fillRect(x+2,y-(long?10:8)-step,1,4);
+    if(animal==='jackrabbit'){c.fillRect(x+4,y-11-step,1,5);c.fillStyle='#3b3227';c.fillRect(x+4,y-11-step,1,1)}
     c.fillStyle='#e9dec3';c.fillRect(x-4,y-3-step,2,2);
   }
   function bubble(c,p,icon){
@@ -521,8 +536,8 @@
       c.save();c.globalCompositeOperation='source-atop';c.stroke();c.restore();
       for(const p of this.objects){
         const x=Math.round((p.x-b.minX)*tile),y=Math.round((p.y-b.minY)*tile);
-        if(['oak','pine','birch','bush'].includes(p.kind)){
-          c.fillStyle=p.kind==='pine'?'#739567':'#88a475';c.fillRect(x-1,y-1,3,3);
+        if(['oak','pine','birch','bush','hawthorn','cypress','palm','cactus','creosote','gorse','marram'].includes(p.kind)){
+          c.fillStyle={pine:'#739567',cypress:'#5f8a66',palm:'#6f9a58',gorse:'#b9a843',marram:'#c2b77c',creosote:'#9aa063',cactus:'#6f9d5e'}[p.kind]||'#88a475';c.fillRect(x-1,y-1,3,3);
           c.fillStyle='#9fb384';c.fillRect(x-2,y-1,2,2);
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }

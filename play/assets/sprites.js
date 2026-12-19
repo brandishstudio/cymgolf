@@ -5,7 +5,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {drone:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3 };
+  const varying = {drone:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -232,6 +232,117 @@
       p.line(x,y,x+(i%3-1),y-tall,'#64804f'); p.dot(x+1,y-2,'#8f9f54');
       const xx=x+i%3-1, yy=y-tall; p.dot(xx,yy,petals[0]);
       if (i%2===0) p.dot(xx-1,yy,petals[0]); p.dot(xx,yy-1,petals[1]);
+    }
+  }
+
+  // Landscape plants. Each one is drawn from a field reference so a course
+  // reads as its own place: hedgerow hawthorn, wind-bent Monterey cypress,
+  // California fan palms, desert cactus and creosote, Irish gorse and marram.
+  function hawthorn(p,v) {
+    const pal=hardwood[(v+1)%4];
+    shadow(p,3,0,8.5,2.4);
+    p.line(-1,0,-1,-6,'#5d5039');p.line(0,0,1,-7,'#4b4434');p.line(-1,-5,-4,-9,'#6b5b40');
+    foliage(p,-4,-9,5.2,4.4,1,pal,61+v);foliage(p,3,-10,5.6,4.8,1,pal,73+v);foliage(p,-1,-14,5,4.2,1,pal,89+v);
+    const blossom=v%2?['#f3ecd8','#fffaf0']:['#f1e4dc','#fff6f2'];
+    for(let i=0;i<14;i++){
+      const x=Math.round((hash(i,v,31)-.5)*14),y=-6-Math.round(hash(i,v,32)*12);
+      p.dot(x,y,blossom[i%2]);
+    }
+    if(v>1)for(let i=0;i<5;i++)p.dot(Math.round((hash(i,v,33)-.5)*12),-7-Math.round(hash(i,v,34)*9),'#b8423a');
+  }
+
+  function cypress(p,v) {
+    const pal=['#26473c','#2f5a46','#3d6c4f','#55825a','#6f9762','#8dab72'];
+    const lean=[5,6,4,7][v%4],s=[1,.92,1.06,.96][v%4];
+    shadow(p,6,0,11*s,2.8*s);
+    p.poly([[-2,0],[-1,-6],[1,-11],[3,-15],[5,-16],[3,-11],[2,-5],[2,0]],'#4f4130');
+    p.line(-1,-1,0,-8,'#7d6648');p.line(1,-10,-4,-15,'#5b4934');p.line(2,-12,lean+3,-17,'#5b4934');
+    // Flat, wind-sheared canopy layers streaming away from the sea.
+    const decks=[[-5,-15,7,2.6],[lean,-18,9,2.8],[lean-3,-21,8,2.4],[lean+4,-22,6,2.1],[lean-1,-25,6,2]];
+    decks.forEach(([x,y,rx,ry],n)=>foliage(p,Math.round(x*s),Math.round(y*s),rx,ry,s,pal,101+n+v*7));
+  }
+
+  function palm(p,v) {
+    const s=[1,.9,1.08,.95][v%4],bend=[2,-2,3,1][v%4];
+    shadow(p,3,0,7*s,2*s);
+    const top=Math.round(-30*s);
+    const trunkX=t=>Math.round(bend*t*t);
+    for(let i=0;i<=30;i++){
+      const t=i/30,x=trunkX(t),y=Math.round(top*t);
+      p.box(x-1,y,3,1,i%3===0?'#6a5238':'#8a6c48');p.dot(x+1,y,'#a98a5d');
+    }
+    // A shaggy skirt of dead fronds hugs the trunk below the crown, as on oasis fan palms.
+    for(let r=0;r<8;r++){
+      const y=top+1+r,x=trunkX((y)/top),w=Math.max(3,8-r);
+      p.box(x-Math.floor(w/2),y,w,1,r%2?'#9b7d4f':'#b39563');
+      if(r%3===0)p.dot(x-Math.floor(w/2),y+1,'#7d6340');
+    }
+    const greens=['#2f5a3b','#437447','#5c9152','#7dac61'];
+    const cx=bend,cy=top-1;
+    for(let f=0;f<11;f++){
+      const a=Math.PI*(1+f/10),len=(12+hash(f,v,41)*4)*s,droop=3+hash(f,v,42)*3;
+      let px=cx,py=cy;
+      for(let k=1;k<=10;k++){
+        const t=k/10,x=Math.round(cx+Math.cos(a)*len*t),y=Math.round(cy+Math.sin(a)*len*t*.62+droop*t*t);
+        p.line(px,py,x,y,greens[(f+k)%2?1:2]);if(k<8)p.line(px,py-1,x,y-1,greens[2]);
+        if(k>3)p.dot(x,y+1,greens[0]);
+        px=x;py=y;
+      }
+      p.dot(px,py,greens[3]);
+    }
+    p.oval(cx,cy,3,2,'#3d6b45');p.dot(cx-1,cy-1,greens[3]);
+  }
+
+  function cactus(p,v) {
+    const pal=['#3f6b46','#558652','#6f9d5e','#93ba72'];
+    shadow(p,2,0,6,1.8);
+    if(v%2===0){
+      // Columnar cactus with two arms.
+      const h=[17,14,19,15][v%4];
+      p.box(-2,-h,5,h,pal[1]);p.box(-1,-h,1,h,pal[2]);p.box(2,-h,1,h,pal[0]);p.box(-1,-h-1,3,1,pal[2]);
+      p.box(-6,-11,3,6,pal[1]);p.box(-6,-6,4,2,pal[1]);p.box(-5,-11,1,6,pal[2]);
+      p.box(4,-14,3,5,pal[1]);p.box(3,-10,4,2,pal[1]);p.box(5,-14,1,5,pal[3]);
+      for(let i=0;i<6;i++)p.dot(-1+(i%3)*2,-3-i*2,'#e6dfb0');
+      if(v===2){p.dot(0,-h-2,'#e88b9b');p.dot(1,-h-2,'#f7c15c')}
+    }else{
+      // Barrel cactus with a crown of yellow flowers.
+      p.oval(0,-4,4.6,4.4,pal[1]);p.oval(-1,-5,3,3.4,pal[2]);
+      for(let i=-3;i<=3;i+=2)p.line(i,-7,i,-1,pal[0]);
+      p.dot(-1,-9,'#f2c45a');p.dot(1,-9,'#f7d97a');p.dot(0,-10,'#e9a94a');
+      p.oval(7,-2,2.4,2.2,pal[1]);p.dot(7,-4,'#f2c45a');
+    }
+  }
+
+  function creosote(p,v) {
+    const pal=['#4d5a33','#66733d','#7f8c47','#9aa555','#b5ba6b','#cbcf86'];
+    shadow(p,2,0,7,1.8);
+    for(let i=0;i<6;i++)p.line(0,0,Math.round((hash(i,v,51)-.5)*10),-4-Math.round(hash(i,v,52)*5),'#6b5a40');
+    foliage(p,-3,-5,4,2.8,1,pal,121+v);foliage(p,3,-6,4.2,3.2,1,pal,131+v);foliage(p,0,-8,3.6,2.6,1,pal,141+v);
+    for(let i=0;i<4;i++)p.dot(Math.round((hash(i,v,53)-.5)*10),-5-Math.round(hash(i,v,54)*5),'#ead45f');
+  }
+
+  function gorse(p,v) {
+    const pal=['#2d4632','#3a5a3a','#4d6f40','#62844a','#7b9a55','#94ad63'];
+    shadow(p,3,0,9,2.4);
+    foliage(p,-4,-4,5,3.6,1,pal,151+v);foliage(p,3,-5,5.6,4,1,pal,163+v);foliage(p,-1,-8,4.6,3.4,1,pal,177+v);
+    // Dense yellow flowers, the signature of Irish links gorse.
+    const gold=['#f2c230','#f7d65a','#e6a92a'];
+    const count=v%2?32:26;
+    for(let i=0;i<count;i++){
+      const x=Math.round((hash(i,v,61)-.5)*15),y=-2-Math.round(hash(i,v,62)*9);
+      if(Math.abs(x)<8-Math.max(0,-y-7))p.dot(x,y,gold[i%3]);
+    }
+  }
+
+  function marram(p,v) {
+    const blades=['#a3a05e','#bdb56d','#d6cc8a','#8f9156','#c9c07c'];
+    shadow(p,1,0,7,1.8);
+    p.oval(0,-1,4,1.5,'#8f8a58');
+    for(let i=0;i<20;i++){
+      const x=Math.round((hash(i,v,71)-.5)*11),h=7+Math.round(hash(i,v,72)*8),lean=Math.round((hash(i,v,73)-.3)*7);
+      p.line(x,0,x+Math.round(lean/2),-Math.round(h/2),blades[i%5]);
+      p.line(x+Math.round(lean/2),-Math.round(h/2),x+lean,-h,blades[(i+2)%5]);
+      if(i%5===0)p.line(x+lean,-h,x+lean+1,-h-3,'#e3d8a4');
     }
   }
 
@@ -612,7 +723,7 @@
     p.line(-8,-13,8,-13,'#e3cb8c');p.line(-8,-6,8,-6,'#e3cb8c');
     p.box(-5,-11,3,3,'#8bb682');p.line(0,-10,6,-10,'#f4e7b8');p.line(0,-8,4,-8,'#f4e7b8');
   }
-  const painters={sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  const painters={sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
@@ -622,7 +733,8 @@
     flamingo:[36,36,17,30],saucer:[39,29,19,24],gumball:[26,39,12,34],beacon:[27,45,12,40],
     atm:[24,31,11,27],piggy:[48,39,21,33],waterfall:[38,36,18,29],duckling:[36,28,16,23],windmill:[36,40,17,34],
     oak:[34,40,16,35],pine:[33,45,15,40],birch:[28,40,13,36],bush:[22,15,10,11],rock:[25,15,11,11],
-    reeds:[19,18,9,14],flowers:[21,15,10,11],clubhouse:[91,78,44,67],
+    reeds:[19,18,9,14],flowers:[21,15,10,11],
+    hawthorn:[26,24,12,20],cypress:[36,34,14,30],palm:[34,48,16,44],cactus:[22,25,10,22],creosote:[22,15,10,12],gorse:[26,17,12,13],marram:[20,18,9,16],clubhouse:[91,78,44,67],
     bench:[22,17,10,12],kiosk:[29,30,13,25],restroom:[28,25,13,20],sprinkler:[29,15,14,11],flag:[15,23,3,19],tee:[19,13,9,8],ball:[8,7,3,4]
   };
   const aliases={tree:'oak',sand:'bunker',pond:'water',grass:'rough',flower:'flowers',hut:'kiosk',treeOak:'oak',treePine:'pine'};
@@ -655,7 +767,7 @@
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
     const p=new Raster(48,38);
-    const items={flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0]};
+    const items={flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
     const obj=items[kind];
     const y=obj?24:18.6,rx=18.5,ry=8.7,cx=23.5;
     const project=(u,v,z=0)=>[cx+(u-v)*rx/2,y+(u+v)*ry/2-z];
