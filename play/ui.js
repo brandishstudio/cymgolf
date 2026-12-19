@@ -55,11 +55,12 @@
     return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=18?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+cash(G.HOLE_COST)+'</small></button>';
   }
   function landButton(){
-    if(S.landSize===18)return '<div class="land-open">'+ico('map')+'<span>Full property open</span><small>87 × 78 tiles</small></div>';
-    return '<button class="expand-land" data-act="expand-land">'+ico('map')+'<span>Expand land</span><small>'+cash(G.LAND_COST)+'</small></button>';
+    const next=G.nextLand();
+    if(!next)return '<div class="land-open">'+ico('map')+'<span>Full property open</span><small>'+A.estates[18].width+' × '+A.estates[18].height+' tiles</small></div>';
+    return '<button class="expand-land" data-act="expand-land">'+ico('map')+'<span>Expand land to '+next.size+' holes</span><small>'+cash(next.cost)+'</small></button>';
   }
   function propertyPanel(){
-    const name=S.landSize===18?'Full 18-hole grounds':'Front nine grounds';
+    const name=S.landSize===18?'Full 18-hole grounds':S.landSize===13?'13-hole grounds':'Front nine grounds';
     const yards=S.holes.reduce((total,h)=>total+h.yards,0).toLocaleString('en-US');
     return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===18?'':landButton())+'</div></div>';
   }
@@ -256,15 +257,18 @@
     editor.pan=false;view.setOverview(!view.overview);update();
   }
   function expandLand(){
-    if(!G.expandLand()){notify('The back nine costs '+cash(G.LAND_COST)+'.');return}
+    const next=G.nextLand();
+    if(!next)return;
+    if(!G.expandLand()){notify('This land costs '+cash(next.cost)+'.');return}
     closeDialog();
     editor.pan=false;view.setOverview(true);sound('award');
-    setTip('The full 87 × 78 property is open. Choose a meadow to zoom in, or use “Add a hole” to route straight from this plan.');
-    notify('Full 18-hole grounds open. Purchase price: '+cash(G.LAND_COST)+'.');update();
+    setTip('The '+next.width+' × '+next.height+' property is open, with room for '+next.size+' holes. Choose a meadow to zoom in, or use “Add a hole” to route straight from this plan.');
+    notify(next.label+' open. Purchase price: '+cash(next.cost)+'.');update();
   }
   function landOffer(){
-    const reserved=G.projectFunds('land'),short=G.LAND_COST-reserved-S.cash;
-    modal('land','Buy the back nine','map','<h3>87 × 78 grounds · 18-hole capacity</h3><p>Purchase price <b>'+cash(G.LAND_COST)+'</b>. Club funds <b>'+cash(S.cash)+'</b>.</p>'+(reserved?'<p>Assessment funds reserved for the back nine <b>'+cash(reserved)+'</b>.</p>':'')+'<p>'+(short>0?'Save another '+cash(short)+' to buy this parcel.':'After purchase, the club will have '+cash(-short)+' left. Hole construction is billed separately.')+'</p><div class="actions"><button class="secondary" data-dialog="close">Back to course</button><button class="primary yellow" data-dialog="purchase-land" '+(short>0?'disabled':'')+'>Buy for '+cash(G.LAND_COST)+'</button></div>');
+    const next=G.nextLand();if(!next)return;
+    const reserved=G.projectFunds('land'),short=next.cost-reserved-S.cash;
+    modal('land',next.name,'map','<h3>'+next.width+' × '+next.height+' grounds · '+next.size+'-hole capacity</h3><p>Purchase price <b>'+cash(next.cost)+'</b>. Club funds <b>'+cash(S.cash)+'</b>.</p>'+(reserved?'<p>Assessment funds reserved for land <b>'+cash(reserved)+'</b>.</p>':'')+'<p>'+(short>0?'Save another '+cash(short)+' to buy this parcel.':'After purchase, the club will have '+cash(-short)+' left. Hole construction is billed separately.')+'</p><div class="actions"><button class="secondary" data-dialog="close">Back to course</button><button class="primary yellow" data-dialog="purchase-land" '+(short>0?'disabled':'')+'>Buy for '+cash(next.cost)+'</button></div>');
   }
   function notices(){
     const req=G.requests,f=G.offers[req.offer],scheduled=req.booking;
@@ -321,7 +325,7 @@
       closeDialog();resetBuild();editor.hole=true;editor.redo=index;view.setOverview(true);
       setTip('Choose a replacement tee and pin. Cancel any time before placing the pin.');update();return;
     }
-    if(S.landSize===9&&S.holes.length>=9){landOffer();return}
+    if(S.landSize<18&&S.holes.length>=S.landSize){landOffer();return}
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');notify('Choose a tee location on the course.');update();
   }
@@ -427,7 +431,7 @@
       '<p>Progress saves in this browser. Open How to play (?) to revisit this guide.</p><div class="actions"><button class="plain-link" data-dialog="close">Explore on my own</button></div>');
   }
   function helpDialog(){
-    modal('help','How to play','help','<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Buying the back nine costs '+cash(G.LAND_COST)+' and opens 87 × 78 tiles. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
+    modal('help','How to play','help','<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
   }
   function clubTabs(current){
     return '<div class="club-tabs" role="group" aria-label="Clubhouse sections">'+[['course-rating','Course rating'],['feedback','Golfer feedback'],['operations','Club operations'],['events','Tournaments'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
@@ -784,7 +788,7 @@
   document.title=S.name?'CymGolf | '+S.name:'CymGolf';
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
-  else if(S.landSize===18)setTip('The full 18-hole property is open. Use the property map to find a hole or scout the next one.');
+  else if(S.landSize>9)setTip('The '+(S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
   update();
   if(S.terrainPending)terrainPicker();
   else if(G.namePending()||G.charterPending()||S.welcomePending)afterSetupStep();

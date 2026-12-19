@@ -44,6 +44,8 @@ Irish Links has tall dunes (`rawDune`, `buildDunes`, `duneHeight` in `world.js`)
 
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
+Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.
+
 ## Next up
 
 Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).

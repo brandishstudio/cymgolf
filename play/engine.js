@@ -1,7 +1,12 @@
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
-  const SAVE='fairway-club.pine-hollow.v1', HOLE_COST=750, LAND_COST=24000, BRIDGE_COST=180;
+  const SAVE='fairway-club.pine-hollow.v1', HOLE_COST=750, BRIDGE_COST=180;
+  // Land tiers. size is the hole capacity once the parcel is owned.
+  const LAND_TIERS=[
+    {size:13,cost:5000,name:'Expand the grounds',label:'13-hole grounds'},
+    {size:18,cost:10000,name:'Buy the full property',label:'Full 18-hole grounds'}
+  ];
   const TEE_INTERVAL=7, FIRST_TEE=480, GROUP_SIZE=4;
   const CLUB_NAME='Chime Country Club', PREVIOUS_NAME='Pine Hollow';
   const names=['Jo Park','Alex Costa','Mae Wilson','Remy Cruz','Kit Morgan','Sunny Lee','Tess Green','Rory Hall','Ellis Reed','Sam Patel','Fran Soto','Max Bell','Blair Fox','Lou Quinn'];
@@ -36,7 +41,8 @@
     }
   }
   // Tile keys stay in their original coordinate system as the property grows.
-  s.landSize=s.landSize===18||s.holes.length>9?18:9;
+  if(![9,13,18].includes(s.landSize))s.landSize=9;
+  while(s.holes.length>s.landSize)s.landSize=s.landSize===9?13:18;
   A.openGrounds(s.landSize);
   // Saves from before club naming still carry the old default name, so ask once.
   if(saved&&s.namePending===undefined)s.namePending=s.name===CLUB_NAME;
@@ -123,7 +129,7 @@
   assessments.funds??={};
   const projectFunds=id=>assessments.funds[id]||0;
   function assessmentProject(id){
-    if(id==='land')return {id,name:'Buy the back nine',cost:LAND_COST,complete:s.landSize===18,eligible:true};
+    if(id==='land'){const next=nextLand();return {id,name:next?.name||'Buy the full property',cost:next?.cost||0,complete:!next,eligible:true}}
     if(!Object.hasOwn(A.amenities,id))return null;
     const amenity=A.amenities[id],status=amenityStatus(id);
     return {id,name:amenity.name,cost:amenity.cost,complete:status.owned,eligible:status.unlocked,requirement:status.requirement};
@@ -316,10 +322,17 @@
     revision++;feedback.invalidate();for(const listener of mapListeners)listener(map===true?null:map);
   }
   function onMapChange(listener){mapListeners.add(listener);return ()=>mapListeners.delete(listener)}
+  function nextLand(){
+    const tier=LAND_TIERS.find(t=>t.size>s.landSize);
+    if(!tier)return null;
+    const b=A.estates[tier.size];
+    return {...tier,width:b.width,height:b.height};
+  }
   function expandLand(){
-    if(s.landSize===18||s.cash+projectFunds('land')<LAND_COST)return false;
-    spendOnProject('land',LAND_COST);note('Land office','Bought the back nine for '+money(LAND_COST)+'.');
-    s.landSize=18;A.openGrounds(18);touch(true);save();return true;
+    const next=nextLand();
+    if(!next||s.cash+projectFunds('land')<next.cost)return false;
+    spendOnProject('land',next.cost);note('Land office','Bought the '+next.width+' × '+next.height+' '+next.label.toLowerCase()+' for '+money(next.cost)+'.');
+    s.landSize=next.size;A.openGrounds(next.size);touch(true);save();return true;
   }
   function tileRegion(x,y){
     const i=Math.floor(x),j=Math.floor(y);return {minX:i-1,minY:j-1,maxX:i+2,maxY:j+2};
@@ -522,7 +535,7 @@
     if(redo&&disasters.book.active?.hole===old.id)return {error:'Repair this hole before rerouting it.'};
     if(redo&&(s.round||club.book.active))return {error:'Finish the round or tournament before rerouting.'};
     const price=redo?350:HOLE_COST;
-    if(!redo&&s.landSize===9&&s.holes.length>=9)return {error:'Buy the back nine to open a tenth hole.'};
+    if(!redo&&s.landSize<18&&s.holes.length>=s.landSize)return {error:'Expand the grounds to open hole '+(s.holes.length+1)+'.'};
     if(!redo&&s.holes.length>=18)return {error:'All 18 holes are open.'};
     if(s.cash<price)return {error:'This construction costs '+money(price)+'.'};
     const problem=validEndpoint(tee.x,tee.y,index)||validEndpoint(pin.x,pin.y,index);
@@ -1102,5 +1115,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,LAND_COST,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

@@ -542,7 +542,7 @@
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }
       this.planOutline=surveyOutline(b,A.valid);
-      this.priorOutline=G.s.landSize===18?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
+      this.priorOutline=G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
       this.planCache=out;
     }
     drawPlan(c){

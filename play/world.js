@@ -6,9 +6,11 @@
     return Object.freeze({minX,minY,maxX:minX+width,maxY:minY+height,width,height});
   }
   const starter=parcel(0,0,29,26);
-  const estates={9:parcel(-14,-13,58,52),18:parcel(-29,-26,87,78)};
+  // Starting grounds hold 9 holes. Two land purchases grow the property to
+  // 13 holes and then the full 18. Each parcel contains the one before it.
+  const estates={9:parcel(-14,-13,58,52),13:parcel(-21,-19,72,65),18:parcel(-29,-26,87,78)};
   let grounds=estates[9];
-  function openGrounds(size){grounds=estates[size===18?18:9]}
+  function openGrounds(size){grounds=estates[size]||estates[9]}
   const key = (x,y) => Math.floor(x) + ',' + Math.floor(y);
   const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
