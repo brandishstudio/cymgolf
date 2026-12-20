@@ -22,6 +22,8 @@ The README.txt describes the old zip upload workflow and is out of date.
 
 `play/` is the game: plain JavaScript and CSS with no build step and nothing to install. Start with `engine.js` (simulation and saves), `ui.js` (dialogs and controls), `world.js` and `view.js` (terrain and rendering), `club.js` and `clubhouse.js` (club operations) and `regulars.js` (the recurring characters). The game saves to localStorage under `fairway-club.pine-hollow.v1`. Saves are tied to the browser and the exact domain.
 
+The CymGolf logo (flag on a green plus cream pixel wordmark, from Brent on December 20, 2026) is `assets/home/cymgolf-logo.png` on the homepage (`.logo-art`) and `play/assets/cymgolf-logo.png` in the game header (`.brand-art`). The flag icon alone is `favicon.ico`, `play/favicon.png`, `assets/home/logo.png` and `apple-touch-icon.png`.
+
 ## Analytics
 
 Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (property "CymGolf"). Tag Manager container GTM-P93JNSV3 exists somewhere, but it isn't in the Google account Brent uses for Tag Manager (brent@brandishstudio.com), so we don't use it.
