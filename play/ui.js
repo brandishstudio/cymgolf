@@ -376,13 +376,15 @@
     }
     if(!editor.armed)return;
     const size=editor.tab==='terrain'?editor.brush:1,points=A.brushCells(p.x,p.y,size);
-    let added=false,error='';
+    let added=false,error='',refund=0,refunded='';
     for(const pt of points){
+      const before=S.props[A.key(Math.floor(pt.x)+.5,Math.floor(pt.y)+.5)];
       const result=G.place(editor.tool,pt.x,pt.y,group);
-      if(result.ok)added=true;
+      if(result.ok){added=true;if(result.refund){refund+=result.refund;refunded=A.toolName(S.terrain,before.kind)}}
       else if(result.error&&!error)error=result.error;
     }
     if(added){if(!moving)sound('build');update()}
+    if(refund)notify(refunded+' removed. '+cash(refund)+' back to club funds (30% of its price) to rebuild it somewhere else.');
     else if(!moving){if(error)sound('error');notify(error||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
 
   }

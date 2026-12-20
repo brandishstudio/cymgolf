@@ -606,7 +606,7 @@
     bench:{name:'Bench',cost:80,tab:'scenery',hint:scenicHint},
     kiosk:{name:'Snack hut',cost:350,tab:'scenery',hint:`Relieves hunger when a golfer passes within ${sceneryRange.snack} tiles and can reach the hut on dry ground. Golfers eat at the clubhouse first, so huts matter from the back nine on. Earns $3 per snack once 9 holes are open.`},
     restroom:{name:'Restroom',cost:450,tab:'scenery',hint:`Free to use. Serves golfers within ${sceneryRange.restroom} tiles who can reach it on dry ground.`},
-    erase:{name:'Clear tile',cost:15,tab:'scenery',hint:'Clears the selected tile and returns it to rough. Removing scenery also removes its benefit. Range: 1 selected tile.'}
+    erase:{name:'Clear tile',cost:15,tab:'scenery',hint:'Clears the selected tile and returns it to rough. Clearing scenery you bought is free and gives back 30% of its price, so you can rebuild it somewhere else. Removing scenery also removes its benefit. Range: 1 selected tile.'}
   };
   const additions=[
     ['hill','Raise hill',75,'terrain','Lift the ground in a rounded mound. Repeat to build height.'],

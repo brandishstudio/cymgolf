@@ -472,16 +472,22 @@
     const terrain=tool.tab==='terrain'&&!tool.prop, clear=kind==='erase';
     if(!terrain&&!clear&&surface==='water'&&!['waterfall','duckling','reeds'].includes(kind))return {error:'Scenery needs dry ground.'};
     if((terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
-    const cost=tileCost(kind,x,y);
+    // Clearing scenery the club bought is free and gives back 30% of its price, so
+    // moving it means clearing it here and building it again somewhere else.
+    // Generated trees and rocks were free, and amenity buildings aren't refunded.
+    const was=existing?.kind&&A.tools[existing.kind],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop)&&existing.kind!=='erase'&&!A.amenities[existing.kind];
+    const refund=bought?Math.round(was.cost*SCENERY_REFUND):0;
+    const cost=bought?0:tileCost(kind,x,y);
     if(s.cash<cost)return {error:'You need '+money(cost)+(kind==='path'&&surface==='water'?' to build a bridge tile.':' to build this tile.')};
     group.seen.add(k);group.entries.push(entry({x,y}));group.cost+=cost;
+    if(refund){group.refund=(group.refund||0)+refund;group.refunded=(group.refunded||[]).concat(existing.kind)}
     if(terrain||clear){
       const wasBridge=!!s.bridges[k];
       if(kind==='path'&&(surface==='water'||wasBridge))s.bridges[k]=true;else delete s.bridges[k];
       s.tiles[k]=clear?(wasBridge?'water':'rough'):kind;s.props[k]=null;
     }
     else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
-    spend(cost);touch(tileRegion(x,y));return {ok:true};
+    spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y));return {ok:true,refund};
   }
   function sculpt(kind,x,y,group,cost){
     if(s.cash<cost)return {error:'You need '+money(cost)+' to sculpt here.'};
@@ -504,10 +510,11 @@
     group.cost+=cost;spend(cost);
     touch({minX:x-5,minY:y-5,maxX:x+5,maxY:y+5});return {ok:true};
   }
-  function beginEdit(){return {cost:0,entries:[],heights:{},projectRefunds:{},seen:new Set()}}
+  const SCENERY_REFUND=.3;
+  function beginEdit(){return {cost:0,refund:0,entries:[],heights:{},projectRefunds:{},seen:new Set()}}
   function endEdit(group){
     if(!group||(!group.entries.length&&!Object.keys(group.heights).length))return;
-    s.undo.push({cost:group.cost,entries:group.entries,heights:group.heights,projectRefunds:group.projectRefunds,day:s.day});s.undo=s.undo.slice(-12);if(refreshPracticeGreen())touch(true);checkGoals();save();touch();
+    s.undo.push({cost:group.cost,refund:group.refund||0,entries:group.entries,heights:group.heights,projectRefunds:group.projectRefunds,day:s.day});s.undo=s.undo.slice(-12);if(refreshPracticeGreen())touch(true);checkGoals();save();touch();
   }
   function undo(){
     const last=s.undo.pop();if(!last)return 'There are no landscape edits to undo.';
@@ -522,13 +529,15 @@
       reservedRefund+=amount;
     }
     s.cash+=last.cost-reservedRefund;
+    // Undoing a clear takes back the scenery refund it paid.
+    if(last.refund){s.cash-=last.refund;s.income=Math.max(0,s.income-last.refund);s.revenue=Math.max(0,(s.revenue||0)-last.refund);club.receipt(-last.refund,'other')}
     if((last.day??s.day)===s.day)s.expenses=Math.max(0,s.expenses-last.cost);
     else {s.income+=last.cost;club.receipt(last.cost,'other')}
     for(const [k,z] of Object.entries(last.heights||{})){if(z)s.elevation[k]=z;else delete s.elevation[k]}
     const cells=last.entries.map(e=>e.key.split(',').map(Number));
     if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0]))-1,minY:Math.min(...cells.map(p=>p[1]))-1,
       maxX:2+Math.max(...cells.map(p=>p[0])),maxY:2+Math.max(...cells.map(p=>p[1]))});
-    save();return 'Last edit undone. '+money(last.cost-reservedRefund)+' refunded to club funds.'+(reservedRefund?' '+money(reservedRefund)+' returned to the project reserve.':'');
+    save();const net=last.cost-reservedRefund-(last.refund||0);return 'Last edit undone. '+(net>=0?money(net)+' refunded to club funds.':money(-net)+' scenery refund returned.')+(reservedRefund?' '+money(reservedRefund)+' returned to the project reserve.':'');
   }
   // On the links, dunes decide where turf can go: tees, greens and fairways
   // need the low corridors or ground the player has leveled.
