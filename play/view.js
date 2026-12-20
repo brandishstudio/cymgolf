@@ -683,13 +683,13 @@
     snapshot(center,{scale=4.2,width=720}={}){
       const keep={zoom:this.zoom,pan:{...this.pan},overview:this.overview,hover:this.hover};
       // Same on-screen size on every device, past the normal zoom limit if needed.
-      const shown=Math.min(width,this.width);this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
+      const shown=Math.min(width,this.width);this.snapshotting=true;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
       const q=ground(center.x,center.y),k=this.camera().scale;this.pan={x:(313-q.x)*k,y:(184-q.y)*k};
       this.draw(performance.now());
       const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w/2),this.height),cx=this.width/2,cy=(this.height+10)/2;
       const out=document.createElement('canvas');out.width=Math.round(w*d);out.height=Math.round(h*d);
       out.getContext('2d').drawImage(this.el,Math.round((cx-w/2)*d),Math.round((cy-h/2)*d),out.width,out.height,0,0,out.width,out.height);
-      Object.assign(this,keep);this.draw(performance.now());
+      this.snapshotting=false;Object.assign(this,keep);this.draw(performance.now());
       return out;
     }
     workAt(p){
@@ -944,6 +944,7 @@
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
       thinker=observer||thinker;
+      if(this.snapshotting){thinker=null;observer=null}
       if(thinker){
         const t=bubble(c,thinker.p,G.thought(thinker.g).icon);
         this.bubbleHit={x:t.x*cam.scale+cam.tx,y:t.y*cam.scale+cam.ty,w:Math.max(9,cam.scale*8),h:Math.max(8,cam.scale*6),g:thinker.g};

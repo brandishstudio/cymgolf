@@ -98,6 +98,8 @@
   function unlockBusiness(){
     if(!club.unlocked()||inbox.unlocked)return;
     inbox.unlocked=true;
+    // A full-screen celebration (ui.js) waits for the player; the clock holds until it closes.
+    s.nineCelebration={pending:true,day:s.day,award:0};
     message('Club manager','Nine holes are open. You can host tournaments, hire Maya for the beverage cart, open the pro shop and grill, and earn from snack huts.','operations');
     if(!requests.offer&&!requests.active&&!requests.booking){
       requests.offer='school';requests.issued=s.day;requests.last='school';requests.next=s.day+5;
@@ -411,7 +413,7 @@
       const g=honor(item);if(g.value<g.target)continue;
       earned[g.id]=true;credit(g);
     }
-    if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award)}
+    if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award);if(s.nineCelebration?.pending)s.nineCelebration.award+=award}
     return award;
   }
   function entry(pos){
@@ -1024,9 +1026,11 @@
   }
   // A new disaster holds the clock until the player picks a repair plan.
   function disasterAlertPending(){const a=s.disasters?.active;return !!a&&!a.announced}
+  function celebrationPending(){return !!s.nineCelebration?.pending}
+  function closeCelebration(){if(s.nineCelebration){s.nineCelebration.pending=false;touch();save()}}
   function announceDisaster(){if(s.disasters?.active){s.disasters.active.announced=true;touch();save()}}
   function tick(seconds){
-    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending())return false;
+    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||celebrationPending())return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
     if(!n)return false;
@@ -1173,5 +1177,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

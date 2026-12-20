@@ -515,6 +515,31 @@
     notify(mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
     showIncident();
   });
+  // Nine-hole celebration. ?milestone-preview=nine shows it without touching the save.
+  const msDlg=$('#milestone-alert');let msPreview=false,stopConfetti=null;
+  msDlg.addEventListener('cancel',e=>{e.preventDefault();closeMilestone()});
+  function courseCenter(){
+    const pts=S.holes.flatMap(h=>[h.tee,h.pin]);if(!pts.length)return {x:0,y:0};
+    return {x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length};
+  }
+  function openMilestone(preview=false){
+    const data=preview?{day:S.day,award:4000,preview:true}:{...S.nineCelebration};
+    msPreview=preview;
+    msDlg.innerHTML=window.FairMilestone.html(G,data);window.FairIcons.paint(msDlg);
+    const shot=view.snapshot(courseCenter(),{scale:1.5,width:768});
+    const cv=msDlg.querySelector('.ms-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
+    if(!msDlg.open)msDlg.showModal();
+    stopConfetti?.();stopConfetti=window.FairMilestone.confetti(msDlg.querySelector('.ms-confetti'));
+    msDlg.querySelector('[data-milestone="close"]')?.focus({preventScroll:true});
+    msDlg.scrollTop=0;requestAnimationFrame(()=>msDlg.scrollTop=0);
+    sound('build');
+  }
+  function closeMilestone(next){
+    stopConfetti?.();stopConfetti=null;msDlg.close();
+    if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
+    update();if(next==='operations')operationsDialog();
+  }
+  msDlg.addEventListener('click',e=>{const b=e.target.closest('[data-milestone]');if(b)closeMilestone(b.dataset.milestone)});
   function showIncident(){
     const incident=G.disasters.book.active;
     if(!incident){disasterDialog();return}
@@ -840,6 +865,7 @@
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
+      else if(G.celebrationPending()&&!msDlg.open&&!alertDlg.open&&!G.logoPending()&&!S.round)openMilestone();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
@@ -859,6 +885,7 @@
   if(S.terrainPending)terrainPicker();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
-    if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}}
+    if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
+    if(new URLSearchParams(location.search).get('milestone-preview')==='nine')openMilestone(true)}
   requestAnimationFrame(frame);
 })();
