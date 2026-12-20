@@ -17,7 +17,7 @@
     'Use the property map to scout a new hole. Mark a tee and pin on the plan, or click a meadow to work up close.',
     'Drag with the right mouse button to move across the property. On a touchscreen, slide two fingers together.',
     'Choose your power before you swing. Strike anywhere in the green zone for straight contact.',
-    'Once nine holes are open, hungry golfers spend $3 at a hut they pass. Golfer feedback shows where a snack stop would help.',
+    'Golfers eat at the clubhouse before they tee off, so nobody gets hungry until the back nine. One or two huts around the turn and later holes is plenty.',
     'At nine holes, click club funds to open a pro shop or grill. The tournament desk shows how many entries you need to break even.',
     'A higher green fee earns more per visit, but fewer golfers will line up.',
     'Use the grid to line up a path. Click and drag to lay several tiles at once.',

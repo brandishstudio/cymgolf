@@ -549,7 +549,7 @@
     pine:{name:'Pine tree',cost:95,tab:'terrain',prop:true,hint:'Plant a tall evergreen to frame a fairway.'},
     flowers:{name:'Flowers',cost:45,tab:'terrain',prop:true,hint:'A burst of color improves the view for visiting golfers.'},
     bench:{name:'Bench',cost:80,tab:'scenery',hint:scenicHint},
-    kiosk:{name:'Snack hut',cost:350,tab:'scenery',hint:`Relieves hunger when a golfer passes within ${sceneryRange.snack} tiles and can reach the hut on dry ground. Earns $3 per snack once 9 holes are open.`},
+    kiosk:{name:'Snack hut',cost:350,tab:'scenery',hint:`Relieves hunger when a golfer passes within ${sceneryRange.snack} tiles and can reach the hut on dry ground. Golfers eat at the clubhouse first, so huts matter from the back nine on. Earns $3 per snack once 9 holes are open.`},
     restroom:{name:'Restroom',cost:450,tab:'scenery',hint:`Free to use. Serves golfers within ${sceneryRange.restroom} tiles who can reach it on dry ground.`},
     erase:{name:'Clear tile',cost:15,tab:'scenery',hint:'Clears the selected tile and returns it to rough. Removing scenery also removes its benefit. Range: 1 selected tile.'}
   };

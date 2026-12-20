@@ -58,6 +58,7 @@
     return limit(88-(fee-fairFee)*(fee>fairFee?2.05:.28),10,98);
   }
   function create(s){
+    const FED_HOLES=8; // holes 1 to 8 are covered by the pre-round clubhouse meal
     const survey=window.FairSurvey.create(s);
     const book=s.golferFeedback?.version===1&&Array.isArray(s.golferFeedback.history)?s.golferFeedback:{version:1,history:[],serial:0};
     s.golferFeedback=book;
@@ -87,7 +88,8 @@
       }
       g.fieldNotes={hole:h.id,arrival,shots:0,penalties:0,clips:0,sand:0,full:false,difficulty:0,forced:0,trees:0,
         walked:0,transfer:0,paved:0,foodDue:false,hungry:0,bought:false,purchases:0};
-      if(!Number.isFinite(g.sinceSnack))g.sinceSnack=3+(g.id%6);
+      // Golfers eat at the clubhouse before the round, so hunger only starts to build after the front nine.
+      if(!Number.isFinite(g.sinceSnack)||(g.legs||0)<FED_HOLES)g.sinceSnack=0;
       return g.fieldNotes;
     }
     function serveSnack(g,source='cart'){
@@ -168,7 +170,7 @@
       const length=Math.max(0,b-a),n=Math.max(1,Math.ceil(length/.72)),step=length/n;
       let sale=0;const appetite=profile(g).hunger;
       for(let i=0;i<n;i++){
-        const p=motion.onPath(path,a+(i+.5)*step);noticeScenery(g,c,p);noticeDamage(g,c,p);c.walked+=step;g.sinceSnack+=step;
+        const p=motion.onPath(path,a+(i+.5)*step);noticeScenery(g,c,p);noticeDamage(g,c,p);c.walked+=step;if((g.legs||0)>=FED_HOLES)g.sinceSnack+=step;
         if(route.stage==='transfer'){c.transfer+=step;if(survey.pathAt(p))c.paved+=step}
         if(g.sinceSnack>=appetite){c.foodDue=true;c.hungry+=step}
         if(g.sinceSnack>=appetite*.73&&survey.snackAt(p)){
