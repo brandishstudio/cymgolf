@@ -496,7 +496,11 @@
     const incident=preview||G.disasters.book.active;if(!incident)return;
     alertPreview=preview;
     alertDlg.innerHTML=window.FairDisasterAlert.html(G,incident,!!preview);
-    window.FairDisasterAlert.scene(alertDlg.querySelector('.da-scene'),incident.id,incident.severity==='Major',incident.day*31+incident.hole);
+    // The picture is the real course, rendered with the damage in place.
+    const book=G.disasters.book,real=book.active;
+    if(preview)book.active=preview;
+    let shot;try{shot=view.snapshot(incident.center,{scale:4.2,width:768})}finally{book.active=real}
+    const cv=alertDlg.querySelector('.da-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!alertDlg.open)alertDlg.showModal();
     alertDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
     sound('error');
@@ -855,6 +859,6 @@
   if(S.terrainPending)terrainPicker();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
-    if(pv&&T[pv])openDisasterAlert({id:pv,day:S.day,minute:480,hole:S.holes[0]?.id||1,holeName:S.holes[0]?.name||'The opener',severity:pv==='sinkhole'?'Major':'Minor',days:T[pv].days,closures:pv==='sinkhole'?[1]:[]})}
+    if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}}
   requestAnimationFrame(frame);
 })();

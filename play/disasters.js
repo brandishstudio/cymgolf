@@ -128,6 +128,17 @@
       api.notify(def.headline,def.text+' '+location(book.active)+'. Standard repair estimate '+api.money(book.active.estimate)+'.','disaster');
       api.changed();
     }
+    // Lay out an incident exactly as begin() would, without starting it or
+    // touching the save. Used for the announcement preview.
+    function previewIncident(id){
+      const def=types[id];if(!def||!s.holes.length)return null;
+      const hole=id==='prank'?s.holes[0]:s.holes[Math.min(1,s.holes.length-1)],major=id==='sinkhole';
+      const site=locate(id,hole,major);if(!site.tiles.length)return null;
+      const closedHole=id==='sinkhole'||major&&['prank','flood','irrigation','lightning'].includes(id);
+      return {id,type:def.name,day:s.day,minute:480,hole:hole.id,holeName:hole.name,severity:major?'Major':'Minor',...site,
+        closures:closedHole?[hole.id]:[],estimate:Math.round(def.cost*(major?1.7:1)/10)*10,days:def.days+(major?1:0),
+        insuredOn:null,baseline:0,revenueLost:0,repair:null,announced:true,preview:true};
+    }
     function location(incident){
       const area=incident.id==='flood'?
         (incident.bunker?(incident.bridge?'bunkers and bridge':'bunkers'):(incident.bridge?'bridge and low ground':'low ground')):types[incident.id].area;
@@ -229,7 +240,7 @@
       const event=book.history.find(item=>item.hole===hole&&s.day-item.completed>=3&&s.day-item.completed<=90);
       return event?types[event.id].memory:null;
     }
-    return {book,tick,quote,repair,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
+    return {book,tick,previewIncident,quote,repair,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
   }
   window.FairDisasters=Object.freeze({types,protection,create,count});
 })();
