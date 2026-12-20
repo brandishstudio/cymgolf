@@ -5,6 +5,11 @@
   "ai": {
     "binding": "AI"
   },
+  "previews": {
+    "ai": {
+      "binding": "AI"
+    }
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",

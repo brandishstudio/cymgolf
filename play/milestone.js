@@ -45,5 +45,5 @@
     }
     step();return ()=>{alive=false};
   }
-  window.FairMilestone=Object.freeze({html,confetti});
+  window.FairMilestone=Object.freeze({html,confetti,UNLOCKS});
 })();

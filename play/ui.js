@@ -5,7 +5,7 @@
   const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cash=G.money,fmtScore=n=>n===0?'Even':n>0?'+'+n:String(n);
   const clubhouse=window.FairClubhouse.create(G,safe,ico);
-  const editor={tab:'terrain',tool:'fairway',armed:false,brush:1,pan:false,hole:false,draft:null,redo:-1,dogleg:false,bend:null};
+  const editor={tab:'terrain',tool:'fairway',armed:false,brush:1,pan:false,hole:false,draft:null,redo:-1,dogleg:false,bend:null,pin:null,kit:'shape',kitStep:'cats',sheet:'open'};
   const el=$('#course-canvas'),panel=$('#main-panel'),dlg=$('#dialog');
   let meterStart=null,renderKey='',objectiveKey='',activeDialog='',lastPointer=null,editGroup=null,noticeTimer=0,tipIndex=0,lastFrame=0,lastClock=0,lastSave=0,audioCtx=null,pinch=null;
   let reportHole=0,reportTopic=null,reportStamp="",eventStamp="";
@@ -51,6 +51,72 @@
       if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
     }
   }
+  // Grounds-crew interface (body.crew): full-bleed map, grounds kit, shot strip.
+  const crew=()=>document.body.classList.contains('crew');
+  const narrow=()=>window.matchMedia('(max-width:700px)').matches;
+  const KITS=[['shape','Shape land'],['plant','Plant'],['facility','Place facilities'],['route','Route a hole']];
+  function kitOf(id){const t=A.tools[id];return t.tab==='terrain'?(t.prop?'plant':'shape'):'facility'}
+  function kitArt(k){
+    if(k==='shape')return 'fairway';if(k==='route')return 'green';if(k==='facility')return 'bench';
+    return Object.keys(A.tools).find(id=>kitOf(id)==='plant'&&A.toolAllowed(S.terrain,id))||'oak';
+  }
+  function brushButtons(){return '<div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div>'}
+  function crewKit(){
+    const kit=editor.kit||'shape',armed=editor.armed&&!editor.pan;
+    const cats='<div class="kit-cats">'+KITS.map(([k,l])=>'<button data-kit="'+k+'" class="kit-cat'+(kit===k?' active':'')+(k==='route'?' route':'')+'" aria-pressed="'+(kit===k)+'"><canvas width="48" height="30" data-art="'+kitArt(k)+'" aria-hidden="true"></canvas><span>'+l+'</span><i aria-hidden="true">›</i></button>').join('')+'</div>';
+    let body,ctx='';
+    if(kit==='route'){
+      body='<div class="kit-route">'+addHoleButton()+'<button class="secondary" data-act="choose-reroute">'+ico('flag')+'<span>Reroute a hole</span><small>$350</small></button>'+landButton()+'<button class="secondary" data-act="property">'+ico('map')+'<span>Property map</span></button></div>';
+    }else{
+      const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
+      body='<div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
+        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+'" title="'+safe(A.toolHint(S.terrain,id))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+safe(name)+'</strong><small>'+cash(t.cost)+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small></button>'}).join('')+'</div>';
+      if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
+      else if(armed){
+        const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
+        ctx='<div class="kit-ctx"><small>'+safe(am?(st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.requirement+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles. Upkeep '+cash(am.upkeep)+'/day.':editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':A.toolHint(S.terrain,editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
+      }
+    }
+    const tool=A.tools[editor.tool];
+    const strip='<div class="kit-strip"><button class="kit-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button>'+
+      '<span class="kit-active">'+(armed?'<canvas width="40" height="25" data-art="'+editor.tool+'" aria-hidden="true"></canvas><b>'+safe(A.toolName(S.terrain,editor.tool))+'</b><small>'+cash(tool.cost)+'</small>':'<b>Move around</b>')+'</span>'+
+      (armed&&kitOf(editor.tool)==='shape'?brushButtons():'')+(armed?'<button class="kit-icon" data-act="undo" aria-label="Undo last edit">'+ico('undo')+'</button><button class="kit-done" data-act="move-mode">Done</button>':'')+'</div>';
+    const head='<div class="kit-head"><b>Grounds kit</b>'+(editor.kitStep==='tools'?'<button class="kit-back" data-act="kit-back">‹ All tools</button>':'')+
+      '<button class="kit-move'+(armed?'':' active')+'" data-act="move-mode" aria-pressed="'+!armed+'">'+ico('hand')+'<span>Move around</span></button><button class="kit-close" data-act="kit-close" aria-label="Close the grounds kit">▾</button></div>';
+    const sheet='<div class="kit-sheet">'+head+cats+'<div class="kit-body">'+body+ctx+'</div></div>';
+    if(editor.hole)return '<div class="kit route-mode" data-sheet="'+editor.sheet+'" data-step="'+editor.kitStep+'">'+sheet+routeKit()+'</div>';
+    return '<div class="kit" data-sheet="'+editor.sheet+'" data-step="'+editor.kitStep+'">'+sheet+strip+'</div>';
+  }
+  function routeKit(){
+    const tee=!!editor.draft,bendStep=tee&&editor.dogleg&&!editor.bend,pin=!!editor.pin,cur=!tee?'tee':bendStep?'bend':'green';
+    const step=(id,label,done)=>'<span class="rs-step'+(done?' done':cur===id?' cur':'')+'">'+(done?'<i aria-hidden="true">✓</i>':'')+label+'</span>';
+    const line=pin?(editor.bend?[editor.draft,editor.bend,editor.pin]:[editor.draft,editor.pin]):null,yd=line?Math.round(G.lineYards(line)):0,par=yd<226?3:yd<440?4:5;
+    const id=editor.redo<0?S.holes.length+1:S.holes[editor.redo].id,cost=editor.redo<0?G.HOLE_COST:350;
+    const hint=cur==='tee'?'Tap a grassy tile for the tee.':cur==='bend'?'Tap where the fairway turns, at least 100 yd out.':pin?'Tap again to move the green, or confirm the route.':editor.bend?'Tap a spot at least 60 yd past the bend for the green.':'Tap a spot at least 95 yd away for the green.';
+    return '<div class="route-kit"><div class="rs-row"><button class="kit-handle rs-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button><span class="rs-title">Hole '+id+' <small>'+cash(cost)+'</small></span><span class="rs-steps">'+step('tee','Tee',tee)+(editor.dogleg?step('bend','Bend',!!editor.bend):'')+step('green','Green',pin)+'</span>'+
+      '<span class="rs-yd">'+(pin?yd+' yd · Par '+par:'')+'</span>'+
+      '<button class="kit-icon rs-shape" data-act="'+(editor.dogleg?'hole-straight':'hole-dogleg')+'" aria-pressed="'+editor.dogleg+'">'+(editor.dogleg?'Dogleg on':'Dogleg')+'</button>'+
+      '<button class="kit-icon" data-act="route-undo" aria-label="Undo the last step" '+(tee?'':'disabled')+'>'+ico('undo')+'</button><button class="kit-icon" data-act="cancel-hole">Cancel</button>'+
+      '<button class="primary navy rs-confirm" data-act="route-confirm" '+(pin?'':'disabled')+'>Confirm route</button></div><p class="rs-hint">'+hint+'</p></div>';
+  }
+  function crewShot(){
+    const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
+    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[A.material(S,ball.x,ball.y)]||'Rough';
+    const club=flight?.club||r.club,power=flight?.power??r.power,wind=A.windAt(S);
+    const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+' yd'+(wind?' · '+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph':'')+'</small></div>';
+    if(G.requests.active==='school')return '<div class="shot-strip">'+head+'<p class="ss-note">School fundraiser today. Your round resumes tomorrow.</p></div>';
+    if(r.status==='holed'&&!flight)return '<div class="shot-strip done">'+head+'<p class="ss-note"><b>'+safe(G.scoreName(r.strokes,h.par))+'</b> '+safe(r.message)+'</p><button class="primary navy ss-go" data-act="advance">'+(r.hole===r.end?'Finish round':'Next hole')+'</button><button class="plain-link ss-leave" data-act="leave-round">Leave round</button></div>';
+    const busy=meterStart!==null||!!flight,disabled=busy?'disabled':'',hard=S.swingMode==='three',powerSweep=hard&&(!busy||impactStart===null);
+    const offset=G.aimOffset(),direction=offset===0?'At pin':Math.abs(offset)+'° '+(offset<0?'L':'R');
+    const prompt=flight?'Ball in play':!busy?'Start swing':powerSweep?'Lock power':'Strike ball';
+    const meter='<div class="ss-meter'+(busy&&!flight?' on':'')+'"><div class="swing-meter '+(powerSweep?'power-sweep':hard?'tight-contact':'')+'">'+(powerSweep?'<i id="swing-target" style="left:'+power+'%"></i>':'')+'<span id="meter-dot" style="left:'+(hard&&!powerSweep?100:0)+'%"></span></div></div>';
+    return '<div class="shot-strip">'+head+
+      '<select id="club-select" class="ss-club" aria-label="Club" '+disabled+'>'+A.clubs.map(c=>'<option value="'+c.id+'" '+(club===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select>'+
+      '<div class="ss-aim"><button class="kit-icon" data-act="aim-left" '+disabled+' aria-label="Aim left (A)">←</button><span>'+direction+'</span><button class="kit-icon" data-act="aim-right" '+disabled+' aria-label="Aim right (D)">→</button></div>'+
+      '<div class="ss-power"><input id="power" type="range" min="3" max="100" value="'+power+'" aria-label="Target power" '+disabled+'><span id="power-value">'+powerLabel()+'</span></div>'+meter+
+      '<button class="primary navy ss-go" data-act="swing" '+(flight?'disabled':'')+'>'+prompt+'</button>'+
+      '<div class="ss-more"><select id="swing-mode" aria-label="Swing difficulty" '+disabled+'><option value="two" '+(!hard?'selected':'')+'>Two-click</option><option value="three" '+(hard?'selected':'')+'>Three-click</option></select><button class="plain-link" data-act="leave-round">Leave round</button></div></div>';
+  }
   function header(title,icon){return '<div class="panel-title">'+ico(icon)+'<h2>'+title+'</h2><span class="grip" aria-hidden="true"></span></div>'}
   function addHoleButton(){
     return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=18?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+cash(G.HOLE_COST)+'</small></button>';
@@ -66,6 +132,7 @@
     return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===18?'':landButton())+'</div></div>';
   }
   function designPanel(){
+    if(crew()&&!view.overview)return crewKit();
     if(editor.hole){
       const first=!editor.draft,bendStep=!first&&editor.dogleg&&!editor.bend;
       const title=first?'Place the tee':bendStep?'Place the bend':'Place the flag';
@@ -92,6 +159,7 @@
     return r.power+'% · '+Math.round(A.distance(r.ball,G.projected())*A.YARDS)+' yd';
   }
   function roundPanel(){
+    if(crew())return crewShot();
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
     const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[A.material(S,ball.x,ball.y)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power;
@@ -125,7 +193,8 @@
   }
   function panelRender(force=false){
     const r=S.round;
-    const key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
+    let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
+    key+='|'+(crew()?[editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,S.cash>=0].join(','):'');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
@@ -296,7 +365,16 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
-  function resetBuild(){guidedBuild=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
+  // One hole, one charge: the classic flow commits on the flag tap, the grounds-crew flow on Confirm route.
+  function commitHole(pt){
+    const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
+    if(result.error){sound('error');notify(result.error);return false}
+    const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+(result.award?' Club award +'+cash(result.award)+'.':'');
+      notify(msg);setTip(msg);update();
+      if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
+    return true;
+  }
+  function resetBuild(){guidedBuild=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   function startRound(index=0,single=false){
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
     if(S.round){notify('Finish your current round first.');return}
@@ -361,12 +439,12 @@
       const err=G.validEndpoint(pt.x,pt.y,editor.redo);
       if(err){sound('error');notify(err);return}
       if(!editor.draft){editor.draft=pt;sound('click');notify(editor.dogleg?'Tee placed. Now choose where the fairway bends.':'Tee placed. Now choose the flag position.');update();return}
-      const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
-      if(result.error){sound('error');notify(result.error);return}
-      const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+(result.award?' Club award +'+cash(result.award)+'.':'');
-      notify(msg);setTip(msg);update();
-      if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
-      return;
+      if(crew()){
+        // Grounds-crew routing previews the green first. Nothing is charged until Confirm route.
+        editor.pin=pt;sound('click');const yd=Math.round(G.lineYards(editor.bend?[editor.draft,editor.bend,pt]:[editor.draft,pt]));
+        notify('Green placed, '+yd+' yd. Confirm the route or tap again to move it.');update();return;
+      }
+      commitHole(pt);return;
     }
     if(!A.valid(p.x,p.y)){if(!moving)notify('Choose a tile inside the course.');return}
     if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){operationsDialog();return}
@@ -392,8 +470,12 @@
   function artCanvas(kind,width,height){return '<canvas width="'+width+'" height="'+height+'" data-art="'+kind+'" aria-hidden="true"></canvas>'}
   function modal(which,title,icon,body){
     delete dlg.dataset.page;activeDialog=which;nav(which==='club'?'club':which==='score'?'score':'course');
+    // Only the clubhouse and scorecard become full screens; every other dialog keeps the centered paper card.
+    if(crew()&&(which==='club'||which==='score'))dlg.dataset.crew=which;else delete dlg.dataset.crew;
+    if(crew()&&which==='club')body='<div class="cc-wrap"><div class="cc-scene"><canvas id="cc-art" width="360" height="230" aria-hidden="true"></canvas></div><div class="cc-ledger">'+body+'</div></div>';
     $('#dialog-content').innerHTML='<div class="dialog-title">'+ico(icon)+'<h2 id="dialog-heading">'+title+'</h2><button class="dialog-close" data-dialog="close" aria-label="Close dialog">'+ico('close')+'</button></div><div class="dialog-body">'+body+'</div>';
     paintTools(dlg);if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+    const art=$('#cc-art');if(art)clubScene(art);
   }
   function finishWelcome(){
     if(activeDialog==='welcome'&&S.welcomePending){S.welcomePending=false;G.save();firstPraiseLater()}
@@ -439,9 +521,15 @@
     else if(G.charterPending())charterDialog();
     else if(S.welcomePending){
       // The practice hole replaced the old welcome dialog; point new owners at their next hole instead.
-      S.welcomePending=false;G.save();closeDialog();firstPraiseLater();
-      setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
-      setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
+      S.welcomePending=false;G.save();closeDialog();
+      const nextUp=()=>{
+        firstPraiseLater();
+        setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
+        if(crew()){editor.kit='route';editor.kitStep='tools';editor.sheet='open';update()}
+        setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
+      };
+      // First play in the grounds-crew layout gets a one-time spotlight tour before anything else.
+      if(crew()&&window.FairTour&&!S.tourDone){update();setTimeout(()=>window.FairTour.start(nextUp),350)}else nextUp();
     }
     else closeDialog();
     update();
@@ -490,7 +578,71 @@
   function helpDialog(){
     modal('help','How to play','help','<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
   }
+  function clubScene(canvas){
+    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,art=window.FairArt;c.imageSmoothingEnabled=false;
+    c.fillStyle='#8fbf63';c.fillRect(0,0,W,H);
+    for(let i=0;i<60;i++){c.fillStyle=i%2?'#86b75a':'#9ac86c';c.fillRect((i*53)%W,(i*37)%H,6,2)}
+    c.fillStyle='#d8c39a';c.beginPath();c.moveTo(W*.5-10,H);c.quadraticCurveTo(W*.52,H*.8,W*.5,H*.66);c.lineTo(W*.5+16,H*.66);c.quadraticCurveTo(W*.55,H*.8,W*.5+22,H);c.fill();
+    if(!art)return;
+    const plant=kitArt('plant');
+    [[30,70],[320,60],[44,200],[300,210],[150,40],[250,36]].forEach(([x,y],i)=>art.draw(c,i%2?plant:(A.toolAllowed(S.terrain,'oak')?'oak':plant),x,y,1.4,i%4));
+    art.draw(c,'clubhouse',W*.5,H*.7,2.4,0);
+    [[W*.34,H*.86,1],[W*.39,H*.9,4],[W*.68,H*.84,7]].forEach(([x,y,v],i)=>art.draw(c,'golfer',x,y,1.6,v,{action:'rest',heading:i?2.5:.6,phase:0}));
+  }
+  function crewToday(){
+    const priv=S.charter?.mode==='private';
+    const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+    const fee=priv?'<button class="primary navy full" data-dialog="operations">Manage membership</button>':
+      '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'"><button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
+    const entry=(id,t,d)=>'<button class="cc-entry" data-dialog="'+id+'"><b>'+t+'</b><small>'+d+'</small><i aria-hidden="true">›</i></button>';
+    const nine=S.holes.length>=9;
+    const soon=!nine&&window.FairMilestone?'<details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.UNLOCKS.map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
+    modal('club','Clubhouse','club',clubTabs('today')+'<div class="cc-today"><h3>Today <small>Day '+S.day+'</small></h3><dl class="cc-rows">'+
+      row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+row(priv?'Member dues':'Green fee',cash(priv?S.charter.dues:S.fee))+'</dl>'+fee+
+      '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+'</div>'+soon+'</div>');
+    dlg.dataset.page='today';
+  }
+  let scoreView='round';
+  function scoreRows(){
+    if(S.round){
+      const rows=S.round.scores.map(v=>({h:S.holes[v.index],par:v.par,strokes:v.strokes}));
+      if(S.round.status!=='holed'){const h=S.holes[S.round.hole];rows.push({h,par:h.par,strokes:S.round.strokes,live:true})}
+      return {rows,label:'Round in progress'};
+    }
+    const r=S.history.find(r=>r.scores&&r.scores.length);
+    if(r)return {rows:r.scores.map(v=>({h:S.holes[v.index]||{id:v.index+1},par:v.par,strokes:v.strokes})),label:'Day '+r.day+(r.single?' · single hole':' · last round')};
+    return {rows:[],label:''};
+  }
+  function crewScoreBody(bests){
+    const {rows,label}=scoreRows(),done=rows.filter(r=>!r.live);
+    const par=done.reduce((n,r)=>n+r.par,0),tot=done.reduce((n,r)=>n+r.strokes,0),rel=tot-par;
+    const relText=!done.length?'':rel===0?'Even par':Math.abs(rel)+(rel>0?' over par':' under par');
+    let right;
+    if(scoreView==='bests')right='<div class="sc-bests">'+bests+'</div>';
+    else if(!rows.length)right='<div class="sc-empty"><p>No rounds yet. Play your course and your card fills in here.</p><button class="primary navy" data-dialog="crew-play">Play a round</button></div>';
+    else{
+      const chunks=[];for(let i=0;i<rows.length;i+=9)chunks.push(rows.slice(i,i+9));
+      const wide=chunks.map((ch,ci)=>'<table class="sc-wide"><tr><th>Hole</th>'+ch.map(r=>'<td>'+r.h.id+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">Total</td>':'')+'</tr><tr><th>Par</th>'+ch.map(r=>'<td>'+r.par+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?par:'–')+'</td>':'')+'</tr><tr><th>Strokes</th>'+ch.map(r=>'<td'+(r.live?' class="live" title="In progress"':'')+'>'+(r.live?(r.strokes||'·'):r.strokes)+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?tot:'–')+'</td>':'')+'</tr></table>').join('');
+      const tall='<table class="sc-tall"><thead><tr><th>Hole</th><th>Par</th><th>Strokes</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.live?' class="live"':'')+'><td>'+r.h.id+'</td><td>'+r.par+'</td><td>'+(r.live?(r.strokes||'·')+' …':r.strokes)+'</td></tr>').join('')+'</tbody><tfoot><tr><td>Total</td><td>'+par+'</td><td>'+tot+'</td></tr></tfoot></table>';
+      right='<p class="sc-label">'+label+'</p>'+wide+tall+(relText?'<p class="sc-rel"><span>'+relText+'</span></p>':'');
+    }
+    const left='<div class="sc-left"><div class="sc-crest"><canvas id="sc-crest" width="64" height="64" aria-hidden="true"></canvas></div><b>'+safe(S.name)+'</b><canvas id="sc-vista" width="120" height="60" aria-hidden="true"></canvas><small>'+safe(A.terrains[S.terrain]?.name||'')+' · '+S.holes.length+' holes</small></div>';
+    const bar='<div class="sc-bar"><b>Scorecard</b><button class="sc-opt" data-score-view="round" aria-pressed="'+(scoreView==='round')+'">This round</button><button class="sc-opt" data-score-view="bests" aria-pressed="'+(scoreView==='bests')+'">Personal bests</button><button class="primary navy" data-dialog="close">Back to course</button></div>';
+    return '<div class="sc-card">'+left+'<div class="sc-right">'+right+'</div></div>'+bar;
+  }
+  function paintScoreArt(){
+    const crest=$('#sc-crest');if(crest&&S.logo)window.FairLogo.paint(crest,S);
+    const v=$('#sc-vista');if(v&&window.FairVista)window.FairVista.paint(v,S.terrain);
+  }
+  window.FairUI={
+    course(){closeDialog();update()},
+    clubhouse(){crewToday()},
+    scorecard(){scoreDialog()},
+    center(){if(S.round)centerHole()},
+    current(){return dlg.open&&activeDialog==='club'?'club':dlg.open&&activeDialog==='score'?'score':'course'}
+  };
   function clubTabs(current){
+    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
     return '<div class="club-tabs" role="group" aria-label="Clubhouse sections">'+[['course-rating','Course rating'],['feedback','Golfer feedback'],['operations','Club operations'],['events','Tournaments'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
   }
   function refreshDisaster(force=false){
@@ -635,7 +787,9 @@
   function scoreDialog(){
     const rows=S.holes.map((h,i)=>'<tr><td><span class="hole-num">'+String(i+1).padStart(2,'0')+'</span>'+safe(h.name)+(G.disasters.closed(h.id)?' <small class="hole-closed">Closed</small>':'')+'</td><td>'+h.par+'</td><td>'+h.yards+'</td><td>'+(S.best[h.id]??'·')+'</td><td><button class="tee-link" data-play="'+i+'" '+(S.round||G.disasters.closed(h.id)?'disabled':'')+' aria-label="Play '+safe(h.name)+'">Play</button> <button class="tee-link" data-redo="'+i+'" '+(G.disasters.book.active?.hole===h.id?'disabled':'')+' aria-label="Reroute '+safe(h.name)+'">Reroute</button></td></tr>').join('');
     const history=S.history.slice(0,4).map(r=>'<div class="feedback-entry">Day '+r.day+' · '+(r.single?'Single hole':r.scores.length+'-hole round')+'<small>'+r.total+' strokes · '+fmtScore(r.total-r.par)+'</small></div>').join('');
-    modal('score','Scorecard','score','<h3>'+safe(S.name)+'</h3><p>'+S.holes.length+' holes · Par '+S.holes.reduce((n,h)=>n+h.par,0)+' · '+S.holes.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US')+' yards</p><table class="score-table"><thead><tr><th>Hole</th><th>Par</th><th>Yds</th><th>Best</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><h3>Recent rounds</h3>'+(history||'<p>Your first finished round will appear here.</p>')+(!S.round?'<div class="actions"><button class="primary yellow" data-dialog="full-round">'+ico('teeoff')+'Play a round</button></div>':''));
+    const scoreBody='<h3>'+safe(S.name)+'</h3><p>'+S.holes.length+' holes · Par '+S.holes.reduce((n,h)=>n+h.par,0)+' · '+S.holes.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US')+' yards</p><table class="score-table"><thead><tr><th>Hole</th><th>Par</th><th>Yds</th><th>Best</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><h3>Recent rounds</h3>'+(history||'<p>Your first finished round will appear here.</p>')+(!S.round?'<div class="actions"><button class="primary yellow" data-dialog="full-round">'+ico('teeoff')+'Play a round</button></div>':'');
+    if(crew()){modal('score','Scorecard','score',crewScoreBody(scoreBody));paintScoreArt();return}
+    modal('score','Scorecard','score',scoreBody);
   }
   function guestDialog(g){
     const h=S.holes[g.hole];if(!h)return;
@@ -657,6 +811,8 @@
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
+    if(b.dataset.scoreView){scoreView=b.dataset.scoreView;scoreDialog();return}
+    if(b.dataset.act==='crew-fee'){const f=dlg.querySelector('.cc-fee');f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('#fee').focus();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
     if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;input.focus();return}
@@ -708,6 +864,8 @@
         break;
       }
       case 'welcome':welcome();break;
+      case 'today':crewToday();break;
+      case 'crew-play':closeDialog();$('#start-round').click();break;
       case 'intro-play':
         if(S.round){closeDialog();centerHole();update()}else startRound(0,true);
         break;
@@ -756,18 +914,26 @@
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
     if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.armed=false;update();return}
+    if(b.dataset.kit){editor.kit=b.dataset.kit;editor.kitStep='tools';editor.sheet='open';if(editor.armed&&kitOf(editor.tool)!==editor.kit)editor.armed=false;sound('click');update();return}
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
     if(b.dataset.tool){
       if(editor.armed&&editor.tool===b.dataset.tool){editor.armed=false;setTip('Back to moving around. Click and drag to look at the course.');sound('click');update();return}
-      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
+      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
     switch(b.dataset.act){
       case 'choose-reroute':scoreDialog();break;
-      case 'new-hole':newHole();break;
+      case 'new-hole':newHole();editor.sheet='closed';update();break;
       case 'expand-land':landOffer();break;
       case 'cancel-hole':resetBuild();update();break;
+      case 'kit-open':editor.sheet='open';editor.kitStep='cats';update();break;
+      case 'kit-close':editor.sheet='closed';update();break;
+      case 'kit-back':editor.kitStep='cats';update();break;
+      case 'property':$('#property-map').click();break;
+      case 'undo':$('#undo').click();break;
+      case 'route-undo':if(editor.pin)editor.pin=null;else if(editor.bend)editor.bend=null;else if(editor.draft)editor.draft=null;sound('click');update();break;
+      case 'route-confirm':if(editor.draft&&editor.pin)commitHole(editor.pin);break;
       case 'move-mode':editor.armed=false;editor.pan=false;setTip('Click and drag to look around. Pick a terrain or scenery item to build.');update();break;
-      case 'hole-dogleg':editor.dogleg=true;editor.bend=null;update();break;
-      case 'hole-straight':editor.dogleg=false;editor.bend=null;update();break;
+      case 'hole-dogleg':editor.dogleg=true;editor.bend=null;editor.pin=null;update();break;
+      case 'hole-straight':editor.dogleg=false;editor.bend=null;editor.pin=null;update();break;
       case 'aim-left':case 'aim-right':G.nudgeAim(b.dataset.act==='aim-left'?-1:1);update();panel.querySelector('[data-act="'+b.dataset.act+'"]')?.focus({preventScroll:true});break;
       case 'swing':swing();break;
       case 'advance':stepRound();break;
