@@ -42,6 +42,8 @@ Landscapes each have their own flora and fauna, defined once in `flora` in `worl
 
 Irish Links has tall dunes (`rawDune`, `buildDunes`, `duneHeight` in `world.js`): ridges about 16 tiles apart running parallel to the shore, carved away from the starter holes, paths and clubhouse. On the links, tees, greens and fairways can't go where `slopeAt` exceeds 1.7. Links saves from before dunes have no `s.dunes` flag and keep their original ground.
 
+Holes can be doglegs. In the hole editor, "Make it a dogleg" adds a bend step between tee and flag. A bent hole stores `points` (tee, bend, pin), the same format the curvy starter holes use, plus `dogleg` ("left" or "right"). Yardage and par come from the full line. Rules: bend at least 100 yd from the tee, flag at least 60 yd past it, a turn between 20 and 110 degrees. Golfers (and the player's default aim) use `holeTarget` in `engine.js`: aim at the pin if the straight shot stays within 1.7 tiles of the hole's line, otherwise at the farthest clear point down the line.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.

@@ -529,7 +529,7 @@
     if(steepDune(x,y))return 'That dune face is too steep for a tee or green. Build in a valley between the dunes, or use Level ground first.';
     return '';
   }
-  function makeHole(tee,pin,index=-1){
+  function makeHole(tee,pin,index=-1,bend=null){
     const old=s.holes[index],redo=!!old;
     if(index!==-1&&!old)return {error:'Choose an existing hole.'};
     if(redo&&disasters.book.active?.hole===old.id)return {error:'Repair this hole before rerouting it.'};
@@ -540,10 +540,19 @@
     if(s.cash<price)return {error:'This construction costs '+money(price)+'.'};
     const problem=validEndpoint(tee.x,tee.y,index)||validEndpoint(pin.x,pin.y,index);
     if(problem)return {error:problem};
-    const d=A.distance(tee,pin);
-    if(d*A.YARDS<95)return {error:'Set the pin at least 95 yards from the tee.'};
-    const yards=Math.round(d*A.YARDS),par=yards<226?3:yards<440?4:5,id=redo?old.id:s.holes.length+1;
+    let turn=0;
+    if(bend){
+      const bendProblem=validBend(tee,bend);if(bendProblem)return {error:bendProblem};
+      if(A.distance(bend,pin)*A.YARDS<60)return {error:'Set the pin at least 60 yards past the bend.'};
+      turn=turnOf(tee,bend,pin);
+      if(Math.abs(turn)<20)return {error:'That is nearly straight. Move the flag farther to one side, or build the hole straight.'};
+      if(Math.abs(turn)>110)return {error:'That turn is too sharp for golfers. Swing the flag back toward the tee side.'};
+    }
+    const line=bend?[tee,bend,pin]:[tee,pin];
+    if(lineYards(line)<95)return {error:'Set the pin at least 95 yards from the tee.'};
+    const yards=Math.round(lineYards(line)),par=yards<226?3:yards<440?4:5,id=redo?old.id:s.holes.length+1;
     const h={id,name:redo?old.name:holeNames[(id-4)%holeNames.length],tee,pin,yards,par,rerouted:redo};
+    if(bend){h.points=line.map(p=>[p.x,p.y]);h.dogleg=turn>0?'right':'left'}
     if(redo){
       for(const [k,prior] of Object.entries(old.fairwayCuts||{})){
         if(s.tiles[k]!=='fairway')continue;
@@ -552,12 +561,12 @@
       s.holes[index]=h;delete s.best[id];
     }
     h.fairwayCuts={};
-    const area=A.bounds,dx=pin.x-tee.x,dy=pin.y-tee.y;
-    const region={minX:Math.max(area.minX,Math.floor(Math.min(tee.x,pin.x)-2)),maxX:Math.min(area.maxX,Math.ceil(Math.max(tee.x,pin.x)+2)),
-      minY:Math.max(area.minY,Math.floor(Math.min(tee.y,pin.y)-2)),maxY:Math.min(area.maxY,Math.ceil(Math.max(tee.y,pin.y)+2))};
+    const area=A.bounds,xs=line.map(p=>p.x),ys=line.map(p=>p.y);
+    const region={minX:Math.max(area.minX,Math.floor(Math.min(...xs)-2)),maxX:Math.min(area.maxX,Math.ceil(Math.max(...xs)+2)),
+      minY:Math.max(area.minY,Math.floor(Math.min(...ys)-2)),maxY:Math.min(area.maxY,Math.ceil(Math.max(...ys)+2))};
     for(let j=region.minY;j<region.maxY;j++)for(let i=region.minX;i<region.maxX;i++){
-      const x=i+.5,y=j+.5,t=A.clamp(((x-tee.x)*dx+(y-tee.y)*dy)/(d*d),0,1);
-      if(Math.hypot(x-tee.x-t*dx,y-tee.y-t*dy)>=1.35||!canBuild(x,y))continue;
+      const x=i+.5,y=j+.5;
+      if(lineGap({x,y},line)>=1.35||!canBuild(x,y))continue;
       const k=A.key(x,y),mat=A.material(s,x,y);
       if(['rough','fringe'].includes(mat)){h.fairwayCuts[k]=s.tiles[k]??null;s.tiles[k]='fairway'}
       if(mat!=='water')s.props[k]=null;
@@ -580,6 +589,39 @@
     s.fee=A.clamp(Math.round(fee),8,100);feedback.pricesChanged();save();touch();
   }
   function thought(g){return feedback.thought(g)}
+  // A hole's line of play: tee, any bends, then the pin.
+  function holeLine(h){return h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin]}
+  function segmentGap(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy,t=len?A.clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/len,0,1):0;
+    return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
+  }
+  function lineGap(p,line){let best=Infinity;for(let i=1;i<line.length;i++)best=Math.min(best,segmentGap(p,line[i-1],line[i]));return best}
+  // On a bent hole, aim at the pin only if the straight shot stays over the fairway.
+  // Otherwise aim at the farthest point down the fairway that is clear.
+  function holeTarget(h,ball){
+    const line=holeLine(h);if(line.length<3)return h.pin;
+    const clear=q=>{
+      const n=Math.ceil(A.distance(ball,q)/.5);
+      for(let i=1;i<n;i++){const t=i/n;if(lineGap({x:ball.x+(q.x-ball.x)*t,y:ball.y+(q.y-ball.y)*t},line)>1.7)return false}
+      return true;
+    };
+    if(clear(h.pin))return h.pin;
+    let seg=1,best=Infinity;
+    for(let i=1;i<line.length;i++){const gap=segmentGap(ball,line[i-1],line[i]);if(gap<best-.01){best=gap;seg=i}}
+    for(let i=line.length-2;i>=seg;i--)if(A.distance(ball,line[i])>1&&clear(line[i]))return line[i];
+    return A.distance(ball,line[seg])>1?line[seg]:h.pin;
+  }
+  function lineYards(line){let d=0;for(let i=1;i<line.length;i++)d+=A.distance(line[i-1],line[i]);return d*A.YARDS}
+  function turnOf(tee,bend,pin){
+    const a=Math.atan2(bend.y-tee.y,bend.x-tee.x),b=Math.atan2(pin.y-bend.y,pin.x-bend.x);
+    let turn=(b-a)*180/Math.PI;while(turn>180)turn-=360;while(turn<-180)turn+=360;return turn;
+  }
+  function validBend(tee,bend){
+    if(!A.valid(bend.x,bend.y))return 'Choose a bend inside the property outline.';
+    if(['water'].includes(A.material(s,bend.x,bend.y)))return 'Put the bend on dry ground so the fairway can turn there.';
+    if(A.distance(tee,bend)*A.YARDS<100)return 'Put the bend at least 100 yards from the tee.';
+    return '';
+  }
   function guestClub(ball,pin,lie=A.material(s,ball.x,ball.y)){
     const yards=A.distance(ball,pin)*A.YARDS;
     if(lie==='green'||yards<20)return 'putter';
@@ -773,7 +815,7 @@
       } else delete g.teeWaitingSince;
       if(g.teeHold)return true;
       const now=gameMinute(),marshalPace=g.marshalPaceUntil>now;
-      const lie=A.material(s,g.ball.x,g.ball.y),clubChoice=guestClub(g.ball,hole.pin,lie);
+      const lie=A.material(s,g.ball.x,g.ball.y),target=holeTarget(hole,g.ball),clubChoice=guestClub(g.ball,target,lie);
       if(g.regular){
         regulars.arrival(s,g,now);
         if(regulars.prepare(g,feedback.survey.holes()[g.hole],clubChoice,now,marshalPace))return true;
@@ -782,7 +824,7 @@
       if(--g.wait>0)return true;
       delete g.preShot;delete g.preparedShot;
       if(g.swings===0){g.holeStarted=now;g.clearanceMinutes??=0}
-      const shot=regulars.planShot(s,g,hole,hole.pin,clubChoice,now),shotClub=shot.club;
+      const shot=regulars.planShot(s,g,hole,target,clubChoice,now),shotClub=shot.club;
       const dx=hole.pin.x-g.ball.x,dy=hole.pin.y-g.ball.y,d=Math.hypot(dx,dy);
       const style=feedback.profile(g);
       const rng=A.hash(g.id+g.swings*7,s.day+g.hole,31);
@@ -986,11 +1028,12 @@
     return c.yards*factor;
   }
   function recommend(){
-    const r=s.round,h=s.holes[r.hole],distance=A.distance(r.ball,h.pin)*A.YARDS,lie=A.material(s,r.ball.x,r.ball.y);
+    const r=s.round,h=s.holes[r.hole],target=holeTarget(h,r.ball),lie=A.material(s,r.ball.x,r.ball.y);
+    const distance=A.distance(r.ball,lie==='green'?h.pin:target)*A.YARDS;
     if(lie==='green'&&distance<=37)r.club='putter';
     else if(lie==='bunker')r.club='wedge';
     else r.club=[...A.clubs].reverse().find(c=>(c.id!=='putter'||lie==='green')&&clubRange(c.id,lie)>=distance)?.id||'driver';
-    r.aim={...h.pin};
+    r.aim={...(lie==='green'?h.pin:target)};
     r.power=r.club==='putter'?A.clamp(Math.ceil(distance/3)*10,10,100):80;
   }
   function startRound(index=0,single=false){
@@ -1115,5 +1158,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

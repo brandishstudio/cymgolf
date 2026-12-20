@@ -577,9 +577,14 @@
       c.fillStyle='#835b42';c.fillRect(home.x-4,home.y-2,8,6);c.fillStyle='#e1a26c';c.beginPath();c.moveTo(home.x-6,home.y-2);c.lineTo(home.x,home.y-7);c.lineTo(home.x+6,home.y-2);c.fill();
       if(ed.draft){
         const a=place(ed.draft);c.fillStyle='#b4683d';c.fillRect(a.x-3,a.y-3,7,7);
+        const bendAt=ed.bend?place(ed.bend):null;
+        if(bendAt){
+          c.save();c.strokeStyle='#ae653c';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(bendAt.x,bendAt.y);c.stroke();c.restore();
+          c.fillStyle='#fff3cc';c.beginPath();c.arc(bendAt.x,bendAt.y,4.5,0,Math.PI*2);c.fill();c.fillStyle='#ae653c';c.beginPath();c.arc(bendAt.x,bendAt.y,3,0,Math.PI*2);c.fill();
+        }
         if(this.hover&&A.valid(this.hover.x,this.hover.y)){
-          const to=place(this.hover);c.save();c.strokeStyle='#ae653c';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(to.x,to.y);c.stroke();c.restore();
-          const yd=Math.round(A.distance(ed.draft,this.hover)*A.YARDS);c.font='bold 12px monospace';c.textAlign='left';c.textBaseline='middle';
+          const from=bendAt||a,to=place(this.hover);c.save();c.strokeStyle='#ae653c';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(from.x,from.y);c.lineTo(to.x,to.y);c.stroke();c.restore();
+          const yd=Math.round(G.lineYards(ed.bend?[ed.draft,ed.bend,this.hover]:[ed.draft,this.hover]));c.font='bold 12px monospace';c.textAlign='left';c.textBaseline='middle';
           const lx=A.clamp(to.x+10,4,w-68),ly=A.clamp(to.y-15,12,h-15);c.fillStyle='#3e6048';c.fillRect(lx,ly-9,61,19);c.fillStyle='#fff5d2';c.fillText(yd+' yd',lx+5,ly);
         }
       }
@@ -621,10 +626,12 @@
       const b=projectedBounds(A.bounds),center=inv((b.left+b.right)*.5,(b.top+b.bottom)*.5-11);
       this.overview=false;this.hover=null;this.focusOn(center,this.minimumZoom());this.draw(performance.now());
     }
-    frameHole(ball,pin){
-      this.overview=false;const a=ground(ball.x,ball.y),b=ground(pin.x,pin.y);
-      const limit=Math.min((this.width-55)/(Math.abs(a.x-b.x)+40),(this.height-90)/(Math.abs(a.y-b.y)+130))/this.baseScale();
-      this.focusOn({x:(ball.x+pin.x)*.5,y:(ball.y+pin.y)*.5},Math.min(limit,this.width<530?1.60:1.45));
+    frameHole(ball,pin,...more){
+      this.overview=false;const pts=[ball,pin,...more],g=pts.map(p=>ground(p.x,p.y));
+      const spanX=Math.max(...g.map(p=>p.x))-Math.min(...g.map(p=>p.x)),spanY=Math.max(...g.map(p=>p.y))-Math.min(...g.map(p=>p.y));
+      const limit=Math.min((this.width-55)/(spanX+40),(this.height-90)/(spanY+130))/this.baseScale();
+      const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+      this.focusOn({x:(Math.min(...xs)+Math.max(...xs))*.5,y:(Math.min(...ys)+Math.max(...ys))*.5},Math.min(limit,this.width<530?1.60:1.45));
       this.draw(performance.now());
     }
     guestAt(clientX,clientY,bubbleOnly=false){
@@ -795,7 +802,11 @@
       if(ed.draft){
         const t=ground(ed.draft.x,ed.draft.y);
         art.draw(c,'tee',t.x,t.y,1,0);
-        if(this.hover)this.dots(c,ed.draft,this.hover,'#fbec9e');
+        if(ed.bend){
+          this.dots(c,ed.draft,ed.bend,'#fbec9e');
+          const b=ground(ed.bend.x,ed.bend.y);c.fillStyle='#fff3cc';c.beginPath();c.arc(b.x,b.y,5,0,Math.PI*2);c.fill();c.fillStyle='#ae653c';c.beginPath();c.arc(b.x,b.y,3.2,0,Math.PI*2);c.fill();
+        }
+        if(this.hover)this.dots(c,ed.bend||ed.draft,this.hover,'#fbec9e');
       }
       if(r){
         const q=ground(r.ball.x,r.ball.y);
@@ -861,7 +872,7 @@
         c.fillStyle='#fff3cc';c.fillText(text,x+8,y+16);c.restore();
       }
       if(this.hover&&ed.hole&&!r&&A.valid(this.hover.x,this.hover.y)&&ed.draft){
-        const v=this.forScreen(this.hover),yd=Math.round(A.distance(ed.draft,this.hover)*A.YARDS);
+        const v=this.forScreen(this.hover),yd=Math.round(G.lineYards(ed.bend?[ed.draft,ed.bend,this.hover]:[ed.draft,this.hover]));
         c.font='bold 13px monospace';c.fillStyle='#234b39';c.fillRect(v.x+11,v.y-23,62,20);c.fillStyle='#f9f3ce';c.fillText(yd+' yd',v.x+16,v.y-9);
       }
     }
