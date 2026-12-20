@@ -352,6 +352,14 @@
     c.restore();
     return {x,y,width,height};
   }
+  // Small reaction gestures drawn over a golfer: a hand on the cap, a pointing arm, a quick look.
+  function guestGesture(c,p,item,time){
+    const x=Math.round(p.x),y=Math.round(p.y),blink=Math.floor(time/260)%2;
+    if(item.gesture==='cap'){c.fillStyle='#e9c79a';c.fillRect(x-3,y-14,2,2);c.fillRect(x-3,y-12,1,3);c.fillStyle='#d9ecef';c.fillRect(x+4+blink,y-13,3,1);c.fillRect(x+5-blink,y-11,3,1)}
+    else if(item.gesture==='point'){c.fillStyle='#e9c79a';const d=Math.cos(item.anim.heading)>=0?1:-1;c.fillRect(d>0?x+2:x-6,y-10,5,1);c.fillRect(d>0?x+6:x-6,y-11,1,1)}
+    else if(item.gesture==='wary'){c.fillStyle='#4a3a2a';c.fillRect(x-2,y-15,2,1);c.fillRect(x+1,y-15,2,1);c.fillStyle='#fff3cc';c.fillRect(x-2,y-19,5,2);c.fillStyle='#a05a3a';c.fillRect(x-1,y-19,1,2);c.fillRect(x+1,y-19,1,2)}
+    else if(item.gesture==='watch'){c.fillStyle='#fff3cc';c.fillRect(x-1,y-19,3,5);c.fillRect(x-1,y-13,3,2);c.fillStyle='#ae653c';c.fillRect(x,y-18,1,3);c.fillRect(x,y-13,1,1)}
+  }
   function guestAccessory(c,p,item){
     if(!item.regular&&!item.prop)return;
     const x=Math.round(p.x),y=Math.round(p.y);
@@ -714,6 +722,7 @@
       }
       const s=G.s, r=s.round, ed=this.opts.editor();
       let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
+      for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,height:0,kind:'wildlife',depth:depth(p.x,p.y)});
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
       for(const p of this.objects){
         if(G.disasters.fallenAt(p))continue;
@@ -764,16 +773,19 @@
         if(sx < -24*cam.scale||sx>w+24*cam.scale||sy < -9*cam.scale||sy>h+33*cam.scale)continue;
         const riding=pose.action==='ride';
         if(g.eventId){this.ring(c,gp.x,gp.y+1,riding?8:5,'#80643a');this.ring(c,gp.x,gp.y,riding?8:5,'#ffdb79')}
-        items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:pose.heading+turn*Math.PI/2}});
+        const react=!riding&&(pose.action==='rest'||pose.action==='address')?G.chatter.pose(g):null;
+        const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
+        if(react)pose.action='rest';
+        items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2}});
         this.guestHits.push({x:sx,y:sy-7*cam.scale,w:Math.max(7,cam.scale*(riding?9:5)),h:Math.max(9,cam.scale*9),g});
         if(g.id===thoughtId)thinker={g,p:gp};
         if(!r&&!ed.hole){
           const shot=G.feedback.liveShotRemark(g),landmark=G.feedback.liveRemark(g),damage=G.feedback.liveDamageRemark(g);
           const drone=g.droneDeliveredUntil>=s.day*1440+s.minutes;
-          const regular=window.FairRegulars.live(g,s.day*1440+s.minutes);
-          const text=damage?.text||regular?.text||shot?.text||landmark||(drone?G.thought(g).text:null);
-          const until=damage?.until||regular?.until||shot?.until||(landmark?g.landmarkMoment.until:g.droneDeliveredUntil);
-          const priority=damage?3:regular?2:shot?1:0;
+          const regular=window.FairRegulars.live(g,s.day*1440+s.minutes),chat=G.chatter.live(g);
+          const text=damage?.text||chat?.text||regular?.text||shot?.text||landmark||(drone?G.thought(g).text:null);
+          const until=damage?.until||chat?.until||regular?.until||shot?.until||(landmark?g.landmarkMoment.until:g.droneDeliveredUntil);
+          const priority=damage?3:chat?2.5:regular?2:shot?1:0;
           if(text&&(!observer||priority>observer.priority||(priority===observer.priority&&until>observer.until))){
             observer={g,p:gp,until,priority,text};
           }
@@ -838,7 +850,7 @@
         }else if(item.kind==='cart'&&!item.anim){
           art.draw(c,'cart',p.x,p.y,item.scale,item.variant,{action:'park',heading:.25+(item.variant%3)*.65+turn*Math.PI/2,phase:0});
         }else art.draw(c,item.kind,p.x,p.y,item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
-        if(item.kind==='golfer')guestAccessory(c,p,item);
+        if(item.kind==='golfer'){guestAccessory(c,p,item);if(item.gesture)guestGesture(c,p,item,this.worldTime)}
         if(item.ghost)c.globalAlpha=1;
       }
       for(const hole of s.holes){

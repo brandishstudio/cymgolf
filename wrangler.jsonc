@@ -1,7 +1,13 @@
 {
   "name": "cymgolf",
   "compatibility_date": "2026-12-18",
+  "main": "worker.js",
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
-    "directory": "./"
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
   }
 }
