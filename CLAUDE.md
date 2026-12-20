@@ -60,15 +60,15 @@ Club logos: `play/logo.js` (`FairLogo`) draws an original 64 × 64 pixel logo fr
 
 Animal hours: `ACTIVE` curves in `world.js` (game minutes 480 to 1080) give each animal's chance of appearing by time of day, read with `activityAt(animal, minutes)`. Deer: 8 to about 10:30 AM and 3:30 to 6 PM, none midday. Foxes similar. Rabbits and hares mostly early and late, 25% midday. Jackrabbits mostly early and late. Lizards 9:30 AM to 5:30 PM. Hawks peak midday. Ducks and gulls all day. `wildlifeAt` decides each appearance once at its start (`appears`, cached), and the crossings in `chatter.js` only pick animals that are active, weighted by activity.
 
+Disaster announcement: `play/disaster-alert.js` (`FairDisasterAlert.scene` draws a 192 × 96 pixel scene per disaster type, `.html` builds the alert). When an incident starts it has no `announced` flag, so `G.disasterAlertPending()` is true and `tick()` holds the clock. `ui.js` opens `#disaster-alert` (a full-screen `<dialog>`, Esc does nothing) from the frame loop. Choosing emergency, standard or defer calls `disasters.repair(mode)`, then `G.announceDisaster()`, then `showIncident()` flies to the damage. Choices the club can't afford are disabled; defer is always available. Older saves whose incident already has a repair or deferral are marked announced. `/play/?disaster-preview=<type>` shows the alert for any type with estimated costs and changes nothing; the release notes page links all seven. Test scripts that tick through many days need to call `G.announceDisaster()` when a disaster starts, or the clock stays held.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.
 
 ## Next up
 
-Add the full-screen disaster announcement. When a disaster hits, pause the game, show an image, the affected hole and the costs, and require a choice among emergency repair, standard repair or defer. The incident logic is already in `disasters.js`, `disaster-panel.js` and `disaster-view.js`. Build it with the sinkhole first, then the other six (wild boars, senior prank, lightning, flooding, irrigation failure, geese).
-
-Open QA: finishing a full round, reloading a save mid-game, and each disaster.
+Nothing queued. Open QA: finishing a full round, reloading a save mid-game, and each disaster's on-course effects.
 
 ## Release notes page
 

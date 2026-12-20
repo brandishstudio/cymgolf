@@ -192,6 +192,7 @@
     return courseScore;
   }
   function update(){
+    {const ad=document.getElementById('disaster-alert');if(G.disasterAlertPending()&&ad&&!ad.open)queueMicrotask(()=>openDisasterAlert())}
     updateMessages();
     const req=G.requests,incident=G.disasters.book.active;
     const incidentButton=$('#course-incident');
@@ -487,6 +488,29 @@
     modal('club','Clubhouse','club',clubTabs('disaster')+'<div id="incident-content"></div><p id="incident-response" role="status" tabindex="-1"></p>');
     dlg.dataset.page='disaster';refreshDisaster(true);
   }
+  // Full-screen disaster announcement. Real incidents hold the clock until a
+  // choice is made; ?disaster-preview=<type> shows one without touching the save.
+  const alertDlg=$('#disaster-alert');let alertPreview=null;
+  alertDlg.addEventListener('cancel',e=>e.preventDefault());
+  function openDisasterAlert(preview=null){
+    const incident=preview||G.disasters.book.active;if(!incident)return;
+    alertPreview=preview;
+    alertDlg.innerHTML=window.FairDisasterAlert.html(G,incident,!!preview);
+    window.FairDisasterAlert.scene(alertDlg.querySelector('.da-scene'),incident.id,incident.severity==='Major',incident.day*31+incident.hole);
+    if(!alertDlg.open)alertDlg.showModal();
+    alertDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
+    sound('error');
+  }
+  alertDlg.addEventListener('click',e=>{
+    const b=e.target.closest('[data-alert-choice]');if(!b||b.disabled)return;
+    const mode=b.dataset.alertChoice;
+    if(alertPreview){alertDlg.close();alertPreview=null;history.replaceState(null,'',location.pathname);return}
+    const error=G.disasters.repair(mode);
+    if(error){const box=alertDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
+    G.announceDisaster();alertDlg.close();sound('click');
+    notify(mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
+    showIncident();
+  });
   function showIncident(){
     const incident=G.disasters.book.active;
     if(!incident){disasterDialog();return}
@@ -811,6 +835,7 @@
     if(!document.hidden){
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
+      if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
@@ -829,5 +854,7 @@
   update();
   if(S.terrainPending)terrainPicker();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
+  {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
+    if(pv&&T[pv])openDisasterAlert({id:pv,day:S.day,minute:480,hole:S.holes[0]?.id||1,holeName:S.holes[0]?.name||'The opener',severity:pv==='sinkhole'?'Major':'Minor',days:T[pv].days,closures:pv==='sinkhole'?[1]:[]})}
   requestAnimationFrame(frame);
 })();

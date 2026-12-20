@@ -1022,12 +1022,15 @@
     if(playingEvent&&!club.book.active)save();
     if((s.minutes-FIRST_TEE)%TEE_INTERVAL===0)bookTeeTime();
   }
+  // A new disaster holds the clock until the player picks a repair plan.
+  function disasterAlertPending(){const a=s.disasters?.active;return !!a&&!a.announced}
+  function announceDisaster(){if(s.disasters?.active){s.disasters.active.announced=true;touch();save()}}
   function tick(seconds){
-    if(s.terrainPending||s.paused||namePending()||charterPending())return false;
+    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending())return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
     if(!n)return false;
-    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending();i++)minute();
+    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending()&&!disasterAlertPending();i++)minute();
     touch();return true;
   }
   function slopeFactor(from,to){
@@ -1170,5 +1173,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

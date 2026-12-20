@@ -36,6 +36,7 @@
   const count=(n,s)=>n+' '+s+(n===1?'':'s');
   function create(s,api,random=Math.random){
     const between=(lo,hi)=>lo+Math.floor(random()*(hi-lo+1));
+    if(s.disasters?.active&&(s.disasters.active.repair||s.disasters.active.deferred))s.disasters.active.announced=true;
     const book=s.disasters ||= {active:null,history:[],protection:{},due:s.day+between(20,40),minute:random()<.88?480:between(570,870)};
     let damageKeys=new Map(),indexed=null,remaining=-1;
     const risk=id=>Object.entries(protection).reduce((p,[key,config])=>
