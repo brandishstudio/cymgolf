@@ -314,3 +314,17 @@ body.routing .crew-dock .play-cta{display:none}
 .tour-next{background:var(--cr-navy)!important;color:#fff!important;border:2px solid var(--cr-navy)!important;font:700 14px var(--ui)!important;padding:7px 16px!important;min-height:38px}
 .cm-tour{background:none;border:0;border-top:2px solid var(--cr-line);color:var(--cr-navy);font:700 14px var(--ui);text-align:left;padding:9px 6px 4px;cursor:pointer;text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.tour-hole,.tour-card{transition:none}}
+
+/* Clubhouse and scorecard as overlays on wider screens: the course stays visible, dimmed, behind them. */
+@media(min-width:701px){
+  body.crew #dialog:is([data-crew="club"],[data-crew="score"]){width:min(1280px,calc(100vw - 48px));height:auto;max-height:calc(100dvh - 108px);margin:90px auto 18px;background:transparent;overflow:auto;box-shadow:none}
+  body.crew #dialog:is([data-crew="club"],[data-crew="score"])::backdrop{background:rgba(14,24,18,.68)}
+  body.crew #dialog[data-crew="club"] .dialog-body{min-height:0}
+  body.crew .cc-wrap{grid-template-columns:minmax(240px,440px) minmax(0,1fr);padding:0;min-height:0;background:none;gap:16px}
+  body.crew .cc-scene{top:0}
+  body.crew #dialog[data-crew="score"] .dialog-body{min-height:0;padding:0;background:none}
+}
+@media(min-width:701px) and (max-height:500px){
+  body.crew #dialog:is([data-crew="club"],[data-crew="score"]){margin-top:56px;max-height:calc(100dvh - 64px)}
+}
+.sc-empty .primary.navy{background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);min-height:42px;padding:0 18px}
