@@ -5,7 +5,7 @@
   const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cash=G.money,fmtScore=n=>n===0?'Even':n>0?'+'+n:String(n);
   const clubhouse=window.FairClubhouse.create(G,safe,ico);
-  const editor={tab:'terrain',tool:'fairway',brush:1,pan:false,hole:false,draft:null,redo:-1,dogleg:false,bend:null};
+  const editor={tab:'terrain',tool:'fairway',armed:false,brush:1,pan:false,hole:false,draft:null,redo:-1,dogleg:false,bend:null};
   const el=$('#course-canvas'),panel=$('#main-panel'),dlg=$('#dialog');
   let meterStart=null,renderKey='',objectiveKey='',activeDialog='',lastPointer=null,editGroup=null,noticeTimer=0,tipIndex=0,lastFrame=0,lastClock=0,lastSave=0,audioCtx=null,pinch=null;
   let reportHole=0,reportTopic=null,reportStamp="",eventStamp="";
@@ -84,7 +84,7 @@
     const reserved=G.projectFunds(editor.tool);
     const placementHint=amenity?(status.owned?'Already built. ':status.unlocked?'Unlocked. ':'Locked. '+status.requirement+'. ')+status.progress+'. Reserve '+amenity.width+' × '+amenity.height+' dry tiles. Upkeep '+cash(amenity.upkeep)+'/day.'+(reserved?' Assessment funds reserved '+cash(reserved)+'.':''):sceneryHint;
     const brushRow=editor.tab==='terrain'?'<div class="brush-row"><span>Brush size</span><div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div></div>':'<p class="scenery-hint">'+safe(placementHint)+'</p>';
-    return header('Course designer','tools')+'<div class="palette-body"><div class="tabs" aria-label="Tool categories">'+['terrain','scenery'].map(t=>'<button data-tab="'+t+'" class="'+(editor.tab===t?'active':'')+'" aria-pressed="'+(editor.tab===t)+'">'+(t==='terrain'?'Terrain':'Scenery')+'</button>').join('')+'</div><div class="tool-grid">'+tools.map(([id,t])=>'<button class="tile '+(editor.tool===id&&!editor.pan?'selected':'')+'" data-tool="'+id+'" aria-label="'+t.name+', '+cash(t.cost)+(A.amenities[id]?' per building':' per tile')+'" aria-pressed="'+(editor.tool===id&&!editor.pan)+'" title="'+safe(t.hint+(A.amenities[id]?' '+G.amenityStatus(id).progress:''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+t.name+'</strong><small>'+cash(t.cost)+'</small>'+(A.amenities[id]?'<small>'+ (G.amenityStatus(id).owned?'Built':G.amenityStatus(id).unlocked?'Unlocked':'Locked')+'</small>':'')+'</button>').join('')+'</div>'+brushRow+'<div class="add-wrap"><button class="secondary full" data-act="choose-reroute">Reroute a hole</button>'+addHoleButton()+landButton()+'</div></div>';
+    return header('Course designer','tools')+'<div class="palette-body"><button class="move-mode'+(editor.armed?'':' active')+'" data-act="move-mode" aria-pressed="'+!editor.armed+'"><span class="ico" data-icon="hand" aria-hidden="true"></span><span><strong>Move around</strong><small>'+(editor.armed?'Tap here to stop building':'Click and drag to look around. Pick a terrain or scenery item below to build.')+'</small></span></button><div class="tabs" aria-label="Tool categories">'+['terrain','scenery'].map(t=>'<button data-tab="'+t+'" class="'+(editor.tab===t?'active':'')+'" aria-pressed="'+(editor.tab===t)+'">'+(t==='terrain'?'Terrain':'Scenery')+'</button>').join('')+'</div><div class="tool-grid">'+tools.map(([id,t])=>'<button class="tile '+(editor.tool===id&&editor.armed&&!editor.pan?'selected':'')+'" data-tool="'+id+'" aria-label="'+t.name+', '+cash(t.cost)+(A.amenities[id]?' per building':' per tile')+'" aria-pressed="'+(editor.tool===id&&editor.armed&&!editor.pan)+'" title="'+safe(t.hint+(A.amenities[id]?' '+G.amenityStatus(id).progress:''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+t.name+'</strong><small>'+cash(t.cost)+'</small>'+(A.amenities[id]?'<small>'+ (G.amenityStatus(id).owned?'Built':G.amenityStatus(id).unlocked?'Unlocked':'Locked')+'</small>':'')+'</button>').join('')+'</div>'+brushRow+'<div class="add-wrap"><button class="secondary full" data-act="choose-reroute">Reroute a hole</button>'+addHoleButton()+landButton()+'</div></div>';
   }
   function powerLabel(){
     const r=S.round;
@@ -124,7 +124,7 @@
   }
   function panelRender(force=false){
     const r=S.round;
-    const key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
+    const key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
@@ -221,7 +221,7 @@
     $('#grid').classList.toggle('active',S.grid);$('#grid').setAttribute('aria-pressed',S.grid);
     $('#pan').disabled=view.overview;$('#grid').disabled=view.overview;
     $('#pan').classList.toggle('active',editor.pan);$('#pan').setAttribute('aria-pressed',editor.pan);
-    el.classList.toggle('panning',editor.pan);
+    el.classList.toggle('panning',editor.pan||(!editor.armed&&!editor.hole&&!S.round&&!view.overview));
     el.classList.toggle('planning',view.overview&&!editor.hole);
     el.setAttribute('aria-label',view.overview?'Property routing map. Use the arrow keys to choose land and Enter to zoom in or place a tee or flag.':'Interactive isometric course. Use the arrow keys to choose a tile and Enter to build or aim.');
     $('#camera-bar').hidden=view.overview;$('#plan-size').hidden=!view.overview;
@@ -236,8 +236,8 @@
     $('#view-label').previousElementSibling.style.backgroundColor=S.paused?'#e8c37c':'';
     const tool=A.tools[editor.tool];
     const coverage=tool?.tab==='scenery'&&editor.tool!=='erase'?(editor.tool==='kiosk'?'Snack reach '+A.sceneryRange.snack:editor.tool==='restroom'?'Restroom reach '+A.sceneryRange.restroom:tool.landmark?'Reaction range '+A.sceneryRange.landmark:'Scenery range '+A.sceneryRange.view)+' tiles':'';
-    const note=view.overview&&!editor.hole?'Select land to zoom in':S.round?(editor.pan?'Pan map':'Aim your shot'):editor.pan?'Pan map':editor.hole?(!editor.draft?'Place tee':editor.dogleg&&!editor.bend?'Place bend':'Place flag'):A.toolName(S.terrain,editor.tool)+' · '+cash(A.tools[editor.tool].cost)+(A.amenities[editor.tool]?'/building':'/tile')+(coverage?' · '+coverage:'');
-    $('#tool-chip span').textContent=note;$('#tool-chip .ico').dataset.icon=view.overview&&!editor.hole?'map':editor.pan?'hand':editor.hole||S.round?'flag':'cursor';
+    const note=view.overview&&!editor.hole?'Select land to zoom in':S.round?(editor.pan?'Pan map':'Aim your shot'):editor.pan?'Pan map':!editor.armed&&!editor.hole?'Move around':editor.hole?(!editor.draft?'Place tee':editor.dogleg&&!editor.bend?'Place bend':'Place flag'):A.toolName(S.terrain,editor.tool)+' · '+cash(A.tools[editor.tool].cost)+(A.amenities[editor.tool]?'/building':'/tile')+(coverage?' · '+coverage:'');
+    $('#tool-chip span').textContent=note;$('#tool-chip .ico').dataset.icon=view.overview&&!editor.hole?'map':editor.pan||!editor.armed&&!editor.hole&&!S.round?'hand':editor.hole||S.round?'flag':'cursor';
     $('#start-round span').textContent=S.round?'Round in play':'Play a round';$('#start-round').disabled=!!S.round||req.active==='school';
     $('#sound .ico').dataset.icon=S.sound?'on':'off';$('#sound').setAttribute('aria-label',S.sound?'Mute sound':'Turn sound on');$('#sound').title=S.sound?'Mute sound':'Turn sound on';$('#sound').setAttribute('aria-pressed',S.sound);
     const saveMessage=G.saveOk?'Autosaved':'Save unavailable';$('#save-state span').textContent=saveMessage;
@@ -293,7 +293,7 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
-  function resetBuild(){guidedBuild=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.dogleg=false;editor.bend=null;editor.pan=false}
+  function resetBuild(){guidedBuild=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   function startRound(index=0,single=false){
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
     if(S.round){notify('Finish your current round first.');return}
@@ -372,6 +372,7 @@
       const h=S.holes.find(h=>A.distance(h.pin,p)<1.35||A.distance(h.tee,p)<.8);
       if(h){holeDialog(h);return}
     }
+    if(!editor.armed)return;
     const size=editor.tab==='terrain'?editor.brush:1,points=A.brushCells(p.x,p.y,size);
     let added=false,error='';
     for(const pt of points){
@@ -656,14 +657,17 @@
   dlg.addEventListener('input',e=>{if(e.target.id==='fee')$('#fee-value').textContent=cash(Number(e.target.value))});
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.pan=false;update();return}
+    if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.armed=false;update();return}
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
-    if(b.dataset.tool){resetBuild();editor.tool=b.dataset.tool;setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it.');sound('click');update();return}
+    if(b.dataset.tool){
+      if(editor.armed&&editor.tool===b.dataset.tool){editor.armed=false;setTip('Back to moving around. Click and drag to look at the course.');sound('click');update();return}
+      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
     switch(b.dataset.act){
       case 'choose-reroute':scoreDialog();break;
       case 'new-hole':newHole();break;
       case 'expand-land':landOffer();break;
       case 'cancel-hole':resetBuild();update();break;
+      case 'move-mode':editor.armed=false;editor.pan=false;setTip('Click and drag to look around. Pick a terrain or scenery item to build.');update();break;
       case 'hole-dogleg':editor.dogleg=true;editor.bend=null;update();break;
       case 'hole-straight':editor.dogleg=false;editor.bend=null;update();break;
       case 'aim-left':case 'aim-right':G.nudgeAim(b.dataset.act==='aim-left'?-1:1);update();panel.querySelector('[data-act="'+b.dataset.act+'"]')?.focus({preventScroll:true});break;
@@ -693,7 +697,7 @@
   $('#fit').onclick=()=>{view.fit();update()};
   $('#undo').onclick=()=>{notify(G.undo());sound('click');update()};
   $('#grid').onclick=()=>{S.grid=!S.grid;G.save();update();view.draw(performance.now())};
-  $('#pan').onclick=()=>{editor.pan=!editor.pan;if(editor.pan)setTip('Drag the course to look around. Click a golfer to see how the round is going.');update()};
+  $('#pan').onclick=()=>{editor.pan=!editor.pan;if(editor.pan)editor.armed=false;if(editor.pan)setTip('Drag the course to look around. Click a golfer to see how the round is going.');update()};
   const cursor=p=>{view.hover=p;view.draw(performance.now())};
   function finishEdit(){
     if(editGroup){G.endEdit(editGroup);editGroup=null;update()}
@@ -703,9 +707,10 @@
     e.preventDefault();el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(contacts.size===2){finishEdit();const [a,b]=[...contacts.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom:view.zoom,x:(a.x+b.x)*.5,y:(a.y+b.y)*.5};lastPointer=null;return}
-    const pan=e.button!==0||e.shiftKey||editor.pan;
+    const move=!editor.armed&&!editor.hole&&!S.round&&!view.overview&&!editor.pan&&e.button===0&&!e.shiftKey;
+    const pan=e.button!==0||e.shiftKey||editor.pan||move;
     const visitor=!view.overview&&!S.round&&!editor.hole&&e.button===0?view.guestAt(e.clientX,e.clientY,!editor.pan):null;
-    lastPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pan,didMove:false,applied:false,visitor};
+    lastPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pan,inspect:move,didMove:false,applied:false,visitor};
     const p=view.point(e.clientX,e.clientY);view.hover=p;
     if(!view.overview&&!pan&&!editor.hole&&!S.round){
       editGroup=G.beginEdit();
@@ -737,6 +742,7 @@
     if(pinch){if(contacts.size<2)pinch=null;lastPointer=null;finishEdit();return}
     const q=lastPointer;if(!q||q.id!==e.pointerId)return;
     if(!cancel&&q.visitor&&!q.didMove)guestDialog(q.visitor);
+    else if(!cancel&&q.inspect&&!q.didMove)onMapPoint(view.point(e.clientX,e.clientY),null);
     else if(!cancel&&!q.pan&&!q.applied&&!q.didMove)onMapPoint(view.point(e.clientX,e.clientY),editGroup||G.beginEdit());
     finishEdit();lastPointer=null;if(e.pointerType==='touch')view.hover=null;
   }

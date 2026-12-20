@@ -376,3 +376,7 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .name-row{display:flex;gap:8px}.name-row input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid #b6c7af;border-radius:7px;background:#fff}
 .name-error{color:#a33a2a;margin:6px 0 0}
 .danger{color:#8f2a1d;border-color:#c98b80}
+.move-mode{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 9px;padding:8px 10px;border:1px solid #a6af90;background:#f2f2df;text-align:left;box-shadow:inset 1px 1px #fff}
+.move-mode .ico{flex:none;width:18px;height:18px}
+.move-mode strong{display:block;font-size:14px}.move-mode small{display:block;font-size:11.5px;font-weight:500;color:#566048;line-height:1.3;margin-top:2px}
+.move-mode.active{border:2px solid #527541;background:#dae7b7;padding:7px 9px}

@@ -791,12 +791,12 @@
           }
         }
       }
-      if(!r&&!ed.hole&&!ed.pan&&A.tools[ed.tool]?.tab==='scenery'&&!['erase','restroom'].includes(ed.tool)){
+      if(!r&&!ed.hole&&!ed.pan&&ed.armed&&A.tools[ed.tool]?.tab==='scenery'&&!['erase','restroom'].includes(ed.tool)){
         c.save();
         for(const p of G.feedback.survey.existingCoverage(ed.tool).values())paintCoverageTile(c,p,'rgba(94,187,251,.56)','#305c86');
         c.restore();
       }
-      if(!r&&this.hover&&A.valid(this.hover.x,this.hover.y)&&!ed.pan){
+      if(!r&&this.hover&&A.valid(this.hover.x,this.hover.y)&&!ed.pan&&(ed.armed||ed.hole)){
         if(!ed.hole){c.save();drawCoverage(c,this.hover,ed.tool);c.restore()}
         let col=A.protectedArea(s,this.hover.x,this.hover.y)?'#b87754':ed.hole?'#ffc880':'#f4f4ae';
         const span=ed.hole||ed.tab==='scenery'?1:ed.brush;
@@ -875,7 +875,7 @@
       if(observer){
         this.bubbleHit.quote=drawGolferQuote(c,this.bubbleHit,observer.g,observer.text,w,h);
       }
-      if(this.hover&&!ed.hole&&!r&&!ed.pan&&ed.tool==='path'&&A.valid(this.hover.x,this.hover.y)){
+      if(this.hover&&!ed.hole&&!r&&!ed.pan&&ed.armed&&ed.tool==='path'&&A.valid(this.hover.x,this.hover.y)){
         const q=G.pathQuote(this.hover.x,this.hover.y,ed.brush),v=this.forScreen(this.hover);
         const text=q.tiles?(q.bridges?q.bridges+' bridge'+(q.bridges===1?'':'s')+(q.tiles>q.bridges?' + '+(q.tiles-q.bridges)+' path':''):'Cart path')+' · '+G.money(q.cost):'Already paved';
         c.save();c.font='bold 13px sans-serif';
