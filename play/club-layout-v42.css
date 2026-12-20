@@ -496,3 +496,10 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .st-scene{flex:none;display:block;width:100%;height:clamp(60px,12vh,110px)}
 .add-hole.nudge{animation:nudge 1.1s ease-in-out infinite;outline:3px solid #f2c14e;outline-offset:2px}
 @keyframes nudge{50%{transform:translateY(-2px)}}
+.land-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 6px}
+@media(max-width:620px){.land-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.land-card{display:flex;flex-direction:column;gap:8px;padding:8px 8px 10px;background:#eff5e9;border:2px solid #b6c7af;cursor:pointer;text-align:left;color:#233b2b;transition:transform .12s,border-color .12s,box-shadow .12s}
+.land-card:hover,.land-card:focus-visible{border-color:#233b2b;box-shadow:4px 4px 0 #233b2b33;transform:translateY(-2px)}
+.land-card canvas{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid #233b2b}
+.land-card b{font:400 17px/1.15 Fairway,'DM Sans',sans-serif;padding:0 2px}
+.land-card.surprise{background:#f6e7b8;border-color:#d9bd6a}

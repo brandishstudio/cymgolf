@@ -470,13 +470,11 @@
     dlg.querySelector('[data-story]').focus();
   }
   function terrainPicker(){
-    const choices=Object.entries(A.terrains).map(([id,terrain])=>
-      '<section><h3>'+safe(terrain.name)+'</h3><p>'+safe(terrain.description)+'</p>'+
-      '<button class="secondary" data-terrain="'+id+'">Choose '+safe(terrain.name)+'</button></section>').join('');
-    modal('terrain','Where are we building?','flag','<p>Pick a landscape. Each property is generated with three playable holes and room to grow.</p>'+
-      '<div class="welcome-options">'+choices+'<section><h3>Surprise me</h3><p>Let CymGolf pick a landscape for you.</p>'+
-      '<button class="primary yellow" data-terrain="random">Surprise me</button></section></div>');
+    const card=(id,name,extra='')=>'<button class="land-card'+extra+'" data-terrain="'+id+'"><canvas data-vista="'+id+'" aria-hidden="true"></canvas><b>'+safe(name)+'</b></button>';
+    const choices=Object.entries(A.terrains).map(([id,terrain])=>card(id,terrain.name)).join('')+card('random','Surprise me',' surprise');
+    modal('terrain','Where are we building?','flag','<div class="land-grid">'+choices+'</div>');
     dlg.querySelector('.dialog-close').remove();
+    if(window.FairVista)dlg.querySelectorAll('[data-vista]').forEach(c=>window.FairVista.paint(c,c.dataset.vista));
     dlg.querySelector('[data-terrain]').focus();
   }
   function welcome(){
