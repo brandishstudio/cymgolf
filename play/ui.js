@@ -437,7 +437,12 @@
     if(G.namePending())nameDialog();
     else if(G.logoPending())logoDialog();
     else if(G.charterPending())charterDialog();
-    else if(S.welcomePending)welcome();
+    else if(S.welcomePending){
+      // The practice hole replaced the old welcome dialog; point new owners at their next hole instead.
+      S.welcomePending=false;G.save();closeDialog();firstPraiseLater();
+      setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
+      setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
+    }
     else closeDialog();
     update();
   }
@@ -455,6 +460,7 @@
   // A short story screen before the landscape choice, once per new game.
   let storySeen=false;
   function storyScreen(){
+    if(window.FairStory){closeDialog();window.FairStory.open(()=>{storySeen=true;if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker()});return}
     modal('story','Welcome to CymGolf','flag','<div class="story"><p class="story-lead">You’re the new owner of a golf course.</p>'+
       '<p>You control everything about the club, even the course itself.</p>'+
       '<ol class="story-loop"><li>Delightful holes</li><li>More golfers</li><li>More money</li><li>Upgrades</li><li>Higher rating</li></ol>'+
