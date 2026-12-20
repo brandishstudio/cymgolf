@@ -29,6 +29,7 @@
     if(!msg)return;const n=$('#notice');n.textContent=msg;n.classList.add('visible');
     clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('visible'),3300);
   }
+  window.FairSound=k=>sound(k);
   function sound(kind){
     if(!S.sound)return;
     try{
@@ -398,7 +399,7 @@
     if(activeDialog==='welcome'&&S.welcomePending){S.welcomePending=false;G.save();firstPraiseLater()}
   }
   // About 20 seconds into a brand new game, a golfer pipes up so players see that golfers talk.
-  const PRAISE=['This course has promise.','Ooh, I like what they’re doing here.','Nice little course. Can’t wait to see more holes.'];
+  const PRAISE=['Nice spot for a club.','Ooh, I like what they’re doing here.','Nice little course. Can’t wait to see more holes.'];
   function firstPraiseLater(){
     if(S.firstPraise)return;
     setTimeout(function tryPraise(){
@@ -650,7 +651,7 @@
   dlg.addEventListener('click',e=>{
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.story){storySeen=true;terrainPicker();return}
+    if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
