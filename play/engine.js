@@ -114,9 +114,12 @@
   function setName(value){
     const name=String(value||'').replace(/\s+/g,' ').trim().slice(0,50);
     if(!name)return false;
-    s.name=name;s.namePending=false;touch();save();return true;
+    s.name=name;s.namePending=false;s.logo={seed:Math.floor(Math.random()*2**31),kept:false};touch();save();return true;
   }
-  function charterPending(){return !s.terrainPending&&!namePending()&&!s.charter.mode}
+  // Club logo: only the seed is stored. A new name gets a fresh logo to approve.
+  function logoPending(){return !s.terrainPending&&!namePending()&&!(s.logo&&s.logo.kept)}
+  function setLogo(seed,kept=false){s.logo={seed:seed>>>0,kept};touch();save()}
+  function charterPending(){return !s.terrainPending&&!namePending()&&!logoPending()&&!s.charter.mode}
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
@@ -1167,5 +1170,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

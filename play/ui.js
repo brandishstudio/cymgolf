@@ -407,8 +407,19 @@
     const input=$('#club-name-input');input.focus();input.select();
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveName()}});
   }
+  function logoDialog(){
+    if(!S.logo)G.setLogo(window.FairLogo.newSeed());
+    modal('logo','Your club logo','flag','<div class="logo-reveal"><canvas id="logo-big" width="64" height="64"></canvas><p id="logo-desc"></p></div>'+
+      '<p>Every club needs a crest. Like it? Keep it. Not quite you? Roll another.</p><div class="logo-actions"><button class="secondary" data-logo="again">Try another</button><button class="primary" data-logo="keep">Keep this logo</button></div>');
+    paintLogo();
+  }
+  function paintLogo(){
+    const big=$('#logo-big');if(big){window.FairLogo.paint(big,S);const d=window.FairLogo.design(S.logo.seed,S.name,S.terrain);$('#logo-desc').textContent=window.FairLogo.describe(d).replace(/^./,c=>c.toUpperCase())+'.'}
+    const small=$('#club-logo');if(small){small.hidden=!S.logo;if(S.logo)window.FairLogo.paint(small,S)}
+  }
   function afterSetupStep(){
     if(G.namePending())nameDialog();
+    else if(G.logoPending())logoDialog();
     else if(G.charterPending())charterDialog();
     else if(S.welcomePending)welcome();
     else closeDialog();
@@ -562,6 +573,8 @@
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
+    if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
+    if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
     if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;input.focus();return}
     if(b.dataset.nameSave){saveName();return}
     if(b.dataset.startOver==='ask'){startOverDialog();return}
@@ -807,12 +820,14 @@
     requestAnimationFrame(frame);
   }
   $('#course-name').textContent=S.name;
+  paintLogo();
+  $('#club-logo').onclick=()=>{if(S.logo&&!S.round)logoDialog()};
   document.title=S.name?'CymGolf | '+S.name:'CymGolf';
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
   update();
   if(S.terrainPending)terrainPicker();
-  else if(G.namePending()||G.charterPending()||S.welcomePending)afterSetupStep();
+  else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   requestAnimationFrame(frame);
 })();
