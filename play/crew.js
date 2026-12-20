@@ -21,7 +21,7 @@
   menu.hidden = true;
   const dest = (id, label, icon) => '<button class="cm-dest" data-go="' + id + '" role="menuitemradio" aria-checked="false"><i class="ico" data-icon="' + icon + '" aria-hidden="true"></i><span>' + label + '</span><b class="cm-check" aria-hidden="true">✓</b></button>';
   menu.innerHTML = '<div class="cm-dests" role="menu" aria-label="Go to">' + dest('course', 'Course', 'course') + dest('club', 'Clubhouse', 'club') + dest('score', 'Scorecard', 'score') + '</div>' +
-    '<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
+    '<button class="cm-tour" data-tour-start>Take the tour again</button>'+'<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
   const more = menu.querySelector('.cm-more');
   ['#messages', '#noticeboard', '#course-incident', '#help', '#sound'].forEach(sel => { const el = $(sel); if (el) more.append(el) });
   plate.append(menu);
@@ -65,6 +65,7 @@
       if (go.dataset.go === 'course') UI.course(); else if (go.dataset.go === 'club') UI.clubhouse(); else UI.scorecard();
       return;
     }
+    if (e.target.closest('[data-tour-start]')) { setMenu(false); window.FairUI?.course(); setTimeout(() => window.FairTour?.start(), 150); return }
     if (e.target.closest('button')) setTimeout(() => setMenu(false), 0);
   });
   document.addEventListener('click', e => { if (!menu.hidden && !plate.contains(e.target)) setMenu(false) }, true);

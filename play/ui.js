@@ -521,9 +521,15 @@
     else if(G.charterPending())charterDialog();
     else if(S.welcomePending){
       // The practice hole replaced the old welcome dialog; point new owners at their next hole instead.
-      S.welcomePending=false;G.save();closeDialog();firstPraiseLater();
-      setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
-      setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
+      S.welcomePending=false;G.save();closeDialog();
+      const nextUp=()=>{
+        firstPraiseLater();
+        setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
+        if(crew()){editor.kit='route';editor.kitStep='tools';editor.sheet='open';update()}
+        setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
+      };
+      // First play in the grounds-crew layout gets a one-time spotlight tour before anything else.
+      if(crew()&&window.FairTour&&!S.tourDone){update();setTimeout(()=>window.FairTour.start(nextUp),350)}else nextUp();
     }
     else closeDialog();
     update();

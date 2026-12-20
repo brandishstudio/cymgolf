@@ -299,3 +299,18 @@ body.crew #dialog[data-crew="score"] .dialog-body{min-height:100dvh;display:flex
 
 body.routing .crew-dock .play-cta{display:none}
 @media(max-width:700px){body.crew.in-round .stage{bottom:var(--dock-h,0px)}}
+
+/* First-play tour */
+.tour{position:fixed;inset:0;z-index:60;display:none}
+.tour.on{display:block}
+.tour-hole{position:fixed;border:3px solid var(--cr-orange);border-radius:6px;box-shadow:0 0 0 200vmax rgba(14,24,18,.72);transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease;pointer-events:none}
+.tour-card{position:fixed;background:var(--cr-paper);color:var(--cr-navy);border:2px solid var(--cr-navy);box-shadow:4px 4px 0 #0e1a2c66;padding:14px 16px 12px;font-family:var(--ui);transition:top .25s ease,left .25s ease}
+.tour-count{font:500 12px var(--mono);color:#6b6a52}
+.tour-card h2{font:400 22px var(--pixel);margin:2px 0 6px}
+.tour-text{margin:0 0 12px;font-size:15px;line-height:1.4}
+.tour-actions{display:flex;align-items:center;gap:8px}.tour-actions span{flex:1}
+.tour-skip{background:none;border:0;color:#5e6c80;text-decoration:underline;font:600 13px var(--ui);cursor:pointer;padding:6px 0}
+.tour-back{background:#fff8ea;border:2px solid #b3a57e;color:var(--cr-navy);font:700 14px var(--ui);padding:7px 12px;cursor:pointer}
+.tour-next{background:var(--cr-navy)!important;color:#fff!important;border:2px solid var(--cr-navy)!important;font:700 14px var(--ui)!important;padding:7px 16px!important;min-height:38px}
+.cm-tour{background:none;border:0;border-top:2px solid var(--cr-line);color:var(--cr-navy);font:700 14px var(--ui);text-align:left;padding:9px 6px 4px;cursor:pointer;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){.tour-hole,.tour-card{transition:none}}
