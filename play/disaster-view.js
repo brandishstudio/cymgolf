@@ -1,14 +1,61 @@
 (() => {
   'use strict';
   const A=window.FairWorld;
+  // Damage outlines. Instead of one square per damaged tile, each patch is a
+  // smooth blob: nearby tiles melt together (a metaball field), the edge is a
+  // little ragged, and a softer rim blends into the grass around it.
+  const SUB=5,cache=new Map();
+  // Smooth value noise in 0..1.
+  function smooth(x,y,seed){
+    const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+    const h=(a,b)=>A.hash(a,b,seed);
+    return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;
+  }
+  function blob(cells,seed){
+    const key=seed+':'+cells.map(t=>Math.floor(t.x)+','+Math.floor(t.y)).join(';');
+    if(cache.has(key))return cache.get(key);
+    const centers=cells.map(t=>({x:Math.floor(t.x)+.5,y:Math.floor(t.y)+.5}));
+    const out={core:[],edge:[]};
+    if(centers.length){
+      const xs=centers.map(c=>c.x),ys=centers.map(c=>c.y),step=1/SUB;
+      // Pull the outline toward a rounded shape around the patch's middle.
+      const mid={x:xs.reduce((a,b)=>a+b,0)/xs.length,y:ys.reduce((a,b)=>a+b,0)/ys.length};
+      const reach=Math.max(.9,...centers.map(c=>Math.hypot(c.x-mid.x,c.y-mid.y)))+.35;
+      const x0=Math.floor(Math.min(...xs))-1,x1=Math.ceil(Math.max(...xs))+1,y0=Math.floor(Math.min(...ys))-1,y1=Math.ceil(Math.max(...ys))+1;
+      for(let y=y0;y<y1;y+=step)for(let x=x0;x<x1;x+=step){
+        const px=x+step/2,py=y+step/2;let f=0;
+        for(const c of centers){const d2=(px-c.x)**2+(py-c.y)**2;if(d2<1.69){const v=1-d2/1.69;f+=v*v}}
+        // Ragged edge: smooth low-frequency wobble plus a little grain.
+        const n=(smooth(px*1.4,py*1.4,seed)-.5)*.75+(smooth(px*4,py*4,seed+9)-.5)*.22;
+        const r=Math.hypot(px-mid.x,py-mid.y)/reach,v=f+n-.7*Math.max(0,r*r-.45);
+        if(v>=.6)out.core.push([x,y]);else if(v>=.42)out.edge.push([x,y]);
+      }
+    }
+    if(cache.size>12)cache.delete(cache.keys().next().value);
+    cache.set(key,out);return out;
+  }
+  function fillCells(context,ground,list){
+    const step=1/SUB;context.beginPath();
+    for(const [x,y] of list){
+      const a=ground(x,y),b=ground(x+step,y),c=ground(x+step,y+step),d=ground(x,y+step);
+      context.moveTo(a.x,a.y);context.lineTo(b.x,b.y);context.lineTo(c.x,c.y);context.lineTo(d.x,d.y);context.closePath();
+    }
+  }
   function draw(context,game,ground,diamond,line,clock,items,depth,turn){
     const d=game.disasters, incident=d.book.active;
     if(!incident)return;
     const cells=d.tiles(),def=window.FairDisasters.types[incident.id];
+    // Soft patches, drawn once per color group (bridge water is its own color).
+    for(const [color,group] of [[def.color,cells.filter(t=>t.effect!=='droppings'&&t.effect!=='bridge')],['#549fa7',cells.filter(t=>t.effect==='bridge')]]){
+      if(!group.length)continue;
+      const shape=blob(group,incident.day*7+incident.hole+(color===def.color?0:50));
+      context.save();context.fillStyle=color;
+      context.globalAlpha=.5;fillCells(context,ground,shape.edge);context.fill();
+      context.globalAlpha=1;fillCells(context,ground,shape.core);context.fill();
+      context.restore();
+    }
     for(const tile of cells){
       const {x,y,effect}=tile,p=ground(x,y);
-      const color=effect==='bridge'?'#549fa7':def.color;
-      if(effect!=='droppings')diamond(context,x,y,color,true);
       if(effect==='water'||effect==='bridge'){
         for(let i=0;i<3;i++){
           const phase=(Math.floor(clock/260)+i)%4;
@@ -21,7 +68,11 @@
           context.fillStyle=effect==='droppings'?'#474935':a>.58?'#b88759':'#4c372b';
           context.fillRect(Math.round(q.x),Math.round(q.y),a>.58?3:2,1+(b>.76));
         }
-        if(effect==='crater'){line(context,p.x-8,p.y-1,p.x,p.y-5,'#a16c4c',2);line(context,p.x,p.y-5,p.x+8,p.y-1,'#794832',2)}
+        // Cracks are scattered, not one per tile, so they don't form a grid.
+        if(effect==='crater'&&A.hash(x*7,y*7,861)>.45){
+          const o=ground(x+(A.hash(x,y,862)-.5)*.6,y+(A.hash(x,y,863)-.5)*.6),len=4+A.hash(x,y,864)*6,tilt=(A.hash(x,y,865)-.5)*6;
+          line(context,o.x-len,o.y+tilt*.3,o.x,o.y-3,'#a16c4c',2);line(context,o.x,o.y-3,o.x+len*.8,o.y-tilt*.4,'#794832',2);
+        }
       }
       if(effect==='bridge')for(let i=0;i<3;i++){
         const dx=i*4-5,dy=i%2===0?1:-2;
@@ -31,13 +82,8 @@
     const center=ground(incident.center.x,incident.center.y);
     if(incident.id==='prank'){
       context.save();
-      context.beginPath();
-      for(const tile of cells){
-        const x=Math.floor(tile.x),y=Math.floor(tile.y);
-        const path=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(([a,b])=>ground(a,b));
-        context.moveTo(path[0].x,path[0].y);
-        path.slice(1).forEach(p=>context.lineTo(p.x,p.y));context.closePath();
-      }
+      const shape=blob(cells.filter(t=>t.effect!=='droppings'&&t.effect!=='bridge'),incident.day*7+incident.hole);
+      fillCells(context,ground,shape.core.concat(shape.edge));
       context.clip();
       for(const ratio of [1,.78]){
         context.beginPath();context.ellipse(center.x,center.y,17*ratio,8*ratio,-.18,0,Math.PI*2);
