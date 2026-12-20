@@ -121,7 +121,8 @@
   // Club logo: only the seed is stored. A new name gets a fresh logo to approve.
   function logoPending(){return !s.terrainPending&&!namePending()&&!(s.logo&&s.logo.kept)}
   function setLogo(seed,kept=false){s.logo={seed:seed>>>0,kept};touch();save()}
-  function charterPending(){return !s.terrainPending&&!namePending()&&!logoPending()&&!s.charter.mode}
+  // Public or private is chosen once nine holes are open, right after the celebration.
+  function charterPending(){return !s.terrainPending&&!namePending()&&!logoPending()&&!s.charter.mode&&s.holes.length>=9&&!celebrationPending()}
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
@@ -390,7 +391,7 @@
     return {id,text,target,reward,value:earned[id]?target:Math.min(read()||0,target),done:!!earned[id]};
   }
   function objectives(){
-    return [{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode},...goals.map((g,i)=>({...milestone(g),done:i<s.milestones})),...honors.map(honor)];
+    return [...(s.holes.length>=9||s.charter.mode?[{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode}]:[]),...goals.map((g,i)=>({...milestone(g),done:i<s.milestones})),...honors.map(honor)];
   }
   function goal(){
     if(goals[s.milestones])return milestone(goals[s.milestones]);

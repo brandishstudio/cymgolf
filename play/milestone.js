@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const UNLOCKS=[
+    ['trophy','Public course or private club','Up next: keep welcoming paying visitors, or go private with member dues. You’ll choose right after this.'],
     ['funds','Club businesses','Open a pro shop, clubhouse grill, beverage cart, cart rentals, resident pro, drone delivery or an ATM from Club operations.'],
     ['trophy','Tournaments','Host events from the Clubhouse. The tournament desk shows how many entries you need to break even.'],
     ['flag','Tee sponsorships','Local businesses can sponsor your tee boxes for steady income.'],

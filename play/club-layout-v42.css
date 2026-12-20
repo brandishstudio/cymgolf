@@ -448,3 +448,12 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .disaster-alert>*{flex:none}
 .ms-actions .secondary{background:#f4efdc;color:#1d2a20;border:2px solid #8fa37e}
 .ms-actions .primary{background:#e8c37c;color:#1f2a14;border:2px solid #f1d48a}
+.story{display:flex;flex-direction:column;gap:10px}
+.story-lead{font-size:20px!important;font-weight:700;margin:0}
+.story p{margin:0;font-size:15px;line-height:1.45}
+.story-goal{display:flex;align-items:center;gap:14px;padding:12px;background:#f2f2df;border:2px solid #a6af90;box-shadow:3px 3px 0 #233b2b33}
+.story-score{font:700 34px/1 var(--mono,monospace);color:#2f5a2c}.story-score small{font-size:15px;color:#566048}
+.story-goal b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#566048}
+.story button{align-self:flex-start;font-size:16px;padding:10px 18px}
+.story-loop{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;font-size:13px;font-weight:700;color:#2f5a2c}
+.story-loop li{display:flex;align-items:center}.story-loop li+li::before{content:"\2192";margin:0 6px;color:#8a9475}

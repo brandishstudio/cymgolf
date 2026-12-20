@@ -395,7 +395,19 @@
     paintTools(dlg);if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
   }
   function finishWelcome(){
-    if(activeDialog==='welcome'&&S.welcomePending){S.welcomePending=false;G.save()}
+    if(activeDialog==='welcome'&&S.welcomePending){S.welcomePending=false;G.save();firstPraiseLater()}
+  }
+  // About 20 seconds into a brand new game, a golfer pipes up so players see that golfers talk.
+  const PRAISE=['This course has promise.','Ooh, I like what they’re doing here.','Nice little course. Can’t wait to see more holes.'];
+  function firstPraiseLater(){
+    if(S.firstPraise)return;
+    setTimeout(function tryPraise(){
+      if(S.firstPraise)return;
+      const t=S.day*1440+S.minutes,g=S.guests.find(g=>g.hole!=null&&!G.chatter.live(g))||S.guests[0];
+      if(!g||dlg.open||S.paused){setTimeout(tryPraise,3000);return}
+      g.chatMoment={text:PRAISE[Math.floor(Math.random()*PRAISE.length)],icon:'heart',delay:t,until:t+12,topic:'praise'};
+      S.firstPraise=true;G.save();
+    },20000);
   }
   dlg.addEventListener('cancel',event=>{if(S.terrainPending)event.preventDefault();else finishWelcome()});
   function closeDialog(){finishWelcome();if(dlg.open)dlg.close();activeDialog='';nav('course')}
@@ -437,7 +449,18 @@
     modal('start-over','Start a new club?','flag','<p>This permanently deletes <b>'+name+'</b>, including its course, club funds, members, scorecards and history. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep '+name+'</button><button class="secondary danger" data-start-over="confirm">Delete and start over</button></div>');
   }
   function charterDialog(){
-    modal('charter','Public course or private club?','trophy','<p>Decide how your club runs before the first tee time. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, from 10 to 60 members.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
+    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, from 10 to 60 members.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
+  }
+  // A short story screen before the landscape choice, once per new game.
+  let storySeen=false;
+  function storyScreen(){
+    modal('story','Welcome to CymGolf','flag','<div class="story"><p class="story-lead">You’re the new owner of a golf course.</p>'+
+      '<p>You control everything about the club, even the course itself.</p>'+
+      '<ol class="story-loop"><li>Delightful holes</li><li>More golfers</li><li>More money</li><li>Upgrades</li><li>Higher rating</li></ol>'+
+      '<div class="story-goal"><span class="story-score">100<small>/100</small></span><p><b>Your goal</b>A perfect course rating.</p></div>'+
+      '<button class="primary yellow" data-story="start">Let’s build</button></div>');
+    dlg.querySelector('.dialog-close').remove();
+    dlg.querySelector('[data-story]').focus();
   }
   function terrainPicker(){
     const choices=Object.entries(A.terrains).map(([id,terrain])=>
@@ -627,6 +650,7 @@
   dlg.addEventListener('click',e=>{
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.story){storySeen=true;terrainPicker();return}
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
@@ -884,7 +908,7 @@
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
   update();
-  if(S.terrainPending)terrainPicker();
+  if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}

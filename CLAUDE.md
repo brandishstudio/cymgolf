@@ -28,7 +28,7 @@ Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (
 
 ## Decisions
 
-Players choose public course or private club at the start of a new game, right after the landscape. Older saves without a choice get asked once when they load. Before December 19, 2026 this choice happened at nine holes.
+Players choose public course or private club once nine holes are open, right after the nine-hole celebration (`charterPending()` needs 9+ holes and no pending celebration; the frame loop opens `charterDialog`). Until then `charter.mode` is null, which plays as public everywhere. The choose goal only shows from nine holes. This moved twice: at nine holes originally, at the start from December 19, back to nine holes on December 20, 2026.
 
 Players name their club in the game, right after the landscape and before public or private. If the homepage's old setup dialog saved a name in this browser, it's prefilled. Saves still on the old default name, "Chime Country Club", get asked once.
 
@@ -67,6 +67,8 @@ Disaster damage outlines (`disaster-view.js`): damaged tiles are drawn as one so
 Nine-hole celebration: `unlockBusiness()` in `engine.js` runs once when nine holes first open and sets `s.nineCelebration = {pending, day, award}`. `checkGoals` adds any awards it pays out at that moment. While `G.celebrationPending()` is true, `tick()` holds the clock. `ui.js` opens `#milestone-alert` (same full-screen layout as the disaster alert, gold and green) from the frame loop, after any disaster alert. `play/milestone.js` (`FairMilestone`) has the unlock list (`UNLOCKS`, keep it in sync when nine-hole unlocks change) and the pixel confetti. The picture is `view.snapshot` of the course's middle. Closing calls `G.closeCelebration()`; "Open club operations" also opens that tab. Saves already past nine holes never see it. `/play/?milestone-preview=nine` previews it. Snapshots hide golfer speech bubbles (`view.snapshotting`).
 
 Scenery refunds: clearing a prop the club bought (any tool with `prop`, on the Scenery tab, or an amenity building; not the erase tool; found in `s.props` rather than `A.baseProps`) is free and pays back `SCENERY_REFUND` (30%) of the tool's cost via `earn(...,'other')`. This is how players "move" scenery. Generated props cost the normal $15 to clear with no refund. The edit group tracks `refund`, and `undo()` takes it back. `ui.js` shows a message with the amount.
+
+New games open with a story screen (`storyScreen()` in `ui.js`, `data-story="start"`) before the landscape choice: owner pitch, the loop delightful holes → golfers → money → upgrades → rating, and the 100/100 goal. Keep it short; Brent wants the first 30 seconds to be hands-on with few words. About 20 seconds after the welcome closes on a new game, one golfer says a praise line (`firstPraiseLater()`, flag `s.firstPraise`).
 
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
