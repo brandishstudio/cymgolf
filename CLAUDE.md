@@ -54,6 +54,8 @@ The 0 to 100 course rating (`course-score.js`, display only; the star `rating()`
 
 Club operations charts live in `play/ops-charts.js` (`FairOpsCharts.render` and `.update`, called from `clubhouse.js`). Plain SVG: money in and out (last 7 entries of `s.finished`), golfers per day, club funds at close (`cash` on each `s.finished` entry, added December 19, 2026, so older days have none), today's takings by source (live) and lifetime net per owned business (live, diverging from zero). Colors are #3e7a3a for in/profit and #c2801a for out/loss, chosen to pass a colorblind check on the dialog background. Each mark has a `data-tip` tooltip, and each chart has a screen-reader summary.
 
+Animal animation: `gaitAt` in `world.js` sets how each ground animal moves during its 20-second appearance (deer walk, graze, walk; rabbits and hares hop in bursts and sit; lizards dash and freeze; foxes trot). `wildlifeAt` and `chatter.sightingsAt` return `vx`, `vy`, `moving`, `dist` (tiles covered) and a stable `key`. `view.js` faces each animal by projecting its heading onto the screen (so rotation works), remembers the last facing per key, and mirrors the sprite. Leg cycles use `dist / STRIDE[animal]`, so feet don't slide; birds flap on a timer.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.

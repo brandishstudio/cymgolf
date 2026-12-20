@@ -338,32 +338,57 @@
       }
     }
   }
+  // How far along its path a ground animal is after e seconds of its 20-second
+  // appearance, as a share of the path, plus whether it is moving or paused.
+  // Deer walk, stop to graze, then walk on. Rabbits and hares hop in bursts and
+  // sit for a moment. Lizards dash and freeze. Foxes trot steadily.
+  function gaitAt(animal,e){
+    const ease=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);
+    if(animal==='deer'){
+      const walked=Math.min(e,8)+Math.max(0,e-12);
+      return {share:walked/16,moving:e<8||e>12,graze:e>=8.6&&e<=11.6};
+    }
+    if(animal==='rabbit'||animal==='hare'||animal==='jackrabbit'){
+      const sit=e>=7&&e<10,active=e<7?e:e<10?7:e-3,period=.85,hop=Math.floor(active/period),f=(active%period)/period;
+      const inHop=!sit&&f<.55,done=hop+(inHop?ease(f/.55):f<.55?0:1);
+      return {share:Math.min(1,done/20),moving:inHop};
+    }
+    if(animal==='lizard'){
+      const period=2.2,k=Math.floor(e/period),f=(e%period)/period,dash=f<.45;
+      return {share:Math.min(1,(k+(dash?ease(f/.45):1))/9),moving:dash};
+    }
+    return {share:e/20,moving:true};
+  }
   function wildlifeAt(s,time){
     if(!landscape?.profile)return [];
     const {seed}=landscape;
+    const seconds=time/1000;
     return (flora[landscape.id]?.wildlife||[]).flatMap((animal,index)=>{
-      const seconds=time/1000;
       const cycle=38+index*11;
       const elapsed=(seconds+cycle*hash(index,4,seed))%cycle;
-      const progress=elapsed/20;
-      if(progress>=1)return [];
+      if(elapsed>=20)return [];
       const flock=animal==='deer'?3:animal==='gull'||animal==='duck'?2:1;
       const airborne=animal==='hawk'||animal==='gull';
-      return Array.from({length:flock},(_,n)=>{
-        let x,y;
+      const shift=(hash(index,9,seed)-.5)*4;
+      const place=(e,n)=>{
         if(animal==='duck'){
-          const pond=landscape.ponds[0];
-          x=pond[0]+Math.sin(seconds*.23+n)*pond[2]*.35;
-          y=pond[1]+Math.cos(seconds*.23+n)*pond[3]*.35;
-        }else if(airborne){
-          x=(animal==='gull'?30:18)+Math.cos(progress*6.28+n*.2)*7;
-          y=13+Math.sin(progress*6.28+n*.2)*7;
-        }else{
-          const shift=(hash(index,9,seed)-.5)*4;
-          x=3+progress*20-n*.85;
-          y=animal==='deer'?11+shift+Math.sin(progress*4)*3+n*.55:animal==='fox'?14+shift+Math.sin(progress*3)*2:17+shift+Math.sin(progress*5)*2+n*.55;
+          const pond=landscape.ponds[0],t=seconds-elapsed+e;
+          return {x:pond[0]+Math.sin(t*.23+n)*pond[2]*.35,y:pond[1]+Math.cos(t*.23+n)*pond[3]*.35,moving:true,dist:t*.4};
         }
-        return {animal,x,y,height:airborne?22+n*5:0,phase:seconds*8+n};
+        if(airborne){
+          const pr=e/20;
+          return {x:(animal==='gull'?30:18)+Math.cos(pr*6.28+n*.2)*7,y:13+Math.sin(pr*6.28+n*.2)*7,moving:true,dist:e*2};
+        }
+        // Each deer in a herd starts a beat later than the one ahead of it.
+        const g=gaitAt(animal,Math.max(0,e-n*.35)),pr=g.share;
+        const x=3+pr*20-n*.85;
+        const y=animal==='deer'?11+shift+Math.sin(pr*4)*3+n*.55:animal==='fox'?14+shift+Math.sin(pr*3)*2:17+shift+Math.sin(pr*5)*2+n*.55;
+        return {x,y,moving:g.moving,graze:g.graze,dist:pr*20};
+      };
+      return Array.from({length:flock},(_,n)=>{
+        const now=place(elapsed,n),next=place(Math.min(20,elapsed+.08),n),prev=place(Math.max(0,elapsed-.08),n);
+        return {animal,x:now.x,y:now.y,height:airborne?22+n*5:0,phase:seconds*8+n,moving:now.moving,graze:!!now.graze,dist:now.dist,
+          vx:next.x-prev.x,vy:next.y-prev.y,key:animal+index+'-'+n};
       }).filter(p=>{
         const surface=material(s,p.x,p.y);
         return surface!=='outside'&&(airborne||(animal==='duck'?surface==='water':surface!=='water'&&!houseArea(p.x,p.y)));

@@ -345,7 +345,8 @@
     function sightingsAt(time){
       return book.sightings.filter(x=>time>=x.start&&time<=x.end).map(x=>{
         const p=A.clamp((time-x.start)/(x.end-x.start),0,1);
-        return {animal:x.animal,x:x.from.x+(x.to.x-x.from.x)*p,y:x.from.y+(x.to.y-x.from.y)*p,heading:Math.atan2(x.to.y-x.from.y,x.to.x-x.from.x),phase:time*6};
+        const len=Math.hypot(x.to.x-x.from.x,x.to.y-x.from.y);
+        return {animal:x.animal,x:x.from.x+(x.to.x-x.from.x)*p,y:x.from.y+(x.to.y-x.from.y)*p,vx:x.to.x-x.from.x,vy:x.to.y-x.from.y,moving:p<1,dist:p*len,phase:time*6,key:'s'+x.start+x.animal};
       });
     }
     function configure(options){Object.assign(model,options)}
