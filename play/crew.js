@@ -87,7 +87,7 @@
     if (S.round && (!wasRound || Math.abs(cur - dh) > 40)) { body.style.setProperty('--dock-h', dh + 'px'); setTimeout(() => window.FairUI?.center(), 80) }
     body.classList.toggle('kit-collapsed', panel?.querySelector('.kit')?.dataset.sheet === 'closed' || !!panel?.querySelector('.route-kit,.shot-strip'));
     const open = document.querySelector('dialog#dialog[open]');
-    if (open && open.dataset.crew) { if (plate.parentElement !== open) open.append(plate) } else home();
+    if (open && (open.dataset.crew === 'club' || open.dataset.crew === 'score')) { if (plate.parentElement !== open) open.append(plate) } else home();
   }
   setInterval(sync, 300);
   window.addEventListener('load', () => {
