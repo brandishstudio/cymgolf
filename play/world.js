@@ -359,14 +359,44 @@
     }
     return {share:e/20,moving:true};
   }
+  // When each animal is about, by game clock (the course is open 8 AM to 6 PM).
+  // Values are the chance an appearance happens. Deer and foxes come out early and
+  // late, rabbits and hares favor the edges of the day, lizards and hawks like the
+  // midday heat, ducks and gulls are around all day.
+  const ACTIVE={
+    deer:[[480,1],[570,1],[630,0],[930,0],[990,1],[1080,1]],
+    fox:[[480,.85],[600,.85],[660,0],[900,0],[960,.85],[1080,.85]],
+    rabbit:[[480,1],[600,1],[690,.25],[870,.25],[960,1],[1080,1]],
+    hare:[[480,1],[600,1],[690,.25],[870,.25],[960,1],[1080,1]],
+    jackrabbit:[[480,1],[570,1],[660,.1],[900,.1],[990,1],[1080,1]],
+    lizard:[[480,0],[570,0],[660,1],[990,1],[1050,0],[1080,0]],
+    hawk:[[480,.3],[630,1],[930,1],[1020,.4],[1080,.4]]
+  };
+  function activityAt(animal,minutes){
+    const curve=ACTIVE[animal];if(!curve)return 1;
+    const m=clamp(minutes,curve[0][0],curve.at(-1)[0]);
+    for(let i=1;i<curve.length;i++){const [m0,v0]=curve[i-1],[m1,v1]=curve[i];if(m<=m1)return v0+(v1-v0)*((m-m0)/((m1-m0)||1))}
+    return curve.at(-1)[1];
+  }
+  // Each appearance decides once, at its start, whether it happens, so an animal
+  // never vanishes halfway across when the clock moves on.
+  const appearances=new Map();
+  function appears(animal,index,visit,minutes,seed){
+    const key=animal+':'+index+':'+visit;
+    if(!appearances.has(key)){
+      appearances.set(key,hash(index,visit,seed+77)<activityAt(animal,minutes));
+      if(appearances.size>200)appearances.delete(appearances.keys().next().value);
+    }
+    return appearances.get(key);
+  }
   function wildlifeAt(s,time){
     if(!landscape?.profile)return [];
     const {seed}=landscape;
     const seconds=time/1000;
     return (flora[landscape.id]?.wildlife||[]).flatMap((animal,index)=>{
       const cycle=38+index*11;
-      const elapsed=(seconds+cycle*hash(index,4,seed))%cycle;
-      if(elapsed>=20)return [];
+      const offset=seconds+cycle*hash(index,4,seed),elapsed=offset%cycle,visit=Math.floor(offset/cycle);
+      if(elapsed>=20||!appears(animal,index,visit,s.minutes??720,seed))return [];
       const flock=animal==='deer'?3:animal==='gull'||animal==='duck'?2:1;
       const airborne=animal==='hawk'||animal==='gull';
       const shift=(hash(index,9,seed)-.5)*4;
@@ -648,5 +678,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

@@ -272,7 +272,8 @@
     function sight(group){
       const key=groupKey(group[0]),mem=memory(key),t=now();
       if(t<(mem.nextSighting||0)||book.sightings.some(x=>x.group===key&&x.end>t))return;
-      const animals=(A.flora?.[s.terrain]?.wildlife||[]).filter(a=>!['duck','gull','hawk'].includes(a));
+      // Only animals that are out at this time of day can cross.
+      const animals=(A.flora?.[s.terrain]?.wildlife||[]).filter(a=>!['duck','gull','hawk'].includes(a)&&A.activityAt(a,s.minutes)>.05);
       if(!animals.length)return;
       if(A.hash(group[0].id,t,893)>.012)return;
       const c=center(group);
@@ -280,7 +281,11 @@
       const mid={x:c.x+Math.cos(angle)*3.2,y:c.y+Math.sin(angle)*3.2};
       const from={x:mid.x-Math.cos(side)*4,y:mid.y-Math.sin(side)*4},to={x:mid.x+Math.cos(side)*4,y:mid.y+Math.sin(side)*4};
       if(!A.valid(from.x,from.y)||!A.valid(to.x,to.y)||A.material(s,mid.x,mid.y)==='water')return;
-      spawn(group,animals[Math.floor(A.hash(group[0].id,t,897)*animals.length)],from,to);
+      // Weight the pick by how active each animal is right now.
+      const weights=animals.map(a=>A.activityAt(a,s.minutes)),total=weights.reduce((a,b)=>a+b,0);
+      let roll=A.hash(group[0].id,t,897)*total,pickIndex=0;while(roll>weights[pickIndex]&&pickIndex<animals.length-1){roll-=weights[pickIndex];pickIndex++}
+      if(A.hash(group[0].id,t,899)>weights[pickIndex])return;
+      spawn(group,animals[pickIndex],from,to);
     }
     function spawn(group,animal,from,to,duration=4){
       const key=groupKey(group[0]),t=now(),mid={x:(from.x+to.x)/2,y:(from.y+to.y)/2};
