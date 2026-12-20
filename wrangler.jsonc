@@ -2,10 +2,13 @@
   "name": "cymgolf",
   "compatibility_date": "2026-12-18",
   "main": "worker.js",
-  "workers_dev": true,
-  "preview_urls": true,
   "ai": {
     "binding": "AI"
+  },
+  "previews": {
+    "ai": {
+      "binding": "AI"
+    }
   },
   "assets": {
     "directory": "./",
