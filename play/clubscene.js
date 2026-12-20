@@ -29,6 +29,7 @@
     { x: 7.4, y: 1.4, face: -Math.PI / 2, name: 'fire' }, { x: 2.0, y: 4.6, face: Math.PI / 2, name: 'bags' },
     { x: 3.0, y: 5.4, face: Math.PI / 2, name: 'door' }
   ];
+  const ATM_SPOT = { x: 5.85, y: 1.05, face: -Math.PI / 2, name: 'atm' };
   function makeGuests(n) {
     const gs = [];
     for (let i = 0; i < n; i++) {
@@ -39,7 +40,8 @@
   }
   function pick(g, guests) {
     const taken = new Set(guests.filter(o => o !== g).map(o => o.spot));
-    const open = SPOTS.filter(s => s !== g.spot && !taken.has(s));
+    const spots = scene.atm ? SPOTS.concat(ATM_SPOT) : SPOTS;
+    const open = spots.filter(s => s !== g.spot && !taken.has(s));
     const s = open[Math.floor(Math.random() * open.length)] || g.spot;
     g.spot = s; g.tx = s.x + (Math.random() - .5) * .3; g.ty = s.y + (Math.random() - .5) * .3;
   }
@@ -55,7 +57,7 @@
   }
 
   function scene(c, t, guests, opts) {
-    const A = window.FairArt;
+    const A = window.FairArt, o = opts;
     c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
     // Grass with a little dither, flowers and the path to the door.
     c.fillStyle = '#8fbf63'; c.fillRect(0, 0, CW, CH);
@@ -128,6 +130,9 @@
       const cols = ['#e8722e', '#3e7a3a', '#2c4a78', '#f5c86f', '#c4563a', '#f4efdc'];
       for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const p = P(.76, 1 + i * .46, 6 + r * 8); c.fillStyle = cols[(i + r * 2) % 6]; c.fillRect(p.x - 2, p.y - 4, 4, 4) }
     } });
+    // the club ATM against the back wall, once the club has installed one
+    if (o.atm && A) items.push({ d: 5.85 + .35, draw: () => { const p = P(5.85, .35); A.draw(c, 'atm', p.x, p.y, .8, 0);
+      c.save(); c.globalAlpha = .25 + .1 * Math.sin(t / 300); c.fillStyle = '#bff0c8'; c.beginPath(); c.arc(p.x, p.y - 26, 9, 0, 7); c.fill(); c.restore() } });
     // golf bags by the shop
     items.push({ d: .9 + 4.4, draw: () => { [[.5, 4.2, '#2c4a78'], [.55, 4.7, '#f4efdc'], [.5, 5.2, '#3e7a3a']].forEach(([x, y, col]) => {
       const p = P(x, y); c.fillStyle = col; c.fillRect(p.x - 3, p.y - 16, 6, 16); c.fillStyle = '#4a3a2a'; c.fillRect(p.x - 3, p.y - 3, 6, 3);
@@ -169,7 +174,8 @@
     ox = CW / 2 - ((W - H) * TW / 4); oy = 84;
     const guests = makeGuests(5);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const o = { plant: opts.plant || 'oak' };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm };
+    scene.atm = o.atm;
     let last = performance.now(), raf = 0;
     const frame = now => {
       if (!canvas.isConnected) return;

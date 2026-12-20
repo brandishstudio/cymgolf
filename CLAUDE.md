@@ -36,7 +36,7 @@ Players name their club in the game, right after the landscape and before public
 
 Start a new club lives in the How to play (?) dialog. It asks for confirmation, then `G.startOver()` blocks autosave, deletes the game save and the old homepage setup, and reloads. The homepage's Play free buttons go straight to /play/, so the homepage setup dialog is no longer reachable (its code is still in index.html).
 
-The clubhouse ATM (a nod to Chime) is an optional club business, `atm` in `club.js` outlets, unlocked at nine holes. It's drawn on the map only once installed. Withdrawals pay the ATM fee, and golfers who withdrew that day (`g.atmDay`) get a +0.10 boost to every other `trySale`. Snack huts don't use `trySale`, so they get no boost.
+The clubhouse ATM (a nod to Chime) is an optional club business, `atm` in `club.js` outlets, unlocked at nine holes. Since December 20, 2026 it's not drawn on the course map; once installed it appears inside the clubhouse cutaway (`clubscene.js`, `opts.atm`), between the desk and the fireplace, and golfers there add it to their stops (`ATM_SPOT`). Withdrawals pay the ATM fee, and golfers who withdrew that day (`g.atmDay`) get a +0.10 boost to every other `trySale`. Snack huts don't use `trySale`, so they get no boost.
 
 Painted bunkers, fairways, greens, water and rough get rounded outside corners and filled inside corners (`SMOOTH`, `paintedMaterial` and `filletMaterial` in `world.js`). Bunkers keep their tighter 0.38 radius; the others use about 0.47. The renderer re-samples painted cells and their neighbors (`this.near` in `view.js`), and painting refreshes a one-tile border around each edit.
 

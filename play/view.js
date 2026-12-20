@@ -808,7 +808,7 @@
         if(x>=-32*cam.scale&&x<=w+32*cam.scale&&y>=-12*cam.scale&&y<=h+48*cam.scale)items.push(p);
       }
       items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:0});
-      if(G.club.book.outlets.atm?.owned)items.push({x:7.05,y:7.1,kind:'atm',scale:.85,depth:depth(7.05,7.1),variant:0});
+      // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
       for(const hole of s.holes){
         if(G.club.sponsorAt(hole.id)){
           const x=hole.tee.x+.75,y=hole.tee.y-.65;
