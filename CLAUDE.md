@@ -50,6 +50,8 @@ The designer starts in Move around mode (`editor.armed` false in `ui.js`). Left-
 
 Golfers eat at the clubhouse before the round: `FED_HOLES=8` in `feedback.js`. Hunger (`g.sinceSnack`, measured in tiles walked) stays at 0 until a golfer has finished eight holes, so food complaints, hut sales, the beverage cart and drone deliveries all start on hole 9. Courses under nine holes never get hungry golfers.
 
+The 0 to 100 course rating (`course-score.js`, display only; the star `rating()` that drives demand is separate) opens at nine holes. Below nine the header reads "At 9 holes". `s.ratingSince` records the day the ninth hole opened (set in `checkGoals`). The shown total is the lower of the raw score and a ceiling of 50 + 4 per hole past nine + 2 per day since `ratingSince`, up to 100. The UI recalculates on course changes, new days and hole count changes.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.

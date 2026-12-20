@@ -393,6 +393,7 @@
   }
   function checkGoals(){
     refreshAmenityUnlocks();
+    if(s.holes.length>=9&&!Number.isFinite(s.ratingSince))s.ratingSince=s.day;
     let award=0;
     function credit(g){
       s.pendingAwards=(s.pendingAwards||0)+g.reward;

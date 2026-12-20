@@ -184,9 +184,10 @@
   }
   $('#messages').onclick=openMessages;$('#read-message').onclick=openMessages;$('#dismiss-message').onclick=hideMessage;
   function currentCourseScore(){
-    if(ratingRevision!==G.changed){
+    const revision=G.changed+':'+S.day+':'+S.holes.length;
+    if(ratingRevision!==revision){
       courseScore=window.FairCourseScore.calculate(G);
-      ratingRevision=G.changed;
+      ratingRevision=revision;
     }
     return courseScore;
   }
@@ -207,12 +208,12 @@
     if(activeDialog==='notices'&&Number(dlg.dataset.noticeDay)!==S.day)notices();
     $('#cash').textContent=cash(S.cash);$('#guests').textContent=S.guests.length;
     const score=currentCourseScore();
-    $('#course-rating').textContent=score.total+'/100';
+    $('#course-rating').textContent=score.locked?'At 9 holes':score.total+'/100';
     $('#manage-funds').setAttribute('aria-label','Manage club funds, '+cash(S.cash));
     const event=G.club.book.active||G.club.book.history[0],badge=$('#event-board');
     badge.hidden=!event||(!G.club.book.active&&event.endDay!==S.day);
     if(!badge.hidden)badge.querySelector('span').textContent=(event.endDay?'Results · ':'Leaderboard · ')+G.club.formats[event.kind].name;
-    $('#read-course-score').setAttribute('aria-label',(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
+    $('#read-course-score').setAttribute('aria-label',score.locked?'Course rating opens at nine holes. Open details':(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
     $('#hole-total').textContent=S.holes.length+' holes';$('#par-total').textContent='Par '+S.holes.reduce((v,h)=>v+h.par,0);
     $('#day').textContent='Day '+S.day;$('#clock-time').textContent=G.formatTime();
     $('#pause .ico').dataset.icon=S.paused?'play':'pause';$('#pause').classList.toggle('active',S.paused);$('#pause').setAttribute('aria-label',S.paused?'Resume simulation':'Pause simulation');$('#pause').title=S.paused?'Resume simulation':'Pause simulation';

@@ -42,8 +42,13 @@
         detail:(net===null?'Operating results start with the next day close.':game.money(net)+' net per day across '+count(days.length,'closed day')+'.')+' Cash covers '+reserves.toFixed(1)+' days of upkeep.'}
     ];
 
+    // The rating opens at nine holes and starts with a ceiling of 50. The ceiling rises
+    // 4 points for each hole past nine and 2 points for each day since the ninth hole opened.
+    const raw=Math.round(factors.reduce((sum,factor)=>sum+factor.value*factor.weight/100,0));
+    const locked=s.holes.length<9,since=Number.isFinite(s.ratingSince)?s.ratingSince:s.day;
+    const cap=Math.min(100,50+4*Math.max(0,s.holes.length-9)+2*Math.max(0,s.day-since));
     return {
-      total:Math.round(factors.reduce((sum,factor)=>sum+factor.value*factor.weight/100,0)),
+      total:locked?null:Math.min(raw,cap),raw,cap,locked,capped:!locked&&raw>cap,
       provisional:confidence<1||!days.length,
       factors
     };
@@ -57,9 +62,12 @@
         '<meter min="0" max="100" value="'+value+'" aria-label="'+factor.name+'"></meter>'+
         '<p>'+factor.detail+' <span class="course-weight">'+factor.weight+'% of score</span></p></li>';
     }).join('');
+    if(score.locked)return '<section class="rating-brief"><div class="rating-number"><strong>9</strong><small>holes</small></div><div><h3>Course rating opens at nine holes</h3><p>'+
+      'Open nine holes to get your first official rating. New courses start out at 50 or lower, and the ceiling rises as you add holes and stay open. Here is how the course is shaping up so far.</p></div></section><ul class="course-factors">'+factors+'</ul>';
+    const ceiling=score.capped?' New courses earn their rating over time. Today\u2019s ceiling is '+score.cap+'. It goes up 4 for every hole past nine and 2 for every day you stay open, up to 100.':'';
     return '<section class="rating-brief"><div class="rating-number"><strong>'+score.total+'</strong><small>/ 100</small></div><div><h3>'+
       (score.provisional?'Provisional course rating':'Overall course rating')+'</h3><p>'+
-      (score.provisional?'The rating is provisional until 12 hole reviews from at least eight golfers and one closed day.':'Lowest score: '+weak.name.toLowerCase()+'.')+
+      (score.provisional?'The rating is provisional until 12 hole reviews from at least eight golfers and one closed day.':'Lowest score: '+weak.name.toLowerCase()+'.')+ceiling+
       '</p></div></section><ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }
