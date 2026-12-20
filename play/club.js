@@ -9,13 +9,14 @@
     drone:{name:'Drone delivery',icon:'drone',setup:1800,wages:18,supply:4,prices:[10,14,18],unit:'Delivered meal',costName:'ingredients',description:'Hungry golfers order from the clubhouse grill. A drone flies their lunch anywhere on the property and returns home. Requires nine holes and an open grill. One delivery at a time. Meals are charged on delivery.'},
     cart:{name:'Beverage cart',icon:'bevcart',setup:450,wages:24,supply:2,prices:[5,7,9],unit:'Snack and drink',costName:'supplies',description:'Hire Maya to drive snacks and cold drinks out to hungry groups. She patrols the tees between orders.'},
     shop:{name:'Pro shop',icon:'golfbag',setup:650,wages:10,supply:7,prices:[12,18,26],unit:'Golf gear',costName:'stock',description:'Sell balls and gloves at check-in. Golfers who lose a ball may stop by after their round.'},
+    caddie:{name:'Caddies',icon:'guests',setup:1800,wages:90,supply:0,prices:[100],unit:'Caddie',priceLabel:'Caddie fee per round',costName:'kit',capacity:8,links:true,description:'Links golf is played on foot. Hire a crew of eight caddies in white jumpsuits to carry bags, read the wind and walk every hole with their golfer. Each round with a caddie adds $100 to the club.'},
     atm:{name:'Clubhouse ATM',icon:'funds',setup:900,wages:8,supply:1,prices:[2,3,5],unit:'Withdrawal',priceLabel:'ATM fee',costName:'network fee',description:'Install an ATM by the clubhouse. Golfers who withdraw cash pay your ATM fee, and they\u2019re more likely to spend at the pro shop, beverage cart, grill and other club businesses that day. Higher fees mean fewer withdrawals.'},
     grill:{name:'Clubhouse grill',icon:'grill',setup:850,wages:12,supply:5,prices:[10,16,23],unit:'Meal',costName:'ingredients',description:'Serve a hot meal after the last putt. Longer rounds and hungry golfers bring more diners.'}
   };
   const entrants=['Robin Lane','Ari Kim','Drew Brooks','Piper Cole','Jo Avery','Mika Tan','Casey Banks','Nico Vale','Sage Diaz','Toby Reed','Mara West','Dev Tran','Inez Ochoa','Finn Gray','Tess Long','Remy Dale','Wes Park','Jules Young','Rory Nash','Lena Moss'];
-  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',atm:'ATM fees',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
+  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',caddie:'Caddie fees',atm:'ATM fees',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
   function ledger(){return Object.fromEntries(Object.keys(receiptNames).map(key=>[key,0]))}
-  function outletState(cfg){return {owned:false,trading:false,price:cfg.prices[1],units:0,sales:0,wagesPaid:0,staffDay:0,todayUnits:0}}
+  function outletState(cfg){return {owned:false,trading:false,price:cfg.prices[1]??cfg.prices[0],units:0,sales:0,wagesPaid:0,staffDay:0,todayUnits:0}}
   function create(s,api,openingFees){
     const formats={
       school:{name:'High school fundraiser',holes:9,capacity:12,prices:[],hosting:0,purse:0},
@@ -44,6 +45,9 @@
       return '';
     }
     const activeRentals=()=>s.guests.filter(g=>g.rentedCart).length;
+    const activeCaddies=()=>s.guests.filter(g=>g.caddie).length;
+    // The Irish Links is walked: no cart rentals there, caddies instead.
+    const links=()=>s.terrain==='links';
     const sponsorNames=['Pin High Printworks','Turn Coffee','Clover Creek Cycles','Sunday Golf Supply'];
     function sponsorAt(id){
       const deal=sponsors[id];
@@ -67,6 +71,8 @@
     function openOutlet(id){
       if(!unlocked())return {error:lockMessage};
       const cfg=outlets[id],o=book.outlets[id];
+      if(id==='rental'&&links())return {error:'The links is walked. Hire caddies instead.'};
+      if(cfg.links&&!links())return {error:'Caddies are only offered on the Irish Links.'};
       const blocked=outletBlock(id);if(blocked)return {error:blocked};
       if(!Object.hasOwn(outlets,id)||o.owned)return {error:'This facility is already open or unavailable.'};
       if(s.cash<cfg.setup)return {error:'Opening the '+cfg.name.toLowerCase()+' costs '+api.money(cfg.setup)+'.'};
@@ -99,7 +105,7 @@
     }
     function trySale(id,g,chance,seed){
       const o=book.outlets[id],cfg=outlets[id];if(!unlocked()||!o.trading||outletBlock(id))return false;
-      const priceEffect=(o.price/cfg.prices[1]-1)*(id==='shop'?.70:.82);
+      const priceEffect=(o.price/(cfg.prices[1]??cfg.prices[0])-1)*(id==='shop'?.70:.82);
       // Golfers who took cash from the ATM today spend a little more freely.
       const cashBoost=id!=='atm'&&g.atmDay===s.day?.10:0;
       const probability=A.clamp(chance+cashBoost+(api.rating()-3.7)*.09-priceEffect,.03,.97);
@@ -112,7 +118,9 @@
       if(trySale('atm',g,[.24,.30,.20][api.profileIndex(g)],211))g.atmDay=s.day;
       const interest=[.43,.38,.61][api.profileIndex(g)];
       if(trySale('shop',g,interest+(g.eventId ? .10 : 0),47))g.shopBought=true;
-      if(book.outlets.rental.trading&&activeRentals()<outlets.rental.capacity){
+      if(links()){
+        if(book.outlets.caddie.trading&&activeCaddies()<outlets.caddie.capacity&&trySale('caddie',g,[.42,.30,.58][api.profileIndex(g)]+(g.eventId?.12:0),223))g.caddie=true;
+      }else if(book.outlets.rental.trading&&activeRentals()<outlets.rental.capacity){
         const plans=api.coursePlans(),pathShare=plans.reduce((total,plan)=>total+Math.max(plan.share,plan.sidePath),0)/plans.length;
         const demand=.16+pathShare*.55+(s.holes.length-9)*.025;
         if(trySale('rental',g,demand,181))g.rentedCart=true;
@@ -270,7 +278,7 @@
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }
-    return {book,outletBlock,activeRentals,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,scoreHole,leaders,winners,eventNet};
+    return {book,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

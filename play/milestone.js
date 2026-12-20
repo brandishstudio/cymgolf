@@ -16,7 +16,7 @@
   ];
   function html(G,data){
     const money=G.money,award=data.award||0;
-    const cards=UNLOCKS.map(([icon,title,text])=>'<li><span class="ico" data-icon="'+icon+'" aria-hidden="true"></span><div><b>'+title+'</b><p>'+text+'</p></div></li>').join('');
+    const cards=unlocksFor(window.FairGame?.s?.terrain).map(([icon,title,text])=>'<li><span class="ico" data-icon="'+icon+'" aria-hidden="true"></span><div><b>'+title+'</b><p>'+text+'</p></div></li>').join('');
     return '<div class="da-banner ms-banner"><span class="da-flash ms-flash">Milestone</span> Day '+data.day+(data.preview?' · Preview':'')+'</div>'+
       '<div class="ms-hero"><canvas class="da-scene ms-scene" role="img" aria-label="Your nine-hole course"></canvas><canvas class="ms-confetti" aria-hidden="true"></canvas></div>'+
       '<div class="da-body"><div class="da-tag ms-tag">Nine holes open</div>'+
@@ -45,5 +45,11 @@
     }
     step();return ()=>{alive=false};
   }
-  window.FairMilestone=Object.freeze({html,confetti,UNLOCKS});
+  // The Irish Links is walked, so its list swaps carts for caddies.
+  function unlocksFor(terrain){
+    if(terrain!=='links')return UNLOCKS;
+    return UNLOCKS.map(u=>u[1]==='Golfers ride carts'?['guests','Caddies','Golfers walk the links. Hire caddies in white jumpsuits from Club operations, and each round with a caddie adds $100.']:
+      u[1]==='Club businesses'?[u[0],u[1],u[2].replace('cart rentals','caddies')]:u);
+  }
+  window.FairMilestone=Object.freeze({html,confetti,UNLOCKS,unlocksFor});
 })();

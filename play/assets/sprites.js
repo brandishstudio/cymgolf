@@ -755,7 +755,7 @@
 
   function draw(ctx,kind,x,y,scale=1,variant=0,anim=0) {
     if(!(scale>0))return;
-    if(kind==='golfer'||kind==='cart'||kind==='beverageCart'){window.FairGolfArt.draw(ctx,kind,x,y,scale,variant,anim);return}
+    if(kind==='golfer'||kind==='caddie'||kind==='cart'||kind==='beverageCart'){window.FairGolfArt.draw(ctx,kind,x,y,scale,variant,anim);return}
     const item=sprite(kind,variant,anim); if(!item)return;
     const original=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;

@@ -819,7 +819,8 @@
       g.sunk=false;g.pickedUp=false;
       if(!nextHole(g,g.hole+1))return false;
     }
-    const hole=s.holes[g.hole],riding=s.holes.length>=9;
+    // Nobody rides on the Irish Links: golfers walk, with a caddie if they hired one.
+    const hole=s.holes[g.hole],walkingCourse=s.terrain==='links',riding=s.holes.length>=9&&!walkingCourse;
     if(!hole)return false;
     if(g.phase==='rangeQueue')return true;
     if(g.phase==='puttWalk'||g.phase==='puttPractice'){
@@ -898,7 +899,7 @@
     if(g.phase==='walk'||g.phase==='transfer'){
       const target=g.phase==='transfer'?hole.tee:g.ball;
       const dx=target.x-g.x,dy=target.y-g.y,d=Math.hypot(dx,dy);
-      const transfer=g.phase==='transfer',ride=transfer&&(riding||g.id%3===1)||!!g.rentedCart&&d>2.4&&!g.sunk;
+      const transfer=g.phase==='transfer',ride=!walkingCourse&&(transfer&&(riding||g.id%3===1)||!!g.rentedCart&&d>2.4&&!g.sunk);
       if(!g.travel||g.travel.stage!==g.phase||g.travel.hole!==g.hole||g.travel.to.x!==target.x||g.travel.to.y!==target.y){
         const entry=g.lastHeading??Math.atan2(dy,dx);
         const exit=A.distance(target,hole.pin)>.001?Math.atan2(hole.pin.y-target.y,hole.pin.x-target.x):entry;
@@ -991,7 +992,7 @@
       amenityIncome();
       const expense=upkeep();spend(expense);club.closeDay();
       const receipts={...club.book.today};
-      const operatingIncome=['green','dues','snacks','cart','shop','grill','drone','amenities','rental','lessons','atm']
+      const operatingIncome=['green','dues','snacks','cart','shop','grill','drone','amenities','rental','caddie','lessons','atm']
         .reduce((total,key)=>total+receipts[key],0);
       const supplies=Object.entries(club.outlets).reduce((total,[id,outlet])=>
         total+(club.book.outlets[id].todayUnits||0)*outlet.supply,0);

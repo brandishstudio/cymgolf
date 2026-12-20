@@ -855,6 +855,13 @@
         const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
         if(react)pose.action='rest';
         items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2}});
+        if(g.caddie&&!riding&&!(g.phase||'').startsWith('range')&&!(g.phase||'').startsWith('putt')){
+          // Links caddies walk a step behind and to the side, then stand off the golfer's shoulder for shots.
+          const hd=pose.heading||0,walking=pose.action==='walk',back=walking?.55:.15,side=walking?.4:.85;
+          const cx=pose.x-Math.cos(hd)*back+Math.cos(hd+Math.PI/2)*side,cy=pose.y-Math.sin(hd)*back+Math.sin(hd+Math.PI/2)*side;
+          const look=walking?hd:Math.atan2(pose.y-cy,pose.x-cx);
+          items.push({x:cx,y:cy,kind:'caddie',variant:(g.variant+5)%12,scale:M.guestScale,depth:depth(cx,cy)+.04,anim:{action:walking?'walk':'rest',heading:look+turn*Math.PI/2,phase:walking?(pose.phase||0)+.5:0}});
+        }
         this.guestHits.push({x:sx,y:sy-7*cam.scale,w:Math.max(7,cam.scale*(riding?9:5)),h:Math.max(9,cam.scale*9),g});
         if(g.id===thoughtId)thinker={g,p:gp};
         if(!r&&!ed.hole){

@@ -12,9 +12,9 @@
       const blocked=B.outletBlock(id);
       if(blocked)return '<article class="facility"><h3>'+name+'</h3><p>'+cfg.description+'</p><b>'+blocked+'</b></article>';
       const head='<header><span class="retail-icon">'+ico(cfg.icon)+'</span><div><h3>'+name+'</h3><small>'+(o.owned?(o.trading?'Open today':'Service paused'):'Available to open')+'</small></div></header>';
-      const rates='<p class="facility-cost">'+cash(cfg.supply)+' '+cfg.costName+(id==='atm'?' per withdrawal · ':' per sale · ')+cash(cfg.wages)+' '+(id==='atm'?'servicing':'staffing')+' per open day</p>';
+      const rates='<p class="facility-cost">'+(cfg.supply?cash(cfg.supply)+' '+cfg.costName+(id==='atm'?' per withdrawal · ':' per sale · '):'')+cash(cfg.wages)+' '+(id==='atm'?'servicing':id==='caddie'?'caddie pay':'staffing')+' per open day</p>';
       if(!o.owned)return '<article class="facility">'+head+'<p>'+cfg.description+'</p>'+rates+'<button class="secondary buy-facility" data-open-outlet="'+id+'" id="open-'+id+'" '+(s.cash<cfg.setup?'disabled':'')+'>'+ (id==='cart'?'Hire Maya':id==='atm'?'Install the ATM':'Open '+name.toLowerCase())+' · '+cash(cfg.setup)+'</button></article>';
-      const capacity=id==='rental'?'<p id="rental-capacity">'+B.activeRentals()+' / '+cfg.capacity+' carts out</p>':
+      const capacity=id==='caddie'?'<p id="caddie-capacity">'+B.activeCaddies()+' / '+cfg.capacity+' caddies out</p>':id==='rental'?'<p id="rental-capacity">'+B.activeRentals()+' / '+cfg.capacity+' carts out</p>':
         id==='lessons'?'<p id="lesson-capacity">'+o.todayUnits+' / '+cfg.capacity+' lessons booked today</p>':'';
       const prices=cfg.prices.map(price=>'<option value="'+price+'" '+(o.price===price?'selected':'')+'>'+cash(price)+'</option>').join('');
       return '<article class="facility">'+head+'<p>'+cfg.description+'</p>'+rates+'<div class="retail-price"><label for="price-'+id+'">'+(cfg.priceLabel||cfg.unit+' price')+'</label><select id="price-'+id+'" data-outlet-price="'+id+'">'+prices+'</select></div>'+
@@ -85,7 +85,7 @@
       const ledger='<section class="receipts"><h3>Today’s takings</h3><dl>'+Object.entries(B.receiptNames).map(([k,label])=>'<div><dt>'+label+'</dt><dd id="receipt-'+k+'">'+cash(book.today[k])+'</dd></div>').join('')+'</dl><small>Other income includes awards, refunds and earlier unitemized receipts.</small><p>Disaster repairs today '+span('disaster-expenses',cash(s.disasterRepairExpenses||0))+'</p></section>';
       return '<div class="ops-heading"><h3>'+ (s.charter?.mode==='private'?'Private club':s.charter?.mode==='public'?'Public course':'Club operations')+'</h3><span>Day <b id="club-day">'+s.day+'</b> · <b id="club-visits">'+s.visits+'</b> visits today</span></div>'+
         '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+window.FairOpsCharts.render(G)+
-        '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+facility('rental')+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
+        '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+(B.links()?facility('caddie')+(B.book.outlets.rental.owned?facility('rental'):''):facility('rental'))+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
         (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds are reserved for that project.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
         '<details class="club-journal"><summary>Tee box sponsorships</summary><p>Get paid upfront for seven days of signage. Busier holes earn more. Crowding nearby tees with signs can lower scenery reviews.</p><p id="sponsor-response" role="status"></p><div id="sponsor-offers">'+sponsorRows()+'</div></details>'+
         amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
@@ -105,6 +105,7 @@
       }
       text(root,'marshal-status',G.marshal.status);
       const hire=root.querySelector('#hire-marshal');if(hire)hire.disabled=s.cash<G.marshalCost;
+      text(root,'caddie-capacity',B.activeCaddies()+' / '+B.outlets.caddie.capacity+' caddies out');
       text(root,'rental-capacity',B.activeRentals()+' / '+B.outlets.rental.capacity+' carts out');
       text(root,'lesson-capacity',book.outlets.lessons.todayUnits+' / '+B.outlets.lessons.capacity+' lessons booked today');
       const offers=root.querySelector('#sponsor-offers');

@@ -118,7 +118,7 @@
       const baseline=(s.finished||[]).slice(0,5);
       const losses=baseline.map(day=>{
         const receipts=day.receipts||{};
-        return (s.charter?.mode==='private'?0:receipts.green||0)+(receipts.snacks||0)+(receipts.cart||0)+(receipts.shop||0)+(receipts.grill||0)+(receipts.rental||0)+(receipts.drone||0)+(receipts.lessons||0)+(receipts.atm||0);
+        return (s.charter?.mode==='private'?0:receipts.green||0)+(receipts.snacks||0)+(receipts.cart||0)+(receipts.shop||0)+(receipts.grill||0)+(receipts.rental||0)+(receipts.caddie||0)+(receipts.drone||0)+(receipts.lessons||0)+(receipts.atm||0);
       });
       const days=def.days+(major?1:0);
       book.active={id,type:def.name,day:s.day,minute:s.minutes,hole:hole.id,holeName:hole.name,severity:major?'Major':'Minor',

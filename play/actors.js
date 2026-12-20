@@ -156,7 +156,7 @@
         if(route.stage==='walk'&&!route.toCup)pose.ball=route.to;
         return pose;
       }
-      return traveler(routeBetween(prior,g),fraction,g.phase==='transfer'&&state.holes.length>=9,g.id*.31);
+      return traveler(routeBetween(prior,g),fraction,g.phase==='transfer'&&state.holes.length>=9&&state.terrain!=='links',g.id*.31);
     }
     if(g.phase==='puttPractice'&&g.puttVisit){
       const {from,to}=g.puttVisit,angle=heading(from,to);

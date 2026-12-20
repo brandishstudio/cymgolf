@@ -88,11 +88,13 @@
   const skins=['daa578','ac7854','c58c64','e8ba89','b27c57'];
   const trousers=['637669','566a70','536359','667576'];
   const caps=['f3e4ba','dd9472','e5ddd0','f2cb76','f5e9cd','9fbcac'];
+  // Caddies on the links wear all-white jumpsuits and caps.
+  let outfit=null;const CADDIE={shirt:'f7f6ef',pants:'eeede4',cap:'f7f6ef'};
   const shoe='f4ebd4',sole='4e635c',metal='c4d0ca',steel='657974',leather='3c504c',glove='f6ebd4';
   function head(m,p,yaw,v,tilt=0){
     const pitch=Math.cos(tilt),dip=Math.sin(tilt),at=(f,s,z)=>turn(p,f*pitch+z*dip,s,z*pitch-f*dip,yaw);
     const layer=(f,z,lf,ls)=>points.map(([u,w])=>at(f+u*lf,w*ls,z));
-    const skin=skins[v%skins.length],cap=caps[v%caps.length];
+    const skin=skins[v%skins.length],cap=outfit?outfit.cap:caps[v%caps.length];
     m.solid(layer(0,-1.35,.85,.83),layer(0,-.35,1.1,1.05),skin);
     m.solid(layer(0,-.4,1.25,1.3),layer(-.12,1.55,1.55,1.38),skin);
     m.dot(at(1.24,0,.37),.5,skin);m.dot(at(-.23,1.24,.24),.38,skin);m.dot(at(-.23,-1.24,.24),.38,skin);
@@ -160,7 +162,7 @@
     m.tube(shoulder,blend(shoulder,elbow,.57),1.00,.81,shirt);m.dot(hand,.54,gloved?glove:skin);
   }
   function body(m,waist,chest,hipYaw,chestYaw,v){
-    const shirt=shirts[v%shirts.length],pants=trousers[v%trousers.length];
+    const shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
     m.jacket(offset(waist,0,0,-.65),[1.15,1.65],hipYaw,offset(waist,0,0,.55),[1.28,1.66],hipYaw,pants);
     m.jacket(offset(waist,0,0,.26),[1.33,1.68],hipYaw,offset(waist,0,0,.72),[1.33,1.72],hipYaw,'495b54');
     m.jacket(offset(waist,0,0,.67),[1.33,1.69],hipYaw,chest,[1.39,2.10],chestYaw,shirt);
@@ -176,7 +178,7 @@
     }
   }
   function golfer(m,v,action,t,club){
-    const shirt=shirts[v%shirts.length],skin=skins[v%skins.length],pants=trousers[v%trousers.length];m.shadow(4.15,1.48);
+    const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
     if(action==='rest'){
       const waist=[0,0,6.22],chest=[.13,0,10.80],breathe=Math.sin(t*tau)*.10;
       for(const side of [-1,1]){
@@ -262,7 +264,7 @@
       for(const side of [-2,0,2])m.box(at(-6.9,side,7.55),.8,.8,1.9,0,'e79d4b');
     }else bag(m,at(-7.58,.60,3.65),at(-8.22,.73,8.65),v);
     if(moving||service){
-      const skin=skins[v%skins.length],shirt=shirts[v%shirts.length],pants=trousers[v%trousers.length];
+      const skin=skins[v%skins.length],shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
       const waist=at(-2.42,-1.48,5.73),chest=at(-2.05,-1.49,8.92);body(m,waist,chest,0,0,v);
       for(const side of [-1,1]){
         const hip=offset(waist,0,side*.63,0),knee=at(.04,-1.50+side*.65,5.45),foot=at(.71,-1.51+side*.65,3.6);
@@ -304,7 +306,7 @@
     if(fresh){
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
       depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings);
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else golfer(model,v,mode,frame/steps,club);
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,v,mode,frame/steps,club);outfit=null}
       atlas.ctx.putImageData(image,sx,sy);
     }
     const k=scale/detail,old=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
