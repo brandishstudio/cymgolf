@@ -981,7 +981,7 @@
       const supplies=Object.entries(club.outlets).reduce((total,[id,outlet])=>
         total+(club.book.outlets[id].todayUnits||0)*outlet.supply,0);
       s.finished.unshift({day:s.day,income:s.income,expenses:s.expenses,visits:s.visits,rounds:s.rounds,
-        receipts,operatingIncome,operatingCost:expense+supplies,disasterRepairs:s.disasterRepairExpenses||0});s.finished=s.finished.slice(0,7);
+        receipts,operatingIncome,operatingCost:expense+supplies,disasterRepairs:s.disasterRepairExpenses||0,cash:Math.round(s.cash)});s.finished=s.finished.slice(0,7);
       s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();settleAssessment();requestDay();bookTeeTime();save();
       note('Clubhouse','Day '+(s.day-1)+' closed with '+money(expense)+' in course upkeep.');
       return;

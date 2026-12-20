@@ -52,6 +52,8 @@ Golfers eat at the clubhouse before the round: `FED_HOLES=8` in `feedback.js`. H
 
 The 0 to 100 course rating (`course-score.js`, display only; the star `rating()` that drives demand is separate) opens at nine holes. Below nine the header reads "At 9 holes". `s.ratingSince` records the day the ninth hole opened (set in `checkGoals`). The shown total is the lower of the raw score and a ceiling of 50 + 4 per hole past nine + 2 per day since `ratingSince`, up to 100. The UI recalculates on course changes, new days and hole count changes.
 
+Club operations charts live in `play/ops-charts.js` (`FairOpsCharts.render` and `.update`, called from `clubhouse.js`). Plain SVG: money in and out (last 7 entries of `s.finished`), golfers per day, club funds at close (`cash` on each `s.finished` entry, added December 19, 2026, so older days have none), today's takings by source (live) and lifetime net per owned business (live, diverging from zero). Colors are #3e7a3a for in/profit and #c2801a for out/loss, chosen to pass a colorblind check on the dialog background. Each mark has a `data-tip` tooltip, and each chart has a screen-reader summary.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.
