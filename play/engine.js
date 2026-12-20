@@ -474,8 +474,8 @@
     if((terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
     // Clearing scenery the club bought is free and gives back 30% of its price, so
     // moving it means clearing it here and building it again somewhere else.
-    // Generated trees and rocks were free, and amenity buildings aren't refunded.
-    const was=existing?.kind&&A.tools[existing.kind],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop)&&existing.kind!=='erase'&&!A.amenities[existing.kind];
+    // Amenity buildings count too. Generated trees and rocks were free, so no refund.
+    const was=existing?.kind&&A.tools[existing.kind],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop||A.amenities[existing.kind])&&existing.kind!=='erase';
     const refund=bought?Math.round(was.cost*SCENERY_REFUND):0;
     const cost=bought?0:tileCost(kind,x,y);
     if(s.cash<cost)return {error:'You need '+money(cost)+(kind==='path'&&surface==='water'?' to build a bridge tile.':' to build this tile.')};
