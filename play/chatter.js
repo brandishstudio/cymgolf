@@ -301,6 +301,7 @@
       let n=0;for(const x of A1)if(B1.has(x))n++;
       return n/Math.min(A1.size,B1.size)>=.7;
     }
+    const regularNames=window.FairRegulars?.roster?Object.fromEntries(Object.entries(window.FairRegulars.roster).map(([k,v])=>[k,v.name])):{};
     function filterLine(line,payload){
       let t=String(line).split('\n')[0].replace(/^[\s"“”'‘’*-]+|[\s"“”'‘’*]+$/g,'').replace(/\s+/g,' ').trim();
       if(t.length<4||t.length>110)return null;
@@ -308,6 +309,11 @@
       const digits=t.match(/\d+/g)||[],source=JSON.stringify(payload);
       if(digits.some(d=>!source.includes(d)))return null;
       if(/\b(damn|hell|shit|fuck|crap|ass)\b/i.test(t))return null;
+      // Stick to what the golfer can see: no made-up names, places or distances.
+      const known=(source+' '+Object.values(regularNames).join(' ')).toLowerCase();
+      const names=t.split(/\s+/).slice(1).map(w=>w.replace(/[^A-Za-z’']/g,'')).filter(w=>/^[A-Z][a-z]/.test(w)&&!['I','I’m','I’ll','I’d','I’ve',"I'm","I'll","I'd","I've",'Mr','Mrs'].includes(w));
+      if(names.some(w=>!known.includes(w.toLowerCase())))return null;
+      if(/\b(hundred|thousand|dozen|yards?|miles?|feet|meters?)\b/i.test(t)&&!/\b(hundred|thousand|dozen|yards?|miles?|feet|meters?)\b/i.test(source))return null;
       return t.replace(/—/g,', ');
     }
     function describe(ev,g){
