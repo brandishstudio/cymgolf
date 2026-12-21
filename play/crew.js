@@ -21,7 +21,7 @@
   menu.hidden = true;
   const dest = (id, label, icon) => '<button class="cm-dest" data-go="' + id + '" role="menuitemradio" aria-checked="false"><i class="ico" data-icon="' + icon + '" aria-hidden="true"></i><span>' + label + '</span><b class="cm-check" aria-hidden="true">✓</b></button>';
   menu.innerHTML = '<div class="cm-dests" role="menu" aria-label="Go to">' + dest('course', 'Course', 'course') + dest('club', 'Clubhouse', 'club') + dest('score', 'Scorecard', 'score') + '</div>' +
-    '<button class="cm-tour" data-tour-start>Take the tour again</button>'+'<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
+    '<button class="cm-tour" data-tour-start>Take the tour again</button><button class="cm-tour cm-ai" data-ai-toggle hidden></button>'+'<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
   const more = menu.querySelector('.cm-more');
   ['#messages', '#noticeboard', '#course-incident', '#help', '#sound'].forEach(sel => { const el = $(sel); if (el) more.append(el) });
   plate.append(menu);
@@ -50,6 +50,7 @@
     btn.querySelector('i').textContent = open ? '▴' : '▾';
     if (open) {
       $('#cm-tip').textContent = $('#tip')?.textContent || '';
+      aiLabel();
       const goal = $('#objective');
       $('#cm-goal').innerHTML = goal ? goal.innerHTML : '';
       sync();
@@ -65,6 +66,7 @@
       if (go.dataset.go === 'course') UI.course(); else if (go.dataset.go === 'club') UI.clubhouse(); else UI.scorecard();
       return;
     }
+    if (e.target.closest('[data-ai-toggle]')) { const m = window.FairGame?.chatter?.model; if (m) { m.enabled = !m.enabled; try { localStorage.setItem('cymgolf.aiChatter', m.enabled ? 'on' : 'off') } catch {} } aiLabel(); return }
     if (e.target.closest('[data-tour-start]')) { setMenu(false); window.FairUI?.course(); setTimeout(() => window.FairTour?.start(), 150); return }
     if (e.target.closest('button')) setTimeout(() => setMenu(false), 0);
   });
@@ -73,6 +75,20 @@
   // Dialogs sit in the top layer; keep the plate usable above them by moving it into an open dialog.
   const home = () => { if (plate.parentElement !== body) body.append(plate) };
 
+  // Playtest switch between AI-written and scripted golfer lines.
+  function aiLabel() {
+    const b = menu.querySelector('[data-ai-toggle]'), m = window.FairGame?.chatter?.model;
+    if (!b) return;
+    b.hidden = !m?.fetch;
+    if (m) b.textContent = 'Golfer lines: ' + (m.enabled ? 'AI on' : 'scripted only');
+  }
+  // ?ai-debug=1 shows live playtest numbers for AI lines.
+  if (new URLSearchParams(location.search).has('ai-debug')) {
+    const box = document.createElement('pre');
+    box.className = 'ai-debug';
+    body.append(box);
+    setInterval(() => { const r = window.FairGame?.chatter?.report?.(); if (r) box.textContent = 'AI lines ' + (r.enabled ? 'on' : 'off') + '\nasked ' + r.asked + ' · shown ' + r.shown + ' · fallback ' + (r.fallbackRate ?? '–') + '%\navg reply ' + (r.avgMs ?? '–') + ' ms · calls ' + r.calls + '/' + r.budget + '\nfallbacks ' + JSON.stringify(r.fallback) + '\nskipped ' + JSON.stringify(r.skipped) }, 1000);
+  }
   function sync() {
     const G = window.FairGame; if (!G || !G.s) return;
     const S = G.s, A = window.FairWorld;

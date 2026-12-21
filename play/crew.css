@@ -328,3 +328,6 @@ body.routing .crew-dock .play-cta{display:none}
   body.crew #dialog:is([data-crew="club"],[data-crew="score"]){margin-top:56px;max-height:calc(100dvh - 64px)}
 }
 .sc-empty .primary.navy{background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);min-height:42px;padding:0 18px}
+
+.ai-debug{position:fixed;left:14px;bottom:130px;z-index:40;margin:0;padding:8px 10px;background:#1f3659e6;color:#f7f0db;font:11px/1.4 var(--mono);max-width:360px;white-space:pre-wrap;pointer-events:none}
+.cm-ai{border-top:0;padding-top:2px}

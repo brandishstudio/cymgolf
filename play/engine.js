@@ -72,9 +72,17 @@
     disasters:()=>disasters.book.active,
     behind:g=>s.guests.some(o=>o.hole===g.hole&&o!==g&&(g.teeGroup==null||o.teeGroup!==g.teeGroup)&&o.teeHold==='clearance')
   });
-  if(/(^|\.)cymgolf\.com$/.test(location.hostname)||window.__chatterEndpoint)chatter.configure({fetch:payload=>
-    fetch(window.__chatterEndpoint||'/api/chatter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
-      .then(r=>r.ok?r.json():null).then(j=>j&&typeof j.line==='string'?j.line:null).catch(()=>null)});
+  // AI golfer lines: on for cymgolf.com and its Cloudflare previews, behind a switch players can flip
+  // (Menu, or ?ai=on / ?ai=off). Scripted lines always show first; the model can only replace them in time.
+  const aiHost=/(^|\.)cymgolf\.com$/.test(location.hostname)||/-cymgolf\.brent-25b\.workers\.dev$/.test(location.hostname)||!!window.__chatterEndpoint;
+  const aiParam=new URLSearchParams(location.search).get('ai');
+  try{if(aiParam==='on'||aiParam==='off')localStorage.setItem('cymgolf.aiChatter',aiParam)}catch{}
+  const aiPref=(()=>{try{return localStorage.getItem('cymgolf.aiChatter')}catch{return null}})();
+  if(aiHost)chatter.configure({enabled:aiPref!=='off',fetch:(payload,timeoutMs)=>{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),(timeoutMs||1600)+50);
+    return fetch(window.__chatterEndpoint||'/api/chatter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal})
+      .then(r=>r.status===429?{status:429}:r.ok?r.json().then(j=>({line:j&&typeof j.line==='string'?j.line:null,error:j?.error||null}),()=>({error:'malformed'})):{error:'http '+r.status});
+  }});
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
     coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
@@ -883,7 +891,7 @@
         if(!A.valid(p.x,p.y)||disasters.blocked(p)||['water','green','tee'].includes(A.material(s,p.x,p.y)))p={...g.ball};
       }
       if(g.regular==='nigel')g.badLie=clipped?'clipped':land;
-      feedback.queueShotReaction(g,hole,g.landing,land,clipped);chatter.shot(g,g.pendingShotRemark);
+      feedback.queueShotReaction(g,hole,g.landing,land,clipped);chatter.shot(g,g.pendingShotRemark,{toPin:g.sunk?0:A.distance(g.landing,hole.pin),fromPin:A.distance(g.ball,hole.pin),splash:g.lastSplash,clipped:!!clipped});
       feedback.stroke(g,hole,g.ball,land,clipped,g.lastSplash,g.landing);
       if(!g.sunk&&g.swings+g.fieldNotes.penalties>=hole.par+6){g.pickedUp=true;g.sunk=true;p={...hole.pin}}
       g.shotCurve=shot.curve||(A.hash(g.id+g.swings,s.day+g.hole,217)-.5)*2;
