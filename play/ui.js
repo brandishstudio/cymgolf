@@ -805,6 +805,12 @@
     const character=window.FairRegulars.get(g);
     modal('guest',safe(g.name),'course','<div class="subhead">'+safe(G.feedback.profile(g).name)+(g.eventId&&G.club.book.active?' · '+safe(G.club.formats[G.club.book.active.kind].name):'')+'</div><h3>“'+safe(G.thought(g).text)+'”</h3>'+(character?'<p>'+safe(character.bio)+'</p>':'')+'<p>'+(g.phase.startsWith('putt')?'On the practice putting green.':g.phase.startsWith('range')?'Warming up before the opening tee.':'Playing hole '+h.id+', '+safe(h.name)+'.')+'</p>'+(g.teeGroupSize?'<p>'+G.formatTime(g.teeTime)+' tee time · '+g.teeGroupSize+' '+(g.teeGroupSize===1?'golfer':'golfers')+'</p>':'')+'<div class="dialog-stats"><div class="dialog-stat"><small>Lie</small><b>'+safe(A.lies[A.material(S,g.ball.x,g.ball.y)]||'Rough')+'</b></div><div class="dialog-stat"><small>Shots on hole</small><b>'+g.swings+'</b></div><div class="dialog-stat"><small>Holes played</small><b>'+g.legs+'</b></div></div><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button>');
   }
+  function golfersDialog(){
+    const where=g=>g.phase.startsWith('putt')?'Putting green':g.phase.startsWith('range')?'Warming up':S.holes[g.hole]?'Hole '+S.holes[g.hole].id:'Arriving';
+    const list=S.guests.slice().sort((a,b)=>(a.phase.startsWith('putt')||a.phase.startsWith('range')?-1:a.hole)-(b.phase.startsWith('putt')||b.phase.startsWith('range')?-1:b.hole));
+    const rows=list.map(g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>').join('');
+    modal('golfers','Golfers on the course','guests','<p>'+(S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
+  }
   function holeDialog(h){
     modal('hole','Hole '+String(h.id).padStart(2,'0'),'flag','<h3>'+safe(h.name)+'</h3>'+(G.disasters.closed(h.id)?'<p class="hole-closed">Closed for disaster repairs.</p>':'')+'<p>Par '+h.par+' · '+h.yards+' yards</p><p style="margin-top:8px">Your best score: '+(S.best[h.id]?S.best[h.id]+' strokes':'Unplayed')+'</p><div class="actions"><button class="primary yellow" data-play="'+S.holes.indexOf(h)+'" '+(G.disasters.closed(h.id)?'disabled':'')+'>'+ico('teeoff')+'Play this hole</button><button class="secondary" data-redo="'+S.holes.indexOf(h)+'" '+(G.disasters.book.active?.hole===h.id?'disabled':'')+'>Reroute · $350</button><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button></div>');
   }
@@ -818,6 +824,7 @@
   dlg.addEventListener('click',e=>{
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.watchGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.watchGolfer);closeDialog();if(g){const pose=window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime);view.workAt(pose||g);setTip(g.name+(g.phase.startsWith('putt')?' is on the putting green.':g.phase.startsWith('range')?' is warming up on the range.':' is on hole '+(S.holes[g.hole]?.id??g.hole+1)+'.')+' Tap them for details.')}update();return}
     if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
     if(b.dataset.scoreView){scoreView=b.dataset.scoreView;scoreDialog();return}
@@ -956,7 +963,7 @@
   }else if(e.target.id==='swing-mode'&&meterStart===null&&!view.flight){S.swingMode=e.target.value==='three'?'three':'two';G.save();update();$('#swing-mode')?.focus({preventScroll:true})}else if(e.target.id==='club-select'){G.setClub(e.target.value);update()}else if(e.target.id==='power')G.save()});
   panel.addEventListener('input',e=>{if(e.target.id==='power'){G.setPower(Number(e.target.value));$('#power-value').textContent=powerLabel();const target=$('#swing-target');if(target)target.style.left=S.round.power+'%';view.draw(performance.now())}});
   $('#nav-course').onclick=()=>{closeDialog();view.reset();update()};$('#nav-club').onclick=courseScoreDialog;$('#read-course-score').onclick=courseScoreDialog;$('#nav-score').onclick=scoreDialog;$('#help').onclick=helpDialog;
-  $('#manage-funds').onclick=operationsDialog;$('#event-board').onclick=eventsDialog;
+  $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
   $('#start-round').onclick=()=>startRound();
   $('#course-incident').onclick=disasterDialog;
   $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};

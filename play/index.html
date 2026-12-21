@@ -17,37 +17,37 @@
   <title>CymGolf</title>
   <link rel="icon" href="favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="assets/fairway-display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="club-layout-v42.css?v=house13">
-  <link rel="stylesheet" href="crew.css?v=house13">
-  <script defer src="assets/sprites.js?v=house13"></script>
-  <script defer src="world.js?v=house13"></script>
-  <script defer src="regulars.js?v=house13"></script>
-  <script defer src="survey.js?v=house13"></script>
-  <script defer src="feedback.js?v=house13"></script>
-  <script defer src="club.js?v=house13"></script>
-  <script defer src="disasters.js?v=house13"></script>
-  <script defer src="chatter.js?v=house13"></script>
-  <script defer src="logo.js?v=house13"></script>
-  <script defer src="engine.js?v=house13"></script>
-  <script defer src="actors.js?v=house13"></script>
-  <script defer src="assets/golfers.js?v=house13"></script>
-  <script defer src="icons.js?v=house13"></script>
-  <script defer src="disaster-view.js?v=house13"></script>
-  <script defer src="view.js?v=house13"></script>
-  <script defer src="report.js?v=house13"></script>
-  <script defer src="ops-charts.js?v=house13"></script>
-  <script defer src="clubhouse.js?v=house13"></script>
-  <script defer src="course-score.js?v=house13"></script>
-  <script defer src="disaster-panel.js?v=house13"></script>
-  <script defer src="disaster-alert.js?v=house13"></script>
-  <script defer src="milestone.js?v=house13"></script>
-  <script defer src="practice.js?v=house13"></script>
-  <script defer src="story.js?v=house13"></script>
-  <script defer src="vista.js?v=house13"></script>
-  <script defer src="clubscene.js?v=house13"></script>
-  <script defer src="tour.js?v=house13"></script>
-  <script defer src="crew.js?v=house13"></script>
-  <script defer src="ui.js?v=house13"></script>
+  <link rel="stylesheet" href="club-layout-v42.css?v=gl14">
+  <link rel="stylesheet" href="crew.css?v=gl14">
+  <script defer src="assets/sprites.js?v=gl14"></script>
+  <script defer src="world.js?v=gl14"></script>
+  <script defer src="regulars.js?v=gl14"></script>
+  <script defer src="survey.js?v=gl14"></script>
+  <script defer src="feedback.js?v=gl14"></script>
+  <script defer src="club.js?v=gl14"></script>
+  <script defer src="disasters.js?v=gl14"></script>
+  <script defer src="chatter.js?v=gl14"></script>
+  <script defer src="logo.js?v=gl14"></script>
+  <script defer src="engine.js?v=gl14"></script>
+  <script defer src="actors.js?v=gl14"></script>
+  <script defer src="assets/golfers.js?v=gl14"></script>
+  <script defer src="icons.js?v=gl14"></script>
+  <script defer src="disaster-view.js?v=gl14"></script>
+  <script defer src="view.js?v=gl14"></script>
+  <script defer src="report.js?v=gl14"></script>
+  <script defer src="ops-charts.js?v=gl14"></script>
+  <script defer src="clubhouse.js?v=gl14"></script>
+  <script defer src="course-score.js?v=gl14"></script>
+  <script defer src="disaster-panel.js?v=gl14"></script>
+  <script defer src="disaster-alert.js?v=gl14"></script>
+  <script defer src="milestone.js?v=gl14"></script>
+  <script defer src="practice.js?v=gl14"></script>
+  <script defer src="story.js?v=gl14"></script>
+  <script defer src="vista.js?v=gl14"></script>
+  <script defer src="clubscene.js?v=gl14"></script>
+  <script defer src="tour.js?v=gl14"></script>
+  <script defer src="crew.js?v=gl14"></script>
+  <script defer src="ui.js?v=gl14"></script>
 </head>
 <body>
 <header class="mast">
@@ -71,7 +71,7 @@
     <div class="course-id"><div class="course-title"><canvas id="club-logo" width="64" height="64" title="Club logo (click to change)" hidden></canvas><h1 id="course-name"></h1></div><div class="course-meta"><span class="open-status"><i></i><span id="open-label">Course open</span></span><span class="meta-dot"></span><span id="hole-total">3 holes</span><span class="meta-dot"></span><span id="par-total">Par 11</span></div></div>
     <div class="metrics" aria-label="Live club statistics">
       <button type="button" class="metric rating-link" id="manage-funds" title="Manage club operations" aria-label="Manage club funds"><i class="ico metric-icon" data-icon="funds" aria-hidden="true"></i><span class="rating-label"><span>Club funds</span><strong id="cash">$18,500</strong></span></button>
-      <div class="metric"><i class="ico metric-icon" data-icon="guests"></i><div><span>Golfers</span><strong id="guests">6</strong></div></div>
+      <button type="button" class="metric rating-link" id="see-golfers" title="See who is on the course" aria-label="See who is on the course" aria-haspopup="dialog"><i class="ico metric-icon" data-icon="guests" aria-hidden="true"></i><span class="rating-label"><span>Golfers</span><strong id="guests">6</strong></span></button>
       <button type="button" class="metric rating-link" id="read-course-score" aria-label="Open the course rating" title="Open the course rating" aria-haspopup="dialog"><i class="ico metric-icon" data-icon="rating" aria-hidden="true"></i><span class="rating-label"><span>Course rating</span><strong id="course-rating">…</strong></span></button>
     </div>
     <button class="primary yellow play-cta" id="start-round"><i class="ico" data-icon="teeoff"></i><span>Play a round</span></button>
