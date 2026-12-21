@@ -313,6 +313,7 @@
       const known=(source+' '+Object.values(regularNames).join(' ')).toLowerCase();
       const names=t.split(/\s+/).slice(1).map(w=>w.replace(/[^A-Za-z’']/g,'')).filter(w=>/^[A-Z][a-z]/.test(w)&&!['I','I’m','I’ll','I’d','I’ve',"I'm","I'll","I'd","I've",'Mr','Mrs'].includes(w));
       if(names.some(w=>!known.includes(w.toLowerCase())))return null;
+      if(s.terrain==='links'&&/\b(trees?|oaks?|pines?|palms?|woods|forest)\b/i.test(t))return null;
       if(/\b(hundred|thousand|dozen|yards?|miles?|feet|meters?)\b/i.test(t)&&!/\b(hundred|thousand|dozen|yards?|miles?|feet|meters?)\b/i.test(source))return null;
       return t.replace(/—/g,', ');
     }
