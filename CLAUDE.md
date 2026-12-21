@@ -80,6 +80,8 @@ Grounds-crew interface (live since December 20, 2026, merged from `preview/groun
 
 The Golfers count in the status bar is a button (`#see-golfers`) that opens `golfersDialog()` in `ui.js`: every golfer on the course with their thought and where they are; tapping one (`data-watch-golfer`) closes the dialog, flies the camera to them and sets Gus's tip. Phones hide that metric, like the rating. In the practice hole the swing meter keeps its space when hidden and the hint reserves two lines, so the Swing/Strike button doesn't move between taps.
 
+Gus bar (December 21, 2026): in the crew layout, Gus's tip bar and the objective card are hidden (`display:none`, still rendered by `ui.js`) and `crew.js` shows one `.gus-bar` under the club plate (phones: under the camera row). It mirrors `#objective` through a MutationObserver (title, progress, count, award; during a round the score), and watches `#tip`: a new tip pops a `.gb-bubble` for 4 to 11 seconds unless the panel is open, the tour is running or the property map is open. Tapping the bar opens `.gb-panel` with the latest tip, Next tip (clicks `#next-tip`) and All objectives (clicks the hidden `[data-objectives]` link). `FairCrew.gus.open/say` expose it. The tour's last step points at `.gus-bar`.
+
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.
 
 Land comes in three sizes (`estates` in `world.js`, `LAND_TIERS` in `engine.js`): 58 × 52 for 9 holes at the start, 72 × 65 for 13 holes ($5,000), and 87 × 78 for 18 holes ($10,000). `s.landSize` is the hole capacity (9, 13 or 18) and `nextLand()` returns the next parcel. Generated scenery, heights and dunes always cover the full 87 × 78 estate.

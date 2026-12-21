@@ -91,11 +91,62 @@
     const open = document.querySelector('dialog#dialog[open]');
     if (open && (open.dataset.crew === 'club' || open.dataset.crew === 'score')) { if (plate.parentElement !== open) open.append(plate) } else home();
   }
+  // Gus bar: one slim line under the club plate with the current objective. New tips pop out as a
+  // speech bubble for a few seconds; tapping the bar opens his latest tip and the objectives link.
+  const gus = document.createElement('div');
+  gus.className = 'gus-bar';
+  gus.innerHTML = '<button class="gb-line" aria-expanded="false" aria-controls="gb-panel" title="Gus and your next goal">' +
+    '<span class="gb-face"><i class="ico" data-icon="keeper" aria-hidden="true"></i></span>' +
+    '<span class="gb-goal"><b class="gb-title"></b><span class="gb-track" aria-hidden="true"><span></span></span><small class="gb-count"></small><small class="gb-reward"></small></span>' +
+    '<i class="gb-chev" aria-hidden="true">▾</i></button>' +
+    '<div class="gb-bubble" hidden role="status"></div>' +
+    '<div class="gb-panel" id="gb-panel" hidden><p class="gb-tip"></p><div class="gb-actions"><button class="gb-next">Next tip</button><button class="gb-all">All objectives</button></div></div>';
+  body.append(gus);
+  window.FairIcons?.paint?.(gus);
+  const line = gus.querySelector('.gb-line'), bubble = gus.querySelector('.gb-bubble'), gpanel = gus.querySelector('.gb-panel');
+  let bubbleTimer = 0, lastTip = '';
+  const tipText = () => ($('#tip')?.textContent || '').trim();
+  function setOpen(open) {
+    gpanel.hidden = !open; line.setAttribute('aria-expanded', String(open)); gus.classList.toggle('open', open);
+    if (open) { hideBubble(); gus.querySelector('.gb-tip').textContent = tipText() }
+  }
+  function hideBubble() { clearTimeout(bubbleTimer); bubble.hidden = true; gus.classList.remove('talking') }
+  function showBubble(text) {
+    if (!text || !gpanel.hidden || body.classList.contains('plan-view') || window.FairTour?.active?.()) return;
+    bubble.innerHTML = '<b>Gus:</b> '; bubble.append(text); bubble.hidden = false; gus.classList.add('talking');
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideBubble, Math.min(11000, 4000 + text.length * 45));
+  }
+  function readGoal() {
+    const o = $('#objective'); if (!o) return;
+    const title = o.querySelector('h3')?.textContent || '', bar = o.querySelector('.progress-track>span');
+    gus.querySelector('.gb-title').textContent = title;
+    gus.querySelector('.gb-track').hidden = !bar;
+    if (bar) gus.querySelector('.gb-track>span').style.width = bar.style.width;
+    gus.querySelector('.gb-count').textContent = o.querySelector('.progress-row small')?.textContent || '';
+    gus.querySelector('.gb-reward').textContent = o.querySelector('.reward')?.textContent || '';
+    gus.querySelector('.gb-all').hidden = !o.querySelector('[data-objectives]');
+    line.setAttribute('aria-label', 'Gus. Next goal: ' + title + '. ' + (o.querySelector('.progress-row small')?.textContent || ''));
+  }
+  line.addEventListener('click', () => setOpen(gpanel.hidden));
+  bubble.addEventListener('click', () => { hideBubble(); setOpen(true) });
+  gus.querySelector('.gb-next').addEventListener('click', () => { $('#next-tip')?.click(); gus.querySelector('.gb-tip').textContent = tipText() });
+  gus.querySelector('.gb-all').addEventListener('click', () => { setOpen(false); $('#objective [data-objectives]')?.click() });
+  document.addEventListener('click', e => { if (e.isTrusted && !gpanel.hidden && !gus.contains(e.target)) setOpen(false) }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !gpanel.hidden) { setOpen(false); line.focus() } });
+  const watch = () => {
+    const o = $('#objective'), t = $('#tip');
+    if (o) new MutationObserver(readGoal).observe(o, { childList: true, subtree: true, attributes: true, characterData: true });
+    if (t) new MutationObserver(() => { const x = tipText(); if (x && x !== lastTip) { lastTip = x; if (!gpanel.hidden) gus.querySelector('.gb-tip').textContent = x; else showBubble(x) } }).observe(t, { childList: true, characterData: true, subtree: true });
+    readGoal(); lastTip = tipText();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  window.addEventListener('load', () => setTimeout(() => { if (window.FairGame?.s && !window.FairGame.s.terrainPending) showBubble(tipText()) }, 2500));
+
   setInterval(sync, 300);
   window.addEventListener('load', () => {
     sync();
     // Phones start a little closer in so the course reads at thumb size.
     if (window.matchMedia('(max-width:700px)').matches) setTimeout(() => { const z = $('#zoom-in'); if (z) { z.click(); z.click() } }, 400);
   });
-  window.FairCrew = Object.freeze({ sync, setMenu });
+  window.FairCrew = Object.freeze({ sync, setMenu, gus: { open: setOpen, say: showBubble } });
 })();
