@@ -29,7 +29,7 @@
     '.KGGGGGGGGGGGGGGGGGGGGK.'];
   const PAL={K:'#233b2b',C:'#3e7a3a',c:'#2f5a2c',B:'#24452a',Y:'#f2c14e',S:'#e0a878',s:'#c08158',h:'#f0c095',
     W:'#e4e1d3',E:'#233b2b',e:'#ffffff',R:'#e08a6a',M:'#8c3b2e',L:'#f4efdc',G:'#5f8a45'};
-  const LINE='Welcome, boss! The course is yours now. Every fairway, every green, every tree.';
+  const LINE='Welcome, boss! The course is yours now. Every fairway, every green, every tree.\nYour goal is to build a course that gets a 100/100 rating.';
 
   let dlg,face,fctx,scene,sctx,textEl,rest,done=null,raf=0,typed=0,typeStart=0,talking=false;
   function build(){
@@ -37,16 +37,14 @@
     dlg.innerHTML='<div class="st-inner">'+
       '<div class="st-gus"><div class="st-frame"><canvas width="24" height="24" aria-hidden="true"></canvas></div>'+
       '<div class="st-name"><b>Gus</b><span>Head groundskeeper</span></div></div>'+
-      '<div class="st-say" role="status"><p class="st-text"></p><p class="st-full sr-only">'+LINE+'</p></div>'+
+      '<div class="st-say" role="status"><p class="st-ghost st-text" aria-hidden="true">'+LINE+'</p><p class="st-text"></p><p class="st-full sr-only">'+LINE+'</p></div>'+
       '<div class="st-rest">'+
-        '<ol class="story-loop"><li>Delightful holes</li><li>More golfers</li><li>More money</li><li>Upgrades</li><li>Higher rating</li></ol>'+
-        '<div class="st-goal"><span class="story-score">100<small>/100</small></span><p><b>Your goal</b>A perfect course rating.</p></div>'+
         '<button class="primary yellow" data-story="start">Let’s build</button></div></div>'+
       '<canvas class="st-scene" aria-hidden="true"></canvas>';
     document.body.appendChild(dlg);
     face=dlg.querySelector('.st-frame canvas');fctx=face.getContext('2d');
     scene=dlg.querySelector('.st-scene');sctx=scene.getContext('2d');
-    textEl=dlg.querySelector('.st-text');rest=dlg.querySelector('.st-rest');
+    textEl=dlg.querySelector('.st-text:not(.st-ghost)');rest=dlg.querySelector('.st-rest');
     dlg.addEventListener('cancel',e=>{e.preventDefault();finishTyping()});
     dlg.addEventListener('click',e=>{
       if(e.target.closest('[data-story]')){close();return}

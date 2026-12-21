@@ -485,7 +485,7 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .st-name{text-align:center;line-height:1.2}.st-name b{display:block;font:400 26px/1 Fairway,'DM Sans',sans-serif}.st-name span{font:600 13px 'DM Sans',sans-serif;color:#c9d3b4;text-transform:uppercase;letter-spacing:.08em}
 .st-say{position:relative;width:100%;background:#f7f3e2;color:#233b2b;border:3px solid #233b2b;box-shadow:5px 5px 0 #0e1611;padding:16px 18px;min-height:92px}
 .st-say::before{content:"";position:absolute;left:50%;top:-14px;margin-left:-10px;border:10px solid transparent;border-bottom-color:#233b2b;border-top:0;border-width:0 10px 12px}
-.st-text{margin:0;font:700 clamp(18px,2.6vh,21px)/1.4 'DM Sans',sans-serif}
+.st-text{margin:0;font:700 clamp(18px,2.6vh,21px)/1.4 'DM Sans',sans-serif;white-space:pre-line}
 .st-rest{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}
 .st-rest.on{opacity:1;transform:none;pointer-events:auto}
 .st-rest .story-loop{justify-content:center;color:#cfe3a8}.st-rest .story-loop li+li::before{color:#7f8f72}
@@ -511,3 +511,5 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .gr-name{display:flex;flex-direction:column;gap:2px;min-width:0}
 .gr-name small{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr-where{flex:none;font-weight:700;font-size:14px}
+
+.st-say{display:grid}.st-say>.st-text{grid-area:1/1}.st-ghost{visibility:hidden}
