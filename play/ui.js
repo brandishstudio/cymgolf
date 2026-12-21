@@ -65,7 +65,10 @@
     const kit=editor.kit||'shape',armed=editor.armed&&!editor.pan;
     const cats='<div class="kit-cats">'+KITS.map(([k,l])=>'<button data-kit="'+k+'" class="kit-cat'+(kit===k?' active':'')+(k==='route'?' route':'')+'" aria-pressed="'+(kit===k)+'"><canvas width="48" height="30" data-art="'+kitArt(k)+'" aria-hidden="true"></canvas><span>'+l+'</span><i aria-hidden="true">›</i></button>').join('')+'</div>';
     let body,ctx='';
-    if(kit==='route'){
+    if(kit==='route'&&editor.pickReroute){
+      // Pick which hole to reroute, with the property map open so the numbers match.
+      body='<div class="kit-route kit-pick"><b>Which hole? <small>$350</small></b>'+S.holes.map((h,i)=>{const closed=G.disasters.book.active?.hole===h.id;return '<button class="secondary pick-hole" data-redo-pick="'+i+'" '+(closed?'disabled title="Repair this hole first"':'')+' aria-label="Reroute hole '+h.id+', '+safe(h.name)+'">'+h.id+'</button>'}).join('')+'<button class="secondary" data-act="cancel-pick">Cancel</button></div>';
+    }else if(kit==='route'){
       body='<div class="kit-route">'+addHoleButton()+'<button class="secondary" data-act="choose-reroute">'+ico('flag')+'<span>Reroute a hole</span><small>$350</small></button>'+landButton()+'<button class="secondary" data-act="property">'+ico('map')+'<span>Property map</span></button></div>';
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
@@ -132,7 +135,7 @@
     return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===18?'':landButton())+'</div></div>';
   }
   function designPanel(){
-    if(crew()&&(!view.overview||editor.hole))return crewKit();
+    if(crew()&&(!view.overview||editor.hole||editor.pickReroute))return crewKit();
     if(editor.hole){
       const first=!editor.draft,bendStep=!first&&editor.dogleg&&!editor.bend;
       const title=first?'Place the tee':bendStep?'Place the bend':'Place the flag';
@@ -194,7 +197,7 @@
   function panelRender(force=false){
     const r=S.round;
     let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
-    key+='|'+(crew()?[editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,S.cash>=0].join(','):'');
+    key+='|'+(crew()?[!!editor.pickReroute,editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,S.cash>=0].join(','):'');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
@@ -378,7 +381,7 @@
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
     return true;
   }
-  function resetBuild(){guidedBuild=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
+  function resetBuild(){guidedBuild=false;editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   function startRound(index=0,single=false){
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
     if(S.round){notify('Finish your current round first.');return}
@@ -920,13 +923,15 @@
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
     if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.armed=false;update();return}
+    if(b.dataset.redoPick!=null){editor.pickReroute=false;editor.pickOpened=false;newHole(Number(b.dataset.redoPick));return}
     if(b.dataset.kit){editor.kit=b.dataset.kit;editor.kitStep='tools';editor.sheet='open';if(editor.armed&&kitOf(editor.tool)!==editor.kit)editor.armed=false;sound('click');update();return}
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
     if(b.dataset.tool){
       if(editor.armed&&editor.tool===b.dataset.tool){editor.armed=false;setTip('Back to moving around. Click and drag to look at the course.');sound('click');update();return}
       resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
     switch(b.dataset.act){
-      case 'choose-reroute':scoreDialog();break;
+      case 'choose-reroute':if(crew()){if(S.round||G.club.book.active){notify('Finish the round or tournament before rerouting.');break}editor.pickReroute=true;editor.pickOpened=!view.overview;if(!view.overview)$('#property-map').click();setTip('Pick the hole to reroute. Its number matches the green on the map.');update()}else scoreDialog();break;
+      case 'cancel-pick':editor.pickReroute=false;if(editor.pickOpened&&view.overview)$('#property-map').click();editor.pickOpened=false;update();break;
       case 'new-hole':newHole();editor.sheet='closed';update();break;
       case 'expand-land':landOffer();break;
       case 'cancel-hole':resetBuild();update();break;

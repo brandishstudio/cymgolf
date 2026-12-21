@@ -332,3 +332,6 @@ body.routing .crew-dock .play-cta{display:none}
 /* The property map needs the whole screen: tuck away Gus and the objective while it's open. */
 body.crew.plan-view .keeper-bar,body.crew.plan-view #objective{display:none}
 body.crew .crew-dock .property-body{max-height:150px;overflow:auto}
+
+.kit-pick{align-items:center}.kit-pick b{font:400 16px var(--pixel);margin-right:4px}.kit-pick b small{font:500 12px var(--mono);color:#5e6c80}
+.kit-pick .pick-hole{min-width:42px;justify-content:center;font:700 15px var(--mono)!important}
