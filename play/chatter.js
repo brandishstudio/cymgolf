@@ -85,6 +85,22 @@
     }
   };
   // Second thoughts when the same thing comes back after a hole or two.
+  // Partners react to an unusually good or bad shot. Keys are the shot's quality, not the speaker's mood.
+  const shotLines={
+    chatty:{good:['Oh, that is close! Great shot.','Look at that, right by the flag.'],bad:['Unlucky. That water came out of nowhere.','Oof. Shake it off, next one’s yours.']},
+    dry:{good:['That’ll do.','Not bad. Not bad at all.'],bad:['The pond thanks you.','Well. That happened.']},
+    focused:{good:['Good ball.'],bad:['Next one.']},
+    bob:{good:['Great shot. Now let’s hurry to the next restroom, I mean tee.'],bad:['Tough break. While you drop, I’ll find the restroom.']},
+    mortimer:{good:['Splendid. I’d still read that putt from four sides.'],bad:['Unfortunate. I’ll take a moment to recalculate my own line.']},
+    dave:{good:['Whoa, wait, was that close? I was mid-commit.'],bad:['That’s a bug. I’d patch that water out.']},
+    johnny:{good:['Beautiful. That deserves a little birdie juice.'],bad:['Life gives you water, my friend. You drink and move on.']},
+    vincent:{good:['The evidence speaks for itself. Magnificent.'],bad:['I’ll be filing an appeal on behalf of that ball.']},
+    rick:{good:['Lucky bounce. I could never hit that.'],bad:['Happens to all of us. Mostly me, honestly.']},
+    gordon:{good:['Five bucks says you make that putt.'],bad:['Called it. You owe me five.']},
+    steve:{good:['That’s a sim-level shot right there.'],bad:['My simulator has a mulligan button for that.']},
+    nigel:{good:['Oh, well struck! Proper theatre, that.'],bad:['Rotten luck. The draw just didn’t take.']},
+    walter:{good:['Haven’t seen one like that since ’94.'],bad:['Same thing happened to me in ’94. Water was colder then.']}
+  };
   const callbacks={
     wildlife:{any:['Is that the same {animal} from a few holes back?','The {animal}s are following us now.'],bob:['That {animal} knows where the restrooms are. Follow him.'],gordon:['Second {animal} of the day. Pays three to one.']},
     gust:{any:['Here comes the wind again.'],mortimer:['Not again. I was on my third read.'],dry:['Wind’s back.']},
@@ -103,7 +119,11 @@
     const book=s.chatter ||= {groups:{},sightings:[],nextSighting:0,log:[]};
     book.groups ||= {};book.sightings ||= [];book.log ||= [];
     const now=()=>s.day*1440+s.minutes;
-    const pending=new Map();let model={enabled:true,failures:0,calls:0,last:0,fetch:null,timeoutMs:1600,budget:60,off:false};
+    const pending=new Map();let model={enabled:true,failures:0,calls:0,last:0,fetch:null,timeoutMs:1600,budget:60,off:false,golferGap:45000,groupGap:20000,backoffUntil:0};
+    // Playtest numbers: how often the model answers in time, and why it doesn't.
+    const stats={asked:0,shown:0,latencyTotal:0,answered:0,skipped:{},fallback:{}};
+    const lastAsk={golfer:new Map(),group:new Map()},modelSaid=[];
+    const bump=(bucket,k)=>{bucket[k]=(bucket[k]||0)+1};
 
     function personaOf(g){
       if(g.regular&&regularStyle[g.regular])return {id:g.regular,...regularStyle[g.regular]};
@@ -132,6 +152,7 @@
     const fill=(text,ev)=>text.replace(/\{animal\}/g,ev.animal||'animal').replace(/^(.)/,c=>c.toUpperCase());
 
     function authored(table,ev,persona,mood,seed,used){
+      if(ev.topic==='shot'){table={shot:shotLines};mood=ev.quality}
       const t=table[ev.topic]||{},row=t[persona.id]||t[persona.id==='chatty'||persona.id==='dry'||persona.id==='focused'?persona.id:'chatty']||{};
       let options=[...(row[mood]||[]),...(row.any||[])];
       if(!options.length)options=[...(row.even||[])];
@@ -161,7 +182,7 @@
       if(g.phase==='shot')v-=.6;
       return v+A.hash(g.id,ev.seed,883)*.35;
     }
-    const salience={ocean:.8,wildlife:.55,gust:.6,geese:.75};
+    const salience={ocean:.8,wildlife:.55,gust:.6,geese:.75,shot:.45};
 
     // A reaction: who looks, who gestures, who talks, and who answers.
     function react(ev,group){
@@ -171,14 +192,14 @@
       const lastLeg=seenBefore?.leg;
       const repeat=lastLeg!=null&&leg-lastLeg<=1&&!(ev.topic==='gust'&&ev.putter!=null&&seenBefore.kind!=='putt');
       const callback=lastLeg!=null&&leg-lastLeg>=2;
-      const ranked=group.filter(g=>g.phase!=='shot'&&g.phase!=='regroup').map(g=>({g,v:interest(g,ev)})).sort((a,b)=>b.v-a.v);
+      const ranked=group.filter(g=>g.phase!=='shot'&&g.phase!=='regroup'&&g.id!==ev.shooter).map(g=>({g,v:interest(g,ev)})).sort((a,b)=>b.v-a.v);
       if(!ranked.length)return null;
       const first=ranked[0].g,persona=personaOf(first),mood=moodOf(first);
       const out={topic:ev.topic,hole:s.holes[first.hole]?.id,at:t,actions:[]};
       // Everybody who notices turns to look. A few gesture.
       for(const {g,v} of ranked){
         if(v<.45)continue;
-        const kind=ev.topic==='gust'?'cap':ev.topic==='ocean'&&g===first?'point':ev.topic==='wildlife'&&g===first?'watch':ev.topic==='geese'&&callback?'wary':'glance';
+        const kind=ev.topic==='shot'?(ev.quality==='good'?'point':'glance'):ev.topic==='gust'?'cap':ev.topic==='ocean'&&g===first?'point':ev.topic==='wildlife'&&g===first?'watch':ev.topic==='geese'&&callback?'wary':'glance';
         g.react={kind,target:ev.at||null,until:t+(kind==='glance'?2:kind==='wary'?5:3)};
         out.actions.push({who:g.name||'Golfer '+g.id,id:g.id,kind});
         // A brief pause, at most once per hole, never while the group is holding up play.
@@ -226,28 +247,59 @@
 
     // Optional model line. The authored line is already in place.
     function askModel(g,ev,ctx,fallback){
-      const real=Date.now();
-      if(!model.enabled||!model.fetch||model.calls>=model.budget||real-model.last<3500||model.failures>=3)return;
-      model.calls++;model.last=real;
-      const moment=g.chatMoment;
+      const real=Date.now(),gk=groupKey(g);
+      if(!model.fetch)return;
+      if(!model.enabled){bump(stats.skipped,'switched off');return}
+      if(model.failures>=3){bump(stats.skipped,'too many failures');return}
+      if(real<model.backoffUntil){bump(stats.skipped,'rate limited');return}
+      if(model.calls>=model.budget){bump(stats.skipped,'session budget');return}
+      if(real-model.last<3500){bump(stats.skipped,'global cooldown');return}
+      if(real-(lastAsk.golfer.get(g.id)||0)<model.golferGap){bump(stats.skipped,'golfer cooldown');return}
+      if(real-(lastAsk.group.get(gk)||0)<model.groupGap){bump(stats.skipped,'group cooldown');return}
+      model.calls++;model.last=real;lastAsk.golfer.set(g.id,real);lastAsk.group.set(gk,real);stats.asked++;
+      const moment=g.chatMoment,hole=s.holes[g.hole];
       const payload={
+        topic:ev.topic,
         event:describe(ev,g),
         character:ctx.persona.label,
         name:g.name||'a club golfer',
         mood:moodText(g),
+        place:(A.terrains?.[s.terrain]?.name||s.terrain)+(hole?', hole '+hole.id+' ('+hole.name+'), par '+hole.par:''),
         replyingTo:ctx.reply?{name:ctx.replyTo?.name||'a playing partner',line:ctx.reply}:null,
         recent:ctx.memory.recent.slice(-4).filter(r=>r.text!==fallback).map(r=>r.who+': '+r.text),
         example:fallback
       };
       pending.set(g.id,{until:performance.now()+model.timeoutMs,moment});
-      const done=line=>{
-        const entry=pending.get(g.id);pending.delete(g.id);
-        if(!line||!entry||g.chatMoment!==entry.moment)return;
+      let settled=false;
+      const done=(line,reason)=>{
+        if(settled)return;settled=true;
+        const entry=pending.get(g.id);if(entry&&entry.moment===moment)pending.delete(g.id);
+        if(!line){bump(stats.fallback,reason||'empty');return}
+        if(!entry||g.chatMoment!==moment||now()>moment.until){bump(stats.fallback,'moment passed');return}
         const clean=filterLine(line,payload);
-        if(clean){g.chatMoment.text=clean;g.chatMoment.source='model';g.chatMoment.until=Math.max(g.chatMoment.until,now()+6)}
+        if(!clean){bump(stats.fallback,'unusable text');return}
+        const near=[...ctx.memory.said.slice(-12),...modelSaid].some(t=>similar(t,clean));
+        if(near){bump(stats.fallback,'near duplicate');return}
+        g.chatMoment.text=clean;g.chatMoment.source='model';g.chatMoment.until=Math.max(g.chatMoment.until,now()+6);
+        ctx.memory.said.push(clean);modelSaid.push(clean);if(modelSaid.length>30)modelSaid.shift();
+        stats.shown++;
       };
-      Promise.race([model.fetch(payload),new Promise(r=>setTimeout(()=>r(null),model.timeoutMs))])
-        .then(line=>{if(line)model.failures=0;else model.failures++;done(line)},()=>{model.failures++;done(null)});
+      const timer=setTimeout(()=>{model.failures++;done(null,'timeout')},model.timeoutMs);
+      Promise.resolve().then(()=>model.fetch(payload,model.timeoutMs)).then(res=>{
+        clearTimeout(timer);if(settled)return;
+        const r=res&&typeof res==='object'?res:{line:res};
+        stats.answered++;stats.latencyTotal+=Date.now()-real;
+        if(r.status===429){model.backoffUntil=Date.now()+30000;done(null,'rate limited');return}
+        if(r.error){model.failures++;done(null,'server error');return}
+        model.failures=0;done(typeof r.line==='string'?r.line:null,'empty');
+      },()=>{clearTimeout(timer);model.failures++;done(null,'network error')});
+    }
+    // Word-overlap check so the model can't echo a line the group just heard.
+    function similar(a,b){
+      const w=t=>new Set(String(t).toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(x=>x.length>2));
+      const A1=w(a),B1=w(b);if(!A1.size||!B1.size)return false;
+      let n=0;for(const x of A1)if(B1.has(x))n++;
+      return n/Math.min(A1.size,B1.size)>=.7;
     }
     function filterLine(line,payload){
       let t=String(line).split('\n')[0].replace(/^[\s"“”'‘’*-]+|[\s"“”'‘’*]+$/g,'').replace(/\s+/g,' ').trim();
@@ -264,6 +316,7 @@
       if(ev.topic==='ocean')return ev.place==='shore'?'The group comes out near the shoreline '+where+' on the '+land+' course, with the ocean right there.':'From the top of a tall dune '+where+' on the '+land+' course, the group can suddenly see the ocean.';
       if(ev.topic==='wildlife')return 'A '+ev.animal+' runs across the '+(ev.surface||'rough')+' near the group '+where+'.';
       if(ev.topic==='gust')return ev.putter===g.id?'A strong gust hits just as this golfer is about to putt '+where+'.':ev.putter!=null?'A strong gust hits just as a playing partner is about to putt '+where+'.':'A strong gust of wind sweeps across the group '+where+'.';
+      if(ev.topic==='shot'){const who=s.guests.find(o=>o.id===ev.shooter)?.name||'a playing partner';return ev.quality==='good'?'Playing partner '+who+' just hit a great approach that stopped close to the flag '+where+'.':ev.splash?'Playing partner '+who+' just hit their ball into the water '+where+'.':'Playing partner '+who+' just mishit a shot that came up well short '+where+'.'}
       if(ev.topic==='geese')return 'The geese that have taken over the green '+where+' are back, eyeing the group.';
       return 'Something happens '+where+'.';
     }
@@ -337,7 +390,18 @@
       }
     }
     // Hooks from the simulation.
-    function shot(g,result){(g.chat ||= {}).shot={result:result||'',at:now()}}
+    function shot(g,result,info){
+      (g.chat ||= {}).shot={result:result||'',at:now()};
+      if(!info||model.off)return;
+      const good=info.toPin!=null&&info.toPin<1.3&&info.fromPin>5,bad=info.splash||info.clipped;
+      if(!good&&!bad)return;
+      const group=groupOf(g).filter(o=>o.id!==g.id);if(!group.length)return;
+      const mem=memory(groupKey(g)),t=now();
+      if(t<(mem.nextShotTalk||0))return;
+      if(A.hash(g.id,t,901)>(good?.55:.35))return;
+      mem.nextShotTalk=t+25;
+      react({topic:'shot',quality:good?'good':'bad',splash:!!info.splash,shooter:g.id,at:{x:g.x,y:g.y},seed:t+g.id},groupOf(g));
+    }
     function holeDone(g,hole){(g.chat ||= {}).hole={diff:g.swings-hole.par,strokes:g.swings,at:now()}}
     function live(g){
       const m=g.chatMoment,t=now();
@@ -355,7 +419,8 @@
       });
     }
     function configure(options){Object.assign(model,options)}
-    return {tick,shot,holeDone,live,pose,sightingsAt,configure,react,spawn,personaOf,moodOf,groupOf,describe,filterLine,get model(){return model},get book(){return book}};
+    function report(){return {...stats,avgMs:stats.answered?Math.round(stats.latencyTotal/stats.answered):null,fallbackRate:stats.asked?Math.round((stats.asked-stats.shown)/stats.asked*100):null,enabled:model.enabled,calls:model.calls,budget:model.budget}}
+    return {tick,shot,holeDone,live,pose,report,sightingsAt,configure,react,spawn,personaOf,moodOf,groupOf,describe,filterLine,get model(){return model},get book(){return book}};
   }
   window.FairChatter=Object.freeze({create,personas,regularStyle,lines});
 })();

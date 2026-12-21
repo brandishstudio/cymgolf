@@ -2,6 +2,14 @@
   "name": "cymgolf",
   "compatibility_date": "2026-12-18",
   "main": "worker.js",
+  "vars": {
+    "AI_CHATTER": "on",
+    "AI_MODEL": "@cf/meta/llama-3.2-3b-instruct",
+    "AI_PER_MIN": "20"
+  },
+  "observability": {
+    "enabled": true
+  },
   "ai": {
     "binding": "AI"
   },
