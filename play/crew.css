@@ -18,7 +18,7 @@ body.crew .map-view-group{pointer-events:auto}
 body.crew .view-badge{display:none}
 body.crew .map-foot{bottom:150px}
 body.crew .notice{bottom:128px}
-body.crew #message-preview{bottom:120px}
+body.crew #message-preview{top:122px;bottom:auto;height:auto;z-index:31}
 
 /* Paper surfaces with a ruler edge */
 .crew-plate,.crew-top>*,.crew-dock #main-panel,.crew-menu,body.crew .camera-bar,body.crew .map-switch{background:var(--cr-paper);border:2px solid var(--cr-navy);color:var(--cr-navy);box-shadow:3px 3px 0 #1f365940}
@@ -328,3 +328,7 @@ body.routing .crew-dock .play-cta{display:none}
   body.crew #dialog:is([data-crew="club"],[data-crew="score"]){margin-top:56px;max-height:calc(100dvh - 64px)}
 }
 .sc-empty .primary.navy{background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);min-height:42px;padding:0 18px}
+
+/* The property map needs the whole screen: tuck away Gus and the objective while it's open. */
+body.crew.plan-view .keeper-bar,body.crew.plan-view #objective{display:none}
+body.crew .crew-dock .property-body{max-height:150px;overflow:auto}

@@ -132,7 +132,7 @@
     return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===18?'':landButton())+'</div></div>';
   }
   function designPanel(){
-    if(crew()&&!view.overview)return crewKit();
+    if(crew()&&(!view.overview||editor.hole))return crewKit();
     if(editor.hole){
       const first=!editor.draft,bendStep=!first&&editor.dogleg&&!editor.bend;
       const title=first?'Place the tee':bendStep?'Place the bend':'Place the flag';
@@ -324,7 +324,11 @@
     }
     panelRender();objective();window.FairIcons.paint();
   }
-  const view=new window.CourseView(el,{editor:()=>editor,meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
+  const view=new window.CourseView(el,{editor:()=>editor,planInsets:()=>{
+    if(!crew())return null;
+    const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,r('.map-top')?.bottom||0),dock=r('.crew-dock');
+    return {top:top+12,bottom:dock?Math.max(0,innerHeight-dock.top)+12:40,left:16,right:16};
+  },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
     sound(shot.holed?'award':shot.penalty?'error':'putt');notify(shot.message);update();
   }});
   function centerHole(){
@@ -410,7 +414,7 @@
     if(index>=0&&(S.round||G.club.book.active)){notify('Finish the round or tournament before rerouting.');return}
     if(index>=0){
       if(S.cash<350){notify('Rerouting costs $350.');return}
-      closeDialog();resetBuild();editor.hole=true;editor.redo=index;view.setOverview(true);
+      closeDialog();resetBuild();editor.hole=true;editor.redo=index;editor.sheet='closed';view.setOverview(true);
       setTip('Choose a replacement tee and pin. Cancel any time before placing the pin.');update();return;
     }
     if(S.landSize<18&&S.holes.length>=S.landSize){landOffer();return}
@@ -640,6 +644,7 @@
     clubhouse(){crewToday()},
     scorecard(){scoreDialog()},
     center(){if(S.round)centerHole()},
+    overview(){return !!view.overview},
     current(){return dlg.open&&activeDialog==='club'?'club':dlg.open&&activeDialog==='score'?'score':'course'}
   };
   function clubTabs(current){

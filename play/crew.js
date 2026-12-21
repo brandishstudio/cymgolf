@@ -82,6 +82,7 @@
     menu.querySelectorAll('.cm-dest').forEach(b => { const on = b.dataset.go === here; b.setAttribute('aria-checked', String(on)); b.classList.toggle('current', on) });
     const wasRound = body.classList.contains('in-round');
     body.classList.toggle('in-round', !!S.round);
+    body.classList.toggle('plan-view', !!window.FairUI?.overview?.());
     body.classList.toggle('routing', !!panel?.querySelector('.route-kit'));
     const dh = Math.round(dock.getBoundingClientRect().height) + 8;
     const cur = parseInt(body.style.getPropertyValue('--dock-h')) || 0;

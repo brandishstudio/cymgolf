@@ -562,7 +562,9 @@
     }
     planFrame(){
       const b=A.bounds,w=this.width,h=this.height;
-      const gutter=w<490?11:23,head=w<490?41:49,foot=w<490?31:40;
+      // The grounds-crew layout floats panels over the map, so keep the plan clear of them.
+      const ins=this.opts.planInsets?.()||{};
+      const gutter=Math.max(w<490?11:23,ins.left||0,ins.right||0),head=Math.max(w<490?41:49,ins.top||0),foot=Math.max(w<490?31:40,ins.bottom||0);
       const scale=Math.min((w-2*gutter)/b.width,(h-head-foot)/b.height);
       return {scale,left:(w-b.width*scale)*.5,top:head+(h-head-foot-b.height*scale)*.5};
     }
@@ -626,6 +628,14 @@
         c.save();c.strokeStyle='#526b45';c.lineWidth=1.45;c.setLineDash([3.5,2.5]);c.beginPath();
         points.forEach((p,i)=>{const q=place(p);if(i)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y)});c.stroke();c.restore();
         const tee=place(hole.tee),pin=place(hole.pin),active=s.round&&s.holes[s.round.hole].id===hole.id;
+        const rerouting=ed.hole&&ed.redo>=0&&s.holes[ed.redo]?.id===hole.id;
+        if(rerouting){
+          // Mark the hole being replaced so it's easy to find on the plan.
+          c.save();c.strokeStyle='#f08a3c';c.lineWidth=3;c.beginPath();points.forEach((p,i)=>{const q=place(p);if(i)c.lineTo(q.x,q.y);else c.moveTo(q.x,q.y)});c.stroke();
+          const pulse=2+Math.sin(performance.now()/220)*2;c.lineWidth=2.5;c.beginPath();c.arc(pin.x,pin.y,14+pulse,0,Math.PI*2);c.stroke();
+          c.font='bold 11px monospace';c.textAlign='left';c.textBaseline='middle';const tag='Rerouting';const tw=c.measureText(tag).width+10;
+          c.fillStyle='#f08a3c';c.fillRect(pin.x+18,pin.y-9,tw,18);c.fillStyle='#fff';c.fillText(tag,pin.x+23,pin.y);c.restore();
+        }
         c.fillStyle='#fff3cc';c.fillRect(tee.x-3.5,tee.y-3.5,7,7);c.fillStyle='#4e7150';c.fillRect(tee.x-2.5,tee.y-2.5,5,5);
         const label=String(hole.id),radius=label.length>1?9:7.5;
         c.fillStyle=G.disasters.closed(hole.id)?'#963f2e':active?'#ae7043':'#355b42';c.beginPath();c.arc(pin.x,pin.y,radius,0,Math.PI*2);c.fill();
