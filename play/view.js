@@ -967,7 +967,7 @@
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
       thinker=observer||thinker;
-      if(this.snapshotting){thinker=null;observer=null}
+      if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){
         const t=bubble(c,thinker.p,G.thought(thinker.g).icon);
         this.bubbleHit={x:t.x*cam.scale+cam.tx,y:t.y*cam.scale+cam.ty,w:Math.max(9,cam.scale*8),h:Math.max(8,cam.scale*6),g:thinker.g};

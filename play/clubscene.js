@@ -164,7 +164,12 @@
     const items = [];
     const add = (d, draw) => items.push({ d, draw });
     // pro shop shelf against the left wall: caps on top, folded shirts below
-    add(.3 + 2.1, () => {
+    if (!o.shop) add(.3 + 2.1, () => {
+      onX(c, .02, 1.1, 3.0, 14, 30, '#8a5a36'); onX(c, .02, 1.2, 2.9, 15.2, 28.8, '#c99a5e');
+      [[1.35, 1.8, 20, 27, '#f4f1e6'], [1.95, 2.45, 22, 28, '#f2c24a'], [2.55, 2.8, 17, 25, '#bfe0f0'], [1.5, 2.1, 16, 19.5, '#f4c9c0']].forEach(([y0, y1, z0, z1, f]) => onX(c, .03, y0, y1, z0, z1, f));
+      box(c, 0, 1.0, .5, 3.1, 6, '#8a5a36', '#6e4426', '#5f3a20'); box(c, 0, 1.0, .15, 3.1, 12, '#8a5a36', '#6e4426', '#5f3a20');
+    });
+    if (o.shop) add(.3 + 2.1, () => {
       box(c, 0, .8, .65, 3.4, 33, '#7e5030', '#6e4426', '#5f3a20');
       for (let r = 0; r < 4; r++) onX(c, .66, .85, 3.35, 1 + r * 8, 2 + r * 8, '#7e5030');
       for (let i = 1; i < 4; i++) onX(c, .66, .8 + i * .65 - .04, .8 + i * .65 + .04, 0, 33, '#7e5030');
@@ -236,7 +241,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;
@@ -253,6 +258,7 @@
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now;
       fit();
+      if (opts.live) { const l = opts.live(); o.shop = !!l.shop; o.atm = !!l.atm }
       if (!still) { step(guests, dt, o.atm); stepOut(out, dt) }
       const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k, cy = canvas.height / 2 - (VY + VH / 2) * k;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
