@@ -230,7 +230,7 @@
       if(f&&Math.abs(moved.d)>=2)out.push({key:f.key,weight:1,text:f.name+' '+(moved.d>0?'rose':'fell')+' '+Math.round(Math.abs(moved.d))+' points over the last day. Nothing on one hole stands out yet.'});
     }
     const lines=out.sort((a,b)=>b.weight-a.weight).slice(0,3);
-    lines.delta={from:prev.raw,to:cur.raw,fromDay:prev.day,toDay:cur.day,opening:!!prev.opening};
+    lines.delta={from:Math.round(prev.total??prev.raw),to:Math.round(cur.total??cur.raw),fromDay:prev.day,toDay:cur.day,opening:!!prev.opening};
     return lines;
   }
 
@@ -294,17 +294,16 @@
         '<p>'+factor.detail+' <span class="course-weight">'+factor.weight+'% of score</span></p></li>';
     }).join('');
     if(score.locked)return '<section class="rating-brief"><div class="rating-number"><strong>9</strong><small>holes</small></div><div><h3>Course rating opens at nine holes</h3><p>'+
-      'Open nine holes to get your first official rating. It\u2019s built from your real design and results, so a rough first nine can open well below 50. The ceiling starts at 50 and rises as you add holes and stay open. Here is how the course is shaping up so far.</p></div></section><ul class="course-factors">'+factors+'</ul>';
+      'Open nine holes to get your first official rating. It\u2019s built from your real design and results. Here is how the course is shaping up so far.</p></div></section><ul class="course-factors">'+factors+'</ul>';
     const lead=score.provisional?'Provisional course rating':'Overall course rating';
-    const ceiling=score.capped?'<p class="rating-ceiling">Your course scores <b>'+score.raw+'</b>, but new courses earn their rating over time. Today\u2019s ceiling is '+score.cap+'. It rises 4 for every hole past nine and 2 for every day you stay open, up to 100.</p>':'';
     const est=score.provisional&&score.estimated.length?'<details class="rating-estimated"><summary>Still estimated</summary><ul>'+score.estimated.map(([n,t])=>'<li><b>'+n+':</b> '+t+'</li>').join('')+'</ul></details>':'';
-    const dl=score.changes.delta,dtext=dl?'<p class="rating-delta">'+(dl.opening?'Since the rating opened':'Day '+dl.fromDay+' to day '+dl.toDay)+': '+(dl.to===dl.from?'holding at '+dl.to:(dl.to>dl.from?'up ':'down ')+Math.abs(dl.to-dl.from)+', to '+dl.to)+' before the ceiling.</p>':'';
+    const dl=score.changes.delta,dtext=dl?'<p class="rating-delta">'+(dl.opening?'Since the rating opened':'Day '+dl.fromDay+' to day '+dl.toDay)+': '+(dl.to===dl.from?'holding steady':(dl.to>dl.from?'up ':'down ')+Math.abs(dl.to-dl.from)+(Math.abs(dl.to-dl.from)===1?' point':' points'))+'.</p>':'';
     const changes=score.changes.length?'<section class="rating-changes"><h3>'+(score.changes.title||'What changed')+'</h3>'+dtext+'<ul>'+score.changes.map(c=>'<li>'+c.text+'</li>').join('')+'</ul></section>':'';
     const next=score.next?'<section class="rating-next"><h3>Next move</h3><p>'+score.next.text+'</p>'+
       (score.challenge?'<p class="rating-challenge"><b>Challenge:</b> '+score.challenge.text+'. <span>'+(score.challenge.streak||0)+' of '+score.challenge.need+' days</span> · Club award $'+(score.challenge.reward||500)+'</p>':'')+'</section>':'';
     return '<section class="rating-brief"><div class="rating-number"><strong>'+score.total+'</strong><small>/ 100</small></div><div><h3>'+lead+'</h3><p>'+
       (score.provisional?'Some inputs are still estimated. It firms up as golfers finish holes and days close.':'Based on golfer reviews, play, your books and what golfers notice.')+'</p></div></section>'+
-      ceiling+changes+next+est+'<ul class="course-factors">'+factors+'</ul>'+
+      changes+next+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }
   window.FairCourseScore={calculate,build,snapshot,COMPLAINTS};
