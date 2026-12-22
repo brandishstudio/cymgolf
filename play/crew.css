@@ -492,3 +492,10 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.m-layout .m-head .crew-top .metric strong{font-size:13px}
   body.m-layout .m-head .crew-top #clock-time{font-size:12px}
 }
+
+/* Wider screens: every grounds kit tab keeps the same height, so switching tabs doesn't make the
+   dock jump. 106px fits the tallest tab (Place facilities, two-line names plus Built/Locked). */
+@media(min-width:701px){
+  body.crew .kit:not(.route-mode) .kit-body{min-height:106px;box-sizing:border-box}
+  body.crew .kit-tools{align-items:flex-start}
+}
