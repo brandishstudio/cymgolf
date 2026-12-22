@@ -513,3 +513,17 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .gr-where{flex:none;font-weight:700;font-size:14px}
 
 .st-say{display:grid}.st-say>.st-text{grid-area:1/1}.st-ghost{visibility:hidden}
+/* Make it your club: crest and name together */
+.club-make{display:flex;gap:20px;align-items:center;margin:4px 0 8px}
+.cm-crest{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;max-width:200px;text-align:center}
+.cm-crest p{margin:0;font-size:13px;opacity:.8}
+.club-make .name-field{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.club-make #club-name-input{width:100%;font-size:18px;padding:10px 12px}
+.cm-tries{display:flex;gap:8px;flex-wrap:wrap}
+.cm-tries button{flex:1 1 auto}
+@media(max-width:600px){
+  .club-make{flex-direction:column;gap:10px}
+  .club-make #logo-big{width:128px;height:128px}
+  .cm-crest{max-width:none}
+}
+@media(max-height:520px){.club-make #logo-big{width:96px;height:96px}.cm-crest p{display:none}}

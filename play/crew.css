@@ -130,7 +130,7 @@ body.in-round .crew-dock .play-cta{display:none}
 .ss-power{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
 .ss-power input{flex:1;accent-color:var(--cr-orange)}
 .ss-power span{font:700 13px var(--mono);white-space:nowrap}
-.ss-meter{display:none;flex-basis:100%;order:9}.ss-meter.on{display:block}
+.ss-meter{display:block;visibility:hidden;flex-basis:100%;order:9}.ss-meter.on{visibility:visible}
 .ss-go{min-height:48px;min-width:160px;font-size:16px!important}
 .ss-more{display:flex;align-items:center;gap:8px;font-size:12px}
 .ss-more select{border:1px solid #b3a57e;background:#fff8ea;color:var(--cr-navy);min-height:30px}
@@ -374,3 +374,50 @@ body.crew.plan-view .gus-bar{display:none}
   .gb-reward{display:none}
 }
 @media(max-height:500px) and (min-width:701px){.gus-bar{top:64px;left:8px}}
+
+/* Route validation: the correction sits beside Confirm route, which only lights up when the game will accept the route */
+.rs-yd.short{color:#9b3a24}
+.rs-hint.warn{color:#9b3a24;font-weight:700}
+.rs-confirm[disabled]{opacity:.45;cursor:not-allowed}
+.rs-confirm.ready{box-shadow:0 0 0 3px var(--cr-orange)}
+body.guide-confirm .rs-confirm.ready{animation:rs-pulse 1.1s ease-in-out infinite}
+@keyframes rs-pulse{50%{box-shadow:0 0 0 6px #e46a2c66}}
+@media(prefers-reduced-motion:reduce){body.guide-confirm .rs-confirm.ready{animation:none}}
+
+/* Route panel: one instruction (with live yardage) right beside the commit action */
+.route-kit .rs-hint{flex:1 1 240px;margin:0;min-width:0;font-size:14px;line-height:1.3}
+.route-kit .rs-hint.ok{color:var(--cr-navy);font-weight:700}
+.route-kit .rs-confirm{margin-left:0}
+@media(max-width:700px){
+  .route-kit .rs-row{gap:6px 8px}
+  .rs-handle{order:1;padding:6px 9px;min-height:36px;font-size:13px}
+  .rs-title{order:2;flex:1 1 auto;font-size:16px}
+  .rs-steps{order:3;flex:none;flex-basis:auto}
+  .rs-step{padding:4px 8px;font-size:12.5px}
+  .route-kit .rs-hint{order:4;flex:1 1 100%;font-size:13.5px;min-height:2.6em;display:flex;align-items:center}
+  .route-kit .kit-icon{order:5;min-height:44px}
+  .route-kit .rs-confirm{order:6;flex:1 1 auto;flex-basis:auto;min-height:44px}
+  body.crew.routing .gus-bar,body.crew.routing .crew-top{display:none}
+}
+
+/* Guided build of hole 4 */
+.guide-chip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-space,120px) + 8px);z-index:32;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 12px;background:var(--cr-navy);color:#fffaf0;font:600 13px var(--ui);box-shadow:3px 3px 0 #0e161144;white-space:nowrap}
+.guide-chip b{color:#ffd27a}
+.guide-chip button{background:transparent;border:1px solid #fffaf066;color:#fffaf0;font:600 12.5px var(--ui);padding:5px 9px;cursor:pointer}
+.guide-chip button:hover{border-color:#fffaf0}
+.guide-chip[hidden]{display:none}
+body.guide-add .add-hole{animation:guide-ring 1.2s ease-in-out infinite;border-color:var(--cr-orange)!important;color:var(--cr-orange)}
+@keyframes guide-ring{0%,100%{box-shadow:0 0 0 2px var(--cr-orange)}50%{box-shadow:0 0 0 6px #e46a2c55}}
+body.guiding.guide-confirm .rs-confirm.ready{animation:rs-pulse 1.1s ease-in-out infinite}
+body.guiding .notice{bottom:calc(var(--dock-space,120px) + 52px)}
+.guide-done{position:fixed;left:50%;bottom:calc(var(--dock-space,120px) + 14px);transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 22px;background:#fffdf4;color:var(--cr-navy);border:3px solid var(--cr-navy);box-shadow:5px 5px 0 #0e161155;font:600 15px var(--ui);text-align:center;animation:gb-pop .25s ease-out;max-width:calc(100vw - 24px)}
+.guide-done b{font:400 22px var(--pixel);color:#3e7a3a}
+.guide-done.out{opacity:0;transition:opacity .35s}
+.gb-more{margin:0 0 8px;font-size:12.5px;opacity:.85}
+.gb-more[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){body.guide-add .add-hole{animation:none;box-shadow:0 0 0 3px var(--cr-orange)}}
+/* Toasts sit just above whatever the dock is showing, so the dock never covers them */
+body.crew .notice{position:fixed;bottom:calc(var(--dock-space,120px) + 10px);z-index:33}
+body.crew.guiding .notice{bottom:calc(var(--dock-space,120px) + 52px)}
+@media(max-width:700px){.guide-done{bottom:calc(var(--dock-space,120px) + 64px)}}
+@media(max-width:700px){body.crew.guiding .crew-dock .play-cta{display:none}}

@@ -31,11 +31,12 @@
     dlg.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;
       if(b.dataset.pr==='skip')finish();else go()});
     canvas.addEventListener('pointerdown',e=>{
-      if(st.step==='paint'){st.painting=true;canvas.setPointerCapture(e.pointerId);paintAt(e)}
+      if(st.step==='paint'){st.painting=true;st.strokeStart=st.painted.size;st.down={x:e.clientX,y:e.clientY,moved:0};canvas.setPointerCapture(e.pointerId);paintAt(e)}
       else if(st.step==='swing1'||st.step==='swing2')go();
     });
-    canvas.addEventListener('pointermove',e=>{if(st.step==='paint'){st.hover=tileAt(e);if(st.painting)paintAt(e)}});
-    const up=()=>{st.painting=false};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+    canvas.addEventListener('pointermove',e=>{if(st.step==='paint'){st.hover=tileAt(e);if(st.painting){paintAt(e);if(st.down)st.down.moved=Math.max(st.down.moved,Math.hypot(e.clientX-st.down.x,e.clientY-st.down.y))}}});
+    // A tap or click that paints next to nothing gets a quick demo of the drag over a few tiles.
+    const up=()=>{if(st.painting&&st.step==='paint'&&(st.down?.moved||0)<14){st.demoUntil=performance.now()+2200;setHint(coarse()?'Keep your finger down and drag across the outlined tiles.':'Hold the mouse button and drag across the outlined tiles.')}st.painting=false};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
     window.addEventListener('keydown',e=>{if(dlg.open&&e.key===' '&&(st.step==='swing1'||st.step==='swing2')){e.preventDefault();if(!e.repeat)go()}});
   }
 
@@ -63,14 +64,16 @@
     }
   }
 
+  const coarse=()=>window.matchMedia('(pointer: coarse)').matches;
+  const PAINT_HINT=()=>(coarse()?'Drag':'Drag')+' across the outlined tiles to paint a fairway.';
   // --- flow ---
   function setHint(t){hint.textContent=t}
   function showButton(on,label='Swing'){btn.hidden=!on;btn.textContent=label}
   function go(){
     if(st.step==='done'){finish();return}
     if(st.step!=='swing1'&&st.step!=='swing2')return;
-    if(st.meter===null){st.meter=performance.now();meterEl.hidden=false;setHint('Tap again in the green.');btn.textContent='Strike';return}
-    const p=meterPos(performance.now()),good=Math.abs(p-.5)<.14;st.meter=null;meterEl.hidden=true;btn.hidden=true;
+    if(st.meter===null){st.meter=performance.now();meterEl.hidden=false;setHint((coarse()?'Tap':'Select')+' Strike when the marker reaches the green zone.');btn.textContent='Strike';return}
+    const p=meterPos(performance.now()),good=Math.abs(p-.5)<.14;st.meter=null;meterEl.hidden=true;btn.hidden=true;setHint('');
     const second=st.step==='swing2',bend=good?0:(p<.5?-.5:.5);
     st.step=second?'flight2':'flight1';
     // First shot finds the rough in the middle; the second lands on the new fairway and runs to the green.
@@ -82,7 +85,7 @@
   function meterPos(now){const t=((now-st.meter)/1100)%2;return t<1?t:2-t}
   function landed(){
     if(st.step==='flight1'){
-      st.step='paint';setHint('Stuck in the rough. Paint a fairway.');
+      st.step='paint';setHint(PAINT_HINT());
       st.bubble={text:'Ugh, the rough.',until:performance.now()+2600};
       setTimeout(()=>{st.ball={...BALL0};st.swingAt=null},1400);
     }else{
@@ -142,8 +145,9 @@
       const q=iso(st.ball.x,st.ball.y,st.ball.z*10);ctx.fillStyle='#fff';ctx.fillRect(Math.round(q.x)-1,Math.round(q.y)-3,2,2)}});
     items.sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(it=>it.draw(iso(it.x,it.y)));
     // hand hint while painting
-    if(st.step==='paint'&&st.painted.size<3){
-      const t=(now/1400)%1,hx=4.5+t*5,h=iso(hx,ROW-.2);
+    const demo=st.demoUntil&&now<st.demoUntil;
+    if(st.step==='paint'&&(st.painted.size<3||demo)){
+      const t=demo?Math.min(1,1-(st.demoUntil-now)/2200)*1.0:(now/1400)%1,hx=4.5+t*5,h=iso(hx,ROW-.2);
       for(let i=1;i<6;i++){const q=iso(hx-i*.28,ROW-.2);ctx.globalAlpha=.5-i*.08;ctx.fillStyle='#fff7d6';ctx.beginPath();ctx.arc(q.x,q.y-2,2.4-i*.3,0,7);ctx.fill()}
       ctx.globalAlpha=.9;
       ctx.fillStyle='#fff7d6';ctx.beginPath();ctx.arc(h.x,h.y-2,3.2+pulse,0,7);ctx.fill();
@@ -183,7 +187,7 @@
   }
   function open(onDone){
     if(!dlg)build();reset();done=onDone;
-    setHint('Tap Swing to hit it.');showButton(true,'Swing');meterEl.hidden=true;
+    setHint((coarse()?'Tap':'Select')+' Swing to hit it.');showButton(true,'Swing');meterEl.hidden=true;
     dlg.showModal();layout();window.addEventListener('resize',layout);btn.focus();
     raf=requestAnimationFrame(frame);
   }
