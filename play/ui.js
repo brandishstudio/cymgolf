@@ -484,6 +484,7 @@
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
+  function openClubhouse(){sound('click');if(crew())crewToday();else clubDialog()}
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
     if(view.overview&&!editor.hole){
@@ -514,8 +515,10 @@
       commitHole(pt);return;
     }
     if(!A.valid(p.x,p.y)){if(!moving)notify('Choose a tile inside the course.');return}
+    // In Move around mode a tap anywhere on the drawn clubhouse (roof and walls included) opens it.
+    if(!moving&&!editor.armed&&!editor.hole){const b=view.houseBox(),q=view.forScreen(p);if(b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1){openClubhouse();return}}
     if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){operationsDialog();return}
-    if(!moving&&A.houseArea(p.x,p.y)){clubDialog();return}
+    if(!moving&&A.houseArea(p.x,p.y)){openClubhouse();return}
     if(!moving&&A.protectedArea(S,p.x,p.y)){
       const h=S.holes.find(h=>A.distance(h.pin,p)<1.35||A.distance(h.tee,p)<.8);
       if(h){holeDialog(h);return}

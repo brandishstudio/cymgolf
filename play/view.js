@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
   const A=window.FairWorld,G=window.FairGame,M=window.FairMotion;
   const hw=11,hh=5.5,ox=300,oy=37;
   // Orbit around the normal home view. Integer bases keep quarter turns exact.
@@ -556,6 +557,26 @@
       if(this.overview)return this.planPoint(x,y);
       const c=this.camera();return groundPoint((x-c.tx)/c.scale,(y-c.ty)/c.scale,(a,b)=>A.elevation(G.s,a,b));
     }
+    // Golfer comments: one on screen at a time, shown for a few real seconds, then at least a
+    // minute of real time before anyone else speaks. Thought icons above heads aren't affected.
+    paceQuote(pick,said,spots,quiet){
+      const now=performance.now(),q=this.quote;
+      if(q){
+        const spot=spots[q.id],still=said[q.id]===q.text,age=now-q.start;
+        if(spot&&!quiet&&age<QUOTE_MAX&&(still||age<QUOTE_MIN))return {g:spot.g,p:spot.p,text:q.text};
+        this.quote=null;this.quoteNext=now+QUOTE_GAP;
+      }
+      if(!pick||quiet||now<(this.quoteNext||0))return null;
+      this.quote={id:pick.g.id,text:pick.text,start:now};
+      return pick;
+    }
+    // Screen box of the clubhouse as drawn: its footprint plus the walls and roof that rise above it.
+    houseBox(){
+      if(this.overview)return null;
+      const pts=[[5.3,4.25],[9.55,4.25],[5.3,7.15],[9.55,7.15]].map(([x,y])=>this.forScreen({x,y}));
+      const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      return {x0,x1,y0:y0-(y1-y0)*HOUSE_RISE,y1};
+    }
     forScreen(p){
       if(this.overview)return this.planScreen(p);
       const c=this.camera(),v=ground(p.x,p.y);return {x:v.x*c.scale+c.tx,y:v.y*c.scale+c.ty};
@@ -852,7 +873,7 @@
         c.save();c.fillStyle='rgba(35,58,40,.25)';c.beginPath();c.ellipse(at.x,at.y,4,1.4,0,0,Math.PI*2);c.fill();c.restore();
         items.push({x,y,kind:'drone',variant:drone.job?.stage==='outbound'?0:1,height:height+(drone.job?Math.sin(this.worldTime/170)*.5:0),scale:.82,depth:Infinity});
       }
-      this.guestHits=[];this.bubbleHit=null;let thinker=null,observer=null;
+      this.guestHits=[];this.bubbleHit=null;let thinker=null,observer=null;const said={},spots={};
       const thoughtId=!r&&!ed.hole&&s.guests.length&&this.worldTime%8000<5200?s.guests[(Math.floor(this.worldTime/8000)+1)%s.guests.length].id:-1;
       for(const g of s.guests){
         const pose=M.guestAt(g,s,G.phaseProgress,this.worldTime);if(!pose)continue;
@@ -881,9 +902,8 @@
           const text=damage?.text||chat?.text||regular?.text||shot?.text||landmark||(drone?G.thought(g).text:null);
           const until=damage?.until||chat?.until||regular?.until||shot?.until||(landmark?g.landmarkMoment.until:g.droneDeliveredUntil);
           const priority=damage?3:chat?2.5:regular?2:shot?1:0;
-          if(text&&(!observer||priority>observer.priority||(priority===observer.priority&&until>observer.until))){
-            observer={g,p:gp,until,priority,text};
-          }
+          spots[g.id]={g,p:gp};
+          if(text){said[g.id]=text;if(!observer||priority>observer.priority||(priority===observer.priority&&until>observer.until))observer={g,p:gp,until,priority,text}}
         }
       }
       // Existing coverage only near the cursor, fading out, so picking scenery doesn't wash the whole course in blue.
@@ -970,6 +990,7 @@
         this.ring(c,at.x,at.y,10,'#294833');this.ring(c,at.x,at.y-1,10,'#ffe190');
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
+      observer=this.paceQuote(observer,said,spots,r||ed.hole);
       thinker=observer||thinker;
       if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){
