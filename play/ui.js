@@ -274,6 +274,7 @@
     if(ratingRevision!==revision){
       courseScore=window.FairCourseScore.calculate(G);
       ratingRevision=revision;
+      try{if(!courseScore.locked)window.FairTrack?.rating(courseScore.total)}catch{}
     }
     return courseScore;
   }

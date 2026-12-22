@@ -116,7 +116,9 @@
   function setName(value){
     const name=String(value||'').replace(/\s+/g,' ').trim().slice(0,50);
     if(!name)return false;
-    s.name=name;s.namePending=false;s.logo={seed:Math.floor(Math.random()*2**31),kept:false};touch();save();return true;
+    s.name=name;s.namePending=false;s.logo={seed:Math.floor(Math.random()*2**31),kept:false};touch();save();
+    try{window.FairTrack&&window.FairTrack.courseCreated()}catch{}
+    return true;
   }
   // Club logo: only the seed is stored. A new name gets a fresh logo to approve.
   function logoPending(){return !s.terrainPending&&!namePending()&&!(s.logo&&s.logo.kept)}
@@ -515,6 +517,7 @@
   function beginEdit(){return {cost:0,refund:0,entries:[],heights:{},projectRefunds:{},seen:new Set()}}
   function endEdit(group){
     if(!group||(!group.entries.length&&!Object.keys(group.heights).length))return;
+    try{window.FairTrack&&window.FairTrack.active('edit')}catch{}
     s.undo.push({cost:group.cost,refund:group.refund||0,entries:group.entries,heights:group.heights,projectRefunds:group.projectRefunds,day:s.day});s.undo=s.undo.slice(-12);if(refreshPracticeGreen())touch(true);checkGoals();save();touch();
   }
   function undo(){
@@ -618,7 +621,9 @@
       Object.assign(g,{x:tee.x,y:tee.y,priorX:tee.x,priorY:tee.y,ball:{...tee},swings:0,phase:'ready',sunk:false,pickedUp:false,fieldNotes:null,travel:null,from:null,to:null,landing:null,wait:2});
     }
     unlockBusiness();s.undo=[];spend(price);const award=checkGoals();
-    touch(refreshPracticeGreen()||redo?true:region);save();return {ok:true,h,award};
+    touch(refreshPracticeGreen()||redo?true:region);save();
+    try{window.FairTrack&&window.FairTrack.active('hole');window.FairTrack&&window.FairTrack.holes(s.holes.length)}catch{}
+    return {ok:true,h,award};
   }
   function setFee(fee){
     s.fee=A.clamp(Math.round(fee),8,100);feedback.pricesChanged();save();touch();
@@ -1158,11 +1163,12 @@
     }
     if(holed||r.strokes>=h.par+6){
       r.status='holed';r.scores.push({index:r.hole,strokes:r.strokes,par:h.par});s.best[h.id]=Math.min(s.best[h.id]||Infinity,r.strokes);
+      try{window.FairTrack&&window.FairTrack.firstHole()}catch{}
       msg=holed?scoreName(r.strokes,h.par)+'! In the cup in '+r.strokes+'.':'Pick up at '+r.strokes+' strokes. The next tee awaits.';
     }else recommend();
     const contact=(hard?Math.abs(err)<.09:err===0)?'Square contact':err<0?'Pulled left':'Pushed right';
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
-    r.message=msg;touch();save();return {from,to:landed,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
+    r.message=msg;touch();save();try{window.FairTrack&&window.FairTrack.active('shot')}catch{}return {from,to:landed,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
   }
   function scoreName(strokes,par){
     if(strokes===1)return 'Hole in one';const n=strokes-par;
@@ -1202,6 +1208,7 @@
     else {s.speed=action;s.paused=false}
     touch();save();
   }
+  try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
     get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

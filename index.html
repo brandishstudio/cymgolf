@@ -6,7 +6,11 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-3N49TP8F8H');
+  // Local, preview and QA-flagged browsers (?ga_debug=1 on /play/) are marked internal so the
+  // GA4 "Internal traffic" data filter keeps them out of reports. Production is unchanged.
+  (function(){var qa=false;try{qa=localStorage.getItem('cymgolf.gaQA')==='1'||/[?&]ga_debug=1/.test(location.search)}catch(e){}
+    var prod=location.hostname==='cymgolf.com';
+    gtag('config', 'G-3N49TP8F8H', prod&&!qa?{}:(qa?{traffic_type:'internal',debug_mode:true}:{traffic_type:'internal'}));})();
 </script>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#203b30" name="theme-color"/><meta content="Build and run your own golf club in CymGolf, a browser-based golf course management game." name="description"/><title>CymGolf | Build the course. Run the club.</title><link rel="icon" href="/favicon.ico" type="image/x-icon"/><link rel="apple-touch-icon" href="/apple-touch-icon.png"/><style>
 
