@@ -35,6 +35,7 @@
     { x: 2.2, y: 5.55, face: Math.PI / 2 }
   ];
   const ATM_SPOT = { x: 6.95, y: 1.3, face: -Math.PI / 2 };
+  const GRILL_SPOT = { x: 2.75, y: 1.55, face: -Math.PI / 2 };
   const zone = p => p.y >= 3.7;
   function route(g, s) {
     const to = { x: s.x + (Math.random() - .5) * .25, y: s.y + (Math.random() - .5) * .25 };
@@ -46,7 +47,7 @@
       return { x: s.x, y: s.y, path: [], wait: 600 + i * 1100, heading: s.face, dist: 0, variant: [0, 1, 5, 7, 4][i % 5], spot: s };
     });
   }
-  function step(guests, dt, atm) {
+  function step(guests, dt, atm, grill) {
     for (const g of guests) {
       const t = g.path[0];
       if (t) {
@@ -55,7 +56,7 @@
         g.path.shift(); if (g.path.length) continue;
         g.moving = false; g.heading = g.spot.face; g.wait = 2000 + Math.random() * 4500;
       } else if ((g.wait -= dt) <= 0) {
-        const taken = new Set(guests.map(o => o.spot)), all = atm ? SPOTS.concat(ATM_SPOT) : SPOTS;
+        const taken = new Set(guests.map(o => o.spot)), all = SPOTS.concat(atm ? [ATM_SPOT] : [], grill ? [GRILL_SPOT] : []);
         const open = all.filter(s => !taken.has(s));
         if (open.length) { g.spot = open[Math.floor(Math.random() * open.length)]; route(g, g.spot) } else g.wait = 1500;
       }
@@ -189,6 +190,28 @@
     }));
     // the club ATM between the desk and the fireplace, once the club has installed one
     if (o.atm && A) add(6.95 + .4, () => { const p = P(6.95, .4); A.draw(c, 'atm', p.x, p.y, K * .5, 0); glow(c, { x: p.x, y: p.y - 18 }, 6, .25 + .1 * Math.sin(t / 300), '#bff0c8') });
+    // the clubhouse grill, once the club has opened it: a counter with a flat-top under the back window,
+    // a cook in whites and a chef's hat, a chalk menu, sizzle smoke, and plates on the lounge table
+    if (o.grill) {
+      add(2.0 + .25, () => {
+        onY(c, .02, 2.55, 3.45, 15, 29, '#6e4426'); onY(c, .025, 2.63, 3.37, 16, 28, '#2f3a33');
+        [[19.5, .55], [22, .7], [24.5, .45], [26.5, .6]].forEach(([z, w]) => onY(c, .03, 2.72, 2.72 + w, z, z + .8, '#e9e4cf'));
+        onY(c, .03, 2.7, 3.0, 17, 17.7, '#f2c24a');
+        if (A) { const p = P(1.85, .3); A.draw(c, 'caddie', p.x, p.y, K, 6, { action: 'rest', heading: Math.PI / 2, phase: 0 });
+          const h = { x: p.x, y: p.y - 21 * K * .64 }; c.fillStyle = '#ffffff'; c.fillRect(h.x - 3, h.y - 5, 6, 5); c.fillRect(h.x - 4, h.y - 8, 8, 4); c.fillStyle = '#dcdcd2'; c.fillRect(h.x - 3, h.y - 1, 6, 1) }
+      });
+      add(2.2 + .9, () => {
+        box(c, .95, .62, 3.4, 1.12, 11, '#7a4a2a', '#6b3f22', '#5a341c');
+        box(c, .9, .58, 3.45, 1.16, 1.5, '#a86b40', '#7a4a2a', '#6b3f22', 11);
+        box(c, 1.25, .66, 2.35, 1.02, .8, '#2a2a2a', '#3a3a3a', '#333', 12.5);
+        const sz = Math.sin(t / 110) * .5;
+        [[1.5, .8], [1.85, .86], [2.12, .78]].forEach(([x, y], i) => { const q = P(x, y, 13.4); c.fillStyle = '#7a3e22'; c.fillRect(q.x - 2, q.y - 1, 4, 2); c.fillStyle = (Math.floor(t / 400) + i) % 3 ? '#a8582e' : '#f2c24a'; c.fillRect(q.x - 1, q.y - 1.5 + sz * .2, 2, .8) });
+        glow(c, P(1.8, .84, 13.5), 9, .18 + .06 * Math.sin(t / 80), '#ff9a4a');
+        for (let i = 0; i < 4; i++) { const k = (t / 1700 + i / 4) % 1, q = P(1.5 + i * .22 + Math.sin(t / 600 + i) * .08, .8, 14 + k * 20), r = 1.2 + k * 2.4;
+          c.save(); c.globalAlpha = .55 * (1 - k); c.fillStyle = '#f2f2ea'; c.fillRect(q.x - r, q.y - r, r * 2, r * 2); c.restore() }
+        const b = P(2.9, .85, 12.5); c.fillStyle = '#f4f1e6'; c.fillRect(b.x - 3, b.y - 1, 6, 2); c.fillStyle = '#c98a3e'; c.fillRect(b.x - 2, b.y - 3, 4, 2); c.fillStyle = '#6e8e3a'; c.fillRect(b.x - 2.5, b.y - 1.2, 5, .7);
+      });
+    }
     // front desk with a monitor and a plant
     add(5.25 + 1.9, () => {
       box(c, 4.2, 1.6, 6.3, 2.2, 12, '#6b3f22', '#5a341c', '#4c2c17');
@@ -207,7 +230,8 @@
     add(6.4 + 4.7, chair(6.0, 4.3, 6.6));
     add(4.85 + 4.65, () => {
       box(c, 4.35, 4.35, 5.35, 4.95, 5, '#8a5a36', '#6e4426', '#5f3a20');
-      [[4.65, 4.6], [5.05, 4.7]].forEach(([x, y]) => { const p = P(x, y, 5); c.fillStyle = '#f4f1e6'; c.fillRect(p.x - 1.5, p.y - 3, 3, 3); c.fillStyle = '#d9d4c4'; c.fillRect(p.x + 1.5, p.y - 2.5, 1, 1.5); c.fillStyle = '#7a4a2a'; c.fillRect(p.x - 1, p.y - 3, 2, .8) });
+      if (o.grill) [[4.6, 4.75], [5.1, 4.55]].forEach(([x, y]) => { const p = P(x, y, 5); c.fillStyle = '#f4f1e6'; c.fillRect(p.x - 2.5, p.y - 1, 5, 1.6); c.fillStyle = '#c98a3e'; c.fillRect(p.x - 1.5, p.y - 2.6, 3, 1.8); c.fillStyle = '#f2c24a'; c.fillRect(p.x + 1, p.y - 2, 1.2, 1.2) });
+      else [[4.65, 4.6], [5.05, 4.7]].forEach(([x, y]) => { const p = P(x, y, 5); c.fillStyle = '#f4f1e6'; c.fillRect(p.x - 1.5, p.y - 3, 3, 3); c.fillStyle = '#d9d4c4'; c.fillRect(p.x + 1.5, p.y - 2.5, 1, 1.5); c.fillStyle = '#7a4a2a'; c.fillRect(p.x - 1, p.y - 3, 2, .8) });
     });
     // potted plant by the fireplace
     add(8.6 + 1.3, () => pot(c, 8.6, 1.3, 2.6));
@@ -241,7 +265,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;
@@ -258,8 +282,8 @@
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now;
       fit();
-      if (opts.live) { const l = opts.live(); o.shop = !!l.shop; o.atm = !!l.atm }
-      if (!still) { step(guests, dt, o.atm); stepOut(out, dt) }
+      if (opts.live) { const l = opts.live(); o.shop = !!l.shop; o.atm = !!l.atm; o.grill = !!l.grill }
+      if (!still) { step(guests, dt, o.atm, o.grill); stepOut(out, dt) }
       const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k, cy = canvas.height / 2 - (VY + VH / 2) * k;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
       c.fillStyle = '#8fbf63'; c.fillRect(0, 0, canvas.width, canvas.height);
