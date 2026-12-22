@@ -399,7 +399,7 @@
   }
   function checkGoals(){
     refreshAmenityUnlocks();
-    if(s.holes.length>=9&&!Number.isFinite(s.ratingSince))s.ratingSince=s.day;
+    if(s.holes.length>=9&&!Number.isFinite(s.ratingSince)){s.ratingSince=s.day;try{window.FairCourseScore?.snapshot?.(window.FairGame,{opening:true})}catch(e){console.error(e)}}
     let award=0;
     function credit(g){
       s.pendingAwards=(s.pendingAwards||0)+g.reward;
@@ -1010,6 +1010,9 @@
         total+(club.book.outlets[id].todayUnits||0)*outlet.supply,0);
       s.finished.unshift({day:s.day,income:s.income,expenses:s.expenses,visits:s.visits,rounds:s.rounds,
         receipts,operatingIncome,operatingCost:expense+supplies,disasterRepairs:s.disasterRepairExpenses||0,cash:Math.round(s.cash)});s.finished=s.finished.slice(0,7);
+      // Course rating snapshot for "What changed", and the rating's follow-up challenge.
+      try{const done=s.holes.length>=9&&window.FairCourseScore?.snapshot?window.FairCourseScore.snapshot(window.FairGame):null;
+        if(done){earn(done.reward||500,'other');note('Club committee',done.text+' complete. Club award '+money(done.reward||500)+'.')}}catch(e){console.error(e)}
       s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();settleAssessment();requestDay();bookTeeTime();save();
       note('Clubhouse','Day '+(s.day-1)+' closed with '+money(expense)+' in course upkeep.');
       return;

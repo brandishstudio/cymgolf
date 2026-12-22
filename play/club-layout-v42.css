@@ -527,3 +527,17 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
   .cm-crest{max-width:none}
 }
 @media(max-height:520px){.club-make #logo-big{width:96px;height:96px}.cm-crest p{display:none}}
+/* Course rating: what changed, next move, ceiling and still-estimated inputs */
+.rating-ceiling{margin:10px 0 0;padding:8px 12px;background:#f7efd2;border-left:4px solid #c2801a;font-size:14px;line-height:1.45}
+.rating-changes,.rating-next{margin:12px 0 0;padding:10px 14px;background:#fbf8ec;border:1px solid #cfc8a8}
+.rating-changes h3,.rating-next h3{margin:0 0 6px;font-size:15px}
+.rating-changes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:1.4}
+.rating-delta{margin:0 0 6px;font-size:13px;opacity:.8}
+.rating-next{border-color:#e46a2c;background:#fff8ef}
+.rating-next p{margin:0;font-size:14px;line-height:1.45}
+.rating-challenge{margin-top:8px!important;padding-top:8px;border-top:1px dashed #d9c9a5}
+.rating-challenge span{font-weight:700;color:#3e7a3a;white-space:nowrap}
+.rating-estimated{margin:10px 0 0;font-size:13.5px}
+.rating-estimated summary{cursor:pointer;font-weight:700}
+.rating-estimated ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media(max-width:600px){.rating-changes,.rating-next{padding:9px 11px}.rating-changes ul,.rating-next p{font-size:13.5px}}
