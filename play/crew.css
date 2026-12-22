@@ -499,3 +499,8 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.crew .kit:not(.route-mode) .kit-body{min-height:106px;box-sizing:border-box}
   body.crew .kit-tools{align-items:flex-start}
 }
+
+/* Locked facility tiles: a thin progress bar toward the unlock */
+.kit-tile{position:relative}
+.kit-prog{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:44px;height:3px;background:#d9d3b8;border-radius:2px;overflow:hidden}
+.kit-prog b{display:block;height:100%;background:#d8742c;border-radius:2px}

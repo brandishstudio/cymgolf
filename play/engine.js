@@ -232,7 +232,18 @@
       (s.charter.mode==='private'&&s.charter.members>=a.members)));
     const owned=Object.values(s.props).some(p=>p?.kind===kind);
     return {unlocked,owned,requirement:'9 holes and '+a.golfers+' golfer arrivals or '+a.members+' private members',
-      progress:s.holes.length+'/9 holes · '+s.totalVisits+'/'+a.golfers+' golfers · '+s.charter.members+'/'+a.members+' members'};
+      progress:s.holes.length+'/9 holes · '+s.totalVisits+'/'+a.golfers+' golfers · '+s.charter.members+'/'+a.members+' members',
+      ...amenityProgress(a)};
+  }
+  // Plain progress toward unlocking a facility: one line for the player and a 0 to 1 share for the tile bar.
+  function amenityProgress(a){
+    const n=v=>Number(v||0).toLocaleString('en-US'),holes=s.holes.length,visits=s.totalVisits||0,members=s.charter.members||0;
+    const golf=Math.min(1,visits/a.golfers),club=s.charter.mode==='private'?Math.min(1,members/a.members):0;
+    const useMembers=club>golf;
+    const count=useMembers?n(members)+' of '+n(a.members)+' members':n(visits)+' of '+n(a.golfers)+' golfers';
+    const share=Math.min(holes/9,Math.max(golf,club));
+    if(holes<9)return {share,next:'Opens at 9 holes and '+n(a.golfers)+' golfers'+(s.charter.mode==='private'?' or '+n(a.members)+' members':'')+'. '+holes+' of 9 holes built so far'};
+    return {share,next:count+' so far'+(useMembers?'':(s.charter.mode==='private'?' (or '+n(a.members)+' members)':''))};
   }
   function refreshAmenityUnlocks(){
     const unlocked=[];

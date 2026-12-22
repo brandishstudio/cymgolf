@@ -325,7 +325,7 @@
   function drawGolferQuote(c,anchor,golfer,text,viewWidth,viewHeight){
     if(!quoteFont&&document.fonts){quoteFont=true;document.fonts.load('14px Fairway').catch(()=>{})}
     c.save();
-    const pad=10,lh=16,r=6,maxLineWidth=Math.min(190,viewWidth-36);
+    const pad=10,lh=16,r=6,maxLineWidth=Math.min(140,viewWidth-36);
     c.font='400 14px Fairway, "DM Sans", sans-serif';
     const lines=[''];
     for(const word of String(text).split(/\s+/)){
