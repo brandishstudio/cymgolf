@@ -26,7 +26,15 @@ The CymGolf logo (flag on a green plus cream pixel wordmark, from Brent on Decem
 
 ## Analytics
 
-Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (property "CymGolf"). Tag Manager container GTM-P93JNSV3 exists somewhere, but it isn't in the Google account Brent uses for Tag Manager (brent@brandishstudio.com), so we don't use it.
+Both pages load the GA4 Google tag directly with measurement ID `G-3N49TP8F8H` (property "CymGolf"). The GA4 property is `properties/570991177` (created December 19, 2026, Pacific time).
+
+Gameplay events (branch `preview/ga-gameplay`): `play/analytics.js` (`FairTrack`, loaded before `engine.js`) sends through the existing `gtag`, inside try/catch so play and saves never depend on it. Only `cymgolf.com` sends. Local and preview hosts send nothing unless `?ga_debug=1` (stored as `cymgolf.gaQA`; `?ga_debug=0` clears it), which adds `debug_mode` and `traffic_type=internal`. The page-view config on both pages also sets `traffic_type=internal` for local, preview and QA browsers.
+- **Play session:** activity in this browser with no gap over 30 minutes (localStorage `cymgolf.playSession`, refreshed by pointer and key input and by meaningful actions), matching GA's session timeout. A refresh inside that window is the same session.
+- **Meaningful action:** a successful shot (`hit`), a course edit with entries (`endEdit`), or a hole built or rerouted (`makeHole`). Opening /play/, panels, refused edits and loading a save never count.
+- **game_play_started:** once per session, on the first meaningful action. **course_created:** when `setName` succeeds on a course whose markers say it isn't created yet (new game after landscape and name; a restart is a new course). **first_hole_completed:** the player's own hole set to `holed` in `hit`. **hole_milestone_reached:** `hole_count` 4, 9 or 18 from `makeHole`. **course_resumed:** first meaningful action in a session on a course created in an earlier session. **rating_milestone_reached:** `rating_threshold` 60, 80, 90 or 100 when the displayed (ceiling-limited) rating first reaches it, checked when `ui.js` recalculates the score.
+- **Params:** `game_version` (the `?v=` tag), `landscape`, `course_mode` once chosen, plus `first_action`, `hole_count` or `rating_threshold`. No names, text or save data.
+- **Markers:** `s.analytics` = `{courseId, created, createdSession, firstHole, holes[], ratings[], ratingsReady}`. Older saves are marked from their state on load (hole counts, `s.best` for first hole, and the first displayed rating), so past events never send.
+- **QA scripts:** `gatest.py`, `gatest2.py` and `gatest3.py` (outside the repo). Tag Manager container GTM-P93JNSV3 exists somewhere, but it isn't in the Google account Brent uses for Tag Manager (brent@brandishstudio.com), so we don't use it.
 
 ## Decisions
 
