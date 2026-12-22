@@ -466,7 +466,7 @@
     }
     if(S.landSize<18&&S.holes.length>=S.landSize){landOffer();return}
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
-    resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');notify('Choose a tee location on the course.');update();
+    resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
