@@ -119,6 +119,7 @@ Second developer handoff (live since December 21, 2026, merged from `preview/gui
 - First use: `firstUse(key,text)` gives one Gus line the first time a new club uses the clock, property map, club funds or a round (`S.seen`).
 - Toasts (`.notice`) sit at `--dock-space` (dock height, set by `crew.js` every sync) so the dock never covers them.
 - Scenery placement shows existing coverage only within 7 tiles of the cursor, fading out.
+- Kit rows (December 22, 2026): on wider screens `.kit-tools` sits in `.kit-scroller` with ‹ › buttons (`data-kit-scroll`) and edge fades shown by `can-prev`/`can-next` from `kitScrollSync()` in `ui.js`. The wheel scrolls the row sideways, the row keeps its scroll on redraw (`panel.dataset.kitRow`), and the selected tile is kept in view. Phones wrap the tiles instead, so arrows and fades are off there.
 - The shot strip's swing meter always keeps its space, so Start swing, Lock power and Strike ball stay in one spot on desktop and phone.
 
 Script and style URLs in `play/index.html` carry a `?v=` tag. Bump it whenever game files change so browsers don't mix old and new files.

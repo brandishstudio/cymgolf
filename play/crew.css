@@ -88,6 +88,17 @@ body.in-round .crew-dock .play-cta{display:none}
 .kit-cat.active{border-color:var(--cr-orange);color:var(--cr-orange);background:var(--cr-orange-soft)}
 .kit-body{grid-column:2;display:flex;align-items:center;gap:12px;min-width:0}
 .kit-tools{display:flex;gap:6px;overflow-x:auto;min-width:0;padding-bottom:4px;scrollbar-width:thin}
+.kit-scroller{position:relative;flex:1 1 auto;min-width:0;display:flex}
+.kit-scroller .kit-tools{flex:1 1 auto;scroll-behavior:auto}
+.kit-scroller.can-next .kit-tools{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 70px),transparent)}
+.kit-scroller.can-prev .kit-tools{-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px);mask-image:linear-gradient(90deg,transparent,#000 70px)}
+.kit-scroller.can-prev.can-next .kit-tools{-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,#000 calc(100% - 70px),transparent)}
+.kit-arrow{position:absolute;top:50%;z-index:2;width:34px;height:34px;margin-top:-19px;display:none;align-items:center;justify-content:center;border:2px solid var(--cr-navy);border-radius:50%;background:#fff8ea;color:var(--cr-navy);font:700 22px/1 var(--ui);cursor:pointer;box-shadow:2px 2px 0 rgba(32,42,68,.25)}
+.kit-arrow:hover{background:var(--cr-orange-soft);border-color:var(--cr-orange);color:var(--cr-orange)}
+.kit-arrow.prev{left:0}.kit-arrow.next{right:0}
+.kit-scroller.can-prev .kit-arrow.prev,.kit-scroller.can-next .kit-arrow.next{display:flex}
+@media(prefers-reduced-motion:no-preference){.kit-scroller.can-next .kit-arrow.next{animation:kit-nudge 1.2s ease-in-out 2 .4s}}
+@keyframes kit-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
 .kit-tile{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;background:none;border:2px solid transparent;color:var(--cr-navy);cursor:pointer;font-family:var(--ui)}
 .kit-tile canvas{width:56px;height:35px;image-rendering:pixelated}
 .kit-tile strong{font-size:12px;line-height:1.1;text-align:center}
@@ -235,6 +246,7 @@ body.crew #dialog[data-crew="score"] .dialog-body{min-height:100dvh;display:flex
   .kit-cat i{display:block;margin-left:auto;font-style:normal;font-size:22px}
   .kit-body{flex-direction:column;align-items:stretch}
   .kit-tools{flex-wrap:wrap;overflow:visible;justify-content:flex-start}
+  .kit-arrow{display:none!important}.kit-scroller .kit-tools{-webkit-mask-image:none!important;mask-image:none!important}
   .kit-tile{width:calc(25% - 5px)}
   .kit-ctx{border-left:0;padding:8px 0 0;border-top:2px solid var(--cr-line);max-width:none}
   .route-kit .rs-row{gap:8px}

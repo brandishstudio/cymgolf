@@ -72,8 +72,8 @@
       body='<div class="kit-route">'+addHoleButton()+'<button class="secondary" data-act="choose-reroute">'+ico('flag')+'<span>Reroute a hole</span><small>$350</small></button>'+landButton()+'<button class="secondary" data-act="property">'+ico('map')+'<span>Property map</span></button></div>';
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
-      body='<div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
-        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+'" title="'+safe(A.toolHint(S.terrain,id))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+safe(name)+'</strong><small>'+cash(t.cost)+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small></button>'}).join('')+'</div>';
+      body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
+        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+'" title="'+safe(A.toolHint(S.terrain,id))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+safe(name)+'</strong><small>'+cash(t.cost)+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small></button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
       if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       else if(armed){
         const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
@@ -207,6 +207,19 @@
     target.querySelectorAll('canvas[data-art]').forEach(c=>{const ctx=c.getContext('2d');window.FairArt.icon(ctx,c.dataset.art,c.width,c.height)});
     window.FairIcons.paint(target);
   }
+  // The facilities and plant rows scroll sideways on wider screens. Arrows and a fade show
+  // when more items sit off either edge, and the row keeps its place when the kit redraws.
+  function kitScrollSync(left){
+    const row=panel.querySelector('.kit-tools'),wrap=row?.parentElement;
+    if(!row||!wrap?.classList.contains('kit-scroller'))return;
+    if(left)row.scrollLeft=left;
+    const sel=row.querySelector('.kit-tile.selected');
+    if(sel){const a=sel.offsetLeft-row.offsetLeft,pad=40;if(a<row.scrollLeft+pad)row.scrollLeft=a-pad;else if(a+sel.offsetWidth>row.scrollLeft+row.clientWidth-pad)row.scrollLeft=a+sel.offsetWidth-row.clientWidth+pad}
+    const update=()=>{const more=row.scrollWidth-row.clientWidth>2;wrap.classList.toggle('can-prev',more&&row.scrollLeft>2);wrap.classList.toggle('can-next',more&&row.scrollLeft+row.clientWidth<row.scrollWidth-2)};
+    if(!row.dataset.sync){row.dataset.sync='1';row.addEventListener('scroll',update,{passive:true});
+    row.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>=Math.abs(e.deltaY)||row.scrollWidth<=row.clientWidth)return;e.preventDefault();row.scrollLeft+=e.deltaY},{passive:false});}
+    update();requestAnimationFrame(update);
+  }
   function panelRender(force=false){
     const r=S.round;
     let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
@@ -214,9 +227,11 @@
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
+    const kitRow=panel.querySelector('.kit-tools'),kitScroll=kitRow&&panel.dataset.kitRow===editor.kit?kitRow.scrollLeft:0;
     panel.dataset.palette=editor.tab;renderKey=key;
     panel.innerHTML=r?roundPanel():designPanel();paintTools(panel);
     const palette=panel.querySelector(".tool-grid");if(palette)palette.scrollTop=scroll;
+    panel.dataset.kitRow=editor.kit||'';kitScrollSync(kitScroll);
   }
   function objective(){
     const e=$('#objective'),g=G.goal(),r=S.round;
@@ -991,6 +1006,8 @@
     if(e.target.id==='feedback-hole'){reportHole=Number(e.target.value);reportTopic=null;refreshFeedback(true)}
   });
   dlg.addEventListener('input',e=>{if(e.target.id==='fee')$('#fee-value').textContent=cash(Number(e.target.value))});
+  panel.addEventListener('click',e=>{const b=e.target.closest('[data-kit-scroll]');if(!b)return;const row=b.parentElement.querySelector('.kit-tools');if(row)row.scrollBy({left:+b.dataset.kitScroll*Math.max(120,row.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  addEventListener('resize',()=>kitScrollSync(0));
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
     if(b.dataset.tab){editor.tab=b.dataset.tab;editor.tool=Object.keys(A.tools).find(k=>A.tools[k].tab===editor.tab&&A.toolAllowed(S.terrain,k));editor.armed=false;update();return}
