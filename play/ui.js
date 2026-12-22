@@ -1157,7 +1157,7 @@
   $('#course-name').textContent=S.name;
   paintLogo();
   $('#club-logo').onclick=()=>{if(S.logo&&!S.round)logoDialog()};
-  document.title=S.name?'CymGolf | '+S.name:'CymGolf';
+  if(S.name)document.title='CymGolf | '+S.name;
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');

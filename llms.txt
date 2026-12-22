@@ -1,0 +1,24 @@
+# CymGolf
+
+> CymGolf is a free golf course building and club management game that runs in a web browser. Players design a course, run the club and play the holes they built. No account or download is needed.
+
+## What you do in CymGolf
+
+- Design the course: shape fairways, bunkers, greens, water, rough and scenery, and route holes from tee to flag, including doglegs.
+- Run the club: set green fees, hire staff, open businesses like a pro shop and snack huts, and keep golfers happy.
+- Play it: take your own shots with a swing meter and try to break par on your course.
+- Grow: start with three holes, buy more land and build up to 18 holes.
+- Chase a perfect score: the 0 to 100 course rating opens at nine holes and is built from golfer reviews, layout, finances, scenery and on-course service.
+- Expect chaos: geese, drone snack deliveries, pranks and other incidents that need repairs.
+
+## Details
+
+- Price: free
+- Platform: any modern web browser on desktop or phone
+- Saves: stored in the player's own browser
+- Landscapes: several, each with its own plants and wildlife, including a walking-only Irish links with caddies
+
+## Links
+
+- [Home](https://cymgolf.com/)
+- [Play CymGolf](https://cymgolf.com/play/)
