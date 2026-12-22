@@ -433,3 +433,62 @@ body.crew .notice{position:fixed;bottom:calc(var(--dock-space,120px) + 10px);z-i
 body.crew.guiding .notice{bottom:calc(var(--dock-space,120px) + 52px)}
 @media(max-width:700px){.guide-done{bottom:calc(var(--dock-space,120px) + 64px)}}
 @media(max-width:700px){body.crew.guiding .crew-dock .play-cta{display:none}}
+
+/* Phones: one compact icon header. Crest opens the Menu; funds and the clock stay in view;
+   Gus and the camera tools open from icons only when they're wanted. */
+.m-head{display:none}
+.gb-goalcopy{display:none;margin:0 0 6px;font-weight:700}
+body.m-layout .gb-goalcopy{display:block}
+body.m-layout .m-head .crew-top .transport .speed:not(.active){display:none}
+body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-speed="1"]{display:inline-flex}
+@media(max-width:700px){
+  body.m-layout .m-head{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:5px;height:48px;padding:0 6px 0 8px;background:var(--cr-paper);border:2px solid var(--cr-navy);box-shadow:3px 3px 0 #1f365940;color:var(--cr-navy);box-sizing:border-box}
+  .m-spacer{flex:1 1 auto;min-width:0}
+  body.m-layout .m-head .crew-plate{position:relative;left:auto;top:auto;right:auto;z-index:auto;display:flex;align-items:center;gap:4px;padding:0;background:none;border:0;box-shadow:none}
+  body.m-layout .m-head .cp-id{display:none}
+  body.m-layout .m-head .cp-crest{width:32px;height:32px;padding-right:0;border-right:0}
+  body.m-layout .m-head .cp-crest canvas,body.m-layout .m-head .cp-crest img{width:32px;height:32px}
+  body.m-layout .m-head .cp-menu{position:absolute;inset:-2px;margin:0;min-height:0;padding:0;font-size:0;background:none;border:2px solid transparent;border-radius:4px}
+  body.m-layout .m-head .cp-menu i{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:15px;height:15px;font:700 9px/1 var(--ui);font-style:normal;color:#fff;background:var(--cr-orange);border:2px solid var(--cr-paper);border-radius:50%}
+  body.m-layout .m-head .cp-menu:focus-visible,body.m-layout .m-head .cp-menu[aria-expanded="true"]{border-color:var(--cr-orange);background:none}
+  body.m-layout .m-head .crew-menu{position:fixed;left:8px;top:calc(62px + env(safe-area-inset-top));width:min(320px,calc(100vw - 16px))}
+  body.m-layout .m-head .crew-top{position:static;display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;overflow:hidden;padding-left:6px;margin-left:4px;border-left:2px solid var(--cr-line);height:32px}
+  body.m-layout .m-head .crew-top>*{background:none;border:0;box-shadow:none}
+  body.m-layout .m-head .crew-top .metrics{padding:0}
+  body.m-layout .m-head .crew-top .metric{padding:0 2px;gap:4px}
+  body.m-layout .m-head .crew-top .metric-icon{--size:18px}
+  body.m-layout .m-head .crew-top .metric strong{font-size:14px}
+  body.m-layout .m-head .crew-top .transport{padding:0 0 0 5px;gap:2px;border-left:2px solid var(--cr-line);border-top:0}
+  body.m-layout .m-head .crew-top .clock{gap:4px}
+  body.m-layout .m-head .crew-top .clock .ico,body.m-layout .m-head .crew-top #day,body.m-layout .m-head .crew-top .clock-dot{display:none}
+  body.m-layout .m-head .crew-top #clock-time{font-size:12.5px;white-space:nowrap}
+  body.m-layout .m-head .crew-top .transport-button,body.m-layout .m-head .crew-top .speed{min-width:28px;min-height:30px;padding:0 4px}
+  .m-icon{position:relative;flex:none;width:36px;height:36px;display:grid;place-items:center;background:#fff8ea;border:2px solid #b3a57e;color:var(--cr-navy);padding:0;cursor:pointer}
+  .m-icon .ico{--size:22px}
+  .m-icon.m-gus .ico{--size:26px}
+  .m-icon.active,.m-icon[aria-expanded="true"]{border-color:var(--cr-orange);background:var(--cr-orange-soft)}
+  .m-dot{position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:var(--cr-orange);border:2px solid var(--cr-paper)}
+  .m-dot[hidden]{display:none}
+  /* Gus: no standing bar on phones; his panel and new-tip bubble drop from the header icon. */
+  body.m-layout .gus-bar{top:calc(58px + env(safe-area-inset-top));left:8px;right:8px;width:auto;pointer-events:none}
+  body.m-layout .gus-bar .gb-line{display:none}
+  body.m-layout .gus-bar .gb-bubble,body.m-layout .gus-bar .gb-panel{pointer-events:auto}
+  body.m-layout .gus-bar .gb-bubble::before,body.m-layout .gus-bar .gb-panel::before{left:auto;right:53px}
+  body.m-layout .gus-bar .gb-bubble::after,body.m-layout .gus-bar .gb-panel::after{left:auto;right:55px}
+  /* Camera tools and the property map switch: hidden until the camera icon opens them. */
+  body.m-layout .map-top{display:none!important}
+  body.m-layout.m-cam-open .map-top,body.m-layout.plan-view .map-top{display:flex!important;top:calc(62px + env(safe-area-inset-top));left:8px;right:8px}
+  /* Grounds kit: a row of four icon buttons instead of a tall list. */
+  body.m-layout .kit-head{padding:0 0 6px;margin-bottom:6px;border-bottom-width:2px}
+  body.m-layout .kit-head b{font-size:17px}
+  body.m-layout .kit-head .kit-move{min-height:34px}
+  body.m-layout .kit-cats{flex-direction:row;gap:6px}
+  body.m-layout .kit-cat{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;gap:3px;padding:6px 2px 5px;font-size:12px;line-height:1.15;text-align:center}
+  body.m-layout .kit-cat canvas{width:44px;height:28px}
+  body.m-layout .kit-cat i{display:none}
+  body.m-layout .kit-cat span{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  body.m-layout .m-head .crew-top .metric strong{font-size:13px}
+  body.m-layout .m-head .crew-top #clock-time{font-size:12px}
+}

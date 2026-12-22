@@ -71,7 +71,7 @@
   document.addEventListener('click', e => { if (!menu.hidden && !plate.contains(e.target)) setMenu(false) }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); btn.focus() } });
   // Dialogs sit in the top layer; keep the plate usable above them by moving it into an open dialog.
-  const home = () => { if (plate.parentElement !== body) body.append(plate) };
+  const home = () => { const want = body.classList.contains('m-layout') ? document.querySelector('.m-head') : body; if (want && plate.parentElement !== want) { if (want === body) body.append(plate); else want.prepend(plate) } };
 
   function sync() {
     const G = window.FairGame; if (!G || !G.s) return;
@@ -92,6 +92,42 @@
     const open = document.querySelector('dialog#dialog[open]');
     if (open && (open.dataset.crew === 'club' || open.dataset.crew === 'score')) { if (plate.parentElement !== open) open.append(plate) } else home();
   }
+  // Phones: one compact icon header. The club plate (crest opens the Menu) and the funds and
+  // clock sit in it, and icons open Gus and the camera tools only when they're wanted.
+  const phone = window.matchMedia('(max-width:700px)');
+  const mhead = document.createElement('div');
+  mhead.className = 'm-head';
+  mhead.innerHTML = '<span class="m-spacer"></span>' +
+    '<button class="m-icon m-gus" aria-label="Gus and your next goal" aria-expanded="false" aria-controls="gb-panel"><i class="ico" data-icon="keeper" aria-hidden="true"></i><b class="m-dot" hidden></b></button>' +
+    '<button class="m-icon m-cam" aria-label="Camera and property map" aria-expanded="false"><i class="ico" data-icon="view" aria-hidden="true"></i></button>';
+  body.append(mhead);
+  window.FairIcons?.paint?.(mhead);
+  const camBtn = mhead.querySelector('.m-cam'), gusBtn = mhead.querySelector('.m-gus');
+  function setCam(open) { body.classList.toggle('m-cam-open', open); camBtn.setAttribute('aria-expanded', String(open)) }
+  camBtn.addEventListener('click', e => { e.stopPropagation(); setCam(!body.classList.contains('m-cam-open')) });
+  document.addEventListener('click', e => { const mt = $('.map-top'); if (body.classList.contains('m-cam-open') && e.isTrusted && !camBtn.contains(e.target) && !(mt && mt.contains(e.target))) setCam(false) }, true);
+  function placeHeader() {
+    const on = phone.matches;
+    body.classList.toggle('m-layout', on);
+    const spacer = mhead.querySelector('.m-spacer');
+    if (on) {
+      if (plate.parentElement === body) mhead.insertBefore(plate, spacer);
+      if (top.parentElement !== mhead) mhead.insertBefore(top, spacer);
+    } else {
+      if (plate.parentElement === mhead) body.append(plate);
+      if (top.parentElement === mhead) body.append(top);
+      setCam(false);
+    }
+  }
+  // Phones show only the current speed; tapping it steps to the next one.
+  top.addEventListener('click', e => {
+    const sp = e.target.closest('.speed'); if (!sp || !body.classList.contains('m-layout') || !sp.classList.contains('active') || !e.isTrusted) return;
+    const all = [...top.querySelectorAll('.speed')], next = all[(all.indexOf(sp) + 1) % all.length];
+    e.preventDefault(); e.stopPropagation(); setTimeout(() => next.click(), 0);
+  }, true);
+  phone.addEventListener?.('change', placeHeader);
+  placeHeader();
+
   // Gus bar: one slim line under the club plate with the current objective. New tips pop out as a
   // speech bubble for a few seconds; tapping the bar opens his latest tip and the objectives link.
   const gus = document.createElement('div');
@@ -101,7 +137,7 @@
     '<span class="gb-goal"><b class="gb-title"></b><span class="gb-track" aria-hidden="true"><span></span></span><small class="gb-count"></small><small class="gb-reward"></small></span>' +
     '<i class="gb-chev" aria-hidden="true">▾</i></button>' +
     '<div class="gb-bubble" hidden role="status"></div>' +
-    '<div class="gb-panel" id="gb-panel" hidden><p class="gb-tip"></p><p class="gb-more" hidden></p><div class="gb-actions"><button class="gb-next">Next tip</button><button class="gb-all">All objectives</button></div></div>';
+    '<div class="gb-panel" id="gb-panel" hidden><p class="gb-goalcopy"></p><p class="gb-tip"></p><p class="gb-more" hidden></p><div class="gb-actions"><button class="gb-next">Next tip</button><button class="gb-all">All objectives</button></div></div>';
   body.append(gus);
   window.FairIcons?.paint?.(gus);
   const line = gus.querySelector('.gb-line'), bubble = gus.querySelector('.gb-bubble'), gpanel = gus.querySelector('.gb-panel');
@@ -109,11 +145,13 @@
   const tipText = () => ($('#tip')?.textContent || '').trim();
   function setOpen(open) {
     gpanel.hidden = !open; line.setAttribute('aria-expanded', String(open)); gus.classList.toggle('open', open);
+    gusBtn.setAttribute('aria-expanded', String(open)); gusBtn.classList.toggle('active', open); if (open) gusBtn.querySelector('.m-dot').hidden = true;
     if (open) { hideBubble(); gus.querySelector('.gb-tip').textContent = tipText() }
   }
   function hideBubble() { clearTimeout(bubbleTimer); bubble.hidden = true; gus.classList.remove('talking') }
   function showBubble(text) {
     if (!text || !gpanel.hidden || body.classList.contains('plan-view') || window.FairTour?.active?.() || performance.now() < holdUntil) return;
+    if (body.classList.contains('m-layout')) gusBtn.querySelector('.m-dot').hidden = false;
     bubble.innerHTML = '<b>Gus:</b> '; bubble.append(text); bubble.hidden = false; gus.classList.add('talking');
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideBubble, Math.min(11000, 4000 + text.length * 45));
   }
@@ -126,13 +164,16 @@
     gus.querySelector('.gb-count').textContent = o.querySelector('.progress-row small')?.textContent || '';
     gus.querySelector('.gb-reward').textContent = o.querySelector('.reward')?.textContent || '';
     gus.querySelector('.gb-all').hidden = !o.querySelector('[data-objectives]');
+    const cnt = o.querySelector('.progress-row small')?.textContent || '', rew = o.querySelector('.reward')?.textContent || '';
+    gus.querySelector('.gb-goalcopy').textContent = title ? 'Next goal: ' + title + (cnt ? ' (' + cnt + ')' : '') + (rew ? ', ' + rew : '') : '';
     line.setAttribute('aria-label', 'Gus. Next goal: ' + title + '. ' + (o.querySelector('.progress-row small')?.textContent || ''));
   }
   line.addEventListener('click', () => setOpen(gpanel.hidden));
+  gusBtn.addEventListener('click', e => { e.stopPropagation(); setCam(false); setOpen(gpanel.hidden) });
   bubble.addEventListener('click', () => { hideBubble(); setOpen(true) });
   gus.querySelector('.gb-next').addEventListener('click', () => { $('#next-tip')?.click(); gus.querySelector('.gb-tip').textContent = tipText() });
   gus.querySelector('.gb-all').addEventListener('click', () => { setOpen(false); $('#objective [data-objectives]')?.click() });
-  document.addEventListener('click', e => { if (e.isTrusted && !gpanel.hidden && !gus.contains(e.target)) setOpen(false) }, true);
+  document.addEventListener('click', e => { if (e.isTrusted && !gpanel.hidden && !gus.contains(e.target) && !gusBtn.contains(e.target)) setOpen(false) }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !gpanel.hidden) { setOpen(false); line.focus() } });
   const watch = () => {
     const o = $('#objective'), t = $('#tip');
