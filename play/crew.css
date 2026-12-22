@@ -504,3 +504,6 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 .kit-tile{position:relative}
 .kit-prog{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:44px;height:3px;background:#d9d3b8;border-radius:2px;overflow:hidden}
 .kit-prog b{display:block;height:100%;background:#d8742c;border-radius:2px}
+
+/* Insurance and prevention cards: a small isometric pixel picture above each title, like the kit tiles */
+.protect-art{display:block;width:80px;height:50px;margin:0 0 4px;image-rendering:pixelated}

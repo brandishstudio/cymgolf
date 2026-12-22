@@ -744,7 +744,7 @@
     const opened=[...mount.querySelectorAll('details[open]')].map(el=>el.id);
     const focused=mount.contains(document.activeElement)?document.activeElement:null;
     const top=dlg.scrollTop;
-    mount.innerHTML=window.FairDisasterPanel.build(G,safe);incidentStamp=stamp;
+    mount.innerHTML=window.FairDisasterPanel.build(G,safe);incidentStamp=stamp;mount.querySelectorAll('[data-protect-art]').forEach(c=>window.FairArt?.icon(c.getContext('2d'),c.dataset.protectArt,c.width,c.height));
     for(const id of opened)$('#'+id).open=true;
     if(focused){
       const selector=focused.dataset.repair?'[data-repair="'+focused.dataset.repair+'"]':

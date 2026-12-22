@@ -723,10 +723,69 @@
     p.line(-8,-13,8,-13,'#e3cb8c');p.line(-8,-6,8,-6,'#e3cb8c');
     p.box(-5,-11,3,3,'#8bb682');p.line(0,-10,6,-10,'#f4e7b8');p.line(0,-8,4,-8,'#f4e7b8');
   }
-  const painters={sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // Protection pictures for the Insurance and prevention cards (and later, the course).
+  function isoBox(p,x,y,a,h,top,left,right){const b=a/2;
+    p.poly([[x-a,y],[x,y+b],[x,y+b-h],[x-a,y-h]],left);p.poly([[x,y+b],[x+a,y],[x+a,y-h],[x,y+b-h]],right);
+    p.poly([[x-a,y-h],[x,y+b-h],[x+a,y-h],[x,y-b-h]],top)}
+  function policy(p){
+    shadow(p,1,1,11,3);
+    p.line(0,-2,0,-17,'#6e4426');p.line(-6,0,-3,-19,'#8a5a36');p.line(6,0,3,-19,'#8a5a36');p.line(-5,0,-2,-19,'#a86b40');p.line(7,0,4,-19,'#7a4a2a');
+    p.box(-10,-13,20,2,'#7a4a2a');p.box(-10,-13,20,1,'#a86b40');
+    p.box(-10,-31,20,18,'#7a4a2a');p.box(-9,-30,18,16,'#a86b40');p.box(-8,-29,16,14,'#fbf5e3');
+    p.line(-5,-27,4,-27,'#2c4a78');p.line(-6,-24,5,-24,'#9aa3ad');p.line(-6,-22,5,-22,'#9aa3ad');p.line(-6,-20,1,-20,'#9aa3ad');
+    p.box(1,-18,2,4,'#c0392b');p.box(5,-18,2,4,'#c0392b');p.oval(4,-19,3,3,'#e2a93a');p.oval(4,-19,2,2,'#f5cf6a');p.dot(4,-19,'#e2a93a');
+  }
+  function gate(p){
+    shadow(p,0,1,18,5);
+    const pillar=(x,y)=>{isoBox(p,x,y,4,19,'#d2cec4','#b9b5ab','#9a968c');isoBox(p,x,y-19,5,2,'#a19d94','#8d8980','#7e7a72');p.box(x-1,y-26,3,4,'#2e2a26');p.box(x-1,y-25,3,2,'#f5c86f');p.dot(x,y-25,'#fff3cc')};
+    pillar(13,-5);
+    for(let i=0;i<=8;i++){const t=i/8,x=-9+t*18,y=-.5-t*9,arch=Math.round(Math.sin(t*Math.PI)*2);p.line(x,y-1,x,y-13-arch,i%4===0?'#56645a':'#2f3a33')}
+    p.line(-9,-2,9,-11,'#2f3a33');p.line(-9,-3,9,-12,'#56645a');p.line(-9,-13,0,-19,'#2f3a33');p.line(0,-19,9,-24,'#2f3a33');
+    p.line(-9,-8,9,-17,'#2f3a33');p.box(-1,-12,2,3,'#e2b44a');p.dot(0,-15,'#e2b44a');p.dot(-5,-13,'#e2b44a');p.dot(5,-18,'#e2b44a');
+    pillar(-13,4);
+  }
+  function securityCam(p){
+    shadow(p,0,1,6,2);
+    p.poly([[-16,-22],[-22,-2],[-10,0],[-12,-22]],'#cfe8f222');
+    p.oval(0,0,4,1.6,'#5f6770');p.box(-1,-29,3,29,'#8a939c');p.box(1,-29,1,29,'#646c75');
+    p.line(0,-28,-6,-28,'#8a939c');p.line(0,-27,-6,-27,'#646c75');
+    p.poly([[-16,-30],[-4,-31],[-3,-26],[-14,-24]],'#eef0f2');p.poly([[-14,-24],[-3,-26],[-3,-24],[-13,-22]],'#c3c8cd');
+    p.poly([[-19,-29],[-15,-30],[-14,-24],[-18,-23]],'#2b2f36');p.box(-18,-28,2,3,'#4a6a8a');p.dot(-17,-27,'#bfe0ff');
+    p.box(-6,-30,2,2,'#ff3b30');p.dot(-6,-31,'#ff8a80');
+  }
+  function guard(p){
+    p.poly([[5,-11],[22,-3],[19,3],[3,-6]],'#fff1a84a');p.oval(19,0,5,2.4,'#fff1a866');
+    shadow(p,0,0,6,2);
+    p.box(-4,-9,3,9,'#1f2f4a');p.box(1,-9,3,9,'#18263d');p.box(-5,-1,4,2,'#1a1a1a');p.box(1,-1,4,2,'#1a1a1a');
+    p.box(-5,-19,10,11,'#2c4a78');p.box(-5,-19,10,2,'#3d5f94');p.box(2,-19,3,11,'#25406a');p.box(-3,-16,2,2,'#f2c24a');p.line(-5,-9,4,-9,'#18263d');
+    p.box(-4,-26,8,7,'#e0b48c');p.box(2,-26,2,7,'#c99a74');p.dot(1,-23,'#2a2218');
+    p.box(-5,-29,10,4,'#1f2f4a');p.box(3,-27,4,2,'#1f2f4a');p.box(-3,-28,3,1,'#f2c24a');
+    p.box(4,-17,4,3,'#2c4a78');p.box(7,-16,3,2,'#e0b48c');p.box(8,-17,4,3,'#3a3a3a');p.dot(11,-16,'#fff7c2');
+  }
+  function drain(p){
+    p.poly([[-16,0],[0,8],[0,11],[-16,3]],'#9a7b53');p.poly([[0,8],[16,0],[16,3],[0,11]],'#715e45');
+    p.poly([[-16,0],[0,8],[16,0],[0,-8]],'#86b366');p.line(-16,0,0,-8,'#9fc97a');p.line(0,-8,16,0,'#7aa65b');
+    p.poly([[-15,-2],[-8,-6],[-4,-4],[-10,-1]],'#7fb6c8');p.poly([[-10,-1],[-4,-4],[-2,-1],[-6,1]],'#8fc4d4');
+    p.poly([[-8,0],[0,4],[8,0],[0,-4]],'#5a6066');p.poly([[-7,0],[0,3.5],[7,0],[0,-3.5]],'#2b2f33');
+    for(let i=-5;i<=5;i+=2)p.line(i-1.5,(Math.abs(i)<=5?0:0)-1.5+Math.abs(i)*.0,i+1.5,1.5,'#9aa0a6');
+    p.dot(-12,-3,'#e6f2f7');p.dot(-6,-1,'#e6f2f7');p.dot(9,-4,'#a8d28a');p.dot(11,2,'#a8d28a');
+  }
+  function fence(p){
+    shadow(p,0,1,18,5);
+    const post=(x,y)=>{p.box(x-1,y-13,3,13,'#8a5a36');p.box(x+1,y-13,1,13,'#6e4426');p.box(x-2,y-14,4,2,'#9c6a42')};
+    post(14,-7);post(0,0);
+    [5,9].forEach(h=>{p.line(-14,7-h,14,-7-h,'#c3c8cd');p.line(-14,8-h,14,-6-h,'#9aa0a6')});
+    for(let x=-11;x<14;x+=5)p.line(x,6-x/2-4,x,6-x/2-9,'#c3c8cd');
+    post(-14,7);
+    const gx=5,gy=9;p.oval(gx+2,gy+1,6,2,'#294e452e');p.oval(gx+1,gy-2,5,2.5,'#7b7a74');p.oval(gx,gy-3,4,2,'#9c9b94');p.box(gx+4,gy-3,3,2,'#f4f1e6');
+    p.line(gx-3,gy-3,gx-4,gy-8,'#2a2a2a');p.line(gx-2,gy-3,gx-3,gy-8,'#2a2a2a');p.box(gx-6,gy-10,4,3,'#2a2a2a');p.dot(gx-5,gy-8,'#f4f1e6');p.box(gx-9,gy-9,3,1,'#e8a33a');p.dot(gx-5,gy-10,'#ffffff');
+    p.line(gx,gy,gx,gy+1,'#e8a33a');p.line(gx+2,gy,gx+2,gy+1,'#e8a33a');
+  }
+  const painters={policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
+    policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
     bar:[86,82,43,57],drivingRange:[112,86,56,59],ballroom:[86,86,43,60],spa:[86,78,43,53],lodge:[86,88,43,62],
