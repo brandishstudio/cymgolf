@@ -85,6 +85,7 @@
     body.classList.toggle('plan-view', !!window.FairUI?.overview?.());
     body.classList.toggle('routing', !!panel?.querySelector('.route-kit'));
     const dh = Math.round(dock.getBoundingClientRect().height) + 8;
+    body.style.setProperty('--dock-space', dh + 'px');
     const cur = parseInt(body.style.getPropertyValue('--dock-h')) || 0;
     if (S.round && (!wasRound || Math.abs(cur - dh) > 40)) { body.style.setProperty('--dock-h', dh + 'px'); setTimeout(() => window.FairUI?.center(), 80) }
     body.classList.toggle('kit-collapsed', panel?.querySelector('.kit')?.dataset.sheet === 'closed' || !!panel?.querySelector('.route-kit,.shot-strip'));
@@ -100,11 +101,11 @@
     '<span class="gb-goal"><b class="gb-title"></b><span class="gb-track" aria-hidden="true"><span></span></span><small class="gb-count"></small><small class="gb-reward"></small></span>' +
     '<i class="gb-chev" aria-hidden="true">▾</i></button>' +
     '<div class="gb-bubble" hidden role="status"></div>' +
-    '<div class="gb-panel" id="gb-panel" hidden><p class="gb-tip"></p><div class="gb-actions"><button class="gb-next">Next tip</button><button class="gb-all">All objectives</button></div></div>';
+    '<div class="gb-panel" id="gb-panel" hidden><p class="gb-tip"></p><p class="gb-more" hidden></p><div class="gb-actions"><button class="gb-next">Next tip</button><button class="gb-all">All objectives</button></div></div>';
   body.append(gus);
   window.FairIcons?.paint?.(gus);
   const line = gus.querySelector('.gb-line'), bubble = gus.querySelector('.gb-bubble'), gpanel = gus.querySelector('.gb-panel');
-  let bubbleTimer = 0, lastTip = '';
+  let bubbleTimer = 0, lastTip = '', goalOverride = null, holdUntil = 0;
   const tipText = () => ($('#tip')?.textContent || '').trim();
   function setOpen(open) {
     gpanel.hidden = !open; line.setAttribute('aria-expanded', String(open)); gus.classList.toggle('open', open);
@@ -112,13 +113,13 @@
   }
   function hideBubble() { clearTimeout(bubbleTimer); bubble.hidden = true; gus.classList.remove('talking') }
   function showBubble(text) {
-    if (!text || !gpanel.hidden || body.classList.contains('plan-view') || window.FairTour?.active?.()) return;
+    if (!text || !gpanel.hidden || body.classList.contains('plan-view') || window.FairTour?.active?.() || performance.now() < holdUntil) return;
     bubble.innerHTML = '<b>Gus:</b> '; bubble.append(text); bubble.hidden = false; gus.classList.add('talking');
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(hideBubble, Math.min(11000, 4000 + text.length * 45));
   }
   function readGoal() {
-    const o = $('#objective'); if (!o) return;
-    const title = o.querySelector('h3')?.textContent || '', bar = o.querySelector('.progress-track>span');
+    const o = $('#objective'); if (!o || performance.now() < holdUntil) return;
+    const title = goalOverride || o.querySelector('h3')?.textContent || '', bar = o.querySelector('.progress-track>span');
     gus.querySelector('.gb-title').textContent = title;
     gus.querySelector('.gb-track').hidden = !bar;
     if (bar) gus.querySelector('.gb-track>span').style.width = bar.style.width;
@@ -148,5 +149,10 @@
     // Phones start a little closer in so the course reads at thumb size.
     if (window.matchMedia('(max-width:700px)').matches) setTimeout(() => { const z = $('#zoom-in'); if (z) { z.click(); z.click() } }, 400);
   });
-  window.FairCrew = Object.freeze({ sync, setMenu, gus: { open: setOpen, say: showBubble } });
+  const gusGoal = (title, more) => {
+    if (goalOverride === title && (gus.querySelector('.gb-more').textContent || null) === (more || null)) return;
+    goalOverride = title; const m = gus.querySelector('.gb-more'); m.textContent = more || ''; m.hidden = !more; readGoal();
+  };
+  const gusHold = ms => { holdUntil = performance.now() + ms; hideBubble(); setTimeout(readGoal, ms + 50) };
+  window.FairCrew = Object.freeze({ sync, setMenu, gus: { open: setOpen, say: showBubble, goal: gusGoal, hold: gusHold } });
 })();

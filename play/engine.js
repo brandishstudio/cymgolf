@@ -552,7 +552,11 @@
     if(steepDune(x,y))return 'That dune face is too steep for a tee or green. Build in a valley between the dunes, or use Level ground first.';
     return '';
   }
-  function makeHole(tee,pin,index=-1,bend=null){
+  // The one set of routing rules. The routing panel calls this on every edit to show the green check,
+  // the correction and whether Confirm route is enabled; makeHole calls it again before building.
+  // Distances are compared in whole yards, the same numbers the player sees.
+  const MIN_HOLE_YD=95,MIN_PAST_BEND_YD=60;
+  function checkHole(tee,pin,index=-1,bend=null){
     const old=s.holes[index],redo=!!old;
     if(index!==-1&&!old)return {error:'Choose an existing hole.'};
     if(redo&&disasters.book.active?.hole===old.id)return {error:'Repair this hole before rerouting it.'};
@@ -560,20 +564,28 @@
     const price=redo?350:HOLE_COST;
     if(!redo&&s.landSize<18&&s.holes.length>=s.landSize)return {error:'Expand the grounds to open hole '+(s.holes.length+1)+'.'};
     if(!redo&&s.holes.length>=18)return {error:'All 18 holes are open.'};
-    if(s.cash<price)return {error:'This construction costs '+money(price)+'.'};
-    const problem=validEndpoint(tee.x,tee.y,index)||validEndpoint(pin.x,pin.y,index);
-    if(problem)return {error:problem};
+    const line=bend?[tee,bend,pin]:[tee,pin],yards=Math.round(lineYards(line));
+    const out=(error,fix,kind)=>({error,fix:fix||error,kind,yards,price});
+    const tp=validEndpoint(tee.x,tee.y,index);if(tp)return out(tp,tp,'tee');
+    const pp=validEndpoint(pin.x,pin.y,index);if(pp)return out(pp,pp,'pin');
     let turn=0;
     if(bend){
-      const bendProblem=validBend(tee,bend);if(bendProblem)return {error:bendProblem};
-      if(A.distance(bend,pin)*A.YARDS<60)return {error:'Set the pin at least 60 yards past the bend.'};
+      const bendProblem=validBend(tee,bend);if(bendProblem)return out(bendProblem,bendProblem,'bend');
+      const past=Math.round(A.distance(bend,pin)*A.YARDS);
+      if(past<MIN_PAST_BEND_YD)return out('Set the pin at least 60 yards past the bend.','Move the flag at least '+(MIN_PAST_BEND_YD-past)+' yd farther past the bend.','short');
       turn=turnOf(tee,bend,pin);
-      if(Math.abs(turn)<20)return {error:'That is nearly straight. Move the flag farther to one side, or build the hole straight.'};
-      if(Math.abs(turn)>110)return {error:'That turn is too sharp for golfers. Swing the flag back toward the tee side.'};
+      if(Math.abs(turn)<20)return out('That is nearly straight. Move the flag farther to one side, or build the hole straight.','Nearly straight. Move the flag farther to one side, or turn Dogleg off.','turn');
+      if(Math.abs(turn)>110)return out('That turn is too sharp for golfers. Swing the flag back toward the tee side.','Too sharp a turn. Swing the flag back toward the tee side.','turn');
     }
-    const line=bend?[tee,bend,pin]:[tee,pin];
-    if(lineYards(line)<95)return {error:'Set the pin at least 95 yards from the tee.'};
-    const yards=Math.round(lineYards(line)),par=yards<226?3:yards<440?4:5,id=redo?old.id:s.holes.length+1;
+    if(yards<MIN_HOLE_YD)return out('Set the pin at least 95 yards from the tee.','Move the flag at least '+(MIN_HOLE_YD-yards)+' yd farther from the tee.','short');
+    if(s.cash<price)return out('This construction costs '+money(price)+'.','This hole costs '+money(price)+'. Earn a little more first.','cash');
+    return {ok:true,yards,par:yards<226?3:yards<440?4:5,turn,line,price};
+  }
+  function makeHole(tee,pin,index=-1,bend=null){
+    const check=checkHole(tee,pin,index,bend);
+    if(!check.ok)return {error:check.error};
+    const old=s.holes[index],redo=!!old,price=check.price,turn=check.turn,line=check.line;
+    const yards=check.yards,par=check.par,id=redo?old.id:s.holes.length+1;
     const h={id,name:redo?old.name:holeNames[(id-4)%holeNames.length],tee,pin,yards,par,rerouted:redo};
     if(bend){h.points=line.map(p=>[p.x,p.y]);h.dogleg=turn>0?'right':'left'}
     if(redo){
@@ -1188,5 +1200,5 @@
     touch();save();
   }
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,makeHole,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

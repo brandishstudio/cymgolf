@@ -90,17 +90,30 @@
     if(editor.hole)return '<div class="kit route-mode" data-sheet="'+editor.sheet+'" data-step="'+editor.kitStep+'">'+sheet+routeKit()+'</div>';
     return '<div class="kit" data-sheet="'+editor.sheet+'" data-step="'+editor.kitStep+'">'+sheet+strip+'</div>';
   }
+  // Route state for the panel and the map, straight from the game's own rules (G.checkHole).
+  function routeCheck(){
+    if(!editor.hole||!editor.draft||!editor.pin)return null;
+    return G.checkHole(editor.draft,editor.pin,editor.redo,editor.bend);
+  }
   function routeKit(){
     const tee=!!editor.draft,bendStep=tee&&editor.dogleg&&!editor.bend,pin=!!editor.pin,cur=!tee?'tee':bendStep?'bend':'green';
+    const check=routeCheck(),valid=!!check?.ok;
     const step=(id,label,done)=>'<span class="rs-step'+(done?' done':cur===id?' cur':'')+'">'+(done?'<i aria-hidden="true">✓</i>':'')+label+'</span>';
-    const line=pin?(editor.bend?[editor.draft,editor.bend,editor.pin]:[editor.draft,editor.pin]):null,yd=line?Math.round(G.lineYards(line)):0,par=yd<226?3:yd<440?4:5;
+    const yd=check?check.yards:0,par=yd<226?3:yd<440?4:5;
     const id=editor.redo<0?S.holes.length+1:S.holes[editor.redo].id,cost=editor.redo<0?G.HOLE_COST:350;
-    const hint=cur==='tee'?'Tap a grassy tile for the tee.':cur==='bend'?'Tap where the fairway turns, at least 100 yd out.':pin?'Tap again to move the green, or confirm the route.':editor.bend?'Tap a spot at least 60 yd past the bend for the green.':'Tap a spot at least 95 yd away for the green.';
-    return '<div class="route-kit"><div class="rs-row"><button class="kit-handle rs-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button><span class="rs-title">Hole '+id+' <small>'+cash(cost)+'</small></span><span class="rs-steps">'+step('tee','Tee',tee)+(editor.dogleg?step('bend','Bend',!!editor.bend):'')+step('green','Green',pin)+'</span>'+
-      '<span class="rs-yd">'+(pin?yd+' yd · Par '+par:'')+'</span>'+
-      '<button class="kit-icon rs-shape" data-act="'+(editor.dogleg?'hole-straight':'hole-dogleg')+'" aria-pressed="'+editor.dogleg+'">'+(editor.dogleg?'Dogleg on':'Dogleg')+'</button>'+
+    let hint,warn=false;
+    if(editor.routeMsg){hint=editor.routeMsg;warn=true}
+    else if(cur==='tee')hint='Choose a grassy tile for the tee.';
+    else if(cur==='bend')hint='Tap where the fairway turns, at least 100 yd from the tee.';
+    else if(!pin)hint=editor.bend?'Place the flag at least 60 yd past the bend.':'Place the flag at least '+G.MIN_HOLE_YD+' yd from the tee.';
+    else if(valid)hint=yd+' yd · Par '+par+'. Tap to move the flag, or confirm the route.';
+    else{hint=yd+' yd · '+check.fix;warn=true}
+    const showDogleg=editor.dogleg||valid;
+    return '<div class="route-kit'+(valid?' valid':'')+'"><div class="rs-row"><button class="kit-handle rs-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button><span class="rs-title">Hole '+id+' <small>'+cash(cost)+'</small></span><span class="rs-steps">'+step('tee','Tee',tee)+(editor.dogleg?step('bend','Bend',!!editor.bend):'')+step('green','Green',valid)+'</span>'+
+      '<p class="rs-hint'+(warn?' warn':'')+(valid?' ok':'')+'" role="status" aria-live="polite">'+safe(hint)+'</p>'+
+      (showDogleg?'<button class="kit-icon rs-shape" data-act="'+(editor.dogleg?'hole-straight':'hole-dogleg')+'" aria-pressed="'+editor.dogleg+'">'+(editor.dogleg?'Dogleg on':'Dogleg')+'</button>':'')+
       '<button class="kit-icon" data-act="route-undo" aria-label="Undo the last step" '+(tee?'':'disabled')+'>'+ico('undo')+'</button><button class="kit-icon" data-act="cancel-hole">Cancel</button>'+
-      '<button class="primary navy rs-confirm" data-act="route-confirm" '+(pin?'':'disabled')+'>Confirm route</button></div><p class="rs-hint">'+hint+'</p></div>';
+      '<button class="primary navy rs-confirm'+(valid?' ready':'')+'" data-act="route-confirm" '+(valid?'':'disabled aria-disabled="true"')+'>Confirm route</button></div></div>';
   }
   function crewShot(){
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
@@ -197,7 +210,7 @@
   function panelRender(force=false){
     const r=S.round;
     let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
-    key+='|'+(crew()?[!!editor.pickReroute,editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,S.cash>=0].join(','):'');
+    key+='|'+(crew()?[!!editor.pickReroute,editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,editor.bend?.x,editor.bend?.y,editor.draft?.x,editor.draft?.y,editor.routeMsg,editor.hole&&editor.pin?S.cash>=(editor.redo<0?G.HOLE_COST:350):0,editor.redo].join(','):'');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
     const scroll=sameTab?(panel.querySelector(".tool-grid")?.scrollTop||0):0;
@@ -265,6 +278,7 @@
     return courseScore;
   }
   function update(){
+    if(typeof guideSync==='function')queueMicrotask(guideSync);
     {const ad=document.getElementById('disaster-alert');if(G.disasterAlertPending()&&ad&&!ad.open)queueMicrotask(()=>openDisasterAlert())}
     updateMessages();
     const req=G.requests,incident=G.disasters.book.active;
@@ -374,15 +388,45 @@
   $('#noticeboard').addEventListener('click',notices);
   // One hole, one charge: the classic flow commits on the flag tap, the grounds-crew flow on Confirm route.
   function commitHole(pt){
+    const guided=guideActive();
     const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
-    if(result.error){sound('error');notify(result.error);return false}
+    if(result.error){sound('error');if(crew()&&editor.hole){editor.routeMsg=result.error;update()}else notify(result.error);return false}
     const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+(result.award?' Club award +'+cash(result.award)+'.':'');
-      notify(msg);setTip(msg);update();
+      if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
     return true;
   }
-  function resetBuild(){guidedBuild=false;editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
+  // Guided build: new clubs open hole 4 with the real tools instead of a card tour. The step comes from
+  // the current state (no tee, no valid flag, ready), so cancelling or coming back to a draft lands on the
+  // right step. S.guideDone is only ever false for clubs started after this shipped.
+  let guideLast='',guideHoldUntil=0;
+  function guideActive(){return crew()&&S.guideDone===false&&S.holes.length===3&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!S.round}
+  function guideStep(){if(!editor.hole||editor.redo>=0)return 'add';if(!editor.draft)return 'tee';if(editor.dogleg&&!editor.bend)return 'flag';return routeCheck()?.ok?'confirm':'flag'}
+  const GUIDE_TIPS={add:'You’ve got three holes. Let’s build the fourth. Tap Add a hole.',tee:'Choose a grassy tile for the tee.',flag:'Place the flag at least 95 yd from the tee.',confirm:'That works. Confirm the route to open hole 4.'};
+  function guideSync(){
+    const on=guideActive(),step=on?guideStep():'';
+    document.body.classList.toggle('guiding',on);
+    for(const k of ['add','tee','flag','confirm'])document.body.classList.toggle('guide-'+k,step===k);
+    let chip=document.getElementById('guide-chip');
+    if(on&&!chip){chip=document.createElement('div');chip.id='guide-chip';chip.className='guide-chip';chip.setAttribute('role','group');chip.setAttribute('aria-label','Guide');chip.addEventListener('click',e=>{if(e.target.closest('[data-guide="skip"]'))skipGuide()});document.body.append(chip)}
+    if(chip){chip.hidden=!on;if(on){const n={add:1,tee:2,flag:2,confirm:3}[step];const html='<span><b>Open hole 4</b> · Step '+n+' of 3</span><button type="button" data-guide="skip">Skip guide</button>';if(chip.dataset.k!==step){chip.innerHTML=html;chip.dataset.k=step}}}
+    if(on&&step!==guideLast&&performance.now()>guideHoldUntil){guideLast=step;setTip(GUIDE_TIPS[step])}
+    if(!on)guideLast='';
+    window.FairCrew?.gus?.goal?.(on?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you unlock club businesses like the pro shop and grill.':null);
+  }
+  function skipGuide(){S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
+  function guideFinish(h){
+    S.guideDone=true;G.save();guideHoldUntil=performance.now()+5200;guideSync();
+    const card=document.createElement('div');card.className='guide-done';card.setAttribute('role','status');
+    card.innerHTML='<b>Hole '+h.id+' is open!</b><span>'+h.yards+' yd, par '+h.par+(h.dogleg?', dogleg '+h.dogleg:'')+'.</span>';
+    document.body.append(card);window.FairCrew?.gus?.hold?.(5000);
+    setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),400);setTip('Next up: keep building toward nine holes. Each new hole brings more golfers.')},5000);
+  }
+  // Secondary controls get one line from Gus the first time a new owner uses them.
+  function firstUse(key,text){if(S.guideDone===undefined)return;S.seen=S.seen||{};if(S.seen[key])return;S.seen[key]=1;G.save();setTip(text)}
+  function resetBuild(){guidedBuild=false;editor.routeMsg='';editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   function startRound(index=0,single=false){
+    firstUse('round','Your scorecard is in the Menu. Open it any time to see how the round is going.');
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
     if(S.round){notify('Finish your current round first.');return}
     if(!G.startRound(index,single)){notify('That hole is closed for repairs.');return}
@@ -440,16 +484,16 @@
       const pt={x:Math.floor(p.x)+.5,y:Math.floor(p.y)+.5};
       if(editor.draft&&editor.dogleg&&!editor.bend){
         const bendErr=G.validBend(editor.draft,pt);
-        if(bendErr){sound('error');notify(bendErr);return}
-        editor.bend=pt;sound('click');notify('Bend placed. Now choose the flag position around the corner.');update();return;
+        if(bendErr){sound('error');editor.routeMsg=bendErr;if(!crew())notify(bendErr);update();return}
+        editor.routeMsg='';editor.bend=pt;sound('click');notify('Bend placed. Now choose the flag position around the corner.');update();return;
       }
       const err=G.validEndpoint(pt.x,pt.y,editor.redo);
-      if(err){sound('error');notify(err);return}
-      if(!editor.draft){editor.draft=pt;sound('click');notify(editor.dogleg?'Tee placed. Now choose where the fairway bends.':'Tee placed. Now choose the flag position.');update();return}
+      if(err){sound('error');editor.routeMsg=err;if(!crew())notify(err);update();return}
+      editor.routeMsg='';
+      if(!editor.draft){editor.draft=pt;sound('click');if(!crew())notify(editor.dogleg?'Tee placed. Now choose where the fairway bends.':'Tee placed. Now choose the flag position.');update();return}
       if(crew()){
         // Grounds-crew routing previews the green first. Nothing is charged until Confirm route.
-        editor.pin=pt;sound('click');const yd=Math.round(G.lineYards(editor.bend?[editor.draft,editor.bend,pt]:[editor.draft,pt]));
-        notify('Green placed, '+yd+' yd. Confirm the route or tap again to move it.');update();return;
+        editor.pin=pt;const ck=routeCheck();sound(ck?.ok?'click':'error');update();return;
       }
       commitHole(pt);return;
     }
@@ -507,10 +551,26 @@
     try{const setup=JSON.parse(localStorage.getItem('cymgolf-onboarding-v1'));if(typeof setup?.name==='string'&&setup.name.trim())return setup.name.trim().slice(0,50)}catch{}
     return S.name&&S.name!==G.CLUB_NAME?S.name:'';
   }
+  // Make it your club: one screen for the name and the crest, kept in sync as the player types.
+  let crestSeed=0;
   function nameDialog(){
-    modal('name','Name your club','flag','<p>Make it sound legendary. Or at least respectable.</p><div class="name-field"><label for="club-name-input">Club name</label><div class="name-row"><input id="club-name-input" maxlength="50" autocomplete="off" placeholder="e.g. Pine Hollow" value="'+safe(suggestedName())+'"><button class="secondary" data-name-random="1">Random</button></div><p class="name-error" id="club-name-error" role="alert" hidden>Give your club a name first.</p></div><div class="actions"><button class="primary yellow" data-name-save="1">Name the club</button></div>');
+    crestSeed=S.logo?.seed||window.FairLogo.newSeed();
+    modal('name','Make it your club','flag','<div class="club-make"><div class="cm-crest"><canvas id="logo-big" width="64" height="64" aria-hidden="true"></canvas><p id="logo-desc"></p></div>'+
+      '<div class="name-field"><label for="club-name-input">Club name</label><input id="club-name-input" maxlength="50" autocomplete="off" enterkeyhint="done" placeholder="e.g. Pine Hollow" value="'+safe(suggestedName())+'">'+
+      '<p class="name-error" id="club-name-error" role="alert" hidden>Give your club a name first.</p>'+
+      '<div class="cm-tries"><button class="secondary" data-name-random="1">Random name</button><button class="secondary" data-crest-again="1">Try another crest</button></div></div></div>'+
+      '<div class="actions"><button class="primary yellow" data-name-save="1">Open my club</button></div>');
     const input=$('#club-name-input');input.focus();input.select();
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveName()}});
+    input.addEventListener('input',()=>{$('#club-name-error').hidden=true;paintCrestPreview()});
+    input.addEventListener('focus',()=>setTimeout(()=>input.scrollIntoView({block:'center'}),250));
+    paintCrestPreview();
+  }
+  function paintCrestPreview(){
+    const big=$('#logo-big'),input=$('#club-name-input');if(!big||!input)return;
+    const preview={logo:{seed:crestSeed},name:input.value.trim()||'Your Club',terrain:S.terrain};
+    window.FairLogo.paint(big,preview);
+    const d=window.FairLogo.design(crestSeed,preview.name,S.terrain);$('#logo-desc').textContent=window.FairLogo.describe(d).replace(/^./,c=>c.toUpperCase())+'.';
   }
   function logoDialog(){
     if(!S.logo)G.setLogo(window.FairLogo.newSeed());
@@ -536,13 +596,14 @@
         setTimeout(()=>{const b=document.querySelector('.add-hole');if(b){b.classList.add('nudge');setTimeout(()=>b.classList.remove('nudge'),9000)}},300);
       };
       // First play in the grounds-crew layout gets a one-time spotlight tour before anything else.
-      if(crew()&&window.FairTour&&!S.tourDone){update();setTimeout(()=>window.FairTour.start(nextUp),350)}else nextUp();
+      // New clubs get the guided build of hole 4 instead of the old spotlight tour.
+      if(crew()&&!S.tourDone){S.tourDone=true;S.guideDone=false;G.save();firstPraiseLater();editor.kit='route';editor.kitStep='tools';editor.sheet='open';update();guideSync()}else nextUp();
     }
     else closeDialog();
     update();
   }
   function saveName(){
-    if(G.setName($('#club-name-input').value)){$('#course-name').textContent=S.name;document.title='CymGolf | '+S.name;afterSetupStep()}
+    if(G.setName($('#club-name-input').value)){if(crestSeed)G.setLogo(crestSeed,true);crestSeed=0;paintLogo();$('#course-name').textContent=S.name;document.title='CymGolf | '+S.name;afterSetupStep()}
     else{$('#club-name-error').hidden=false;$('#club-name-input').focus()}
   }
   function startOverDialog(){
@@ -771,6 +832,7 @@
     dlg.dataset.page='feedback';refreshFeedback(true);
   }
   function operationsDialog(){
+    firstUse('funds','Club funds pay for new holes and upgrades. Green fees and club businesses bring money back in.');
     modal('club','Clubhouse','club',clubTabs('operations')+clubhouse.operations());dlg.dataset.page='operations';
   }
   function refreshEvents(force=false){
@@ -831,7 +893,8 @@
     if(b.dataset.act==='crew-fee'){const f=dlg.querySelector('.cc-fee');f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('#fee').focus();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
-    if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=window.FairNames?FairNames.random(S.terrain,input.value):options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;input.focus();return}
+    if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=window.FairNames?FairNames.random(S.terrain,input.value):options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;paintCrestPreview();sound('click');return}
+    if(b.dataset.crestAgain){crestSeed=window.FairLogo.newSeed();paintCrestPreview();sound('click');return}
     if(b.dataset.nameSave){saveName();return}
     if(b.dataset.startOver==='ask'){startOverDialog();return}
     if(b.dataset.startOver==='confirm'){G.startOver();return}
@@ -947,11 +1010,11 @@
       case 'kit-back':editor.kitStep='cats';update();break;
       case 'property':$('#property-map').click();break;
       case 'undo':$('#undo').click();break;
-      case 'route-undo':if(editor.pin)editor.pin=null;else if(editor.bend)editor.bend=null;else if(editor.draft)editor.draft=null;sound('click');update();break;
-      case 'route-confirm':if(editor.draft&&editor.pin)commitHole(editor.pin);break;
+      case 'route-undo':editor.routeMsg='';if(editor.pin)editor.pin=null;else if(editor.bend)editor.bend=null;else if(editor.draft)editor.draft=null;sound('click');update();break;
+      case 'route-confirm':{const ck=routeCheck();if(!ck)break;if(!ck.ok){sound('error');update();break}commitHole(editor.pin);break}
       case 'move-mode':editor.armed=false;editor.pan=false;setTip('Click and drag to look around. Pick a terrain or scenery item to build.');update();break;
-      case 'hole-dogleg':editor.dogleg=true;editor.bend=null;editor.pin=null;update();break;
-      case 'hole-straight':editor.dogleg=false;editor.bend=null;editor.pin=null;update();break;
+      case 'hole-dogleg':editor.routeMsg='';editor.dogleg=true;editor.bend=null;editor.pin=null;update();break;
+      case 'hole-straight':editor.routeMsg='';editor.dogleg=false;editor.bend=null;editor.pin=null;update();break;
       case 'aim-left':case 'aim-right':G.nudgeAim(b.dataset.act==='aim-left'?-1:1);update();panel.querySelector('[data-act="'+b.dataset.act+'"]')?.focus({preventScroll:true});break;
       case 'swing':swing();break;
       case 'advance':stepRound();break;
@@ -968,9 +1031,10 @@
   $('#course-incident').onclick=disasterDialog;
   $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};
   $('#next-tip').onclick=()=>{tipIndex=(tipIndex+1)%tips.length;setTip(tips[tipIndex])};
-  $('#pause').onclick=()=>{G.clock('pause');update()};
-  document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{G.clock(Number(b.dataset.speed));update()});
-  $('#property-map').onclick=propertyMap;
+  const CLOCK_TIP='The clock runs your club day. Pause any time, or speed it up to 2× or 4× when you’re waiting on golfers.';
+  $('#pause').onclick=()=>{G.clock('pause');firstUse('clock',CLOCK_TIP);update()};
+  document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{G.clock(Number(b.dataset.speed));firstUse('clock',CLOCK_TIP);update()});
+  $('#property-map').onclick=()=>{propertyMap();firstUse('map','The property map shows all your land. Tap anywhere on it to fly there.')};
   function zoom(delta,anchor){view.setZoom(view.zoom+delta,anchor);update()}
   function rotate(delta){view.rotate(delta);update()}
   $('#rotate-left').onclick=()=>rotate(-1);$('#rotate-right').onclick=()=>rotate(1);

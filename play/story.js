@@ -39,7 +39,7 @@
       '<div class="st-name"><b>Gus</b><span>Head groundskeeper</span></div></div>'+
       '<div class="st-say" role="status"><p class="st-ghost st-text" aria-hidden="true">'+LINE+'</p><p class="st-text"></p><p class="st-full sr-only">'+LINE+'</p></div>'+
       '<div class="st-rest">'+
-        '<button class="primary yellow" data-story="start">Let’s build</button></div></div>'+
+        '<button class="primary yellow" data-story="start">Try a practice hole</button></div></div>'+
       '<canvas class="st-scene" aria-hidden="true"></canvas>';
     document.body.appendChild(dlg);
     face=dlg.querySelector('.st-frame canvas');fctx=face.getContext('2d');
