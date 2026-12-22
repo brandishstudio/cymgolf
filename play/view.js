@@ -319,37 +319,32 @@
     c.fillStyle=shade?'#cfdfc8':'#dce9cf';for(const b of blocks)c.fillRect(...b);
     c.fillStyle=shade?'#e0ead3':'#edf0d9';c.fillRect(17,0,11,2);c.fillRect(12,3,15,2);c.fillRect(40,3,10,2);c.fillRect(-10,10,20,2);c.restore();
   }
+  // Golfer comments: a borderless pixel cloud in the game's pixel font, with a soft pixel shadow.
+  function pxRound(c,x,y,w,h,r){c.fillRect(x+r,y,w-2*r,h);c.fillRect(x,y+r,w,h-2*r);for(let i=0;i<r;i++){const d=Math.round(r-Math.sqrt(r*r-(r-i-.5)**2));c.fillRect(x+d,y+i,w-2*d,1);c.fillRect(x+d,y+h-1-i,w-2*d,1)}}
+  let quoteFont=false;
   function drawGolferQuote(c,anchor,golfer,text,viewWidth,viewHeight){
+    if(!quoteFont&&document.fonts){quoteFont=true;document.fonts.load('14px Fairway').catch(()=>{})}
     c.save();
-    const padding=9,maxLineWidth=Math.min(206,viewWidth-28);
-    c.font='500 13px "DM Sans", sans-serif';
+    const pad=10,lh=16,r=6,maxLineWidth=Math.min(190,viewWidth-36);
+    c.font='400 14px Fairway, "DM Sans", sans-serif';
     const lines=[''];
-    for(const word of ('“'+text+'”').split(/\s+/)){
+    for(const word of String(text).split(/\s+/)){
       const i=lines.length-1;
       const next=lines[i]?lines[i]+' '+word:word;
       if(lines[i]&&c.measureText(next).width>maxLineWidth)lines.push(word);
       else lines[i]=next;
     }
-    const quoteWidth=Math.max(...lines.map(value=>c.measureText(value).width));
-    c.font='500 10px "DM Mono", monospace';
-    const width=Math.ceil(Math.min(maxLineWidth,Math.max(quoteWidth,c.measureText(golfer.name).width)))+padding*2;
-    const height=lines.length*17+30;
+    const width=Math.ceil(Math.min(maxLineWidth,Math.max(...lines.map(v=>c.measureText(v).width))))+pad*2;
+    const height=lines.length*lh+pad*2-4;
     const x=Math.round(A.clamp(anchor.x-width/2,4,viewWidth-width-4));
-    const below=anchor.y-height-11<5&&anchor.y+height+12<viewHeight-5;
-    const y=Math.round(A.clamp(below?anchor.y+12:anchor.y-height-11,4,viewHeight-height-6));
-    const tailX=A.clamp(Math.round(anchor.x),x+9,x+width-9),edge=below?y:y+height;
-    const tip=edge+(below?-6:6);
-
-    c.fillStyle='#283e3040';c.fillRect(x+2,y+3,width,height);
-    c.fillStyle='#fbf9eb';c.strokeStyle='#536647';c.lineWidth=1;
-    c.fillRect(x,y,width,height);c.strokeRect(x+.5,y+.5,width-1,height-1);
-    c.beginPath();c.moveTo(tailX-4,edge);c.lineTo(tailX,tip);c.lineTo(tailX+4,edge);
-    c.fill();c.stroke();
-    c.fillStyle='#e7edcf';c.fillRect(x+1,y+1,width-2,17);
-    c.fillStyle='#41543d';c.fillText(golfer.name,x+padding,y+13,width-padding*2);
-    c.font='500 13px "DM Sans", sans-serif';
+    const below=anchor.y-height-14<5&&anchor.y+height+14<viewHeight-5;
+    const y=Math.round(A.clamp(below?anchor.y+14:anchor.y-height-14,4,viewHeight-height-6));
+    const tx=Math.round(A.clamp(anchor.x,x+r+6,x+width-r-6));
+    const tail=(dx,dy,ox,oy)=>{const s=below?-1:1,e=below?y:y+height;c.fillRect(tx-4+ox,below?e-3+oy:e+oy,8,3);c.fillRect(tx-2+ox,below?e-6+oy:e+3+oy,5,3);c.fillRect(tx+ox,below?e-8+oy:e+6+oy,2,2)};
+    c.fillStyle='#1f342633';pxRound(c,x+2,y+3,width,height,r);tail(0,0,2,3);
+    c.fillStyle='#fff1cb';pxRound(c,x,y,width,height,r);tail(0,0,0,0);
     c.fillStyle='#283e30';
-    lines.forEach((value,i)=>c.fillText(value,x+padding,y+33+i*17,width-padding*2));
+    lines.forEach((v,i)=>c.fillText(v,x+pad,y+pad+11+i*lh,width-pad*2));
     c.restore();
     return {x,y,width,height};
   }
