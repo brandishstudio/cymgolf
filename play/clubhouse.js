@@ -76,6 +76,12 @@
       }
       return result+reserves+select+details;
     }
+    // Clubhouse controversies: what was decided, and how it went three days later.
+    function stories(){
+      const list=G.controversy?.log?.()||[];if(!list.length)return '';
+      return '<section class="feedback-entry club-stories"><h3>Club stories</h3>'+list.map(x=>'<article><h4>'+safe(x.kicker)+'</h4><p><b>Day '+x.day+':</b> '+safe(x.choice||'')+'</p>'+
+        (x.report?x.report.lines.map(l=>'<p>'+safe(l)+'</p>').join(''):'<p class="muted">Results on day '+x.due+'.</p>')+'</article>').join('')+'</section>';
+    }
     function operations(){
       const amenities='<section><h3>Course amenities</h3><p>Unlock these in Scenery with golfer arrivals or private members. Income settles at day’s end using daily visits or membership, whichever is higher, adjusted for the club rating. Limits apply per building.</p><div class="feedback-entry">'+Object.entries(A.amenities).map(([id,a])=>{
         const status=G.amenityStatus(id);
@@ -88,7 +94,7 @@
         '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+(B.links()?facility('caddie')+(B.book.outlets.rental.owned?facility('rental'):''):facility('rental'))+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
         (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds are reserved for that project.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
         '<details class="club-journal"><summary>Tee box sponsorships</summary><p>Get paid upfront for seven days of signage. Busier holes earn more. Crowding nearby tees with signs can lower scenery reviews.</p><p id="sponsor-response" role="status"></p><div id="sponsor-offers">'+sponsorRows()+'</div></details>'+
-        amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
+        stories()+        amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
     }
     let lastJournal=null;
     function updateOperations(root){

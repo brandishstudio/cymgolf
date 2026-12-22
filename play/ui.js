@@ -786,6 +786,32 @@
     notify(mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
     showIncident();
   });
+  // Clubhouse controversies, in the disaster alert's layout. A real one holds the clock until a choice is made;
+  // ?controversy-preview=<id> shows one with sample numbers and changes nothing.
+  const ctDlg=$('#controversy-alert');let ctPreview=null;
+  ctDlg.addEventListener('cancel',e=>e.preventDefault());
+  function openControversy(preview=null){
+    const st=preview?{id:preview}:G.controversy.pending();if(!st)return;
+    ctPreview=preview;
+    const v=G.controversy.view(st.id,!!preview);
+    ctDlg.innerHTML=window.FairControversy.html(G,v,!!preview);
+    const where=v.where||(st.id==='range'&&Object.values(S.props).find(p=>p?.kind==='drivingRange'))||courseCenter();
+    let shot;try{shot=view.snapshot(where,{scale:3.2,width:768})}catch(e){shot=null}
+    const cv=ctDlg.querySelector('.da-scene');
+    if(shot){cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0)}else cv.remove();
+    if(!ctDlg.open)ctDlg.showModal();
+    ctDlg.scrollTop=0;ctDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
+    sound('click');
+  }
+  ctDlg.addEventListener('click',e=>{
+    const b=e.target.closest('[data-contro-choice]');if(!b||b.disabled)return;
+    if(ctPreview){ctDlg.close();ctPreview=null;history.replaceState(null,'',location.pathname);return}
+    const error=G.controversy.decide(b.dataset.controChoice);
+    if(error){const box=ctDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
+    ctDlg.close();sound('click');
+    notify('Decision made. You’ll see how it went in three game days, in Messages and the Clubhouse.');
+    update();
+  });
   // Nine-hole celebration. ?milestone-preview=nine shows it without touching the save.
   const msDlg=$('#milestone-alert');let msPreview=false,stopConfetti=null;
   msDlg.addEventListener('cancel',e=>{e.preventDefault();closeMilestone()});
@@ -1166,6 +1192,7 @@
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
       else if(G.celebrationPending()&&!msDlg.open&&!alertDlg.open&&!G.logoPending()&&!S.round)openMilestone();
+      else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
@@ -1186,6 +1213,10 @@
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
-    if(new URLSearchParams(location.search).get('milestone-preview')==='nine')openMilestone(true)}
+    if(new URLSearchParams(location.search).get('milestone-preview')==='nine')openMilestone(true)
+    const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
+    // Preview and local builds only: ?controversy-start=<id> opens that story for real in this save.
+    const cs=new URLSearchParams(location.search).get('controversy-start');
+    if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}
   requestAnimationFrame(frame);
 })();

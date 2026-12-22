@@ -20,6 +20,7 @@
   function create(s,api,openingFees){
     const formats={
       school:{name:'High school fundraiser',holes:9,capacity:12,prices:[],hosting:0,purse:0},
+      charity:{name:'Charity scramble',holes:9,capacity:12,prices:[],hosting:0,purse:0},
       invitational:{name:'Club invitational',holes:9,capacity:8,prices:[30,45,65],hosting:80,purse:100},
       open:{get name(){return s.name+' open'},holes:9,capacity:12,prices:[65,90,130],hosting:220,purse:360},
       championship:{name:'Club championship',holes:18,capacity:16,prices:[100,150,215],hosting:560,purse:800}
@@ -219,6 +220,7 @@
       if(book.active)reason='A tournament is already in play.';
       else if(api.hasClosures?.())reason='Reopen the damaged hole before hosting a tournament.';
       else if(s.requests?.booking?.id==='school'||s.requests?.active==='school')reason='The course is reserved for the school fundraiser.';
+      else if(s.requests?.booking?.id==='charity')reason='The charity scramble tees off tomorrow. Host another event after it.';
       else if(s.holes.length<f.holes)reason='Open '+f.holes+' holes to host this event.';
       else if(book.lastHostDay===s.day)reason='The next event can tee off on day '+(s.day+1)+'.';
       else if(s.cash<cost)reason='The club needs '+api.money(cost)+' to cover hosting and the purse.';
@@ -230,6 +232,7 @@
       return startEvent(kind,fee,count,q.cost);
     }
     function schoolTournament(){return startEvent('school',0,12,0)}
+    function charityScramble(){return startEvent('charity',0,12,0)}
     function startEvent(kind,fee,count,cost){
       if(!unlocked())return {error:lockMessage};
       if(api.hasClosures?.())return {error:'Reopen the damaged hole before hosting a tournament.'};
@@ -237,8 +240,9 @@
       const event={id,kind,day:s.day,holes:f.holes,fee,hosting:f.hosting,purse:f.purse,entries:count*fee,field:[],scoresPosted:0,finished:0};
       book.active=event;book.lastHostDay=s.day;api.spend(cost);api.earn(event.entries,'events');
       const offset=Math.floor(A.hash(id,s.day,137)*entrants.length);
-      const featureSeat=Math.floor(A.hash(id,s.day,621)*count);
-      const regular=kind==='school'?null:kind==='invitational'||A.hash(id,s.day,622)<.72?'rick':A.hash(id,s.day,623)<.15?'steve':'nigel';
+      // In the charity scramble the field plays as four teams (seat % 4); Rick plays for the sponsor's team.
+      const featureSeat=kind==='charity'?4:Math.floor(A.hash(id,s.day,621)*count);
+      const regular=kind==='school'?null:kind==='charity'?'rick':kind==='invitational'||A.hash(id,s.day,622)<.72?'rick':A.hash(id,s.day,623)<.15?'steve':'nigel';
       for(let i=0;i<count;i++){
         // Spread the field around the course at the start. All play the same holes.
         const start=Math.floor(i*f.holes/count),tee=s.holes[start].tee;
@@ -274,11 +278,13 @@
         event.endDay=s.day;book.history.unshift(event);book.history.length=Math.min(book.history.length,6);book.active=null;
         const names=winners(event),champions=event.field.filter(r=>names.includes(r.name)).sort((a,b)=>a.guest-b.guest);
         champions.forEach((r,i)=>{r.prize=Math.floor(event.purse/champions.length)+(i<event.purse%champions.length?1:0)});
-        api.note('Tournament desk',formats[event.kind].name+' finished. '+names.join(' and ')+(names.length===1?' won':' tied for first')+'. Event net '+api.money(eventNet(event))+'.');
+        if(event.kind==='charity')api.note('Tournament desk','Charity scramble finished. The prizes wait on the final scorecards.');
+        else api.note('Tournament desk',formats[event.kind].name+' finished. '+names.join(' and ')+(names.length===1?' won':' tied for first')+'. Event net '+api.money(eventNet(event))+'.');
+        try{api.eventDone?.(event)}catch(e){console.error(e)}
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }
-    return {book,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,scoreHole,leaders,winners,eventNet};
+    return {book,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

@@ -857,6 +857,14 @@
         items.push({x,y,kind:'beverageCart',variant:2,scale:1.15,depth:depth(x,y)+.05,
           anim:{action:cart.stop?'park':'ride',heading:cart.heading+turn*Math.PI/2,phase:cart.distance+t}});
       }
+      // High school team members practicing at their reserved bays.
+      for(const t of G.controversy?.teamNow?.()||[]){
+        const fake={id:900+t.bay,hole:0,x:t.x,y:t.y+.95,priorX:t.x,priorY:t.y+.95,phase:'rangePractice',wait:4-((this.worldTime/700+t.bay*.7)%4),
+          practice:{rangeKey:'team',bay:t.bay,range:{x:t.x,y:t.y},from:{x:t.x,y:t.y+.95},to:{x:t.x+.27,y:t.y-1.18},duration:4,delay:0}};
+        const pose=M.guestAt(fake,s,0,this.worldTime);if(!pose)continue;
+        if(pose.ball)addBall(pose.ball,.72,depth(t.x,t.y)+2.1);
+        items.push({x:pose.x,y:pose.y,kind:'golfer',variant:9+t.bay%3,scale:M.guestScale*.92,depth:depth(t.x,t.y)+2,anim:{...pose,heading:pose.heading+turn*Math.PI/2}});
+      }
       const patrol=G.marshal.spot;
       if(G.marshal.hired&&patrol&&patrol.until>=s.day*1440+s.minutes){
         items.push({x:patrol.x,y:patrol.y,kind:'marshal',scale:1,depth:depth(patrol.x,patrol.y)+.1});

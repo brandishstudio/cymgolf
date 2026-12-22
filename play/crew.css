@@ -507,3 +507,12 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 
 /* Insurance and prevention cards: a small isometric pixel picture above each title, like the kit tiles */
 .protect-art{display:block;width:80px;height:50px;margin:0 0 4px;image-rendering:pixelated}
+
+/* Clubhouse controversies reuse the disaster alert layout with a warm amber banner instead of red. */
+.disaster-alert.controversy .ct-banner{background:#b3741f}
+.disaster-alert.controversy .ct-banner .da-flash{color:#b3741f}
+.disaster-alert.controversy .ct-tag{background:#f2d08a}
+.club-stories article{padding:8px 0;border-top:1px solid #d5d1b8}
+.club-stories article:first-of-type{border-top:0}
+.club-stories h4{margin:0 0 4px;font-size:15px}
+.club-stories p{margin:2px 0;font-size:13.5px}
