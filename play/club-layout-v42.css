@@ -564,3 +564,21 @@ h2.ms-pop{animation-delay:.12s}
 .ms-list li{animation:msRise .4s both;animation-delay:calc(.25s + var(--n,0)*.05s)}
 @media(max-width:650px){.ms-card{grid-template-columns:repeat(6,1fr)}.ms-stats{grid-template-columns:1fr 1fr 1fr}.ms-score b{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.ms-pop,.ms-pips span,.ms-card li,.ms-quote,.ms-stats li,.ms-list li,.ms-score b{animation:none}}
+/* Smaller celebrations: a compact paused card and a top toast that leaves by itself. */
+@keyframes mcIn{0%{transform:translateY(18px) scale(.92);opacity:0}70%{transform:translateY(-3px) scale(1.02);opacity:1}100%{transform:none}}
+dialog.moment-card{width:min(400px,calc(100vw - 28px));padding:0;border:3px solid #1f3324;background:#203725;color:#f4efdc;box-shadow:6px 6px 0 #0f1711;animation:mcIn .45s cubic-bezier(.2,.9,.3,1.2) both;overflow:hidden}
+dialog.moment-card::backdrop{background:#0f171199}
+.moment-card .mc-art{background:linear-gradient(#2f5a3e,#264a33);border-bottom:3px solid #c89a3a;display:grid;place-items:center;padding:6px 0}
+.moment-card .mc-art canvas{width:288px;height:144px;image-rendering:pixelated}
+.moment-card .mc-body{padding:14px 18px 18px;text-align:center}
+.moment-card .mc-tag{display:inline-block;font:700 11px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;background:#c89a3a;color:#1d2a20;padding:3px 8px;animation:msPop .5s .15s both}
+.moment-card h2{margin:10px 0 6px;font-size:22px;line-height:1.2;animation:msRise .4s .25s both}
+.moment-card p{margin:0 0 14px;color:#dfe6d2;animation:msRise .4s .35s both}
+.moment-card button{min-width:140px}
+.moment-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:60;display:flex;align-items:center;gap:10px;width:min(420px,calc(100vw - 24px));padding:8px 34px 8px 8px;background:#fff1cb;color:#1d2a20;border:2px solid #1f3324;box-shadow:4px 4px 0 #1f342655;transform:translate(-50%,-30px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.3),opacity .25s;cursor:pointer}
+.moment-toast.in{transform:translate(-50%,0);opacity:1}.moment-toast.out{transform:translate(-50%,-30px);opacity:0}
+.moment-toast canvas{width:72px;height:48px;flex:none;image-rendering:pixelated;background:#2f5a3e;border:2px solid #1f3324}
+.moment-toast b{display:block;font-size:15px}.moment-toast span{display:block;font-size:13px;color:#3f4a36;line-height:1.3}
+.moment-toast button{position:absolute;top:4px;right:6px;border:0;background:none;font-size:18px;line-height:1;color:#3f4a36;cursor:pointer;padding:2px 4px}
+body.m-layout .moment-toast{top:calc(env(safe-area-inset-top,0px) + 60px)}
+@media(prefers-reduced-motion:reduce){dialog.moment-card,.moment-card .mc-tag,.moment-card h2,.moment-card p{animation:none}.moment-toast{transition:none}}

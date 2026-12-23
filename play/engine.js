@@ -143,17 +143,29 @@
   }
   // Milestone celebrations beyond nine holes: the first hole you build (hole 4), the full 18
   // and a perfect 100 rating. Each shows once; saves already past one are marked so it never shows.
-  s.celebrated ||= {hole4:s.holes.length>=4,eighteen:s.holes.length>=18,...(s.holes.length<9?{rating100:false}:{})};
+  s.celebrated ||= {hole4:s.holes.length>=4,eighteen:s.holes.length>=18,...(s.holes.length<9?{rating100:false,ratingPrimed:true}:{})};
   s.celebrations ||= [];
-  function celebrate(id,data={}){
-    if(s.celebrated[id])return false;
-    s.celebrated[id]=true;s.celebrations.push({id,day:s.day,...data});touch();save();return true;
+  // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
+  // middle, toasts slide in at the top without stopping play.
+  const TIER={hole4:'big',eighteen:'big',rating100:'big',thirteen:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',ace:'card',
+    firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
+  function celebrate(id,data={},{repeat=false}={}){
+    if(s.celebrated[id]&&!repeat)return false;
+    s.celebrated[id]=true;s.celebrations.push({id,tier:TIER[id]||'big',day:s.day,...data});touch();save();return true;
   }
-  // The rating lives in ui.js. An older save's first reading only records whether it's already at 100.
+  const RATINGS=[60,80,90,100];
+  // The rating lives in ui.js. A save's first reading after this update marks the thresholds it has already passed.
   function ratingReached(total){
     if(!Number.isFinite(total))return;
-    if(s.celebrated.rating100===undefined){s.celebrated.rating100=total>=100;save();return}
-    if(total>=100)celebrate('rating100',{visits:s.totalVisits||0,days:Math.max(1,s.day-(s.ratingSince??s.day))});
+    if(!s.celebrated.ratingPrimed){
+      s.celebrated.ratingPrimed=true;
+      for(const r of RATINGS)if(s.celebrated['rating'+r]===undefined)s.celebrated['rating'+r]=total>=r;
+      save();return;
+    }
+    // A jump past several thresholds at once only celebrates the highest one.
+    const top=[...RATINGS].reverse().find(r=>total>=r);if(!top||s.celebrated['rating'+top])return;
+    for(const r of RATINGS)if(r<top)s.celebrated['rating'+r]=true;
+    celebrate('rating'+top,top===100?{visits:s.totalVisits||0,days:Math.max(1,s.day-(s.ratingSince??s.day))}:{rating:top,next:RATINGS.find(x=>x>top)});
   }
   const assessmentTiers=[10000,20000,50000];
   const assessments=s.assessments ||= {active:null,last:null,nextDay:0};
@@ -655,6 +667,7 @@
       Object.assign(g,{x:tee.x,y:tee.y,priorX:tee.x,priorY:tee.y,ball:{...tee},swings:0,phase:'ready',sunk:false,pickedUp:false,fieldNotes:null,travel:null,from:null,to:null,landing:null,wait:2});
     }
     if(!redo&&s.holes.length===4)celebrate('hole4',{hole:h.id,yards:h.yards,par:h.par});
+    if(!redo&&s.holes.length===13)celebrate('thirteen',{hole:h.id,yards:s.holes.reduce((a,x)=>a+x.yards,0)});
     if(!redo&&s.holes.length===18)celebrate('eighteen',{yards:s.holes.reduce((a,x)=>a+x.yards,0),par:s.holes.reduce((a,x)=>a+x.par,0),holes:s.holes.map(x=>({id:x.id,par:x.par,yards:x.yards}))});
     unlockBusiness();s.undo=[];spend(price);const award=checkGoals();
     touch(refreshPracticeGreen()||redo?true:region);save();
@@ -1052,7 +1065,7 @@
     checkGoals();
   }
   function minute(){
-    if(s.minutes%10===0)checkFunds();
+    if(s.minutes%10===0){checkFunds();checkMoments()}
     s.minutes++;
     if(s.minutes>=1080){
       amenityIncome();
@@ -1108,10 +1121,27 @@
   }
   // A new disaster holds the clock until the player picks a repair plan.
   function disasterAlertPending(){const a=s.disasters?.active;return !!a&&!a.announced}
-  function celebrationPending(){return !!s.nineCelebration?.pending||!!s.celebrations?.length}
-  // The nine-hole screen first, then the others in the order they happened.
-  function celebrationNow(){return s.nineCelebration?.pending?{id:'nine',...s.nineCelebration}:s.celebrations?.[0]||null}
-  function closeCelebration(){if(s.nineCelebration?.pending)s.nineCelebration.pending=false;else s.celebrations?.shift();touch();save()}
+  // Toasts never hold the clock; the nine-hole screen comes first, then the rest in the order they happened.
+  const held=c=>(c.tier||'big')!=='toast';
+  function celebrationPending(){return !!s.nineCelebration?.pending||!!s.celebrations?.some(held)}
+  function celebrationNow(){return s.nineCelebration?.pending?{id:'nine',tier:'big',...s.nineCelebration}:s.celebrations?.find(held)||null}
+  function closeCelebration(){if(s.nineCelebration?.pending)s.nineCelebration.pending=false;else{const i=s.celebrations.findIndex(held);if(i>=0)s.celebrations.splice(i,1)}touch();save()}
+  function toastNow(){return s.celebrations?.find(c=>c.tier==='toast')||null}
+  function closeToast(){const i=s.celebrations.findIndex(c=>c.tier==='toast');if(i>=0){s.celebrations.splice(i,1);save()}}
+  // Moments that come from running the club, checked as the clock runs. Saves already past one are marked on load.
+  const MOMENTS={
+    visits100:()=>(s.totalVisits||0)>=100&&{count:100},
+    visits1000:()=>(s.totalVisits||0)>=1000&&{count:1000},
+    members50:()=>s.charter?.mode==='private'&&(s.charter.members||0)>=50&&{members:s.charter.members},
+    firstRepair:()=>{const h=s.disasters?.history?.[0];return h&&{hole:h.hole,kind:h.id,days:h.recovery}},
+    profit:()=>{const d=(s.finished||[]).find(x=>x.income>x.expenses);return d&&{day:d.day,net:Math.round(d.income-d.expenses)}},
+    tournament:()=>{const e=(s.business?.history||[]).find(x=>x.kind!=='charity');return e&&{name:club.formats?.[e.kind]?.name||'Tournament',winners:club.winners(e)}}
+  };
+  function checkMoments(){for(const [id,test] of Object.entries(MOMENTS))if(!s.celebrated[id]){const d=test();if(d)celebrate(id,d)}}
+  for(const [id,test] of Object.entries(MOMENTS))if(s.celebrated[id]===undefined)s.celebrated[id]=!!test();
+  s.celebrated.thirteen??=s.holes.length>=13;
+  s.celebrated.firstHole??=Object.keys(s.best||{}).length>0;
+  s.celebrated.eagle??=s.holes.some(h=>s.best?.[h.id]>1&&s.best[h.id]<=h.par-2);
   function announceDisaster(){if(s.disasters?.active){s.disasters.active.announced=true;touch();save()}}
   function controversyPending(){return !!s.controversy?.pending}
   function tick(seconds){
@@ -1218,6 +1248,11 @@
     if(holed||r.strokes>=h.par+6){
       r.status='holed';r.scores.push({index:r.hole,strokes:r.strokes,par:h.par});s.best[h.id]=Math.min(s.best[h.id]||Infinity,r.strokes);
       try{window.FairTrack&&window.FairTrack.firstHole()}catch{}
+      if(holed){
+        celebrate('firstHole',{hole:h.id,strokes:r.strokes,par:h.par});
+        if(r.strokes===1)celebrate('ace',{hole:h.id,yards:h.yards},{repeat:true});
+        else if(r.strokes<=h.par-2)celebrate('eagle',{hole:h.id,strokes:r.strokes,par:h.par});
+      }
       msg=holed?scoreName(r.strokes,h.par)+'! In the cup in '+r.strokes+'.':'Pick up at '+r.strokes+' strokes. The next tee awaits.';
     }else recommend();
     const contact=(hard?Math.abs(err)<.09:err===0)?'Square contact':err<0?'Pulled left':'Pushed right';
@@ -1264,5 +1299,5 @@
   }
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

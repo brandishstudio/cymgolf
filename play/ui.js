@@ -823,6 +823,10 @@
     const pts=S.holes.flatMap(h=>[h.tee,h.pin]);if(!pts.length)return {x:0,y:0};
     return {x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length};
   }
+  const mcDlg=document.querySelector('#moment-card');let toastBusy=false;
+  function openMomentCard(data,preview=false){
+    window.FairMoments.card(mcDlg,{...data,preview},()=>{if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();update()});
+  }
   let msData=null;
   function previewData(id){
     // A course with fewer than four holes previews a sample hole 4 over the middle of the course.
@@ -1212,7 +1216,11 @@
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
-      else if(G.celebrationPending()&&!msDlg.open&&!alertDlg.open&&!G.logoPending()&&!S.round)openMilestone();
+      else if(G.celebrationPending()&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
+        // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
+        const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
+      }
+      if(!toastBusy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
@@ -1235,6 +1243,9 @@
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(['nine','hole4','eighteen','rating100'].includes(id))openMilestone(id)}
+    {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
+      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:'Club Championship',count:100,members:50};
+      if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?controversy-start=<id> opens that story for real in this save.
     const cs=new URLSearchParams(location.search).get('controversy-start');
