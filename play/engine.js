@@ -141,6 +141,20 @@
     const text=mode==='private'?'Your private club is open. Daily member dues replace regular green fees. Members expect better scenery and paths.':'Your course stays public. Visitors keep paying green fees at check-in.';
     note('Club committee',text);touch();save();return true;
   }
+  // Milestone celebrations beyond nine holes: the first hole you build (hole 4), the full 18
+  // and a perfect 100 rating. Each shows once; saves already past one are marked so it never shows.
+  s.celebrated ||= {hole4:s.holes.length>=4,eighteen:s.holes.length>=18,...(s.holes.length<9?{rating100:false}:{})};
+  s.celebrations ||= [];
+  function celebrate(id,data={}){
+    if(s.celebrated[id])return false;
+    s.celebrated[id]=true;s.celebrations.push({id,day:s.day,...data});touch();save();return true;
+  }
+  // The rating lives in ui.js. An older save's first reading only records whether it's already at 100.
+  function ratingReached(total){
+    if(!Number.isFinite(total))return;
+    if(s.celebrated.rating100===undefined){s.celebrated.rating100=total>=100;save();return}
+    if(total>=100)celebrate('rating100',{visits:s.totalVisits||0,days:Math.max(1,s.day-(s.ratingSince??s.day))});
+  }
   const assessmentTiers=[10000,20000,50000];
   const assessments=s.assessments ||= {active:null,last:null,nextDay:0};
   assessments.funds??={};
@@ -640,6 +654,8 @@
       delete g.pendingShotRemark;delete g.shotMoment;
       Object.assign(g,{x:tee.x,y:tee.y,priorX:tee.x,priorY:tee.y,ball:{...tee},swings:0,phase:'ready',sunk:false,pickedUp:false,fieldNotes:null,travel:null,from:null,to:null,landing:null,wait:2});
     }
+    if(!redo&&s.holes.length===4)celebrate('hole4',{hole:h.id,yards:h.yards,par:h.par});
+    if(!redo&&s.holes.length===18)celebrate('eighteen',{yards:s.holes.reduce((a,x)=>a+x.yards,0),par:s.holes.reduce((a,x)=>a+x.par,0),holes:s.holes.map(x=>({id:x.id,par:x.par,yards:x.yards}))});
     unlockBusiness();s.undo=[];spend(price);const award=checkGoals();
     touch(refreshPracticeGreen()||redo?true:region);save();
     try{window.FairTrack&&window.FairTrack.active('hole');window.FairTrack&&window.FairTrack.holes(s.holes.length)}catch{}
@@ -1092,8 +1108,10 @@
   }
   // A new disaster holds the clock until the player picks a repair plan.
   function disasterAlertPending(){const a=s.disasters?.active;return !!a&&!a.announced}
-  function celebrationPending(){return !!s.nineCelebration?.pending}
-  function closeCelebration(){if(s.nineCelebration){s.nineCelebration.pending=false;touch();save()}}
+  function celebrationPending(){return !!s.nineCelebration?.pending||!!s.celebrations?.length}
+  // The nine-hole screen first, then the others in the order they happened.
+  function celebrationNow(){return s.nineCelebration?.pending?{id:'nine',...s.nineCelebration}:s.celebrations?.[0]||null}
+  function closeCelebration(){if(s.nineCelebration?.pending)s.nineCelebration.pending=false;else s.celebrations?.shift();touch();save()}
   function announceDisaster(){if(s.disasters?.active){s.disasters.active.announced=true;touch();save()}}
   function controversyPending(){return !!s.controversy?.pending}
   function tick(seconds){
@@ -1246,5 +1264,5 @@
   }
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

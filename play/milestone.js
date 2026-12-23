@@ -16,7 +16,7 @@
   ];
   function html(G,data){
     const money=G.money,award=data.award||0;
-    const cards=unlocksFor(window.FairGame?.s?.terrain).map(([icon,title,text])=>'<li><span class="ico" data-icon="'+icon+'" aria-hidden="true"></span><div><b>'+title+'</b><p>'+text+'</p></div></li>').join('');
+    const cards=unlocksFor(window.FairGame?.s?.terrain).map(([icon,title,text],i)=>'<li style="--n:'+i+'"><span class="ico" data-icon="'+icon+'" aria-hidden="true"></span><div><b>'+title+'</b><p>'+text+'</p></div></li>').join('');
     return '<div class="da-banner ms-banner"><span class="da-flash ms-flash">Milestone</span> Day '+data.day+(data.preview?' · Preview':'')+'</div>'+
       '<div class="ms-hero"><canvas class="da-scene ms-scene" role="img" aria-label="Your nine-hole course"></canvas><canvas class="ms-confetti" aria-hidden="true"></canvas></div>'+
       '<div class="da-body"><div class="da-tag ms-tag">Nine holes open</div>'+
@@ -25,6 +25,105 @@
       '<h3 class="da-ask">Here’s what just unlocked</h3><ul class="ms-list">'+cards+'</ul>'+
       '<div class="ms-actions"><button class="secondary" data-milestone="operations">Open club operations</button><button class="primary" data-milestone="close">Back to the course</button></div>'+
       '<p class="da-note">'+(data.preview?'This is a preview. Nothing changes in your game.':'The game is paused until you close this.')+'</p></div>';
+  }
+  // Other milestone screens share the nine-hole layout: hole 4, the full 18 and a perfect rating.
+  const esc=t=>String(t??'').replace(/[&<>"]/g,'');
+  const SCREENS={
+    hole4:{tag:'Your first hole',label:'The hole you just built',head:(G,d)=>'Hole '+(d.hole||4)+' is open!',
+      intro:d=>'<p class="ms-lead">'+(d.yards?'<b data-count="'+d.yards+'">0</b> yards · par '+(d.par||4)+'. ':'')+'Golfers will start playing it right away.</p>',
+      ask:'Next up',body:(G,d)=>{const n=Math.min(9,G.s.holes.length);
+        return '<div class="ms-pips" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
+          '<p class="ms-text">Build to nine holes and your club comes alive: businesses, tournaments, sponsors and your official course rating.</p>'},
+      actions:'<button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button>'},
+    eighteen:{tag:'Full 18',label:'Your full 18-hole course',head:(G,d)=>(G.s.name?esc(G.s.name)+' is':'You’re')+' a full 18-hole course!',
+      intro:d=>'<p class="ms-lead"><b data-count="'+(d.yards||0)+'">0</b> yards · par <b data-count="'+(d.par||72)+'">0</b>. Ribbon cut, gates open.</p>',
+      ask:'Your eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes).slice(0,18).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+1)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
+        '<p class="ms-text">Bigger fields, longer rounds and a scorecard worth framing. Keep polishing it toward a perfect rating.</p>',
+      actions:'<button class="secondary" data-milestone="play">Play all 18</button><button class="primary" data-milestone="close">Back to the course</button>'},
+    rating100:{tag:'100 / 100',label:'Your perfect course',head:()=>'A perfect 100!',
+      intro:d=>'<p class="ms-lead ms-score"><b data-count="100">0</b><small>/ 100</small></p>',
+      ask:'Gus says',body:(G,d)=>'<blockquote class="ms-quote">“You did it. This is the course I always knew this place could be.”</blockquote>'+
+        '<ul class="ms-stats"><li style="--i:0"><b data-count="'+(d.days||1)+'">0</b><span>days since nine holes</span></li><li style="--i:1"><b data-count="'+G.s.holes.length+'">0</b><span>holes</span></li><li style="--i:2"><b data-count="'+(d.visits||0)+'">0</b><span>golfers welcomed</span></li></ul>',
+      actions:'<button class="primary" data-milestone="close">Back to the course</button>'}
+  };
+  function screenHtml(G,data){
+    const sc=SCREENS[data.id];if(!sc)return html(G,data);
+    return '<div class="da-banner ms-banner"><span class="da-flash ms-flash">Milestone</span> Day '+data.day+(data.preview?' · Preview':'')+'</div>'+
+      '<div class="ms-hero"><canvas class="da-scene ms-scene" role="img" aria-label="'+sc.label+'"></canvas><canvas class="ms-confetti" aria-hidden="true"></canvas></div>'+
+      '<div class="da-body ms-'+data.id+'"><div class="da-tag ms-tag ms-pop">'+sc.tag+'</div>'+
+      '<h2 id="ms-heading" class="ms-pop">'+sc.head(G,data)+'</h2>'+sc.intro(data)+
+      '<h3 class="da-ask">'+sc.ask+'</h3>'+sc.body(G,data)+
+      '<div class="ms-actions">'+sc.actions+'</div>'+
+      '<p class="da-note">'+(data.preview?'This is a preview. Nothing changes in your game.':'The game is paused until you close this.')+'</p></div>';
+  }
+  // Numbers tick up from zero.
+  function countUp(root){
+    const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    for(const el of root.querySelectorAll('[data-count]')){
+      const to=Number(el.dataset.count)||0,start=performance.now(),dur=reduce?0:1100+Math.min(900,to);
+      const step=now=>{const t=dur?Math.min(1,(now-start)/dur):1,e=1-(1-t)**3;el.textContent=Math.round(to*e).toLocaleString('en-US');if(t<1&&el.isConnected)requestAnimationFrame(step)};
+      requestAnimationFrame(step);
+    }
+  }
+  // Animated layer over the course picture. marks are fractions of the picture: [tee, pin] for hole 4.
+  function animate(canvas,data,marks=[]){
+    if(!SCREENS[data.id])return confetti(canvas);
+    const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const W=192,H=96,c=canvas.getContext('2d');canvas.width=W;canvas.height=H;
+    const colors=['#e8c37c','#d9534a','#f4efdc','#6fb6c8','#86c46a','#c27aa8'];
+    const bits=Array.from({length:data.id==='hole4'?26:46},(_,i)=>({x:Math.random()*W,y:Math.random()*-H,v:.3+Math.random()*.5,w:Math.random()*6.3,c:colors[i%colors.length]}));
+    const sparks=[],rockets=[];let frame=0,alive=true;
+    const px=(x,y,col,s=1)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),s,s)};
+    const burst=(x,y,n,cols)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,v=.6+Math.random()*.9;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,life:40+Math.random()*25,c:cols[i%cols.length]})}};
+    const tee=marks[0]?{x:marks[0].x*W,y:marks[0].y*H}:{x:W*.28,y:H*.72},pin=marks[1]?{x:marks[1].x*W,y:marks[1].y*H}:{x:W*.68,y:H*.42};
+    function flag(x,y,t){
+      c.fillStyle='#f4efdc';c.fillRect(Math.round(x),Math.round(y)-12,1,12);
+      for(let i=0;i<6;i++){const wave=Math.round(Math.sin(t*.25+i*.8)*(i/6)*1.6);c.fillStyle=i%2?'#c0392b':'#d9534a';c.fillRect(Math.round(x)+1+i,Math.round(y)-12+wave,1,4-Math.floor(i/3))}
+    }
+    function trophy(x,y,t){
+      const bob=Math.round(Math.sin(t*.07)*1.5),g='#e8b93f',d='#a8761c',l='#fbe39a';y+=bob;
+      c.fillStyle=d;c.fillRect(x-6,y+9,13,3);c.fillStyle=g;c.fillRect(x-4,y+7,9,2);c.fillRect(x-1,y+3,3,4);
+      c.fillStyle=g;c.fillRect(x-7,y-9,15,9);c.fillRect(x-6,y,13,2);c.fillRect(x-4,y+2,9,1);
+      c.fillStyle=d;c.fillRect(x-10,y-8,3,1);c.fillRect(x-10,y-8,1,5);c.fillRect(x-10,y-4,3,1);c.fillRect(x+8,y-8,3,1);c.fillRect(x+10,y-8,1,5);c.fillRect(x+8,y-4,3,1);
+      c.fillStyle=l;c.fillRect(x-5,y-8,2,7);
+      const sweep=(t*.6)%40-10;if(sweep>-7&&sweep<8){c.fillStyle='#fffbe6';c.fillRect(Math.round(x+sweep),y-9,1,9)}
+      c.fillStyle='#fff3c4';c.fillRect(x,y-7,1,1);c.fillRect(x-1,y-6,3,1);c.fillRect(x-2,y-5,5,1);c.fillRect(x-1,y-4,3,1);c.fillRect(x-1,y-3,1,1);c.fillRect(x+1,y-3,1,1);
+    }
+    function step(){
+      if(!alive||!canvas.isConnected)return;
+      const t=frame;c.clearRect(0,0,W,H);
+      if(data.id==='rating100'){
+        const cx=W/2,cy=H*.48;c.fillStyle='rgba(20,34,22,.28)';c.fillRect(0,0,W,H);c.save();c.translate(cx,cy);c.rotate(t*.004);
+        for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle=i%2?'rgba(255,214,110,.34)':'rgba(255,244,200,.22)';c.beginPath();c.moveTo(0,0);c.lineTo(-9,-110);c.lineTo(9,-110);c.closePath();c.fill()}
+        c.restore();
+        for(let i=0;i<22;i++){const a=i*2.4+t*.01,r=26+(i*13)%44,tw=(Math.sin(t*.12+i)+1)/2;if(tw>.55){const x=cx+Math.cos(a)*r*1.6,y=cy+Math.sin(a)*r*.8;px(x,y,'#fff3c4');if(tw>.85){px(x-1,y,'#f5d06b');px(x+1,y,'#f5d06b');px(x,y-1,'#f5d06b');px(x,y+1,'#f5d06b')}}}
+        c.save();c.translate(Math.round(cx),Math.round(cy));c.scale(2,2);trophy(0,-1,t);c.restore();
+        if(t%70===20)burst(cx+(Math.random()-.5)*120,cy-10+(Math.random()-.5)*30,18,['#f5d06b','#fff3c4','#e8b93f']);
+      }
+      if(data.id==='eighteen'){
+        if(t%22===0)rockets.push({x:20+Math.random()*(W-40),y:H+2,vy:-(1.5+Math.random()*.5),fuse:26+Math.random()*14,c:colors[Math.floor(Math.random()*colors.length)]});
+        for(const r of rockets){r.y+=r.vy;r.vy+=.02;r.fuse--;px(r.x,r.y,'#fff3c4',2);px(r.x,r.y+2,'#e8c37c',1);px(r.x+.5,r.y+4,'rgba(232,195,124,.5)',1);if(r.fuse<=0){burst(r.x,r.y,36,[r.c,'#fff3c4',r.c]);r.dead=true}}
+        for(let i=rockets.length-1;i>=0;i--)if(rockets[i].dead)rockets.splice(i,1);
+      }
+      if(data.id==='hole4'){
+        const loop=150,u=t%loop,fly=Math.min(1,u/70);
+        flag(pin.x+1,pin.y,t);
+        if(u<70){
+          const gx=tee.x+(pin.x-tee.x)*fly,gy=tee.y+(pin.y-tee.y)*fly;
+          c.fillStyle='rgba(20,40,24,.35)';c.fillRect(Math.round(gx)-1,Math.round(gy)+1,4,1);
+          for(let k=8;k>=1;k--){const f=Math.max(0,fly-k*.025),x=tee.x+(pin.x-tee.x)*f,y=tee.y+(pin.y-tee.y)*f-Math.sin(f*Math.PI)*28;px(x,y,'rgba(255,251,230,'+(.75-k*.08)+')',2)}
+          const bx=Math.round(gx),by=Math.round(gy-Math.sin(fly*Math.PI)*28);
+          c.fillStyle='#22331f';c.fillRect(bx-1,by-1,4,4);c.fillStyle='#ffffff';c.fillRect(bx,by,2,2);
+        }else if(u<84){const b=(u-70)/14,x=Math.round(pin.x-3+3*b),y=Math.round(pin.y-Math.abs(Math.sin(b*Math.PI*2))*3*(1-b));c.fillStyle='#22331f';c.fillRect(x-1,y-1,4,4);px(x,y,'#ffffff',2)}
+        if(u===84)burst(pin.x+1,pin.y-2,20,['#f5d06b','#fff3c4','#86c46a']);
+      }
+      for(const b of bits){b.y+=b.v;b.w+=.08;const x=b.x+Math.sin(b.w)*2;if(b.y>H){b.y=-2;b.x=Math.random()*W}px(x,b.y,b.c,Math.sin(b.w*2)>0?2:1)}
+      for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.97;p.life--;if(p.life<=0){sparks.splice(i,1);continue}c.globalAlpha=Math.min(1,p.life/20);px(p.x,p.y,p.c,data.id==='hole4'?1:2);c.globalAlpha=1}
+      frame++;
+      if(!reduce)requestAnimationFrame(step);
+    }
+    if(reduce){frame=60;}
+    step();return ()=>{alive=false};
   }
   // Pixel confetti over the course picture.
   function confetti(canvas){
@@ -51,5 +150,5 @@
     return UNLOCKS.map(u=>u[1]==='Golfers ride carts'?['guests','Caddies','Golfers walk the links. Hire caddies in white jumpsuits from Club operations, and each round with a caddie adds $100.']:
       u[1]==='Club businesses'?[u[0],u[1],u[2].replace('beverage cart','refreshment runner').replace('cart rentals','caddies')]:u);
   }
-  window.FairMilestone=Object.freeze({html,confetti,UNLOCKS,unlocksFor});
+  window.FairMilestone=Object.freeze({html,screenHtml,animate,countUp,confetti,UNLOCKS,unlocksFor,SCREENS:Object.keys(SCREENS)});
 })();

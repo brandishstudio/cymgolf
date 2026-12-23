@@ -707,7 +707,7 @@
     }
     // Render one frame centered on a spot and return a copy of it, then put the
     // camera back. Used for the disaster announcement's picture.
-    snapshot(center,{scale=4.2,width=720}={}){
+    snapshot(center,{scale=4.2,width=720,marks=[]}={}){
       const keep={zoom:this.zoom,pan:{...this.pan},overview:this.overview,hover:this.hover};
       // Same on-screen size on every device, past the normal zoom limit if needed.
       const shown=Math.min(width,this.width);this.snapshotting=true;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
@@ -716,6 +716,8 @@
       const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w/2),this.height),cx=this.width/2,cy=(this.height+10)/2;
       const out=document.createElement('canvas');out.width=Math.round(w*d);out.height=Math.round(h*d);
       out.getContext('2d').drawImage(this.el,Math.round((cx-w/2)*d),Math.round((cy-h/2)*d),out.width,out.height,0,0,out.width,out.height);
+      // Where given course points land in the picture, as fractions of its width and height.
+      out.marks=marks.map(p=>{const q=this.forScreen(p);return {x:(q.x-(cx-w/2))/w,y:(q.y-(cy-h/2))/h}});
       this.snapshotting=false;Object.assign(this,keep);this.draw(performance.now());
       return out;
     }

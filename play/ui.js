@@ -290,6 +290,7 @@
       courseScore=window.FairCourseScore.calculate(G);
       ratingRevision=revision;
       try{if(!courseScore.locked)window.FairTrack?.rating(courseScore.total)}catch{}
+      try{if(!courseScore.locked)G.ratingReached(courseScore.total)}catch{}
     }
     return courseScore;
   }
@@ -822,22 +823,38 @@
     const pts=S.holes.flatMap(h=>[h.tee,h.pin]);if(!pts.length)return {x:0,y:0};
     return {x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length};
   }
+  let msData=null;
+  function previewData(id){
+    const h=S.holes[Math.min(3,S.holes.length-1)]||{id:4,yards:297,par:4};
+    if(id==='hole4')return {id,day:S.day,preview:true,hole:h.id,yards:h.yards,par:h.par};
+    if(id==='eighteen'){const holes=Array.from({length:18},(_,i)=>({id:i+1,par:S.holes[i]?.par||[4,3,5,4,4,3,4,5,4][i%9]}));return {id,day:S.day,preview:true,yards:6420,par:holes.reduce((a,x)=>a+x.par,0),holes}}
+    if(id==='rating100')return {id,day:S.day,preview:true,days:38,visits:Math.max(1240,S.totalVisits||0)};
+    return {id:'nine',day:S.day,award:4000,preview:true};
+  }
   function openMilestone(preview=false){
-    const data=preview?{day:S.day,award:4000,preview:true}:{...S.nineCelebration};
-    msPreview=preview;
-    msDlg.innerHTML=window.FairMilestone.html(G,data);window.FairIcons.paint(msDlg);
-    const shot=view.snapshot(courseCenter(),{scale:1.5,width:768});
+    const data=preview?previewData(preview):G.celebrationNow();if(!data)return;
+    msPreview=!!preview;msData=data;
+    msDlg.innerHTML=data.id==='nine'?window.FairMilestone.html(G,data):window.FairMilestone.screenHtml(G,data);window.FairIcons.paint(msDlg);
+    // Hole 4 frames the new hole and marks its tee and pin for the ball flight; the others show the course.
+    const hole=data.id==='hole4'?S.holes.find(h=>h.id===data.hole)||S.holes[3]:null;
+    const center=hole?{x:(hole.tee.x+hole.pin.x)/2,y:(hole.tee.y+hole.pin.y)/2}:courseCenter();
+    const shot=view.snapshot(center,{scale:hole?2.2:data.id==='eighteen'?1.05:1.5,width:768,marks:hole?[hole.tee,hole.pin]:[]});
     const cv=msDlg.querySelector('.ms-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!msDlg.open)msDlg.showModal();
-    stopConfetti?.();stopConfetti=window.FairMilestone.confetti(msDlg.querySelector('.ms-confetti'));
+    stopConfetti?.();stopConfetti=window.FairMilestone.animate(msDlg.querySelector('.ms-confetti'),data,shot.marks);
+    window.FairMilestone.countUp(msDlg);
     msDlg.querySelector('[data-milestone="close"]')?.focus({preventScroll:true});
     msDlg.scrollTop=0;requestAnimationFrame(()=>msDlg.scrollTop=0);
     sound('build');
   }
   function closeMilestone(next){
     stopConfetti?.();stopConfetti=null;msDlg.close();
+    const data=msData,wasPreview=msPreview;msData=null;
     if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
     update();if(next==='operations')operationsDialog();
+    if(next==='play'&&!wasPreview&&data&&!G.celebrationPending()){
+      if(data.id==='hole4'){const i=S.holes.findIndex(h=>h.id===data.hole);startRound(i<0?3:i,true)}else startRound(0,false);
+    }
   }
   msDlg.addEventListener('click',e=>{const b=e.target.closest('[data-milestone]');if(b)closeMilestone(b.dataset.milestone)});
   function showIncident(){
@@ -1216,7 +1233,7 @@
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
-    if(new URLSearchParams(location.search).get('milestone-preview')==='nine')openMilestone(true)
+    {const id=new URLSearchParams(location.search).get('milestone-preview');if(['nine','hole4','eighteen','rating100'].includes(id))openMilestone(id)}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?controversy-start=<id> opens that story for real in this save.
     const cs=new URLSearchParams(location.search).get('controversy-start');
