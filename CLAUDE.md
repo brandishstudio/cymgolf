@@ -144,4 +144,4 @@ QA pass on December 22, 2026 passed: a full round to the Round complete screen (
 
 ## Release notes page
 
-Brent's private release notes live at /release-notes-97a6d105/ (unlisted, noindex, not linked anywhere, no analytics). Only game-facing changes go there, newest first, in plain player-friendly language. Add an entry whenever a game change ships.
+Brent's private release notes live at /releasenotes/ (moved from /release-notes-97a6d105/ on December 22, 2026 at Brent's request; the old path is a noindex page that redirects there). Unlisted, noindex, not linked anywhere, no analytics. Only game-facing changes go there, newest first, in plain player-friendly language. Add an entry whenever a game change ships.
