@@ -825,7 +825,8 @@
   }
   let msData=null;
   function previewData(id){
-    const h=S.holes[Math.min(3,S.holes.length-1)]||{id:4,yards:297,par:4};
+    // A course with fewer than four holes previews a sample hole 4 over the middle of the course.
+    const h=S.holes[3]||{id:4,yards:297,par:4};
     if(id==='hole4')return {id,day:S.day,preview:true,hole:h.id,yards:h.yards,par:h.par};
     if(id==='eighteen'){const holes=Array.from({length:18},(_,i)=>({id:i+1,par:S.holes[i]?.par||[4,3,5,4,4,3,4,5,4][i%9]}));return {id,day:S.day,preview:true,yards:6420,par:holes.reduce((a,x)=>a+x.par,0),holes}}
     if(id==='rating100')return {id,day:S.day,preview:true,days:38,visits:Math.max(1240,S.totalVisits||0)};
@@ -836,7 +837,7 @@
     msPreview=!!preview;msData=data;
     msDlg.innerHTML=data.id==='nine'?window.FairMilestone.html(G,data):window.FairMilestone.screenHtml(G,data);window.FairIcons.paint(msDlg);
     // Hole 4 frames the new hole and marks its tee and pin for the ball flight; the others show the course.
-    const hole=data.id==='hole4'?S.holes.find(h=>h.id===data.hole)||S.holes[3]:null;
+    const hole=data.id==='hole4'?S.holes.find(h=>h.id===data.hole)||null:null;
     const center=hole?{x:(hole.tee.x+hole.pin.x)/2,y:(hole.tee.y+hole.pin.y)/2}:courseCenter();
     const shot=view.snapshot(center,{scale:hole?2.2:data.id==='eighteen'?1.05:1.5,width:768,marks:hole?[hole.tee,hole.pin]:[]});
     const cv=msDlg.querySelector('.ms-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);

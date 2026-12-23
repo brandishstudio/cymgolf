@@ -31,7 +31,7 @@
   const SCREENS={
     hole4:{tag:'Your first hole',label:'The hole you just built',head:(G,d)=>'Hole '+(d.hole||4)+' is open!',
       intro:d=>'<p class="ms-lead">'+(d.yards?'<b data-count="'+d.yards+'">0</b> yards · par '+(d.par||4)+'. ':'')+'Golfers will start playing it right away.</p>',
-      ask:'Next up',body:(G,d)=>{const n=Math.min(9,G.s.holes.length);
+      ask:'Next up',body:(G,d)=>{const n=Math.min(9,Math.max(G.s.holes.length,d.hole||4));
         return '<div class="ms-pips" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
           '<p class="ms-text">Build to nine holes and your club comes alive: businesses, tournaments, sponsors and your official course rating.</p>'},
       actions:'<button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button>'},
