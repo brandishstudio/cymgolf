@@ -6,7 +6,7 @@ CymGolf is Brent Bamberger's golf course building and club management game. Bren
 
 Brent tests and approves changes himself. When he says go, test the change in a headless browser (new game, reload, an older save, phone width), push straight to main, wait for the Cloudflare build to pass, then tell him it's live and what you checked. Don't push anything he hasn't asked for.
 
-Branch pushes build a Cloudflare preview at https://preview-<branch with slashes as dashes>-cymgolf.brent-25b.workers.dev. They used to fail until December 20, 2026, when the `previews` block (with the AI binding) was added to `wrangler.jsonc`. The build log is readable in Brent's Cloudflare dashboard; the Cloudflare connector can't read build logs.
+Branch pushes build a Cloudflare preview at https://<branch with slashes as dashes>-cymgolf.brent-25b.workers.dev, so `preview/controversies` is https://preview-controversies-cymgolf.brent-25b.workers.dev (don't add another `preview-` in front). They used to fail until December 20, 2026, when the `previews` block (with the AI binding) was added to `wrangler.jsonc`. The build log is readable in Brent's Cloudflare dashboard; the Cloudflare connector can't read build logs.
 
 ## Hosting and deploys
 
