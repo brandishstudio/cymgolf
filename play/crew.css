@@ -516,3 +516,5 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 .club-stories article:first-of-type{border-top:0}
 .club-stories h4{margin:0 0 4px;font-size:15px}
 .club-stories p{margin:2px 0;font-size:13.5px}
+.disaster-alert.controversy .da-choices{grid-template-columns:repeat(2,1fr)}
+@media (max-width:650px){.disaster-alert.controversy .da-choices{grid-template-columns:1fr}}

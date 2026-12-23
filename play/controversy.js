@@ -6,9 +6,9 @@
   'use strict';
   const A = window.FairWorld;
   const SCHOOL = [900, 960], LATE = [990, 1050];          // 3:00 to 4:00 PM, and the later 4:30 to 5:30 PM slot
-  const PRIME = 540, LATER = 900;                          // the 9:00 AM block, and the 3:00 PM block it can move to
+  const PRIME = 540;                                       // the 9:00 AM block
   const SPONSOR = 'Bramble Lane Motors', CHARITY = 'the county food bank';
-  const SUBSIDY = 36, CREDIT = 6, RANGER = 45, PLAQUE = 120, GAP = 1, FOLLOW = 3;
+  const SUBSIDY = 36, CLERK = 20, RANGER = 45, PLAQUE = 120, GAP = 1, FOLLOW = 3;
   const PRO = 'Trent Callahan', YOGI = 'Willow Park';
   const VINCENT = 'Vincent “The Closer” Marcello', WALTER = 'Walter “Sunup” Brannigan', RICK = 'Rick “The Ringer” Halloran', GORDON = 'Gordon “The Bookie” Feldman';
   const inWin = (m, w) => m >= w[0] && m < w[1];
@@ -17,7 +17,7 @@
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const mins = v => v == null ? 'not enough groups to measure' : v + ' minutes';
 
-  // The four stories. Copy for the announcement and each choice lives here; effects are in create().
+  // The five stories, two choices each. Copy for the announcement and each choice lives here; effects are in create().
   const STORIES = {
     range: {
       tag: 'Driving range', kicker: 'The 3:15 range takeover',
@@ -28,9 +28,7 @@
         { id: 'split', title: 'Reserve half the bays for the team', cost: () => 0, price: 'No cost',
           detail: 'The team gets two bays from 3:00 to 4:00 PM every day. Paying golfers keep the other two, so the club gives up some walk-in capacity in a busy hour.' },
         { id: 'offpeak', title: 'Offer a later slot and subsidize buckets', cost: () => SUBSIDY * FOLLOW, price: '$' + SUBSIDY + ' a day for 3 days',
-          detail: 'The busiest hour stays open. For three days the team gets two bays from 4:30 to 5:30 PM and the club pays part of their ball costs. The later slot may be hard for some students to make.' },
-        { id: 'full', title: 'Give the team the full hour', cost: () => 0, price: '$' + CREDIT + ' per credit',
-          detail: 'The team gets all four bays from 3:00 to 4:00 PM. Walk-ins in that hour skip the range and get a free bucket on their next visit, which the club pays for.' }
+          detail: 'The busiest hour stays open. For three days the team gets two bays from 4:30 to 5:30 PM and the club pays part of their ball costs. The later slot may be hard for some students to make.' }
       ] },
     phantom: {
       tag: 'Tee sheet', kicker: 'The phantom foursome',
@@ -40,10 +38,8 @@
       choices: [
         { id: 'roster', title: 'Require every player to be named at booking', cost: () => 0, price: 'No cost',
           detail: 'Every group confirms who’s playing, so held spots open up earlier. Groups whose plans change will find it fussier.' },
-        { id: 'release', title: 'Release unclaimed spots the night before', cost: () => 0, price: 'No cost',
-          detail: 'Groups have until the night before to confirm, and other golfers can take the gaps. The regular may end up paired with strangers.' },
-        { id: 'later', title: 'Keep the standing booking and move it later', cost: () => 0, price: 'No cost',
-          detail: 'The regular keeps a daily slot at 3:00 PM and the 9:00 AM time opens to everyone. Any unused spots move to a quieter part of the day.' }
+        { id: 'release', title: 'Release unclaimed spots the night before', cost: () => CLERK * FOLLOW, price: '$' + CLERK + ' a day for 3 days',
+          detail: 'For three days a booking clerk calls every group the night before and opens any unclaimed spots to other golfers. The regular may end up paired with strangers.' }
       ] },
     marshal: {
       tag: 'Pace of play', kicker: 'The marshal knows everybody',
@@ -54,9 +50,7 @@
         { id: 'standard', title: 'Publish one pace standard for every group', cost: () => 0, price: 'No cost',
           detail: 'The marshal gets a clear rule and steps in sooner, for everyone. Some longtime regulars may resent losing their informal exceptions.' },
         { id: 'starter', title: 'Move the marshal to starter duty', cost: () => RANGER * FOLLOW, price: '$' + RANGER + ' a day for 3 days',
-          detail: 'For three days his people skills go to the first tee, where he spaces out the starts. A part-time ranger covers the course for $' + RANGER + ' a day ($' + RANGER * FOLLOW + ' in all).' },
-        { id: 'trial', title: 'Give the marshal a measured trial', cost: () => 0, price: 'No cost',
-          detail: d => 'He stays on the course with one target: bring the average wait at hole ' + d.hole + ' below 4 minutes. You’ll see whether the coaching works in three days.' }
+          detail: 'For three days his people skills go to the first tee, where he spaces out the starts. A part-time ranger covers the course for $' + RANGER + ' a day ($' + RANGER * FOLLOW + ' in all).' }
       ] },
     sponsor: {
       tag: 'Charity scramble', kicker: 'The sponsor wants a mulligan',
@@ -67,9 +61,7 @@
         { id: 'verify', title: 'Verify the leading scorecards first', cost: () => 0, price: 'No cost',
           detail: 'Every team in contention gets the same check. The announcement waits, and the sponsor may be annoyed in front of its guests.' },
         { id: 'separate', title: 'Award the golf result, thank the sponsor separately', cost: () => PLAQUE, price: '$' + PLAQUE,
-          detail: 'The card is settled under the posted rules and the sponsor gets its own moment onstage with a thank-you plaque. The standings stay tied to the verified result.' },
-        { id: 'rule', title: 'Make the ruling now', cost: () => 0, price: 'No cost',
-          detail: 'The posted rule for disputed cards applies, using what the desk already has. The event finishes on time and the club accepts the risk to next year’s sponsorship.' }
+          detail: 'The card is settled under the posted rules and the sponsor gets its own moment onstage with a thank-you plaque. The standings stay tied to the verified result.' }
       ] },
     affair: {
       tag: 'Staff', kicker: 'The pro and the yoga instructor',
@@ -80,9 +72,7 @@
         { id: 'policy', title: 'Have a quiet word about staff conduct', cost: () => 0, price: 'No cost',
           detail: 'Remind them both of the club’s workplace policy and keep lessons on the schedule. The gossip may take a while to die down.' },
         { id: 'leave', title: 'Put the pro on leave for three days', cost: d => d.lost, price: d => 'About $' + d.lost + ' in lessons',
-          detail: 'No lessons for three days while things cool off. The club gives up that lesson income and keeps paying his wages.' },
-        { id: 'ignore', title: 'Stay out of it', cost: () => 0, price: 'No cost',
-          detail: 'They’re adults and it’s their business. He stays on the schedule, though his attention may wander between lessons.' }
+          detail: 'No lessons for three days while things cool off. The club gives up that lesson income and keeps paying his wages.' }
       ] }
   };
 
@@ -95,7 +85,7 @@
     const active = id => { const st = story(id); return st && st.choice && s.day > st.decided && s.day <= st.decided + FOLLOW ? st : null };
     // A decided story keeps its policy after the follow-up too; only the reporting window ends.
     // Most decisions stand after the follow-up. The paid ones (the bucket subsidy, the part-time ranger) run for the three days.
-    const TRIAL = { offpeak: true, starter: true };
+    const TRIAL = { offpeak: true, starter: true, release: true };
     const policy = id => { const st = story(id); if (!st || !st.choice) return null; return TRIAL[st.choice] && s.day > st.decided + FOLLOW ? null : st.choice };
 
     function pendingStory() { return book.pending ? story(book.pending) : null }
@@ -150,7 +140,6 @@
     function reservedBays(m = s.minutes) {
       const c = policy('range');
       if (c === 'split' && inWin(m, SCHOOL)) return 2;
-      if (c === 'full' && inWin(m, SCHOOL)) return 4;
       if (c === 'offpeak' && inWin(m, LATE)) return turnout(s.day) >= 3 ? 2 : 1;
       return 0;
     }
@@ -173,15 +162,9 @@
       if (inWin(m, SCHOOL)) {
         const n = Math.min(group.length, free);
         d.rangeBuckets += n;
-        if (n < group.length) { d.displaced += group.length - n; if (c === 'full') { d.credits = (d.credits || 0) + group.length - n } }
+        if (n < group.length) d.displaced += group.length - n;
       } else {
         if (inWin(m, LATE)) d.lateBuckets += Math.min(group.length, free);
-        // Free-bucket credits get used on the next visit, outside the team's hour.
-        const owed = Object.values(book.days).reduce((t, x) => t + (x.credits || 0) - (x.redeemed || 0), 0);
-        if (c === 'full' && owed > 0) {
-          const use = Math.min(owed, group.filter(g => g.returning && A.hash(g.id, s.day, 717) < .5).length);
-          if (use) { d.redeemed += use; api.spend(use * CREDIT); }
-        }
       }
       return Math.min(group.length, free);
     }
@@ -195,7 +178,7 @@
       if (!phantomActive()) return { count };
       const ph = book.phantom ||= { start: null, days: 0 };
       const d = today(), c = policy('phantom');
-      const prime = slot >= PRIME && d.prime == null, later = slot >= LATER && d.later == null;
+      const prime = slot >= PRIME && d.prime == null;
       if (!c) {
         if (story('phantom') || !prime) return { count };
         if (ph.start == null) ph.start = s.day;
@@ -218,14 +201,6 @@
           d.prime = { slot, held: n, showed: n, extra: n - 2, mixed: n > 2 };
           return { count: n, vincent: true, line: n > 2 ? LINES.phantom.mixed : LINES.phantom.empty };
         }
-        if (c === 'later') {
-          d.prime = { slot, held: count, showed: count, extra: count };
-          return { count };
-        }
-      }
-      if (c === 'later' && later) {
-        d.later = { slot, held: 4, showed: 2 };
-        return { count: Math.min(2, space), vincent: true, line: LINES.phantom.moved };
       }
       return { count };
     }
@@ -270,9 +245,8 @@
       open('marshal', { hole: worst.hole, wait: Math.round(worst.wait), baseWait: r1(worst.wait), baseSlow: base.slow, baseN: base.n, baseDays: days }, h ? h.tee : api.firstTee());
     }
     function marshalRules() {
-      const c = policy('marshal'), st = story('marshal');
+      const c = policy('marshal');
       if (c === 'standard') return { threshold: 4, interval: 4, retry: 14, focus: null };
-      if (c === 'trial') return { threshold: 5, interval: 5, retry: 16, focus: st.data.hole };
       return { threshold: 7, interval: 6, retry: 20, focus: null };
     }
     function startGroups() { return policy('marshal') === 'starter' ? 1 : 2 }
@@ -317,7 +291,7 @@
     // Lessons the pro can't give right now: all of them on leave, a couple when his mind is elsewhere.
     function lessonHold() {
       const st = active('affair'); if (!st) return 0;
-      return st.choice === 'leave' ? 99 : st.choice === 'ignore' ? 2 : 0;
+      return st.choice === 'leave' ? 99 : 0;
     }
 
     // ---------- Morning checks, decisions and follow-ups ----------
@@ -328,6 +302,7 @@
         let cost = 0;
         if (st.id === 'range' && st.choice === 'offpeak') cost = SUBSIDY;
         if (st.id === 'marshal' && st.choice === 'starter') cost = RANGER;
+        if (st.id === 'phantom' && st.choice === 'release') cost = CLERK;
         if (cost) { api.spend(cost); st.charged[s.day] = cost }
       }
       if (book.queued && canOpen(book.queued.id)) { const q = book.queued; book.queued = null; open(q.id, q.data, q.where) }
@@ -367,11 +342,8 @@
       const d = st.data, roll = A.hash(d.event, st.decided, 805);
       if (st.choice === 'verify') {
         d.official = d.verified; d.sponsorReply = d.slip ? (roll < .65 ? 'returning' : 'terms') : (roll < .4 ? 'terms' : 'walked');
-      } else if (st.choice === 'separate') {
-        d.official = d.verified; d.sponsorReply = roll < .7 ? 'returning' : 'logo';
       } else {
-        // Posted rule: an unverified card counts each disputed hole at the team's highest score.
-        d.official = d.verified + 2; d.sponsorReply = roll < .3 ? 'returning' : roll < .65 ? 'terms' : 'walked';
+        d.official = d.verified; d.sponsorReply = roll < .7 ? 'returning' : 'logo';
       }
       d.winner = d.official < d.rivalScore ? SPONSOR : d.official === d.rivalScore ? 'tie' : d.rival;
     }
@@ -395,27 +367,19 @@
             : late > (d.baseLate ?? 0) ? 'The 4:30 hour picked up: ' + (d.baseLate ?? 0) + ' walk-in buckets a day before, ' + late + ' since, plus the team.'
             : 'The 4:30 hour got busier with the team there. Walk-in buckets held at about ' + late + ' a day.');
           lines.push('The 3:00 hour stayed open to walk-ins: ' + buckets + ' buckets a day.');
-        } else {
-          const credits = win.reduce((t, x) => t + (x.credits || 0), 0), used = win.reduce((t, x) => t + (x.redeemed || 0), 0);
-          lines.push(plural(credits, 'golfer') + ' lost their 3:00 PM bay and got a free-bucket credit.');
-          lines.push(used ? plural(used, 'credit') + ' redeemed so far by golfers who came back, costing ' + api.money(used * CREDIT) + '.' : 'Nobody has come back to redeem a credit yet.');
-          lines.push('Coach Alvarez thanks the club and asks whether the JV team can come too.');
         }
       } else if (st.id === 'phantom') {
-        const prime = win.map(x => x.prime).filter(Boolean), later = win.map(x => x.later).filter(Boolean);
+        const prime = win.map(x => x.prime).filter(Boolean);
         const freed = prime.length * 2, extra = prime.reduce((t, p) => t + (p.extra || 0), 0);
         if (st.choice === 'roster') {
           const full = prime.filter(p => p.full).length;
           lines.push(plural(freed, 'held spot') + ' went back into circulation at 9:00 AM, and golfers filled ' + Math.min(freed, extra) + ' of them.');
           lines.push(full >= 2 ? VINCENT + ' started turning up with a full group.' : VINCENT + ' complains that morning golf now requires a roster. He has filed a motion.');
-        } else if (st.choice === 'release') {
+        } else {
           const mixed = prime.filter(p => p.mixed).length;
           lines.push(plural(freed, 'unclaimed spot') + ' were released the night before. Golfers took ' + Math.min(freed, extra) + ' of them.');
           lines.push(mixed ? 'The first mixed group got on fine. ' + VINCENT + ' bought the strangers a round at the turn.' : 'The released spots stayed empty. Late availability only helps if someone takes it.');
-        } else {
-          const showed = later.reduce((t, p) => t + p.showed, 0), held = later.reduce((t, p) => t + p.held, 0);
-          lines.push('The 9:00 AM time opened to everyone, and golfers booked ' + plural(extra, 'spot') + ' there over three days.');
-          lines.push('At the new 3:00 PM slot, ' + showed + ' of ' + held + ' held spots were used. ' + VINCENT + ' says he’s become an afternoon person, under protest.');
+          lines.push('Booking clerk: ' + api.money(Object.values(st.charged).reduce((t, v) => t + v, 0)) + ' over three days.');
         }
       } else if (st.id === 'marshal') {
         const d = st.data, after = holeWait(d.hole, days), target = 4;
@@ -428,31 +392,20 @@
           lines.push('Starts are spaced out at the first tee. Average wait on holes 2 and 3: ' + mins(r1(avg(before))) + ' before, ' + mins(r1(avg(early))) + ' since.');
           lines.push('At hole ' + d.hole + ': ' + mins(d.baseWait) + ' before, ' + mins(after.avg) + ' since.');
           lines.push('Part-time ranger: ' + api.money(Object.values(st.charged).reduce((t, v) => t + v, 0)) + ' over three days.');
-        } else {
-          lines.push('Baseline at hole ' + d.hole + ': ' + d.baseWait + ' minutes. Target: under ' + target + '. Actual: ' + (after.avg ?? 'not enough groups to measure') + (after.avg != null ? ' minutes.' : '.'));
-          if (after.avg != null && after.avg < target) lines.push('He hit the target. Golfers say he’s even hurrying people he’s known since 1998.');
-          else {
-            const worst = worstHole((s.ratingLog || []).filter(l => days.includes(l.day)));
-            lines.push('He missed the target.' + (worst ? ' Groups are still waiting longest at hole ' + worst.hole + ', about ' + Math.round(worst.wait) + ' minutes.' : '') + ' Rerouting a hole or spacing the tee times may help more than coaching.');
-          }
         }
       } else if (st.id === 'affair') {
         const d = st.data, after = r1(avg(win.map(x => x.lessons ?? 0))) ?? 0;
         if (st.choice === 'policy') {
           lines.push('Lessons: ' + d.baseExact + ' a day before, ' + after + ' a day since the quiet word.');
           lines.push(after >= d.baseExact ? PRO + ' has been on time for every lesson. The gossip has moved on to who keeps leaving the cart barn open.' : 'He’s been on time, but a few golfers booked elsewhere while the gossip ran its course.');
-        } else if (st.choice === 'leave') {
+        } else {
           lines.push('No lessons for three days. At ' + d.baseExact + ' a day, that was about ' + api.money(Math.round(d.baseExact * d.price * FOLLOW)) + ' in lesson income.');
           lines.push(PRO + ' is back on the schedule. ' + YOGI + ' says sunrise yoga is half the size without the golfers who came to watch.');
-        } else {
-          lines.push('Lessons: ' + d.baseExact + ' a day before, ' + after + ' a day since.');
-          lines.push(after < d.baseExact ? 'Golfers say he’s been checking his phone between swings. The two of them were last seen splitting a bucket on the range at sunset.' : 'Lessons held up. The two of them were last seen splitting a bucket on the range at sunset, and nobody seems to mind.');
         }
       } else if (st.id === 'sponsor') {
         const d = st.data, won = d.winner === SPONSOR ? 'The ' + SPONSOR + ' team still won' : d.winner === 'tie' ? SPONSOR + ' and ' + d.rival + ' finished tied' : d.rival + ' won';
         if (st.choice === 'verify') lines.push('The review found ' + (d.slip ? 'an addition slip: the hole scores add up to ' + d.verified + ', not ' + d.claimed + '.' : 'two holes where the card didn’t match the group’s scores. The verified total is ' + d.verified + '.') + ' ' + won + ', with a ' + d.official + '.');
-        else if (st.choice === 'separate') lines.push('Under the posted rules the card counts as ' + d.official + '. ' + won + '. ' + SPONSOR + ' got its plaque and a moment onstage.');
-        else lines.push('The desk applied the rule for unverified cards: the disputed holes count at the team’s highest score, for a ' + d.official + '. ' + won + '.');
+        else lines.push('Under the posted rules the card counts as ' + d.official + '. ' + won + '. ' + SPONSOR + ' got its plaque and a moment onstage.');
         lines.push({ returning: SPONSOR + ' has confirmed it will sponsor next year’s scramble.', terms: SPONSOR + ' will come back next year, but wants to talk about different terms.', walked: SPONSOR + ' won’t be back next year.', logo: SPONSOR + ' appreciated the plaque and has opinions about how small its logo was on the banner.' }[d.sponsorReply]);
         lines.push('The money already raised for ' + CHARITY + ' is unaffected.');
       }
@@ -492,26 +445,22 @@
   const LINES = {
     range: {
       split: ['Two bays for the kids, two for us. Fair enough.', 'That sophomore hits it farther than me.', 'The 3:15 line is shorter than I expected.'],
-      offpeak: ['The range is ours again at 3. Good.', 'The team’s coming at 4:30 now, I hear.'],
-      full: ['No bay at 3? At least the bucket’s free next time.', 'The whole range is the high school team’s for an hour.']
+      offpeak: ['The range is ours again at 3. Good.', 'The team’s coming at 4:30 now, I hear.']
     },
     phantom: {
       before: 'My other two are on their way. Probably.',
       rosterFull: 'Four names, four golfers. Satisfied?',
       rosterGrumble: 'A roster? For a tee time? I object.',
       mixed: 'So you two are our foursome today. Welcome.',
-      empty: 'They released the spots and nobody came. I could have told them.',
-      moved: 'Three o’clock. I used to be a morning person.'
+      empty: 'They released the spots and nobody came. I could have told them.'
     },
     affair: {
       policy: ['The pro was right on time today. Suspiciously on time.', 'I hear there’s a staff policy memo now.'],
-      leave: ['No lessons this week? Where’s the pro?', 'Sunrise yoga was very quiet today.'],
-      ignore: ['Is the pro giving a lesson or texting?', 'I saw the pro at sunrise yoga. In the front row.']
+      leave: ['No lessons this week? Where’s the pro?', 'Sunrise yoga was very quiet today.']
     },
     marshal: {
       standard: ['Same rule for everyone now. Even Walter.', 'The marshal just hurried his own golf buddy.'],
-      starter: ['The starter’s keeping the first tee moving.', 'New ranger out here today.'],
-      trial: ['The marshal has a stopwatch now.', 'He’s timing the group ahead. Finally.']
+      starter: ['The starter’s keeping the first tee moving.', 'New ranger out here today.']
     }
   };
   // Sample numbers for ?controversy-preview=<id>. Nothing is saved.

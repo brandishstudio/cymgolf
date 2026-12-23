@@ -795,10 +795,13 @@
     ctPreview=preview;
     const v=G.controversy.view(st.id,!!preview);
     ctDlg.innerHTML=window.FairControversy.html(G,v,!!preview);
-    const where=v.where||(st.id==='range'&&Object.values(S.props).find(p=>p?.kind==='drivingRange'))||courseCenter();
-    let shot;try{shot=view.snapshot(where,{scale:3.2,width:768})}catch(e){shot=null}
+    // Each story has its own little isometric scene (controversy-art.js); fall back to a course snapshot.
     const cv=ctDlg.querySelector('.da-scene');
-    if(shot){cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0)}else cv.remove();
+    if(!window.FairControversyArt?.paint(cv,st.id)){
+      const where=v.where||(st.id==='range'&&Object.values(S.props).find(p=>p?.kind==='drivingRange'))||courseCenter();
+      let shot;try{shot=view.snapshot(where,{scale:3.2,width:768})}catch(e){shot=null}
+      if(shot){cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0)}else cv.remove();
+    }
     if(!ctDlg.open)ctDlg.showModal();
     ctDlg.scrollTop=0;ctDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
     sound('click');
