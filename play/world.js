@@ -675,7 +675,7 @@
     {id:'driver',name:'Driver',yards:255}, {id:'iron',name:'7 iron',yards:158},
     {id:'wedge',name:'Wedge',yards:82}, {id:'putter',name:'Putter',yards:30}
   ];
-  const lies={fescue:'Tall fescue',heather:'Heather',fairway:'Fairway',rough:'Rough',fringe:'First cut',green:'Green',tee:'Tee box',bunker:'Bunker',water:'Water',path:'Cart path',outside:'Out of bounds'};
+  const lies={fescue:'Tall fescue',heather:'Heather',fairway:'Fairway',rough:'Rough',fringe:'First cut',green:'Green',tee:'Tee box',bunker:'Bunker',water:'Water',path:'Cart path',outside:'Out of bounds',bush:'Bush'};
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }

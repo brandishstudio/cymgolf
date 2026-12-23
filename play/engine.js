@@ -746,7 +746,7 @@
     const yards=A.distance(ball,pin)*A.YARDS;
     if(lie==='green'||yards<20)return 'putter';
     if(lie==='bunker'||yards<85)return 'wedge';
-    return yards>170&&lie!=='rough'?'driver':'iron';
+    return yards>170&&!['rough','bush','fescue','heather'].includes(lie)?'driver':'iron';
   }
   const marshal=s.marshal ||= {hired:false,actions:0,status:'Watching for backups'};
   contro=window.FairControversy.create(s,{money,spend,note,message,save:()=>save(),regulars,drivingRange:()=>drivingRange(),unlocked:()=>club.unlocked(),
@@ -766,13 +766,13 @@
   }
   function guestShotDistance(g,hole,lie,style,roll){
     const distance=A.distance(g.ball,hole.pin);
-    const reach=lie==='bunker'?2.8:lie==='heather'?3.4:lie==='fescue'?4:lie==='rough'?4.8:7.5;
+    const reach=lie==='bunker'?2.8:lie==='bush'?3:lie==='heather'?3.4:lie==='fescue'?4:lie==='rough'?4.8:7.5;
     return distance<1.35?distance:Math.min(distance*(.68+roll*.24),
       reach*slopeFactor(g.ball,hole.pin)*style.range*(.8+roll*.4));
   }
   function groupReach(group,hole){
     const distances=group.filter(g=>g.swings===0).map(g=>{
-      const lie=A.material(s,g.ball.x,g.ball.y);
+      const lie=lieAt(g.ball);
       return guestShotDistance(g,hole,lie,feedback.profile(g),1);
     });
     return Math.max(0,...distances)+1;
@@ -947,7 +947,7 @@
       } else delete g.teeWaitingSince;
       if(g.teeHold)return true;
       const now=gameMinute(),marshalPace=g.marshalPaceUntil>now;
-      const lie=A.material(s,g.ball.x,g.ball.y),target=holeTarget(hole,g.ball),clubChoice=guestClub(g.ball,target,lie);
+      const lie=lieAt(g.ball),target=holeTarget(hole,g.ball),clubChoice=guestClub(g.ball,target,lie);
       if(g.regular){
         regulars.arrival(s,g,now);
         if(regulars.prepare(g,feedback.survey.holes()[g.hole],clubChoice,now,marshalPace))return true;
@@ -960,12 +960,17 @@
       const dx=hole.pin.x-g.ball.x,dy=hole.pin.y-g.ball.y,d=Math.hypot(dx,dy);
       const style=feedback.profile(g);
       const rng=A.hash(g.id+g.swings*7,s.day+g.hole,31);
-      const angle=Math.atan2(shot.aim.y-g.ball.y,shot.aim.x-g.ball.x)+(d>1.8?(rng-.5)*.27*style.spread*shot.spread*(g.hadLesson?.78:1):0);
+      const angle=Math.atan2(shot.aim.y-g.ball.y,shot.aim.x-g.ball.x)+(d>1.8?(rng-.5)*.27*style.spread*shot.spread*lieSpread(lie)*(g.hadLesson?.78:1):0);
       const carry=disasters.carry(g.ball,shotClub==='putter');
       const read=shot.aim===hole.pin?hole:{...hole,pin:shot.aim};
       const normalTravel=guestShotDistance(g,read,lie,style,rng)*carry;
       const travel=shot.range===1?normalTravel:Math.min(A.distance(g.ball,shot.aim),normalTravel*shot.range);
       let p={x:g.ball.x+Math.cos(angle)*travel,y:g.ball.y+Math.sin(angle)*travel};
+      // Into the green golfers play for the roll: they land it short by about the run-out they expect.
+      if(shotClub!=='putter'&&A.distance(shot.aim,hole.pin)<.5){
+        const expect=(ROLL[A.material(s,p.x,p.y)]??0)*(shotClub==='wedge'?.45:shotClub==='driver'?1.3:1);
+        if(expect>0){const t2=travel/(1+expect);p={x:g.ball.x+Math.cos(angle)*t2,y:g.ball.y+Math.sin(angle)*t2}}
+      }
       g.swings++;g.score++;
       if(d<.85*carry || (d<1.45*carry&&rng>.38)){p={...hole.pin};g.sunk=true}
       g.shotClub=shotClub;
@@ -983,6 +988,10 @@
         const cut=Math.max(.5,clipped.along*.82);
         p={x:g.ball.x+Math.cos(angle)*cut,y:g.ball.y+Math.sin(angle)*cut};g.sunk=false;
       }
+      if(!g.sunk&&!clipped&&g.shotClub!=='putter'){
+        const rr=rollOut(g.ball,p,g.shotClub,Math.atan2(p.y-g.ball.y,p.x-g.ball.x),hole.pin);
+        p=rr.to;if(rr.holed){p={...hole.pin};g.sunk=true}
+      }
       g.landing={...p};
       g.lastHeading=Math.atan2(p.y-g.ball.y,p.x-g.ball.x);g.travel=null;
       const land=disasters.wet(p)?'water':A.material(s,p.x,p.y);g.lastSplash=false;
@@ -990,9 +999,11 @@
         g.hazards=(g.hazards||0)+1;g.lastSplash=true;g.score++;p={x:g.ball.x+dx*.25-dy*.12,y:g.ball.y+dy*.25+dx*.12};
         if(!A.valid(p.x,p.y)||disasters.blocked(p)||['water','green','tee'].includes(A.material(s,p.x,p.y)))p={...g.ball};
       }
+      const lostIn=!g.sunk&&!g.lastSplash&&LOST_SHRUBS.has(shrubAt(p))?shrubAt(p):null;
+      if(lostIn){g.hazards=(g.hazards||0)+1;g.score++;p=dropNear(p,hole.pin)}
       if(g.regular==='nigel')g.badLie=clipped?'clipped':land;
       feedback.queueShotReaction(g,hole,g.landing,land,clipped);chatter.shot(g,g.pendingShotRemark);
-      feedback.stroke(g,hole,g.ball,land,clipped,g.lastSplash,g.landing);
+      feedback.stroke(g,hole,g.ball,land,clipped,g.lastSplash||!!lostIn,g.landing);
       if(!g.sunk&&g.swings+g.fieldNotes.penalties>=hole.par+6){g.pickedUp=true;g.sunk=true;p={...hole.pin}}
       g.shotCurve=shot.curve||(A.hash(g.id+g.swings,s.day+g.hole,217)-.5)*2;
       g.shotDuration=g.shotClub==='putter'?2:A.distance(g.ball,g.landing)>6?5:4;
@@ -1190,17 +1201,23 @@
   }
   function clubRange(club,lie){
     const c=A.clubs.find(c=>c.id===club)||A.clubs[0];
-    const factor=lie==='heather'?.6:lie==='fescue'?.72:lie==='bunker'?(club==='wedge'?.87:club==='putter'?.2:.45):lie==='rough'?(club==='putter'?.36:.83):lie==='fringe'?(club==='putter'?.72:.94):lie==='tee'&&club==='driver'?1.02:1;
+    const factor=lie==='heather'?.6:lie==='fescue'?.72:lie==='bunker'?(club==='wedge'?.64:club==='putter'?.2:.4):lie==='bush'?(club==='putter'?.25:.55):lie==='rough'?(club==='putter'?.36:.83):lie==='fringe'?(club==='putter'?.72:.94):lie==='tee'&&club==='driver'?1.02:1;
     return c.yards*factor;
   }
   function recommend(){
-    const r=s.round,h=s.holes[r.hole],target=holeTarget(h,r.ball),lie=A.material(s,r.ball.x,r.ball.y);
+    const r=s.round,h=s.holes[r.hole],target=holeTarget(h,r.ball),lie=lieAt(r.ball);
     const distance=A.distance(r.ball,lie==='green'?h.pin:target)*A.YARDS;
     if(lie==='green'&&distance<=37)r.club='putter';
     else if(lie==='bunker')r.club='wedge';
     else r.club=[...A.clubs].reverse().find(c=>(c.id!=='putter'||lie==='green')&&clubRange(c.id,lie)>=distance)?.id||'driver';
     r.aim={...(lie==='green'?h.pin:target)};
-    r.power=r.club==='putter'?A.clamp(Math.ceil(distance/3)*10,10,100):80;
+    if(r.club==='putter')r.power=A.clamp(Math.ceil(distance/3)*10,10,100);
+    else{
+      // Suggest power so carry plus the expected roll lands about on the target.
+      const aimMat=A.material(s,r.aim.x,r.aim.y),runs=(ROLL[aimMat]??0)*(r.club==='wedge'?.45:r.club==='driver'?1.3:1);
+      const full=clubRange(r.club,lie)*slopeFactor(r.ball,r.aim);
+      r.power=full>0?A.clamp(Math.round(distance/(full*(1+runs))*100/5)*5,30,100):80;
+    }
   }
   function startRound(index=0,single=false){
     if(s.terrainPending||s.round||requests.active==='school')return false;
@@ -1235,6 +1252,60 @@
   function setPower(value){
     const r=s.round;if(!r||r.status!=='aim')return;r.power=A.clamp(Math.round(value),3,100);touch();
   }
+  // Ground game (December 23, 2026). The ball rolls on after it lands, by landing surface and
+  // club; gorse and cactus swallow the ball (one stroke, drop beside); bushes and marram make a
+  // bad lie; and long grass, sand and bushes widen the next shot.
+  const ROLL={tee:.10,fairway:.12,path:.12,fringe:.07,green:.05,rough:.025,fescue:.01,heather:.01,bunker:0};
+  const FRICTION={tee:1,fairway:1,path:.8,green:1.15,fringe:1.6,rough:4,fescue:9,heather:9};
+  const LOST_SHRUBS=new Set(['gorse','cactus']),BUSHES=new Set(['creosote','bush','hawthorn']),TALL_GRASS=new Set(['marram']);
+  const LIE_SPREAD={rough:1.28,fescue:1.35,heather:1.45,bunker:1.5,bush:1.5};
+  function shrubAt(p){
+    if(!p||!A.valid(p.x,p.y))return null;
+    const k=A.key(p.x,p.y),prop=k in s.props?s.props[k]:A.baseProps[k];
+    const kind=prop?.kind;
+    return kind&&(LOST_SHRUBS.has(kind)||BUSHES.has(kind)||TALL_GRASS.has(kind))?kind:null;
+  }
+  function lieAt(p){
+    const m=A.material(s,p.x,p.y);
+    if(['water','outside','green','tee','bunker','path'].includes(m))return m;
+    const shrub=shrubAt(p);
+    if(shrub&&BUSHES.has(shrub))return 'bush';
+    if(shrub&&TALL_GRASS.has(shrub)&&m!=='heather')return 'fescue';
+    return m;
+  }
+  function lieSpread(lie){return LIE_SPREAD[lie]||1}
+  // Roll from the landing spot along the shot's direction. Stops in sand, at a shrub or a
+  // blocked tile, runs into water or out of bounds, and can drop into the cup on the green.
+  function rollOut(from,landed,club,dir,pin){
+    if(club==='putter')return {to:{...landed},roll:0};
+    const start=A.material(s,landed.x,landed.y);
+    if(shrubAt(landed)||disasters.wet(landed))return {to:{...landed},roll:0};
+    let left=A.distance(from,landed)*(ROLL[start]??0)*(club==='wedge'?.45:club==='driver'?1.3:1);
+    const ux=Math.cos(dir),uy=Math.sin(dir);let p={...landed},moved=0;
+    for(let i=0;i<80&&left>.001;i++){
+      const step=Math.min(.15,left/Math.max(1,FRICTION[A.material(s,p.x,p.y)]??4)),q={x:p.x+ux*step,y:p.y+uy*step};
+      const m=A.material(s,q.x,q.y);
+      if(m==='water'||m==='outside'||disasters.wet(q))return {to:q,roll:moved+step,wet:true};
+      if(disasters.blocked(q))break;
+      p=q;moved+=step;
+      if(pin&&m==='green'&&A.distance(p,pin)<.07)return {to:{...pin},roll:moved,holed:true};
+      if(m==='bunker'||shrubAt(p))break;
+      left-=step*(FRICTION[m]??4);
+    }
+    return {to:p,roll:moved};
+  }
+  // Drop beside a lost ball: the nearest clear spot no closer to the hole.
+  function dropNear(p,pin){
+    const base=A.distance(p,pin);
+    for(const radius of [.7,1,1.4,1.9,2.5])for(let k=0;k<12;k++){
+      const a=k/12*Math.PI*2,q={x:p.x+Math.cos(a)*radius,y:p.y+Math.sin(a)*radius};
+      if(!A.valid(q.x,q.y)||A.distance(q,pin)<base-.05)continue;
+      const m=A.material(s,q.x,q.y);
+      if(['water','outside','green','tee'].includes(m)||disasters.wet(q)||disasters.blocked(q)||LOST_SHRUBS.has(shrubAt(q)))continue;
+      return q;
+    }
+    return {...p};
+  }
   function windLanding(origin,target,club){
     const wind=A.windAt(s);
     if(!wind||club==='putter')return target;
@@ -1243,18 +1314,20 @@
   }
   function projected(){
     const r=s.round;if(!r)return null;
-    const dist=clubRange(r.club,A.material(s,r.ball.x,r.ball.y))*disasters.carry(r.ball,r.club==='putter')*slopeFactor(r.ball,r.aim)*r.power/100/A.YARDS;
+    const dist=clubRange(r.club,lieAt(r.ball))*disasters.carry(r.ball,r.club==='putter')*slopeFactor(r.ball,r.aim)*r.power/100/A.YARDS;
     const dx=r.aim.x-r.ball.x,dy=r.aim.y-r.ball.y,n=Math.hypot(dx,dy)||1;
-    return windLanding(r.ball,{x:r.ball.x+dx/n*dist,y:r.ball.y+dy/n*dist},r.club);
+    const land=windLanding(r.ball,{x:r.ball.x+dx/n*dist,y:r.ball.y+dy/n*dist},r.club);
+    const rr=rollOut(r.ball,land,r.club,Math.atan2(land.y-r.ball.y,land.x-r.ball.x),s.holes[r.hole].pin);
+    return {...land,rollTo:rr.to,roll:rr.roll};
   }
   function hit(timing,deliveredPower){
     const r=s.round;if(requests.active==='school'||!r||r.status!=='aim')return null;
-    const h=s.holes[r.hole],from={...r.ball},aimAt={...r.aim},club=r.club,lie=A.material(s,from.x,from.y),max=clubRange(club,lie)*disasters.carry(from,club==='putter');
+    const h=s.holes[r.hole],from={...r.ball},aimAt={...r.aim},club=r.club,lie=lieAt(from),max=clubRange(club,lie)*disasters.carry(from,club==='putter');
     const power=A.clamp(deliveredPower??r.power,1,100)/100,angle=Math.atan2(r.aim.y-from.y,r.aim.x-from.x);
     const skew=A.clamp(timing,-1,1),putt=r.club==='putter';
     const hard=s.swingMode==='three';
     const err=hard?skew:Math.sign(skew)*Math.max(0,(Math.abs(skew)-.4)/.6);
-    const tangent=angle+err*(hard?2:1)*(putt?.08:club==='driver'?.24:.17)*(lie==='rough'||lie==='bunker'?1.28:1)*(.65+power*.55);
+    const tangent=angle+err*(hard?2:1)*(putt?.08:club==='driver'?.24:.17)*lieSpread(lie)*(.65+power*.55);
     const distance=max*slopeFactor(from,aimAt)*power*(1-Math.abs(err)*(hard?.12:.06))/A.YARDS;
     let landed=windLanding(from,{x:from.x+Math.cos(tangent)*distance,y:from.y+Math.sin(tangent)*distance},club);
     let mat=A.material(s,landed.x,landed.y),msg='',penalty=false,holed=false;
@@ -1264,6 +1337,12 @@
       landed={x:from.x+Math.cos(tangent)*cut,y:from.y+Math.sin(tangent)*cut};
       mat=A.material(s,landed.x,landed.y);msg='Clipped a tree. ';
     }
+    const carryAt={...landed};let rollHoled=false,lost=null;
+    if(!putt){
+      const rr=rollOut(from,landed,club,Math.atan2(landed.y-from.y,landed.x-from.x),h.pin);
+      landed=rr.to;rollHoled=!!rr.holed;mat=A.material(s,landed.x,landed.y);
+    }
+    const rollEnd={...landed};
     r.strokes++;
     const damagePenalty=disasters.wet(landed);
     if(damagePenalty||mat==='water'||mat==='outside'){
@@ -1274,8 +1353,14 @@
       if(left<(putt?.16:.08) || (putt && Math.cos(tangent-Math.atan2(h.pin.y-from.y,h.pin.x-from.x))>0 && distance<A.distance(from,h.pin)+.33 && distance>=A.distance(from,h.pin) && Math.abs(Math.sin(tangent-Math.atan2(h.pin.y-from.y,h.pin.x-from.x))*A.distance(from,h.pin))<.13)){
         holed=true;landed={...h.pin};
       }
+      if(rollHoled){holed=true;landed={...h.pin}}
+      lost=!holed&&LOST_SHRUBS.has(shrubAt(landed))?shrubAt(landed):null;
+      if(lost){
+        penalty=true;r.strokes++;landed=dropNear(landed,h.pin);
+        msg+=(lost==='gorse'?'Into the gorse':'Into a cactus')+'. Lost ball: one penalty stroke and a drop beside it.';
+      }
       r.ball={...landed};
-      if(!holed)msg+=(Math.abs(err)<.14?'Clean strike. ':'')+Math.round(A.distance(from,landed)*A.YARDS)+' yd to the '+(A.lies[mat]||'rough').toLowerCase()+'.';
+      if(!holed&&!lost)msg+=(Math.abs(err)<.14?'Clean strike. ':'')+Math.round(A.distance(from,landed)*A.YARDS)+' yd to the '+(A.lies[lieAt(landed)]||'rough').toLowerCase()+'.';
     }
     if(holed||r.strokes>=h.par+6){
       r.status='holed';r.scores.push({index:r.hole,strokes:r.strokes,par:h.par});recordHoleScore(h,r.strokes);s.best[h.id]=Math.min(s.best[h.id]||Infinity,r.strokes);
@@ -1289,7 +1374,7 @@
     }else recommend();
     const contact=(hard?Math.abs(err)<.09:err===0)?'Square contact':err<0?'Pulled left':'Pushed right';
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
-    r.message=msg;touch();save();try{window.FairTrack&&window.FairTrack.active('shot')}catch{}return {from,to:landed,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
+    r.message=msg;touch();save();try{window.FairTrack&&window.FairTrack.active('shot')}catch{}return {from,to:lost?rollEnd:landed,land:penalty&&!lost?landed:carryAt,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
   }
   function scoreName(strokes,par){
     if(strokes===1)return 'Hole in one';const n=strokes-par;
@@ -1331,5 +1416,5 @@
   }
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},eggEarn,moveProp,holeRatings,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},eggEarn,moveProp,holeRatings,lieAt,shrubAt,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

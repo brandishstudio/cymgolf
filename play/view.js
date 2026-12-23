@@ -978,7 +978,7 @@
       if(r){
         const q=ground(r.ball.x,r.ball.y);
         if(!this.flight&&r.status==='aim'){
-          const aim=G.projected();this.dots(c,r.ball,aim,'#fff5c6');this.target(c,aim,'#fff5c6');
+          const aim=G.projected();this.dots(c,r.ball,aim,'#fff5c6');if(aim.rollTo&&aim.roll>.05)this.dots(c,aim,aim.rollTo,'#ffe08a');this.target(c,aim.rollTo&&aim.roll>.05?aim.rollTo:aim,'#fff5c6');
           this.ring(c,q.x,q.y,6.5,'#fff2af');
         }
         const pose=this.playerPose(r,now);

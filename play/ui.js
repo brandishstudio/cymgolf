@@ -117,7 +117,7 @@
   }
   function crewShot(){
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
-    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[A.material(S,ball.x,ball.y)]||'Rough';
+    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power,wind=A.windAt(S);
     const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+' yd'+(wind?' · '+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph':'')+'</small></div>';
     if(G.requests.active==='school')return '<div class="shot-strip">'+head+'<p class="ss-note">School fundraiser today. Your round resumes tomorrow.</p></div>';
@@ -172,12 +172,12 @@
   }
   function powerLabel(){
     const r=S.round;
-    return r.power+'% · '+Math.round(A.distance(r.ball,G.projected())*A.YARDS)+' yd';
+    const pr=G.projected(),rollYd=Math.round((pr.roll||0)*A.YARDS);return r.power+'% · '+Math.round(A.distance(r.ball,pr)*A.YARDS)+' yd'+(rollYd>=3?' + '+rollYd+' roll':'');
   }
   function roundPanel(){
     if(crew())return crewShot();
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
-    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[A.material(S,ball.x,ball.y)]||'Rough';
+    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power;
     const wind=A.windAt(S),weather=wind?'<p class="round-note">'+(wind.gust?'Gusts':'Wind')+' · '+wind.mph+' mph toward the '+wind.direction+'</p>':'';
     if(G.requests.active==='school')return header('Round on hold','flag')+'<div class="panel-copy"><h3>School fundraiser</h3><p>Your ball and score are saved. Play resumes tomorrow.</p></div>';

@@ -219,10 +219,19 @@
     else if(age<f.release)phase=mix(top,impact,(age-f.take)/f.down);
     else phase=mix(impact,1,clamp((age-f.release)/(f.club==='putter'?315:655)));
     return {...stance(f.from,f.heading,f.club,playerScale),heading:f.heading,action:'swing',club:f.club,phase,
-      ball:ballAt(f.from,f.to,f.club,progress,f.curve||0),contact:age>=f.release,done:age>=f.duration};
+      ball:ballAt(f.from,f.to,f.club,progress,f.curve||0,f.land),contact:age>=f.release,done:age>=f.duration};
   }
-  function ballAt(from,to,club,t,curve=0){
+  function ballAt(from,to,club,t,curve=0,land=null){
     t=clamp(t);
+    // With a landing spot, fly to it, take a short hop, then roll out to where the ball stopped.
+    if(land&&club!=='putter'&&distance(land,to)>.02){
+      const air=distance(from,land),peak=Math.min(78,6+air*(club==='wedge'?7:club==='driver'?5.3:6));
+      if(t<=.8){const k=t/.8,point=between(from,land,k);
+        if(air>.01){const bend=Math.sin(Math.PI*k)*Math.min(.4,air*.035)*curve;point.x-=(land.y-from.y)/air*bend;point.y+=(land.x-from.x)/air*bend}
+        return {...point,height:4*peak*k*(1-k)}}
+      const k=(t-.8)/.2,along=1-(1-k)*(1-k),hop=k<.3?.12*peak*4*(k/.3)*(1-k/.3):0;
+      return {...between(land,to,along),height:hop};
+    }
     const tiles=distance(from,to);let along,height=0;
     if(club==='putter')along=1-(1-t)*(1-t);
     else{
