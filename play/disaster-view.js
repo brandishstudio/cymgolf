@@ -93,13 +93,23 @@
     }
     if(incident.id==='lightning'){
       const source=incident.fallen||incident.center;
-      const a=ground(source.x,source.y),b=ground(incident.center.x+.66,incident.center.y+.32);
-      line(context,a.x,a.y-2,b.x,b.y,'#382c26',5);
-      line(context,a.x,a.y-3,b.x,b.y-1,'#826149',2);
+      let dx=incident.center.x+.66-source.x,dy=incident.center.y+.32-source.y,len=Math.hypot(dx,dy);
+      if(len<.2){dx=-1;dy=.3;len=Math.hypot(dx,dy)}
+      const reach=Math.max(len,1.8),a=ground(source.x,source.y),b=ground(source.x+dx/len*reach,source.y+dy/len*reach);
+      // A jagged stump where the tree stood, the trunk lying across the turf and its crown at the far end.
+      context.fillStyle='#3a2a20';context.fillRect(Math.round(a.x)-3,Math.round(a.y)-6,6,6);
+      context.fillStyle='#6e4c34';context.fillRect(Math.round(a.x)-3,Math.round(a.y)-8,2,2);context.fillRect(Math.round(a.x)+1,Math.round(a.y)-9,2,3);
+      context.fillStyle='#f0d9a8';context.fillRect(Math.round(a.x)-1,Math.round(a.y)-7,2,1);
+      line(context,a.x,a.y-1,b.x,b.y+1,'#2a201b55',7);
+      line(context,a.x,a.y-2,b.x,b.y,'#6b4a33',5);
+      line(context,a.x,a.y-3,b.x,b.y-1,'#b08559',2);
       for(let n=1;n<=3;n++){
         const x=a.x+(b.x-a.x)*n/4,y=a.y+(b.y-a.y)*n/4;
         line(context,x,y,x+4,y-5,n===1?'#916f4c':'#394830',2);
       }
+      const crown=[[0,0,5,'#2f5a2c'],[-4,-1,3,'#3d6e35'],[4,0,3,'#2f5a2c'],[1,-3,3,'#4e8540'],[-2,2,3,'#3d6e35'],[3,2,2,'#4e8540'],[-1,-1,2,'#6aa356']];
+      for(const [dx,dy,r,col] of crown){context.fillStyle=col;context.fillRect(Math.round(b.x+dx-r),Math.round(b.y+dy-r*.7),r*2,Math.round(r*1.4))}
+      context.fillStyle='#a8341e';context.fillRect(Math.round(b.x)+2,Math.round(b.y)-3,1,1);
     }
     if(!incident.repair&&['boar','goose'].includes(incident.id)){
       for(let i=0;i<Math.min(3,cells.length);i++){
