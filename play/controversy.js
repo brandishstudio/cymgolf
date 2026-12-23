@@ -9,6 +9,7 @@
   const PRIME = 540, LATER = 900;                          // the 9:00 AM block, and the 3:00 PM block it can move to
   const SPONSOR = 'Bramble Lane Motors', CHARITY = 'the county food bank';
   const SUBSIDY = 36, CREDIT = 6, RANGER = 45, PLAQUE = 120, GAP = 1, FOLLOW = 3;
+  const PRO = 'Trent Callahan', YOGI = 'Willow Park';
   const VINCENT = 'Vincent “The Closer” Marcello', WALTER = 'Walter “Sunup” Brannigan', RICK = 'Rick “The Ringer” Halloran', GORDON = 'Gordon “The Bookie” Feldman';
   const inWin = (m, w) => m >= w[0] && m < w[1];
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -69,6 +70,19 @@
           detail: 'The card is settled under the posted rules and the sponsor gets its own moment onstage with a thank-you plaque. The standings stay tied to the verified result.' },
         { id: 'rule', title: 'Make the ruling now', cost: () => 0, price: 'No cost',
           detail: 'The posted rule for disputed cards applies, using what the desk already has. The event finishes on time and the club accepts the risk to next year’s sponsorship.' }
+      ] },
+    affair: {
+      tag: 'Staff', kicker: 'The pro and the yoga instructor',
+      headline: 'The resident pro’s lesson book says “private session” four times this week. So does the yoga instructor’s.',
+      text: d => 'Golfers have noticed ' + PRO + ', your resident pro, slipping away between lessons to the ' + (d.spa ? 'spa' : 'clubhouse deck') + ', where ' + YOGI + ' teaches sunrise yoga. He’s averaged ' + plural(d.base, 'lesson') + ' a day, and the grill staff have started a pool on how long it lasts.',
+      ask: 'How should the club handle it?',
+      choices: [
+        { id: 'policy', title: 'Have a quiet word about staff conduct', cost: () => 0, price: 'No cost',
+          detail: 'Remind them both of the club’s workplace policy and keep lessons on the schedule. The gossip may take a while to die down.' },
+        { id: 'leave', title: 'Put the pro on leave for three days', cost: d => d.lost, price: d => 'About $' + d.lost + ' in lessons',
+          detail: 'No lessons for three days while things cool off. The club gives up that lesson income and keeps paying his wages.' },
+        { id: 'ignore', title: 'Stay out of it', cost: () => 0, price: 'No cost',
+          detail: 'They’re adults and it’s their business. He stays on the schedule, though his attention may wander between lessons.' }
       ] }
   };
 
@@ -109,6 +123,7 @@
       const team = teamNow();
       if (team.length && m % 30 === 0) storyLine('range');
       if (active('marshal') && m % 45 === 0) storyLine('marshal');
+      if (active('affair') && m % 50 === 0) storyLine('affair');
     }
     function storyLine(id) {
       const st = story(id); if (!st || !st.choice) return;
@@ -289,6 +304,22 @@
       if (canOpen('sponsor')) open('sponsor', data, api.firstTee()); else book.queued = { id: 'sponsor', data, where: api.firstTee() };
     }
 
+    // ---------- 5. The pro and the yoga instructor ----------
+    function checkAffair() {
+      const o = api.lessons();
+      if (!o?.owned || !o.trading || !canOpen('affair')) return;
+      const past = [1, 2, 3].map(k => book.days[s.day - k]).filter(d => d && d.lessons != null);
+      if (past.length < 2) return;
+      const base = Math.max(1, Math.round(avg(past.map(d => d.lessons))));
+      const r = api.drivingRange();
+      open('affair', { base, baseExact: r1(avg(past.map(d => d.lessons))), price: o.price, lost: base * o.price * FOLLOW, spa: api.hasSpa() }, r ? { x: r.x, y: r.y } : api.firstTee());
+    }
+    // Lessons the pro can't give right now: all of them on leave, a couple when his mind is elsewhere.
+    function lessonHold() {
+      const st = active('affair'); if (!st) return 0;
+      return st.choice === 'leave' ? 99 : st.choice === 'ignore' ? 2 : 0;
+    }
+
     // ---------- Morning checks, decisions and follow-ups ----------
     function startDay() {
       // Daily costs for the days a policy is in its three-day window, charged once per day.
@@ -302,10 +333,13 @@
       if (book.queued && canOpen(book.queued.id)) { const q = book.queued; book.queued = null; open(q.id, q.data, q.where) }
       checkPhantom();
       checkMarshal();
+      checkAffair();
       prune();
       api.save();
     }
     function closeDay() {
+      const o = api.lessons();
+      if (o?.owned) today().lessons = o.todayUnits || 0;
       for (const st of Object.values(book.stories)) {
         if (st.state === 'decided' && s.day >= st.decided + FOLLOW) report(st);
       }
@@ -402,6 +436,18 @@
             lines.push('He missed the target.' + (worst ? ' Groups are still waiting longest at hole ' + worst.hole + ', about ' + Math.round(worst.wait) + ' minutes.' : '') + ' Rerouting a hole or spacing the tee times may help more than coaching.');
           }
         }
+      } else if (st.id === 'affair') {
+        const d = st.data, after = r1(avg(win.map(x => x.lessons ?? 0))) ?? 0;
+        if (st.choice === 'policy') {
+          lines.push('Lessons: ' + d.baseExact + ' a day before, ' + after + ' a day since the quiet word.');
+          lines.push(after >= d.baseExact ? PRO + ' has been on time for every lesson. The gossip has moved on to who keeps leaving the cart barn open.' : 'He’s been on time, but a few golfers booked elsewhere while the gossip ran its course.');
+        } else if (st.choice === 'leave') {
+          lines.push('No lessons for three days. At ' + d.baseExact + ' a day, that was about ' + api.money(Math.round(d.baseExact * d.price * FOLLOW)) + ' in lesson income.');
+          lines.push(PRO + ' is back on the schedule. ' + YOGI + ' says sunrise yoga is half the size without the golfers who came to watch.');
+        } else {
+          lines.push('Lessons: ' + d.baseExact + ' a day before, ' + after + ' a day since.');
+          lines.push(after < d.baseExact ? 'Golfers say he’s been checking his phone between swings. The two of them were last seen splitting a bucket on the range at sunset.' : 'Lessons held up. The two of them were last seen splitting a bucket on the range at sunset, and nobody seems to mind.');
+        }
       } else if (st.id === 'sponsor') {
         const d = st.data, won = d.winner === SPONSOR ? 'The ' + SPONSOR + ' team still won' : d.winner === 'tie' ? SPONSOR + ' and ' + d.rival + ' finished tied' : d.rival + ' won';
         if (st.choice === 'verify') lines.push('The review found ' + (d.slip ? 'an addition slip: the hole scores add up to ' + d.verified + ', not ' + d.claimed + '.' : 'two holes where the card didn’t match the group’s scores. The verified total is ' + d.verified + '.') + ' ' + won + ', with a ' + d.official + '.');
@@ -421,7 +467,7 @@
       const st = preview ? { id, state: 'pending', day: s.day, minute: s.minutes, data: SAMPLE[id] } : story(id);
       const def = STORIES[id], d = st.data, txt = v => typeof v === 'function' ? v(d) : v;
       return { id, day: st.day, minute: st.minute, tag: def.tag, kicker: def.kicker, headline: txt(def.headline), text: def.text(d), ask: def.ask,
-        choices: def.choices.map(c => ({ id: c.id, title: c.title, detail: txt(c.detail), price: c.price, cost: c.cost(d), short: !preview && id === 'sponsor' && c.id === 'separate' && s.cash < PLAQUE })), where: st.where };
+        choices: def.choices.map(c => ({ id: c.id, title: c.title, detail: txt(c.detail), price: txt(c.price), cost: c.cost(d), short: !preview && id === 'sponsor' && c.id === 'separate' && s.cash < PLAQUE })), where: st.where };
     }
     function log() {
       return Object.values(book.stories).filter(st => st.state !== 'pending').sort((a, b) => b.day - a.day).map(st => {
@@ -439,7 +485,7 @@
       return open(id, data, where);
     }
 
-    return { book, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
+    return { book, lessonHold, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
   }
 
   // Golfer comments tied to a decision, spoken on the course while the policy runs.
@@ -457,6 +503,11 @@
       empty: 'They released the spots and nobody came. I could have told them.',
       moved: 'Three o’clock. I used to be a morning person.'
     },
+    affair: {
+      policy: ['The pro was right on time today. Suspiciously on time.', 'I hear there’s a staff policy memo now.'],
+      leave: ['No lessons this week? Where’s the pro?', 'Sunrise yoga was very quiet today.'],
+      ignore: ['Is the pro giving a lesson or texting?', 'I saw the pro at sunrise yoga. In the front row.']
+    },
     marshal: {
       standard: ['Same rule for everyone now. Even Walter.', 'The marshal just hurried his own golf buddy.'],
       starter: ['The starter’s keeping the first tee moving.', 'New ranger out here today.'],
@@ -468,6 +519,7 @@
     range: { buckets: 9, queue: 14, baseBuckets: 9, baseQueue: 14, baseLate: 3 },
     phantom: { days: 2, lost: 4 },
     marshal: { hole: 5, wait: 6, baseWait: 6.2, baseSlow: 4, baseN: 9, baseDays: [] },
+    affair: { base: 3, baseExact: 3, price: 32, lost: 288, spa: false },
     sponsor: { claimed: 27, verified: 31, rival: 'Gordon’s group', rivalScore: 30, margin: 3, slip: true, event: 1 }
   };
 

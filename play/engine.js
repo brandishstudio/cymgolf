@@ -77,7 +77,7 @@
       .then(r=>r.ok?r.json():null).then(j=>j&&typeof j.line==='string'?j.line:null).catch(()=>null)});
   let contro=null;
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
-    coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>contro?.eventDone(e),
+    coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>contro?.eventDone(e),lessonHold:()=>contro?.lessonHold()||0,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
   const offers={
     school:{name:'High school golf fundraiser',from:'Athletic director',terms:'Reserve the course for 12 students tomorrow. Regular admissions close for the whole day. A sponsor pays the club $300 and donates $600 to the school.',label:'Reserve the course'},
@@ -689,6 +689,7 @@
   const marshal=s.marshal ||= {hired:false,actions:0,status:'Watching for backups'};
   contro=window.FairControversy.create(s,{money,spend,note,message,save:()=>save(),regulars,drivingRange:()=>drivingRange(),unlocked:()=>club.unlocked(),
     marshal:()=>marshal,reviews:()=>feedback.book.history,firstTee:()=>s.holes[0]?{x:s.holes[0].tee.x,y:s.holes[0].tee.y}:{x:0,y:0},
+    lessons:()=>club.book.outlets.lessons,hasSpa:()=>Object.values(s.props).some(p=>p?.kind==='spa'),
     disasterPending:()=>disasterAlertPending(),celebrationPending:()=>celebrationPending(),charterPending:()=>charterPending()});
   const marshalCost=650,marshalWages=35;
   const teeOrder=g=>g.teeOrder??g.teeGroup??g.id;

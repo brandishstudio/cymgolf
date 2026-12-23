@@ -126,7 +126,7 @@
         const demand=.16+pathShare*.55+(s.holes.length-9)*.025;
         if(trySale('rental',g,demand,181))g.rentedCart=true;
       }
-      if(book.outlets.lessons.todayUnits<outlets.lessons.capacity){
+      if(book.outlets.lessons.todayUnits<outlets.lessons.capacity-(api.lessonHold?.()||0)){
         if(trySale('lessons',g,[.62,.38,.17][api.profileIndex(g)],191))g.hadLesson=true;
       }
     }
