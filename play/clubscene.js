@@ -145,6 +145,13 @@
     c.fillStyle = '#f5c86f'; c.fillRect(fb.x - 3, fb.y - 5 * fl, 6, 5 * fl);
     c.fillStyle = '#fff3cc'; c.fillRect(fb.x - 1, fb.y - 3 * fl, 2, 3 * fl);
     glow(c, P(8.15, 1.4), 30, .12 + .04 * Math.sin(t / 70), '#f5a04a');
+    // Framed insurance certificate over the mantel once the club is insured.
+    if (o.policy) {
+      onY(c, .57, 7.72, 8.58, 19.5, 29, '#8a5a36'); onY(c, .575, 7.8, 8.5, 20.5, 28, '#fbf3dc');
+      onY(c, .58, 7.9, 8.4, 26, 27, '#2f5a86');
+      [24.2, 22.9].forEach(z => onY(c, .58, 7.9, 8.4, z, z + .55, '#b9ae96'));
+      const seal = P(8.3, .58, 21.6); c.fillStyle = '#e2b44a'; c.fillRect(seal.x - 1.2, seal.y - 1.2, 2.4, 2.4); c.fillStyle = '#c0392b'; c.fillRect(seal.x - .4, seal.y + 1, .8, 1.6);
+    }
     // Roof trim along the top of both walls.
     const RZ = WALL, RH = 5;
     poly(c, [P(-T, 0, RZ), P(W, 0, RZ), P(W, 0, RZ + RH), P(-T, 0, RZ + RH)], '#c9573c');
@@ -265,7 +272,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;
@@ -282,7 +289,7 @@
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now;
       fit();
-      if (opts.live) { const l = opts.live(); o.shop = !!l.shop; o.atm = !!l.atm; o.grill = !!l.grill }
+      if (opts.live) { const l = opts.live(); o.shop = !!l.shop; o.atm = !!l.atm; o.grill = !!l.grill; o.policy = !!l.policy }
       if (!still) { step(guests, dt, o.atm, o.grill); stepOut(out, dt) }
       const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k, cy = canvas.height / 2 - (VY + VH / 2) * k;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;

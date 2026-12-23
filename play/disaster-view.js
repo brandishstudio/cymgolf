@@ -138,5 +138,81 @@
       c.fillStyle='#ecd4aa';c.fillRect(x+6,y-2,2,1);
     }
   }
-  window.FairDisasterView={draw,actor};
+
+  // Protections the club has bought show up on the course: gates and a guard
+  // at the front of the clubhouse plaza, a camera on the clubhouse corner,
+  // drains beside water near the holes and wildlife fencing between the water
+  // and the greens. Spots are worked out from the course and cached.
+  let spotKey='',spots=null,checked=0;
+  function protectionSpots(s){
+    const own=s.disasters?.protection||{};
+    if(!['gate','camera','patrol','drainage','fence'].some(k=>own[k]!==undefined))return [];
+    // The course rarely changes, so only look for changes twice a second.
+    const now=performance.now();if(spots&&now-checked<500)return spots;checked=now;
+    const key=Object.keys(own).sort().join(',')+'|'+s.landSize+'|'+s.holes.map(h=>[h.tee.x,h.tee.y,h.pin.x,h.pin.y].join(',')).join(';')+'|'+Object.keys(s.props||{}).length+'|'+Object.keys(s.tiles||{}).length;
+    if(key===spotKey)return spots;
+    spotKey=key;spots=[];
+    const taken=[],props=A.props(s);
+    const free=(x,y,{path=false,gap=1.1,clear=.9}={})=>{
+      if(!A.valid(x,y)||A.houseArea(x,y)||A.practiceGreenAt(s,x,y)||A.amenityAt(s,x,y))return false;
+      const mat=A.material(s,x,y);
+      if(['water','green','tee','bunker','outside'].includes(mat)||(!path&&mat==='path'))return false;
+      if(s.holes.some(h=>A.distance({x,y},h.tee)<2||A.distance({x,y},h.pin)<2.2))return false;
+      if(props.some(p=>Math.abs(p.x-x)<.9&&Math.abs(p.y-y)<.9))return false;
+      // Keep clear of trees standing in front, which would hide a low item.
+      if(clear>.9&&props.some(p=>A.distance(p,{x,y})<clear&&p.x+p.y>=x+y-.5))return false;
+      return !taken.some(t=>A.distance(t,{x,y})<gap);
+    };
+    const near=(target,opt,reach=4)=>{
+      for(let r=0;r<=reach;r+=.5)for(let a=0;a<16;a++){
+        const x=Math.floor(target.x+Math.cos(a/16*Math.PI*2)*r)+.5,y=Math.floor(target.y+Math.sin(a/16*Math.PI*2)*r)+.5;
+        if(free(x,y,opt))return {x,y};
+        if(!r)break;
+      }
+      return null;
+    };
+    const add=(kind,spot,variant=0,scale=1)=>{if(spot){taken.push(spot);spots.push({kind,x:spot.x,y:spot.y,variant,scale})}};
+    const H=A.HOUSE;
+    let gate=null;
+    if(own.gate!==undefined){
+      // On the cart path a few steps out from the plaza, where it leaves the clubhouse.
+      const B=A.bounds;let best=null;
+      for(let y=Math.floor(H.y);y<H.y+9;y++)for(let x=Math.floor(H.x-7);x<H.x+7;x++){
+        const c={x:x+.5,y:y+.5},d=A.distance(c,H);
+        if(d<5.2||d>7.5||A.material(s,c.x,c.y)!=='path'||!free(c.x,c.y,{path:true}))continue;
+        const score=Math.abs(d-6)+Math.abs(c.x-H.x)*.15;if(!best||score<best.score)best={...c,score};
+      }
+      gate=best?{x:best.x,y:best.y}:near({x:H.x+.4,y:H.y+5.5},{path:true,gap:1.6});add('gate',gate,0,.5);
+    }
+    if(own.patrol!==undefined)add('guard',near(gate?{x:gate.x+1.2,y:gate.y-.6}:{x:H.x+2.6,y:H.y+2.6},{path:true}),0,.5);
+    if(own.camera!==undefined)add('securityCam',near({x:9.95,y:4.55},{path:true},2.5),0,.55);
+    // Water edges near the holes, closest first.
+    const shore=[];
+    if(own.drainage!==undefined||own.fence!==undefined){
+      const B=A.bounds;
+      for(let y=B.minY+1;y<B.maxY-1;y++)for(let x=B.minX+1;x<B.maxX-1;x++){
+        const cx=x+.5,cy=y+.5;
+        if(A.material(s,cx,cy)==='water'||!A.valid(cx,cy))continue;
+        if(![[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>A.material(s,cx+i,cy+j)==='water'))continue;
+        const green=Math.min(...s.holes.map(h=>A.distance({x:cx,y:cy},h.pin)));
+        if(green<9)shore.push({x:cx,y:cy,green});
+      }
+      shore.sort((a,b)=>a.green-b.green||A.hash(a.x,a.y,512)-A.hash(b.x,b.y,512));
+    }
+    if(own.fence!==undefined){
+      let n=0;for(const p of shore){if(n>=3)break;if(free(p.x,p.y,{gap:4.5,clear:3.4})){add('fence',p,n?1:0,.5);n++}}
+      // Courses without water by the greens get fencing along the back of a few greens instead.
+      for(const h of s.holes){if(n>=2)break;const dx=h.pin.x-h.tee.x,dy=h.pin.y-h.tee.y,d=Math.hypot(dx,dy)||1;const spot=near({x:h.pin.x+dx/d*3.4,y:h.pin.y+dy/d*3.4},{gap:4.5,clear:3.4},1.5);if(spot){add('fence',spot,n?1:0,.5);n++}}
+    }
+    if(own.drainage!==undefined){
+      let n=0;
+      for(const p of shore.slice().sort((a,b)=>A.hash(a.x,a.y,77)-A.hash(b.x,b.y,77))){if(n>=2)break;if(free(p.x,p.y,{gap:6,clear:3.4})){add('drain',p,1,.55);n++}}
+      if(!n){const h=s.holes[0];add('drain',near({x:(h.tee.x+h.pin.x)/2+1.6,y:(h.tee.y+h.pin.y)/2},{clear:2.6},3),1,.55)}
+    }
+    return spots;
+  }
+  function protections(game,items,depth){
+    for(const p of protectionSpots(game.s))items.push({...p,depth:depth(p.x,p.y)+(p.kind==='drain'?-.3:.05)});
+  }
+  window.FairDisasterView={draw,actor,protections,protectionSpots};
 })();

@@ -5,7 +5,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {drone:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -762,21 +762,22 @@
     p.box(-5,-29,10,4,'#1f2f4a');p.box(3,-27,4,2,'#1f2f4a');p.box(-3,-28,3,1,'#f2c24a');
     p.box(4,-17,4,3,'#2c4a78');p.box(7,-16,3,2,'#e0b48c');p.box(8,-17,4,3,'#3a3a3a');p.dot(11,-16,'#fff7c2');
   }
-  function drain(p){
-    p.poly([[-16,0],[0,8],[0,11],[-16,3]],'#9a7b53');p.poly([[0,8],[16,0],[16,3],[0,11]],'#715e45');
-    p.poly([[-16,0],[0,8],[16,0],[0,-8]],'#86b366');p.line(-16,0,0,-8,'#9fc97a');p.line(0,-8,16,0,'#7aa65b');
+  function drain(p,v){
+    if(!v){p.poly([[-16,0],[0,8],[0,11],[-16,3]],'#9a7b53');p.poly([[0,8],[16,0],[16,3],[0,11]],'#715e45');
+    p.poly([[-16,0],[0,8],[16,0],[0,-8]],'#86b366');p.line(-16,0,0,-8,'#9fc97a');p.line(0,-8,16,0,'#7aa65b');}
     p.poly([[-15,-2],[-8,-6],[-4,-4],[-10,-1]],'#7fb6c8');p.poly([[-10,-1],[-4,-4],[-2,-1],[-6,1]],'#8fc4d4');
     p.poly([[-8,0],[0,4],[8,0],[0,-4]],'#5a6066');p.poly([[-7,0],[0,3.5],[7,0],[0,-3.5]],'#2b2f33');
     for(let i=-5;i<=5;i+=2)p.line(i-1.5,(Math.abs(i)<=5?0:0)-1.5+Math.abs(i)*.0,i+1.5,1.5,'#9aa0a6');
     p.dot(-12,-3,'#e6f2f7');p.dot(-6,-1,'#e6f2f7');p.dot(9,-4,'#a8d28a');p.dot(11,2,'#a8d28a');
   }
-  function fence(p){
+  function fence(p,v){
     shadow(p,0,1,18,5);
     const post=(x,y)=>{p.box(x-1,y-13,3,13,'#8a5a36');p.box(x+1,y-13,1,13,'#6e4426');p.box(x-2,y-14,4,2,'#9c6a42')};
     post(14,-7);post(0,0);
     [5,9].forEach(h=>{p.line(-14,7-h,14,-7-h,'#c3c8cd');p.line(-14,8-h,14,-6-h,'#9aa0a6')});
     for(let x=-11;x<14;x+=5)p.line(x,6-x/2-4,x,6-x/2-9,'#c3c8cd');
     post(-14,7);
+    if(v)return;
     const gx=5,gy=9;p.oval(gx+2,gy+1,6,2,'#294e452e');p.oval(gx+1,gy-2,5,2.5,'#7b7a74');p.oval(gx,gy-3,4,2,'#9c9b94');p.box(gx+4,gy-3,3,2,'#f4f1e6');
     p.line(gx-3,gy-3,gx-4,gy-8,'#2a2a2a');p.line(gx-2,gy-3,gx-3,gy-8,'#2a2a2a');p.box(gx-6,gy-10,4,3,'#2a2a2a');p.dot(gx-5,gy-8,'#f4f1e6');p.box(gx-9,gy-9,3,1,'#e8a33a');p.dot(gx-5,gy-10,'#ffffff');
     p.line(gx,gy,gx,gy+1,'#e8a33a');p.line(gx+2,gy,gx+2,gy+1,'#e8a33a');

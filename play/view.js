@@ -828,6 +828,7 @@
       let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,face:facing(p),kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
       for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,face:facing(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
+      window.FairDisasterView.protections(G,items,depth);
       for(const p of this.objects){
         if(G.disasters.fallenAt(p))continue;
         const x=p.projected.x*cam.scale+cam.tx,y=p.projected.y*cam.scale+cam.ty;
