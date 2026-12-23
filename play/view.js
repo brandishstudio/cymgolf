@@ -834,7 +834,10 @@
       for(const p of this.objects){
         if(G.disasters.fallenAt(p))continue;
         const x=p.projected.x*cam.scale+cam.tx,y=p.projected.y*cam.scale+cam.ty;
-        if(x>=-32*cam.scale&&x<=w+32*cam.scale&&y>=-12*cam.scale&&y<=h+48*cam.scale)items.push(p);
+        if(x>=-32*cam.scale&&x<=w+32*cam.scale&&y>=-12*cam.scale&&y<=h+48*cam.scale){
+          // Easter eggs can shake, spin, flip or hide a scenery item for a moment (eggs.js).
+          const e=window.FairEggs?window.FairEggs.adjust(p,this.worldTime):p;if(e)items.push(e);
+        }
       }
       items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:0});
       // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
@@ -985,10 +988,13 @@
           art.draw(c,'drone',p.x,p.y-item.height,item.scale,item.variant,Math.floor(this.worldTime/65));
         }else if(item.kind==='cart'&&!item.anim){
           art.draw(c,'cart',p.x,p.y,item.scale,item.variant,{action:'park',heading:.25+(item.variant%3)*.65+turn*Math.PI/2,phase:0});
-        }else art.draw(c,item.kind,p.x,p.y,item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
+        }else if(item.mirror){
+          c.save();c.translate(Math.round(p.x),0);c.scale(-1,1);art.draw(c,item.kind,0,p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));c.restore();
+        }else art.draw(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
         if(item.kind==='golfer'){guestAccessory(c,p,item);if(item.gesture)guestGesture(c,p,item,this.worldTime)}
         if(item.ghost)c.globalAlpha=1;
       }
+      if(window.FairEggs&&!this.snapshotting)try{window.FairEggs.render(c,ground,this.worldTime)}catch(e){console.error(e)}
       for(const hole of s.holes){
         const p=ground(hole.pin.x,hole.pin.y);
         numberTag(c,p.x+5,p.y-17,hole.id,!!r&&hole.id===s.holes[r.hole].id);

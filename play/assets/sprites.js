@@ -910,5 +910,14 @@
     ctx.imageSmoothingEnabled=original;
   }
 
-  window.FairArt=Object.freeze({draw,icon});
+  // How far above its base a sprite's highest painted pixel sits (eggs.js places effects with this).
+  const tops=new Map();
+  function top(kind,variant=0){
+    kind=aliases[kind]||kind;const k=kind+':'+variant;if(tops.has(k))return tops.get(k);
+    let out=bounds[kind]?bounds[kind][3]:24;
+    try{const it=sprite(kind,variant,0),c=it.canvas,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      for(let y=0;y<c.height;y++){let hit=false;for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){hit=true;break}if(hit){out=it.y-y;break}}}catch{}
+    tops.set(k,out);return out;
+  }
+  window.FairArt=Object.freeze({draw,icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
 })();

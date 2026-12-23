@@ -365,6 +365,7 @@
   },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
     sound(shot.holed?'award':shot.penalty?'error':'putt');notify(shot.message);update();
   }});
+  window.FairEggs?.init({G,view,notify:t=>notify(t)});
   function centerHole(){
     if(!S.round)return;
     view.frameHole(S.round.ball,S.holes[S.round.hole].pin);
@@ -400,6 +401,9 @@
     else body='<h3>No requests today</h3><p>Local groups bring new proposals every few days.</p>';
     if(req.raised)body+='<p>Raised for the school: <b>'+cash(req.raised)+'</b></p>';
     if(req.history.length)body+='<h3>Recent decisions</h3>'+req.history.map(r=>'<p>Day '+r.day+' · '+safe(r.message)+'</p>').join('');
+    // Club curiosities: easter eggs found by tapping scenery, with blanks for the rest.
+    const cur=window.FairEggs?.curiosities();
+    if(cur)body+='<h3>Club curiosities · '+cur.found+' of '+cur.total+' found</h3><p class="egg-hint">'+(cur.found?'Keep tapping around the grounds in Move around mode.':'Some of the scenery here has a mind of its own. Try tapping it in Move around mode.')+'</p><ul class="egg-list">'+cur.list.map(i=>'<li class="'+(i.found?'found':'')+'">'+(i.found?'★ ':'')+safe(i.name)+'</li>').join('')+'</ul>'+(cur.lostBalls?'<p>Lost balls found in trees: <b>'+cur.lostBalls+'</b></p>':'');
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
@@ -516,6 +520,9 @@
       commitHole(pt);return;
     }
     if(!A.valid(p.x,p.y)){if(!moving)notify('Choose a tile inside the course.');return}
+    // Tapping a novelty item or a tree in Move around mode sets off its easter egg (eggs.js).
+    // It comes first so an item standing in front of the clubhouse still gets the tap.
+    if(!moving&&!editor.armed&&!editor.hole&&window.FairEggs?.tap(p))return;
     // In Move around mode a tap anywhere on the drawn clubhouse (roof and walls included) opens it.
     if(!moving&&!editor.armed&&!editor.hole){const b=view.houseBox(),q=view.forScreen(p);if(b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1){openClubhouse();return}}
     if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){operationsDialog();return}

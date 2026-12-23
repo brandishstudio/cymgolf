@@ -402,6 +402,15 @@
   }
   function earn(amount,source='other'){s.cash+=amount;s.income+=amount;s.revenue+=amount;club.receipt(amount,source)}
   function note(name,text){s.log.unshift({name,text});s.log=s.log.slice(0,10)}
+  // Scenery easter eggs (play/eggs.js): a small payout, and the flying saucer hopping to a nearby open spot.
+  function eggEarn(amount,why){if(!(amount>0))return;earn(Math.round(amount),'other');if(why)note('Clubhouse',why);touch();save()}
+  function moveProp(from,to){
+    const k=A.key(from.x,from.y),p=s.props[k],x=Math.floor(to.x)+.5,y=Math.floor(to.y)+.5,nk=A.key(x,y);
+    if(!p||nk===k||s.props[nk]||A.props(s).some(q=>Math.abs(q.x-x)<.6&&Math.abs(q.y-y)<.6))return false;
+    if(!A.valid(x,y)||A.houseArea(x,y)||A.protectedArea(s,x,y)||A.amenityAt(s,x,y)||A.practiceGreenAt(s,x,y))return false;
+    if(!['rough','fescue','heather','fringe'].includes(A.material(s,x,y)))return false;
+    delete s.props[k];s.props[nk]={...p,x,y};touch(true);save();return true;
+  }
   function upkeep(){
     const improvements=Object.entries(s.props).filter(([,v])=>v);
     return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?.upkeep??(p.kind==='kiosk'?6:1)),0);
@@ -1299,5 +1308,5 @@
   }
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},eggEarn,moveProp,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

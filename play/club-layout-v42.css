@@ -582,3 +582,7 @@ dialog.moment-card::backdrop{background:#0f171199}
 .moment-toast button{position:absolute;top:4px;right:6px;border:0;background:none;font-size:18px;line-height:1;color:#3f4a36;cursor:pointer;padding:2px 4px}
 body.m-layout .moment-toast{top:calc(env(safe-area-inset-top,0px) + 60px)}
 @media(prefers-reduced-motion:reduce){dialog.moment-card,.moment-card .mc-tag,.moment-card h2,.moment-card p{animation:none}.moment-toast{transition:none}}
+/* Club curiosities on the noticeboard. */
+.egg-list{list-style:none;margin:6px 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;font-size:13px}
+.egg-list li{color:#8a8f80;letter-spacing:.04em}.egg-list li.found{color:inherit;font-weight:600;letter-spacing:0}
+.egg-hint{font-size:13px;opacity:.8}
