@@ -151,7 +151,7 @@
     desert:{name:'Desert oasis', description:'Fan palms around a spring-fed oasis, with cactus, creosote and dry washes beyond. Watch for lizards, jackrabbits and hawks.',
       height:6, trees:.018, ponds:1, sand:.59, wind:8},
     links:{name:'Irish Links', description:'Tall marram dunes, golden gorse and no trees, with the ocean on one side. Watch for hares, rabbits, gulls and heavy gusts.',
-      height:5, trees:.009, ponds:0, shore:31, sand:.63, wind:14}
+      height:5, trees:.009, ponds:0, shore:31, sand:.80, wind:14}
   });
   // What grows and lives in each landscape. The build menu, the generated
   // scenery, ambient wildlife and wildlife incidents all read these rules.
@@ -257,8 +257,9 @@
     if(duneGrid){
       const dune=duneHeight(x,y);
       // Marram covers the dune faces, with wind-scoured sand blowouts on the tallest crests.
-      if(dune>10&&smoothNoise(x/2.6,y/2.6,landscape.seed+77)>.68)return 'bunker';
-      if(dune>3.5)return 'fescue';
+      // Kept to the taller faces so the links still has plenty of playable turf between the ridges.
+      if(dune>10&&smoothNoise(x/2.6,y/2.6,landscape.seed+77)>.76)return 'bunker';
+      if(dune>6.5)return 'fescue';
     }
     const {seed,ponds,creek,wetness}=landscape;
     if(ponds.some(p=>inOval(x,y,...p,.1)))return 'water';
@@ -267,7 +268,7 @@
     const patch=smoothNoise(x/7,y/7,seed+73);
     if(patch>(landscape.profile?.sand??.70))return 'bunker';
     if(landscape.id!=='desert'&&patch<.21+wetness*.08)return 'heather';
-    if(patch<(landscape.id==='links'?.51:.36))return 'fescue';
+    if(patch<(landscape.id==='links'?.31:.36))return 'fescue';
     return 'rough';
   }
   function naturalClearance(x,y){
@@ -308,7 +309,7 @@
     for(const k of Object.keys(baseProps))delete baseProps[k];
     Object.assign(baseProps,legacyProps);
     for(const [k,p] of Object.entries(baseProps)){
-      if(!['cart','bench'].includes(p.kind))delete baseProps[k];
+      if(!['cart','bench'].includes(p.kind)||(p.kind==='cart'&&landscape?.id==='links'))delete baseProps[k];
     }
     const b=estates[18];
     for(let y=b.minY;y<b.maxY;y++)for(let x=b.minX;x<b.maxX;x++){

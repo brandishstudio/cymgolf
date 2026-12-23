@@ -102,7 +102,7 @@
     inbox.unlocked=true;
     // A full-screen celebration (ui.js) waits for the player; the clock holds until it closes.
     s.nineCelebration={pending:true,day:s.day,award:0};
-    message('Club manager','Nine holes are open. You can host tournaments, hire Maya for the beverage cart, open the pro shop and grill, and earn from snack huts.','operations');
+    message('Club manager','Nine holes are open. You can host tournaments, hire Maya to take snacks and drinks out to golfers, open the pro shop and grill, and earn from snack huts.','operations');
     if(!requests.offer&&!requests.active&&!requests.booking){
       requests.offer='school';requests.issued=s.day;requests.last='school';requests.next=s.day+5;
     }
@@ -396,7 +396,7 @@
     ['landmarks','Get landmark mentions on three different holes',3,750,()=>new Set(feedback.book.history.filter(r=>r.notes?.landmark).map(r=>r.hole)).size],
     ['challenge','Have five different golfers call the challenge fair',5,650,()=>new Set(feedback.book.history.filter(r=>r.notes?.challenge==='fair').map(r=>r.guest)).size],
     ['birdie','Beat par yourself on three different holes',3,900,()=>s.holes.filter(h=>s.best[h.id]<h.par).length],
-    ['cartSales','Make ten beverage cart sales',10,750,()=>club.book.outlets.cart.units],
+    ['cartSales','Make ten snack and drink sales from Maya',10,750,()=>club.book.outlets.cart.units],
     ['grillMeals','Serve 20 clubhouse grill meals',20,950,()=>club.book.outlets.grill.units],
     ['shopSales','Sell 15 items in the pro shop',15,850,()=>club.book.outlets.shop.units],
     ['tournament','Finish a tournament',1,1200,()=>club.book.history.length],
@@ -624,7 +624,9 @@
       const x=i+.5,y=j+.5;
       if(lineGap({x,y},line)>=1.35||!canBuild(x,y))continue;
       const k=A.key(x,y),mat=A.material(s,x,y);
-      if(['rough','fringe'].includes(mat)){h.fairwayCuts[k]=s.tiles[k]??null;s.tiles[k]='fairway'}
+      // On the links a new hole is mowed through the long grass and loose natural sand down its middle.
+      const mow=['rough','fringe'].includes(mat)||(s.terrain==='links'&&(['fescue','heather'].includes(mat)||(mat==='bunker'&&!s.tiles[k]&&lineGap({x,y},line)<1))&&!A.pinSurface(x,y,h));
+      if(mow){h.fairwayCuts[k]=s.tiles[k]??null;s.tiles[k]='fairway'}
       if(mat!=='water')s.props[k]=null;
     }
     for(const pt of [tee,pin]){

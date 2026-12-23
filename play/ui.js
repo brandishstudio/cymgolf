@@ -900,7 +900,7 @@
     const result=buy?B.openOutlet(id):{ok:B.setTrading(id,!o.trading)};
     if(!result.ok){$('#club-response').textContent=result.error||'That change is unavailable.';return}
     operationsDialog();update();
-    $('#club-response').textContent=buy?cfg.name+' is open for business.':o.trading?cfg.name+' has resumed service.':'Service paused. Today’s staffing is already booked.';
+    $('#club-response').textContent=buy?G.club.outletName(id)+' is open for business.':o.trading?G.club.outletName(id)+' has resumed service.':'Service paused. Today’s staffing is already booked.';
     document.getElementById(buy?'price-'+id:'trade-'+id)?.focus({preventScroll:true});dlg.scrollTop=top;sound(buy?'build':'click');
   }
   function scoreDialog(){
@@ -1031,7 +1031,7 @@
   });
   dlg.addEventListener('change',e=>{
     const id=e.target.dataset.outletPrice;
-    if(id&&G.club.setPrice(id,Number(e.target.value))){$('#club-response').textContent=G.club.outlets[id].name+' price set to '+cash(Number(e.target.value))+'.';update();return}
+    if(id&&G.club.setPrice(id,Number(e.target.value))){$('#club-response').textContent=G.club.outletName(id)+' price set to '+cash(Number(e.target.value))+'.';update();return}
     if(e.target.id==='assessment-project'){clubhouse.selectAssessmentProject(e.target.value);update();return}
     if(e.target.id==='event-format'){clubhouse.selectFormat(e.target.value);refreshEvents(true);return}
     if(e.target.id==='event-fee'){clubhouse.selectFee(Number(e.target.value));refreshEvents(true);return}

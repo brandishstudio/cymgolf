@@ -101,7 +101,7 @@
       'Visits by day: '+days.map(d=>'day '+d.day+' '+(d.visits||0)).join(', ')+'.')+funds;
   }
   function today(G){
-    const B=G.club,money=G.money,rows=Object.entries(B.receiptNames).map(([k,label])=>({label,value:B.book.today[k]||0}))
+    const B=G.club,money=G.money,rows=Object.entries(B.receiptNames).map(([k])=>({label:B.receiptLabel?B.receiptLabel(k):B.receiptNames[k],value:B.book.today[k]||0}))
       .filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
     if(!rows.length)return empty('Where today’s money came from','So far today','Takings show up here as golfers pay.');
     const top=rows.slice(0,7),rest=rows.slice(7).reduce((a,r)=>a+r.value,0);
@@ -113,7 +113,7 @@
   }
   function businesses(G){
     const B=G.club,money=G.money,rows=Object.entries(B.outlets).filter(([id])=>B.book.outlets[id].owned)
-      .map(([id,cfg])=>({label:cfg.name,value:Math.round(B.netToDate(id))})).sort((a,b)=>b.value-a.value);
+      .map(([id,cfg])=>({label:B.outletName?B.outletName(id):cfg.name,value:Math.round(B.netToDate(id))})).sort((a,b)=>b.value-a.value);
     if(!rows.length)return empty('Your businesses','Lifetime profit or loss',B.unlocked()?'Open a business below and its profit or loss will show up here.':'Businesses open at nine holes.');
     rows.forEach(r=>r.tip=r.label+' · '+(r.value>=0?'up ':'down ')+money(Math.abs(r.value))+' after fit-out, supplies and staffing');
     const paid=rows.filter(r=>r.value>=0).length;

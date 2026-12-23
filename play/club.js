@@ -49,6 +49,11 @@
     const activeCaddies=()=>s.guests.filter(g=>g.caddie).length;
     // The Irish Links is walked: no cart rentals there, caddies instead.
     const links=()=>s.terrain==='links';
+    // On the walked links Maya carries a cooler on foot instead of driving the beverage cart.
+    const RUNNER={name:'Refreshment runner',description:'Hire Maya to walk snacks and cold drinks out to hungry groups in a shoulder cooler. The links is walked, so she goes on foot and waits by the tees between orders.'};
+    const receiptLabel=k=>k==='cart'&&links()?RUNNER.name:receiptNames[k];
+    const outletName=id=>id==='cart'&&links()?RUNNER.name:outlets[id].name;
+    const outletDescription=id=>id==='cart'&&links()?RUNNER.description:outlets[id].description;
     const sponsorNames=['Pin High Printworks','Turn Coffee','Clover Creek Cycles','Sunday Golf Supply'];
     function sponsorAt(id){
       const deal=sponsors[id];
@@ -76,9 +81,9 @@
       if(cfg.links&&!links())return {error:'Caddies are only offered on the Irish Links.'};
       const blocked=outletBlock(id);if(blocked)return {error:blocked};
       if(!Object.hasOwn(outlets,id)||o.owned)return {error:'This facility is already open or unavailable.'};
-      if(s.cash<cfg.setup)return {error:'Opening the '+cfg.name.toLowerCase()+' costs '+api.money(cfg.setup)+'.'};
+      if(s.cash<cfg.setup)return {error:'Opening the '+outletName(id).toLowerCase()+' costs '+api.money(cfg.setup)+'.'};
       api.spend(cfg.setup);o.owned=true;o.trading=true;o.staffDay=s.day;
-      api.note('Clubhouse',cfg.name+' opened for business.');persist();return {ok:true};
+      api.note('Clubhouse',outletName(id)+' opened for business.');persist();return {ok:true};
     }
     function setPrice(id,price){
       const o=book.outlets[id];if(!unlocked()||!o?.owned||!outlets[id].prices.includes(price))return false;
@@ -167,7 +172,7 @@
         cart.distance=0;routeRevision=window.FairGame.revision;
         if(cart.path.shuttle){cart.path=null;if(customer)customer.cartRetry=s.day*1440+s.minutes+20;cart.stop=3;return}
       }
-      cart.distance=Math.min(cart.path.length,cart.distance+.96);
+      cart.distance=Math.min(cart.path.length,cart.distance+(links()?.55:.96));
       const at=motion.onPath(cart.path,cart.distance);
       cart.x=at.x;cart.y=at.y;cart.heading=at.heading;
       if(cart.distance>=cart.path.length)cart.path=null;
@@ -284,7 +289,7 @@
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }
-    return {book,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
+    return {book,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

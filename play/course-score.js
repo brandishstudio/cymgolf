@@ -12,7 +12,7 @@
   const FED_HOLES=8,REVIEW_WINDOW=48;
   // Review reasons that are complaints (see feedback.js quote()). Praise reasons never count against a hole.
   const COMPLAINTS={
-    hungry:{label:'went hungry',fix:h=>'Put a snack hut, or send the beverage cart, near hole '+h+'.',factor:'service'},
+    hungry:{label:'went hungry',fix:h=>'Put a snack hut, or send Maya with snacks, near hole '+h+'.',factor:'service'},
     clips:{label:'clipped a tree',fix:h=>'Thin the trees in hole '+h+'\u2019s landing area.',factor:'scenery'},
     trees:{label:'say trees crowd their line',fix:h=>'Clear or move the trees crowding hole '+h+'\u2019s shot line.',factor:'scenery'},
     long:{label:'walked a long way to the tee',fix:h=>'Move hole '+h+'\u2019s tee closer to the previous green, or pave a path to it.',factor:'layout'},

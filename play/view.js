@@ -855,7 +855,8 @@
       const cart=G.club.book.cart;
       if(G.club.unlocked()&&G.club.book.outlets.cart.trading){
         const t=G.phaseProgress,x=(cart.prevX??cart.x)*(1-t)+cart.x*t,y=(cart.prevY??cart.y)*(1-t)+cart.y*t;
-        items.push({x,y,kind:'beverageCart',variant:2,scale:1.15,depth:depth(x,y)+.05,
+        if(s.terrain==='links')items.push({x,y,kind:'runner',scale:1,depth:depth(x,y)+.05,walking:!cart.stop&&!!cart.path,heading:cart.heading+turn*Math.PI/2,phase:(cart.distance+t)/.7});
+        else items.push({x,y,kind:'beverageCart',variant:2,scale:1.15,depth:depth(x,y)+.05,
           anim:{action:cart.stop?'park':'ride',heading:cart.heading+turn*Math.PI/2,phase:cart.distance+t}});
       }
       // High school team members practicing at their reserved bays.
@@ -969,6 +970,11 @@
           const x=Math.round(p.x),y=Math.round(p.y-item.height);
           c.fillStyle='#738574';c.fillRect(x-item.scale,y-1.6*item.scale,2.7*item.scale,2.1*item.scale);
           c.fillStyle='#fffce2';c.fillRect(x-item.scale,y-2.2*item.scale,2.1*item.scale,1.8*item.scale);
+        }else if(item.kind==='runner'){
+          // Maya on foot with a shoulder cooler on the walked links.
+          art.draw(c,'golfer',p.x,p.y,item.scale,5,{action:item.walking?'walk':'rest',heading:item.heading,phase:item.phase});
+          const x=Math.round(p.x),y=Math.round(p.y);
+          c.fillStyle='#1f5f8b';c.fillRect(x+2,y-11,5,4);c.fillStyle='#e9f1f4';c.fillRect(x+2,y-12,5,1);c.fillStyle='#5a3b26';c.fillRect(x+1,y-16,1,5);
         }else if(item.kind==='marshal'){
           art.draw(c,'golfer',p.x,p.y,item.scale,6,{action:'rest',heading:turn*Math.PI/2,phase:0});
           c.fillStyle='#f4c36c';c.fillRect(Math.round(p.x)-2,Math.round(p.y)-20,5,5);

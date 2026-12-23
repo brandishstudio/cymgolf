@@ -49,7 +49,7 @@
   function unlocksFor(terrain){
     if(terrain!=='links')return UNLOCKS;
     return UNLOCKS.map(u=>u[1]==='Golfers ride carts'?['guests','Caddies','Golfers walk the links. Hire caddies in white jumpsuits from Club operations, and each round with a caddie adds $100.']:
-      u[1]==='Club businesses'?[u[0],u[1],u[2].replace('cart rentals','caddies')]:u);
+      u[1]==='Club businesses'?[u[0],u[1],u[2].replace('beverage cart','refreshment runner').replace('cart rentals','caddies')]:u);
   }
   window.FairMilestone=Object.freeze({html,confetti,UNLOCKS,unlocksFor});
 })();
