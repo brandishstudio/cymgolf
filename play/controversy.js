@@ -11,7 +11,7 @@
   const SUBSIDY = 36, CLERK = 20, RANGER = 45, PLAQUE = 120, FOLLOW = 3;
   // Pacing: the first story waits until nine holes have been open a few days, stories are 10 to 14 days apart,
   // and none comes within a few days of a disaster (disasters land about every 20 to 40 days).
-  const FIRST = 5, GAP_MIN = 6, GAP_MAX = 10, DISASTER_CLEAR = 4;
+  const FIRST = 5, GAP_MIN = 3, GAP_MAX = 6, DISASTER_CLEAR = 4;
   const PRO = 'Trent Callahan', YOGI = 'Willow Park';
   const VINCENT = 'Vincent “The Closer” Marcello', WALTER = 'Walter “Sunup” Brannigan', RICK = 'Rick “The Ringer” Halloran', GORDON = 'Gordon “The Bookie” Feldman';
   const inWin = (m, w) => m >= w[0] && m < w[1];
