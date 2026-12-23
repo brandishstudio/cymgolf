@@ -65,7 +65,7 @@
   const mapListeners=new Set();
   let changed=0,revision=0,elapsed=0,saveOk=true,lastAdmission=null,roundDiversion=0;
   const disasters=window.FairDisasters.create(s,{money,spend,notify:message,
-    canStart:()=>!club.book.active&&requests.active!=='school'&&!(requests.booking?.id==='school'&&requests.booking.day===s.day),
+    canStart:()=>!club.book.active&&requests.active!=='school'&&!(requests.booking?.id==='school'&&requests.booking.day===s.day)&&!contro?.recent(),
     changed:()=>{touch(true);redirectPlayer();save()}
   });
   const chatter=window.FairChatter.create(s,{
@@ -690,6 +690,7 @@
   contro=window.FairControversy.create(s,{money,spend,note,message,save:()=>save(),regulars,drivingRange:()=>drivingRange(),unlocked:()=>club.unlocked(),
     marshal:()=>marshal,reviews:()=>feedback.book.history,firstTee:()=>s.holes[0]?{x:s.holes[0].tee.x,y:s.holes[0].tee.y}:{x:0,y:0},
     lessons:()=>club.book.outlets.lessons,hasSpa:()=>Object.values(s.props).some(p=>p?.kind==='spa'),
+    disasterActive:()=>!!disasters.book.active,lastDisasterDay:()=>{const d=[disasters.book.active?.day,...disasters.book.history.map(h=>h.day)].filter(Number.isFinite);return d.length?Math.max(...d):null},
     disasterPending:()=>disasterAlertPending(),celebrationPending:()=>celebrationPending(),charterPending:()=>charterPending()});
   const marshalCost=650,marshalWages=35;
   const teeOrder=g=>g.teeOrder??g.teeGroup??g.id;

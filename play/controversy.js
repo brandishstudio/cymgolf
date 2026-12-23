@@ -8,7 +8,10 @@
   const SCHOOL = [900, 960], LATE = [990, 1050];          // 3:00 to 4:00 PM, and the later 4:30 to 5:30 PM slot
   const PRIME = 540;                                       // the 9:00 AM block
   const SPONSOR = 'Bramble Lane Motors', CHARITY = 'the county food bank';
-  const SUBSIDY = 36, CLERK = 20, RANGER = 45, PLAQUE = 120, GAP = 1, FOLLOW = 3;
+  const SUBSIDY = 36, CLERK = 20, RANGER = 45, PLAQUE = 120, FOLLOW = 3;
+  // Pacing: the first story waits until nine holes have been open a few days, stories are 10 to 14 days apart,
+  // and none comes within a few days of a disaster (disasters land about every 20 to 40 days).
+  const FIRST = 5, GAP_MIN = 6, GAP_MAX = 10, DISASTER_CLEAR = 4;
   const PRO = 'Trent Callahan', YOGI = 'Willow Park';
   const VINCENT = 'Vincent “The Closer” Marcello', WALTER = 'Walter “Sunup” Brannigan', RICK = 'Rick “The Ringer” Halloran', GORDON = 'Gordon “The Bookie” Feldman';
   const inWin = (m, w) => m >= w[0] && m < w[1];
@@ -92,6 +95,9 @@
     function blocked() { return api.disasterPending() || api.celebrationPending() || api.charterPending() || !!book.pending }
     function canOpen(id) {
       if (story(id) || blocked() || s.day < (book.next || 0)) return false;
+      if (!Number.isFinite(s.ratingSince) || s.day < s.ratingSince + FIRST) return false;
+      const lastDisaster = api.lastDisasterDay();
+      if (api.disasterActive() || (lastDisaster != null && s.day < lastDisaster + DISASTER_CLEAR)) return false;
       return !Object.values(book.stories).some(st => st.state !== 'reported');
     }
     function open(id, data, where) {
@@ -333,7 +339,7 @@
       if (upfront && !st.charged.upfront) { api.spend(upfront); st.charged.upfront = upfront }
       if (st.id === 'sponsor') settleSponsor(st);
       book.pending = null;
-      book.next = st.decided + FOLLOW + 1 + GAP;
+      book.next = st.decided + FOLLOW + 1 + GAP_MIN + Math.floor(A.hash(st.decided, Object.keys(book.stories).length, 731) * (GAP_MAX - GAP_MIN + 1));
       api.note('Club noticeboard', def.kicker + ': ' + choice.title.toLowerCase() + '. Results on day ' + (st.decided + FOLLOW + 1) + '.');
       api.save();
       return '';
@@ -438,7 +444,12 @@
       return open(id, data, where);
     }
 
-    return { book, lessonHold, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
+    // Disasters hold off while a story is waiting or was decided in the last few days.
+    function recent(days = DISASTER_CLEAR) {
+      if (book.pending) return true;
+      return Object.values(book.stories).some(st => st.decided != null && s.day < st.decided + days);
+    }
+    return { book, recent, lessonHold, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
   }
 
   // Golfer comments tied to a decision, spoken on the course while the policy runs.
