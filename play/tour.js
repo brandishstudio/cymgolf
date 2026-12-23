@@ -16,7 +16,7 @@
     { el: '.kit-cat.route', title: 'Add holes here', text: 'Route a hole: tap a tee, then a green, then confirm. More holes bring more golfers.' },
     { el: '.crew-top .metrics', title: 'Money and golfers', text: 'Golfers pay a green fee when they arrive. Keep an eye on your funds before big builds.' },
     { el: '.crew-top .transport', title: 'The clock', text: 'Days run from 8 AM to 6 PM. Pause or speed up any time.' },
-    { el: '.crew-dock .play-cta', title: 'Play it yourself', text: 'Take a swing on your own course whenever you like.' },
+    { el: '.crew-top .play-cta', title: 'Play it yourself', text: 'Take a swing on your own course whenever you like.' },
     { el: '.gus-bar', title: 'Gus and your next goal', text: 'Your next goal lives here. Gus pops up with tips now and then. Tap him any time for more.' }
   ];
   let layer, hole, card, steps = [], i = 0, done = null, wasPaused = false;

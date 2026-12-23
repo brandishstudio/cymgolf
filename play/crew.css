@@ -66,6 +66,11 @@ body.crew .map-switch{color:var(--cr-navy)}
 .crew-dock #main-panel{position:relative;flex:1;min-width:0;padding:8px 10px 14px;border-width:2px}
 .crew-dock .play-cta{flex:none;min-height:52px;background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);box-shadow:3px 3px 0 #1f365940}
 body.in-round .crew-dock .play-cta{display:none}
+.crew-top .play-cta{flex:none;display:flex;align-items:center;gap:6px;min-height:0;padding:4px 12px;font:700 14px var(--ui);background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);box-shadow:3px 3px 0 #1f365940;cursor:pointer}
+.crew-top .play-cta .ico{--size:18px}
+.crew-top .play-cta:hover:not(:disabled){background:var(--cr-navy2)}
+.crew-top .play-cta:disabled{opacity:.55;cursor:default}
+body.in-round .crew-top .play-cta{display:none}
 .crew-dock .primary.navy{background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);box-shadow:2px 2px 0 #0e1a2c55;font-weight:700}
 .crew-dock .primary.navy:disabled{opacity:.45}
 .kit-icon{background:#fff8ea;border:2px solid #b3a57e;color:var(--cr-navy);min-width:38px;min-height:36px;padding:4px 8px;font:700 13px var(--ui);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
@@ -193,6 +198,14 @@ body.crew #dialog[data-crew="score"] .dialog-body{min-height:100dvh;display:flex
 .sc-wide .sc-tot{font-weight:800;border-left:2px solid var(--cr-navy)}
 .sc-wide td.live,.sc-tall tr.live td{color:var(--cr-orange)}
 .sc-tall{display:none}
+.sc-wide .sc-hcp th,.sc-wide .sc-hcp td{font-size:15px;color:#1f3659b0}
+.hr-wrap{max-height:340px;overflow:auto;border:1px solid #1f365955}
+.hr-table{width:100%;border-collapse:collapse;font-size:16px}
+.hr-table th{position:sticky;top:0;background:var(--cr-paper,#f6f0dc);text-align:center;padding:6px 6px;font:700 14px var(--ui);border-bottom:2px solid var(--cr-navy)}
+.hr-table td{text-align:center;padding:5px 6px;font:600 16px var(--mono);border-top:1px solid #1f365933}
+.hr-table td.hr-over{color:#a5541c}.hr-table td.hr-under{color:#3e7a3a}
+.hr-table td.sc-hcp{font-weight:800}
+.hr-note{margin:10px 0 0;font-size:14px;line-height:1.4}
 .sc-rel{display:flex;align-items:center;gap:12px;margin:14px 0 0}
 .sc-rel::before,.sc-rel::after{content:"";flex:1;height:2px;background:var(--cr-navy)}
 .sc-rel span{font:italic 700 26px var(--ui)}
@@ -277,7 +290,7 @@ body.crew #dialog[data-crew="score"] .dialog-body{min-height:100dvh;display:flex
   .sc-tall{display:table;width:100%;border-collapse:collapse;font-size:18px}
   .sc-tall th,.sc-tall td{text-align:center;padding:8px;border:1px solid #1f365955;font-weight:700}
   .sc-tall tfoot td{border-top:3px double var(--cr-navy)}
-  .sc-bar{flex-wrap:wrap}.sc-bar b{display:none}.sc-opt{flex:1 1 40%;justify-content:center;border-color:#b3a57e}
+  .sc-bar{flex-wrap:wrap}.sc-bar b{display:none}.sc-opt{flex:1 1 28%;justify-content:center;border-color:#b3a57e}
   .sc-bar .primary.navy{flex-basis:100%;margin:0}
 }
 @media(max-height:500px) and (min-width:701px){
@@ -431,7 +444,11 @@ body.guiding .notice{bottom:calc(var(--dock-space,120px) + 52px)}
 body.crew .notice{position:fixed;bottom:calc(var(--dock-space,120px) + 10px);z-index:33}
 body.crew.guiding .notice{bottom:calc(var(--dock-space,120px) + 52px)}
 @media(max-width:700px){.guide-done{bottom:calc(var(--dock-space,120px) + 64px)}}
-@media(max-width:700px){body.crew.guiding .crew-dock .play-cta{display:none}}
+@media(max-width:700px){body.crew.guiding .crew-dock .play-cta,body.crew.guiding .crew-top .play-cta{display:none}}
+body.m-layout .m-head .play-cta{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:0;padding:0;background:var(--cr-navy);color:#fff;border:2px solid var(--cr-navy);box-shadow:none}
+body.m-layout .m-head .play-cta .ico{--size:20px}
+body.m-layout.in-round .m-head .play-cta,body.m-layout.guiding .m-head .play-cta{display:none}
+body.m-layout .m-head .play-cta span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Phones: one compact icon header. Crest opens the Menu; funds and the clock stay in view;
    Gus and the camera tools open from icons only when they're wanted. */
@@ -517,3 +534,12 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 .club-stories p{margin:2px 0;font-size:13.5px}
 .disaster-alert.controversy .da-choices{grid-template-columns:repeat(2,1fr)}
 @media (max-width:650px){.disaster-alert.controversy .da-choices{grid-template-columns:1fr}}
+@media(max-width:700px){.hr-table th{padding:5px 2px;font-size:12px}.hr-table td{padding:5px 2px;font-size:14px}}
+/* Phones: make room for the Play a round icon in the header. */
+@media(max-width:420px){
+  body.m-layout .m-head{gap:3px}
+  body.m-layout .m-head .crew-top{padding-left:4px;margin-left:2px}
+  body.m-layout .m-head .crew-top .metric-icon{display:none}
+  body.m-layout .m-head .m-icon,body.m-layout .m-head .play-cta{width:32px;height:32px}
+  body.m-layout .m-head .m-icon .ico{--size:22px}
+}

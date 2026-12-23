@@ -33,6 +33,9 @@
   const metrics = $('.course-heading .metrics'), transport = $('.transport');
   if (metrics) top.append(metrics);
   if (transport) top.append(transport);
+  // Play a round sits at the end of the status bar as a compact button (was a big dock button).
+  const startBtn = $('#start-round');
+  if (startBtn) top.append(startBtn);
   body.append(top);
 
   // Bottom dock: the grounds kit (or shot strip) plus the round button.
@@ -40,7 +43,6 @@
   dock.className = 'crew-dock';
   const panel = $('#main-panel'), start = $('#start-round');
   if (panel) dock.append(panel);
-  if (start) dock.append(start);
   body.append(dock);
 
   const btn = plate.querySelector('#cp-menu');
@@ -113,7 +115,9 @@
     if (on) {
       if (plate.parentElement === body) mhead.insertBefore(plate, spacer);
       if (top.parentElement !== mhead) mhead.insertBefore(top, spacer);
+      if (startBtn && startBtn.parentElement !== mhead) mhead.insertBefore(startBtn, gusBtn);
     } else {
+      if (startBtn && startBtn.parentElement !== top) top.append(startBtn);
       if (plate.parentElement === mhead) body.append(plate);
       if (top.parentElement === mhead) body.append(top);
       setCam(false);

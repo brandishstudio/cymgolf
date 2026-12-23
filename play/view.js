@@ -130,7 +130,7 @@
       if(!region||this.area!==A.bounds){this.reset();return}
       this.needsLookup=true;this.grid=null;
       const p=projectedBounds(region);
-      for(let cy=Math.floor((p.top-5)/chunkH);cy<=Math.floor((p.bottom+5)/chunkH);cy++){
+      for(let cy=Math.floor((p.top-10)/chunkH);cy<=Math.floor((p.bottom+5)/chunkH);cy++){
         for(let cx=Math.floor((p.left-5)/chunkW);cx<=Math.floor((p.right+5)/chunkW);cx++){this.ready.delete(cx+','+cy);this.samples.delete(cx+','+cy)}
       }
     }
@@ -239,11 +239,11 @@
           color=pal[mow?1:0];if(r>.975)color=mow?pal[3]:pal[1];if(edge)color='#9fca66';
         }else if(name==='fringe'){
           color=pal[(Math.floor(p.x*.84-p.y*.65)&1)?0:1];if(r>.95)color=pal[2];
-        }else if(name==='fescue'&&G.s.terrain==='links'){
-          // Wind-combed marram on the links dunes instead of mown bands.
+        }else if(name==='fescue'){
+          // Uncut fescue: a darker, wind-combed base. Tall blades are drawn over it below.
           const field=Math.sin(p.x*1.3+p.y*.35)*.55+Math.sin(p.y*1.1-p.x*.5)*.45+(cluster-.5)*.9;
-          color=pal[field>.55?3:field>0?2:field>-.5?1:0];
-          if(r>.95)color='#efe2a8';else if(r<.03)color='#8f8447';
+          color=pal[field>.6?2:field>-.1?1:0];
+          if(r>.96)color=pal[3];else if(r<.05)color='#8f8447';
         }else{
           const mow=(Math.floor(p.x*.73+p.y*.64)&1);
           color=pal[mow?2:0];if(r>.966)color=pal[mow?3:1];
@@ -265,6 +265,27 @@
         c.fillStyle=v>.65?'#759e55':'#709f4f';c.fillRect(px,py,2,1);
         c.fillStyle=v>.65?'#a5c470':'#94bd66';c.fillRect(px+1,py-1,1,1);
         if(v>.90){c.fillStyle='#e2dc95';c.fillRect(px-1,py-1,1,1)}
+      }
+      // Tall fescue: blades and seed heads stand up out of the tile. Tiles just below this
+      // chunk are included so blades crossing the chunk edge are drawn whole.
+      const BLADE=['#857a3b','#a7964d','#c6b467','#e9dda0'];
+      const fc=[inv(left-3,top-3),inv(left+chunkW+3,top-3),inv(left-3,top+chunkH+12),inv(left+chunkW+3,top+chunkH+12)];
+      const fx0=Math.max(this.area.minX,Math.floor(Math.min(...fc.map(p=>p.x)))),fx1=Math.min(this.area.maxX,Math.ceil(Math.max(...fc.map(p=>p.x))));
+      const fy0=Math.max(this.area.minY,Math.floor(Math.min(...fc.map(p=>p.y)))),fy1=Math.min(this.area.maxY,Math.ceil(Math.max(...fc.map(p=>p.y))));
+      for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
+        for(let n=0;n<7;n++){
+          const x=i+.08+.84*A.hash(i,j,n+120),y=j+.08+.84*A.hash(i,j,n+140);
+          if(A.material(G.s,x,y)!=='fescue')continue;
+          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y)-top;
+          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9)continue;
+          const v=A.hash(i,j,n+160),h=4+Math.floor(v*4),lean=v>.62?1:v<.24?-1:0;
+          c.fillStyle=BLADE[0];c.fillRect(bx,by-1,1,2);
+          c.fillStyle=BLADE[1];c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)-1);
+          c.fillStyle=BLADE[2];c.fillRect(bx+(h>5?lean:0),by-h+1,1,h-Math.ceil(h/2));
+          c.fillStyle=BLADE[3];c.fillRect(bx+lean,by-h,1,1);
+          if(v>.8){c.fillStyle=BLADE[3];c.fillRect(bx+lean,by-h-1,1,1);c.fillStyle=BLADE[2];c.fillRect(bx+lean-1,by-h+1,1,1)}
+          if(n<2){c.fillStyle=BLADE[1];c.fillRect(bx-1,by-2,1,2);c.fillStyle=BLADE[2];c.fillRect(bx-1-(lean<0?1:0),by-3,1,1)}
+        }
       }
       this.ctx.drawImage(patch,left-this.left,top-this.top);this.ready.add(key);
     }

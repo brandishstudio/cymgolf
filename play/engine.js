@@ -637,6 +637,28 @@
     if(s.cash<price)return out('This construction costs '+money(price)+'.','This hole costs '+money(price)+'. Earn a little more first.','cash');
     return {ok:true,yards,par:yards<226?3:yards<440?4:5,turn,line,price};
   }
+  // Hole ratings: the last HOLE_KEEP scores on each hole (golfers and the player), reset
+  // when a hole is rerouted. Hole handicaps rank the 18 holes by average score over par
+  // once every hole has HOLE_MIN scores: odd numbers on the front nine, even on the back.
+  const HOLE_KEEP=60,HOLE_MIN=8,HOLE_SHOW=3;
+  function recordHoleScore(hole,strokes){
+    if(!hole||!Number.isFinite(strokes)||strokes<1)return;
+    const book=(s.holeStats ||= {}),list=(book[hole.id] ||= []);
+    list.push(Math.round(strokes));if(list.length>HOLE_KEEP)list.splice(0,list.length-HOLE_KEEP);
+  }
+  function holeRatings(){
+    const rows=s.holes.map((h,i)=>{
+      const list=s.holeStats?.[h.id]||[],n=list.length,avg=n?list.reduce((a,v)=>a+v,0)/n:null;
+      return {id:h.id,index:i,par:h.par,yards:h.yards,n,avg:n>=HOLE_SHOW?avg:null,diff:n>=HOLE_SHOW?avg-h.par:null,hcp:null};
+    });
+    const eighteen=rows.length>=18,first=rows.slice(0,18),short=first.filter(r=>r.n<HOLE_MIN);
+    const ready=eighteen&&!short.length;
+    if(ready){
+      const rank=(list,start)=>[...list].sort((a,b)=>(b.avg-b.par)-(a.avg-a.par)||b.yards-a.yards||a.index-b.index).forEach((r,k)=>{r.hcp=start+k*2});
+      rank(first.slice(0,9),1);rank(first.slice(9,18),2);
+    }
+    return {rows,ready,eighteen,need:HOLE_MIN,shown:HOLE_SHOW,waiting:short.length,keep:HOLE_KEEP};
+  }
   function makeHole(tee,pin,index=-1,bend=null){
     const check=checkHole(tee,pin,index,bend);
     if(!check.ok)return {error:check.error};
@@ -649,7 +671,7 @@
         if(s.tiles[k]!=='fairway')continue;
         if(prior===null)delete s.tiles[k];else s.tiles[k]=prior;
       }
-      s.holes[index]=h;delete s.best[id];
+      s.holes[index]=h;delete s.best[id];if(s.holeStats)delete s.holeStats[id];
     }
     h.fairwayCuts={};
     const area=A.bounds,xs=line.map(p=>p.x),ys=line.map(p=>p.y);
@@ -1005,6 +1027,7 @@
       g.lastHeading=g.travel.exit;
       if(g.sunk){
         regulars.finished(g,hole,gameMinute(),note);chatter.holeDone(g,hole);
+        recordHoleScore(hole,g.swings+(g.fieldNotes?.penalties||0));
         reviewAlert(feedback.finish(g,hole));g.legs++;g.sunk=false;g.pickedUp=false;
         const next=g.eventId?club.scoreHole(g,hole):g.hole+1;
         if(g.teeGroup!=null){
@@ -1255,7 +1278,7 @@
       if(!holed)msg+=(Math.abs(err)<.14?'Clean strike. ':'')+Math.round(A.distance(from,landed)*A.YARDS)+' yd to the '+(A.lies[mat]||'rough').toLowerCase()+'.';
     }
     if(holed||r.strokes>=h.par+6){
-      r.status='holed';r.scores.push({index:r.hole,strokes:r.strokes,par:h.par});s.best[h.id]=Math.min(s.best[h.id]||Infinity,r.strokes);
+      r.status='holed';r.scores.push({index:r.hole,strokes:r.strokes,par:h.par});recordHoleScore(h,r.strokes);s.best[h.id]=Math.min(s.best[h.id]||Infinity,r.strokes);
       try{window.FairTrack&&window.FairTrack.firstHole()}catch{}
       if(holed){
         celebrate('firstHole',{hole:h.id,strokes:r.strokes,par:h.par});
@@ -1308,5 +1331,5 @@
   }
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},eggEarn,moveProp,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},eggEarn,moveProp,holeRatings,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

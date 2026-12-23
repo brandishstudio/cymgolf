@@ -713,18 +713,28 @@
     const {rows,label}=scoreRows(),done=rows.filter(r=>!r.live);
     const par=done.reduce((n,r)=>n+r.par,0),tot=done.reduce((n,r)=>n+r.strokes,0),rel=tot-par;
     const relText=!done.length?'':rel===0?'Even par':Math.abs(rel)+(rel>0?' over par':' under par');
+    const R=G.holeRatings(),hcpOf=h=>R.rows.find(x=>x.id===h.id)?.hcp;
     let right;
     if(scoreView==='bests')right='<div class="sc-bests">'+bests+'</div>';
+    else if(scoreView==='holes')right=holeRatingsHtml(R);
     else if(!rows.length)right='<div class="sc-empty"><p>No rounds yet. Play your course and your card fills in here.</p><button class="primary navy" data-dialog="crew-play">Play a round</button></div>';
     else{
       const chunks=[];for(let i=0;i<rows.length;i+=9)chunks.push(rows.slice(i,i+9));
-      const wide=chunks.map((ch,ci)=>'<table class="sc-wide"><tr><th>Hole</th>'+ch.map(r=>'<td>'+r.h.id+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">Total</td>':'')+'</tr><tr><th>Par</th>'+ch.map(r=>'<td>'+r.par+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?par:'–')+'</td>':'')+'</tr><tr><th>Strokes</th>'+ch.map(r=>'<td'+(r.live?' class="live" title="In progress"':'')+'>'+(r.live?(r.strokes||'·'):r.strokes)+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?tot:'–')+'</td>':'')+'</tr></table>').join('');
-      const tall='<table class="sc-tall"><thead><tr><th>Hole</th><th>Par</th><th>Strokes</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.live?' class="live"':'')+'><td>'+r.h.id+'</td><td>'+r.par+'</td><td>'+(r.live?(r.strokes||'·')+' …':r.strokes)+'</td></tr>').join('')+'</tbody><tfoot><tr><td>Total</td><td>'+par+'</td><td>'+tot+'</td></tr></tfoot></table>';
+      const wide=chunks.map((ch,ci)=>'<table class="sc-wide"><tr><th>Hole</th>'+ch.map(r=>'<td>'+r.h.id+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">Total</td>':'')+'</tr><tr><th>Par</th>'+ch.map(r=>'<td>'+r.par+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?par:'–')+'</td>':'')+'</tr>'+(R.ready?'<tr class="sc-hcp"><th>HCP</th>'+ch.map(r=>'<td>'+(hcpOf(r.h)??'–')+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot"></td>':'')+'</tr>':'')+'<tr><th>Strokes</th>'+ch.map(r=>'<td'+(r.live?' class="live" title="In progress"':'')+'>'+(r.live?(r.strokes||'·'):r.strokes)+'</td>').join('')+(ci===chunks.length-1?'<td class="sc-tot">'+(done.length?tot:'–')+'</td>':'')+'</tr></table>').join('');
+      const tall='<table class="sc-tall"><thead><tr><th>Hole</th><th>Par</th>'+(R.ready?'<th>HCP</th>':'')+'<th>Strokes</th></tr></thead><tbody>'+rows.map(r=>'<tr'+(r.live?' class="live"':'')+'><td>'+r.h.id+'</td><td>'+r.par+'</td>'+(R.ready?'<td class="sc-hcp">'+(hcpOf(r.h)??'–')+'</td>':'')+'<td>'+(r.live?(r.strokes||'·')+' …':r.strokes)+'</td></tr>').join('')+'</tbody><tfoot><tr><td>Total</td><td>'+par+'</td>'+(R.ready?'<td></td>':'')+'<td>'+tot+'</td></tr></tfoot></table>';
       right='<p class="sc-label">'+label+'</p>'+wide+tall+(relText?'<p class="sc-rel"><span>'+relText+'</span></p>':'');
     }
     const left='<div class="sc-left"><div class="sc-crest"><canvas id="sc-crest" width="64" height="64" aria-hidden="true"></canvas></div><b>'+safe(S.name)+'</b><canvas id="sc-vista" width="120" height="60" aria-hidden="true"></canvas><small>'+safe(A.terrains[S.terrain]?.name||'')+' · '+S.holes.length+' holes</small></div>';
-    const bar='<div class="sc-bar"><b>Scorecard</b><button class="sc-opt" data-score-view="round" aria-pressed="'+(scoreView==='round')+'">This round</button><button class="sc-opt" data-score-view="bests" aria-pressed="'+(scoreView==='bests')+'">Personal bests</button><button class="primary navy" data-dialog="close">Back to course</button></div>';
+    const bar='<div class="sc-bar"><b>Scorecard</b><button class="sc-opt" data-score-view="round" aria-pressed="'+(scoreView==='round')+'">This round</button><button class="sc-opt" data-score-view="holes" aria-pressed="'+(scoreView==='holes')+'">Hole ratings</button><button class="sc-opt" data-score-view="bests" aria-pressed="'+(scoreView==='bests')+'">Personal bests</button><button class="primary navy" data-dialog="close">Back to course</button></div>';
     return '<div class="sc-card">'+left+'<div class="sc-right">'+right+'</div></div>'+bar;
+  }
+  function holeRatingsHtml(R){
+    const vs=d=>d==null?'–':Math.abs(d)<.05?'E':(d>0?'+':'−')+Math.abs(d).toFixed(1);
+    const note=!R.eighteen?'Average score is everyone who has played each hole lately. Hole handicaps rank the holes from hardest (1) to easiest (18) once all 18 holes are open.'
+      :!R.ready?'Hole handicaps show once every hole has '+R.need+' scores. '+R.waiting+(R.waiting===1?' hole needs':' holes need')+' more play.'
+      :'Handicap 1 is the hardest hole against par. Odd numbers are on the front nine, even on the back.';
+    const body=R.rows.map(r=>'<tr><td>'+r.id+'</td><td>'+r.par+'</td><td>'+r.yards+'</td><td>'+(r.avg==null?'–':r.avg.toFixed(1))+'</td><td class="'+(r.diff==null?'':r.diff>.05?'hr-over':r.diff<-.05?'hr-under':'')+'">'+vs(r.diff)+'</td><td>'+r.n+'</td><td class="sc-hcp">'+(r.hcp??'–')+'</td></tr>').join('');
+    return '<p class="sc-label">Hole ratings</p><div class="hr-wrap"><table class="hr-table"><thead><tr><th>Hole</th><th>Par</th><th>Yards</th><th>Avg score</th><th>Vs par</th><th>Scores</th><th>HCP</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="hr-note">'+note+'</p>';
   }
   function paintScoreArt(){
     const crest=$('#sc-crest');if(crest&&S.logo)window.FairLogo.paint(crest,S);
