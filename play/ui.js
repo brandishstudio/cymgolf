@@ -108,7 +108,7 @@
     else if(!pin)hint=editor.bend?'Place the flag at least 60 yd past the bend.':'Place the flag at least '+G.MIN_HOLE_YD+' yd from the tee.';
     else if(valid)hint=yd+' yd · Par '+par+'. Tap to move the flag, or confirm the route.';
     else{hint=yd+' yd · '+check.fix;warn=true}
-    const showDogleg=editor.dogleg||valid;
+    const showDogleg=editor.dogleg||valid||(!guidedBuild&&S.guideDone!==false);
     return '<div class="route-kit'+(valid?' valid':'')+'"><div class="rs-row"><button class="kit-handle rs-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button><span class="rs-title">Hole '+id+' <small>'+cash(cost)+'</small></span><span class="rs-steps">'+step('tee','Tee',tee)+(editor.dogleg?step('bend','Bend',!!editor.bend):'')+step('green','Green',valid)+'</span>'+
       '<p class="rs-hint'+(warn?' warn':'')+(valid?' ok':'')+'" role="status" aria-live="polite">'+safe(hint)+'</p>'+
       (showDogleg?'<button class="kit-icon rs-shape" data-act="'+(editor.dogleg?'hole-straight':'hole-dogleg')+'" aria-pressed="'+editor.dogleg+'">'+(editor.dogleg?'Dogleg on':'Dogleg')+'</button>':'')+
