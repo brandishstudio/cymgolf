@@ -543,3 +543,5 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.m-layout .m-head .m-icon,body.m-layout .m-head .play-cta{width:32px;height:32px}
   body.m-layout .m-head .m-icon .ico{--size:22px}
 }
+
+.difficulty-row{display:flex;gap:6px;margin:6px 0}.difficulty-note{margin:4px 0 14px;font-size:14px}

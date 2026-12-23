@@ -219,7 +219,13 @@
     else if(age<f.release)phase=mix(top,impact,(age-f.take)/f.down);
     else phase=mix(impact,1,clamp((age-f.release)/(f.club==='putter'?315:655)));
     return {...stance(f.from,f.heading,f.club,playerScale),heading:f.heading,action:'swing',club:f.club,phase,
-      ball:ballAt(f.from,f.to,f.club,progress,f.curve||0,f.land),contact:age>=f.release,done:age>=f.duration};
+      ball:f.path&&f.club==='putter'?pathAt(f.from,f.path,progress):ballAt(f.from,f.to,f.club,progress,f.curve||0,f.land),contact:age>=f.release,done:age>=f.duration};
+  }
+  // A putt follows its curved path, quick at first and slowing to a stop.
+  function pathAt(from,pts,t){
+    const total=pts[pts.length-1].along||1,want=total*(1-(1-clamp(t))*(1-clamp(t)));let prev={...from,along:0};
+    for(const q of pts){if(q.along>=want){const k=(want-prev.along)/((q.along-prev.along)||1);return {x:prev.x+(q.x-prev.x)*k,y:prev.y+(q.y-prev.y)*k,height:0}}prev=q}
+    return {x:prev.x,y:prev.y,height:0};
   }
   function ballAt(from,to,club,t,curve=0,land=null){
     t=clamp(t);

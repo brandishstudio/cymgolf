@@ -117,15 +117,15 @@
   }
   function crewShot(){
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
-    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[G.lieAt(ball)]||'Rough';
+    const dist=far(A.distance(ball,h.pin),G.lieAt(ball)==='green'),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power,wind=A.windAt(S);
-    const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+' yd'+(wind?' · '+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph':'')+'</small></div>';
+    const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+(wind?' · '+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph':'')+'</small></div>';
     if(G.requests.active==='school')return '<div class="shot-strip">'+head+'<p class="ss-note">School fundraiser today. Your round resumes tomorrow.</p></div>';
     if(r.status==='holed'&&!flight)return '<div class="shot-strip done">'+head+'<p class="ss-note"><b>'+safe(G.scoreName(r.strokes,h.par))+'</b> '+safe(r.message)+'</p><button class="primary navy ss-go" data-act="advance">'+(r.hole===r.end?'Finish round':'Next hole')+'</button><button class="plain-link ss-leave" data-act="leave-round">Leave round</button></div>';
     const busy=meterStart!==null||!!flight,disabled=busy?'disabled':'',hard=S.swingMode==='three',powerSweep=hard&&(!busy||impactStart===null);
     const offset=G.aimOffset(),direction=offset===0?'At pin':Math.abs(offset)+'° '+(offset<0?'L':'R');
     const prompt=flight?'Ball in play':!busy?'Start swing':powerSweep?'Lock power':'Strike ball';
-    const meter='<div class="ss-meter'+(busy&&!flight?' on':'')+'"><div class="swing-meter '+(powerSweep?'power-sweep':hard?'tight-contact':'')+'">'+(powerSweep?'<i id="swing-target" style="left:'+power+'%"></i>':'')+'<span id="meter-dot" style="left:'+(hard&&!powerSweep?100:0)+'%"></span></div></div>';
+    const meter='<div class="ss-meter'+(busy&&!flight?' on':'')+'"><div class="swing-meter '+(powerSweep?'power-sweep':hard?'tight-contact':'')+'"'+(hard?'':' style="'+meterStyle()+'"')+'>'+(powerSweep?'<i id="swing-target" style="left:'+power+'%"></i>':'')+'<span id="meter-dot" style="left:'+(hard&&!powerSweep?100:0)+'%"></span></div></div>';
     return '<div class="shot-strip">'+head+
       '<select id="club-select" class="ss-club" aria-label="Club" '+disabled+'>'+A.clubs.map(c=>'<option value="'+c.id+'" '+(club===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select>'+
       '<div class="ss-aim"><button class="kit-icon" data-act="aim-left" '+disabled+' aria-label="Aim left (A)">←</button><span>'+direction+'</span><button class="kit-icon" data-act="aim-right" '+disabled+' aria-label="Aim right (D)">→</button></div>'+
@@ -170,14 +170,18 @@
     const brushRow=editor.tab==='terrain'?'<div class="brush-row"><span>Brush size</span><div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div></div>':'<p class="scenery-hint">'+safe(placementHint)+'</p>';
     return header('Course designer','tools')+'<div class="palette-body"><button class="move-mode'+(editor.armed?'':' active')+'" data-act="move-mode" aria-pressed="'+!editor.armed+'"><span class="ico" data-icon="hand" aria-hidden="true"></span><span><strong>Move around</strong><small>'+(editor.armed?'Tap here to stop building':'Click and drag to look around. Pick a terrain or scenery item below to build.')+'</small></span></button><div class="tabs" aria-label="Tool categories">'+['terrain','scenery'].map(t=>'<button data-tab="'+t+'" class="'+(editor.tab===t?'active':'')+'" aria-pressed="'+(editor.tab===t)+'">'+(t==='terrain'?'Terrain':'Scenery')+'</button>').join('')+'</div><div class="tool-grid">'+tools.map(([id,t])=>'<button class="tile '+(editor.tool===id&&editor.armed&&!editor.pan?'selected':'')+'" data-tool="'+id+'" aria-label="'+t.name+', '+cash(t.cost)+(A.amenities[id]?' per building':' per tile')+'" aria-pressed="'+(editor.tool===id&&editor.armed&&!editor.pan)+'" title="'+safe(t.hint+(A.amenities[id]?' '+G.amenityStatus(id).progress:''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+t.name+'</strong><small>'+cash(t.cost)+'</small>'+(A.amenities[id]?'<small>'+ (G.amenityStatus(id).owned?'Built':G.amenityStatus(id).unlocked?'Unlocked':'Locked')+'</small>':'')+'</button>').join('')+'</div>'+brushRow+'<div class="add-wrap"><button class="secondary full" data-act="choose-reroute">Reroute a hole</button>'+addHoleButton()+landButton()+'</div></div>';
   }
+  // Distances read in feet on the green (and for putts) and in yards everywhere else.
+  function far(tiles,green){const yd=tiles*A.YARDS;return green?Math.round(yd*3)+' ft':Math.round(yd)+' yd'}
+  // Two-click meter: green is straight contact, sand-colored is a pull or push, the red ends are mishits.
+  function meterStyle(){const D=G.diff(),z=D.zone*50,m=Math.min(1,D.mis)*50;return 'background:linear-gradient(90deg,#c7684f 0 '+(50-m)+'%,#e5cd97 '+(50-m)+'% '+(50-z)+'%,#7fa65f '+(50-z)+'% '+(50+z)+'%,#e5cd97 '+(50+z)+'% '+(50+m)+'%,#c7684f '+(50+m)+'%)'}
   function powerLabel(){
     const r=S.round;
-    const pr=G.projected(),rollYd=Math.round((pr.roll||0)*A.YARDS);return r.power+'% · '+Math.round(A.distance(r.ball,pr)*A.YARDS)+' yd'+(rollYd>=3?' + '+rollYd+' roll':'');
+    const pr=G.projected(),green=G.lieAt(r.ball)==='green'||r.club==='putter',roll=(pr.roll||0)*A.YARDS;const brk=r.club==='putter'?Math.round(Math.abs(pr.bend||0)*A.YARDS*3):0;return r.power+'% · '+far(A.distance(r.ball,pr),green)+(r.club!=='putter'&&roll>=3?' + '+far((pr.roll||0),false)+' roll':'')+(brk>=1?' · breaks '+brk+' ft '+(pr.bend>0?'right':'left'):'');
   }
   function roundPanel(){
     if(crew())return crewShot();
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
-    const dist=Math.round(A.distance(ball,h.pin)*A.YARDS),lie=A.lies[G.lieAt(ball)]||'Rough';
+    const dist=far(A.distance(ball,h.pin),G.lieAt(ball)==='green'),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power;
     const wind=A.windAt(S),weather=wind?'<p class="round-note">'+(wind.gust?'Gusts':'Wind')+' · '+wind.mph+' mph toward the '+wind.direction+'</p>':'';
     if(G.requests.active==='school')return header('Round on hold','flag')+'<div class="panel-copy"><h3>School fundraiser</h3><p>Your ball and score are saved. Play resumes tomorrow.</p></div>';
@@ -198,10 +202,10 @@
         '<div class="aim-controls"><button class="secondary" data-act="aim-left" '+disabled+' title="Aim left (A)">Aim left</button><strong>'+direction+'</strong><button class="secondary" data-act="aim-right" '+disabled+' title="Aim right (D)">Aim right</button></div>'+
         '<label class="field-row" for="power"><span>Target power</span><span id="power-value">'+powerLabel()+'</span></label><input id="power" type="range" min="3" max="100" value="'+power+'" '+disabled+'>'+
         '<div class="field-row"><b>'+(powerSweep?'Power':'Contact')+'</b><small>'+(powerSweep?'Lock at the mark':hard?lockedPower+'% locked':'Strike in the green zone')+'</small></div>'+
-        '<div class="swing-meter '+(powerSweep?'power-sweep':hard?'tight-contact':'')+'">'+(powerSweep?'<i id="swing-target" style="left:'+power+'%"></i>':'')+'<span id="meter-dot" style="left:'+(hard&&!powerSweep?100:0)+'%"></span></div>'+
+        '<div class="swing-meter '+(powerSweep?'power-sweep':hard?'tight-contact':'')+'"'+(hard?'':' style="'+meterStyle()+'"')+'>'+(powerSweep?'<i id="swing-target" style="left:'+power+'%"></i>':'')+'<span id="meter-dot" style="left:'+(hard&&!powerSweep?100:0)+'%"></span></div>'+
         '<button class="primary yellow round-button" data-act="swing" '+(flight?'disabled':'')+'>'+ico('teeoff')+prompt+'</button><p class="round-note">'+safe(note||'Follow the ball.')+'</p>';
     }
-    return header('Play a round','flag')+'<div class="panel-copy"><div class="round-head"><span class="step-label">Hole '+String(h.id).padStart(2,'0')+' · Par '+h.par+'</span><span class="step-label">'+h.yards+' yd</span></div><h3>'+safe(h.name)+'</h3><div class="round-dist"><span>'+safe(lie)+'</span><span>'+dist+' yd to pin</span></div>'+weather+controls+'<button class="plain-link" data-act="leave-round">Leave round</button></div>';
+    return header('Play a round','flag')+'<div class="panel-copy"><div class="round-head"><span class="step-label">Hole '+String(h.id).padStart(2,'0')+' · Par '+h.par+'</span><span class="step-label">'+h.yards+' yd</span></div><h3>'+safe(h.name)+'</h3><div class="round-dist"><span>'+safe(lie)+'</span><span>'+dist+' to pin</span></div>'+weather+controls+'<button class="plain-link" data-act="leave-round">Leave round</button></div>';
   }
   function paintTools(target){
     target.querySelectorAll('canvas[data-art]').forEach(c=>{const ctx=c.getContext('2d');window.FairArt.icon(ctx,c.dataset.art,c.width,c.height)});
@@ -456,10 +460,11 @@
   function meter(now){
     const hard=S.swingMode==='three';
     if(hard&&impactStart!==null){
-      const pace=S.round.club==='putter'?1050:1120-lockedPower*4.4;
+      const pace=(S.round.club==='putter'?1050:1120-lockedPower*4.4)*G.diff().speed;
       return 1-A.clamp((now-impactStart)/pace,0,1);
     }
-    return 1-Math.abs(((now-meterStart)/(hard?950:1500))%2-1);
+    const D=G.diff(),club=S.round?.club,sweep=hard?950:club==='driver'?1050:club==='iron'?1200:club==='wedge'?1300:1400;
+    return 1-Math.abs(((now-meterStart)/(sweep*D.speed))%2-1);
   }
   function swing(){
     if(G.requests.active==='school')return;
@@ -670,8 +675,12 @@
       '<section><h3>Design a hole</h3><p>'+(buildable?'Choose a tee and a flag on the property map. Opening the hole costs '+cash(G.HOLE_COST)+'. You can cancel before placing the flag.':reason)+'</p><button class="secondary" data-dialog="intro-build" '+(buildable?'':'disabled')+'>Build a hole</button></section></div>'+
       '<p>Progress saves in this browser. Open How to play (?) to revisit this guide.</p><div class="actions"><button class="plain-link" data-dialog="close">Explore on my own</button></div>');
   }
+  function difficultyHtml(){
+    const cur=G.diff().id,notes={casual:'Wide sweet spot, forgiving putts, light wind.',club:'A real swing and real putting. The default.',tour:'Tight timing, firm greens and a stiff breeze.'};
+    return '<h3>Difficulty</h3><div class="difficulty-row" role="group" aria-label="Difficulty">'+Object.values(G.DIFFICULTY).map(d=>'<button class="sc-opt" data-difficulty="'+d.id+'" aria-pressed="'+(cur===d.id)+'">'+d.name+'</button>').join('')+'</div><p class="difficulty-note">'+notes[cur]+' Only your own shots change; your golfers play the same.</p>';
+  }
   function helpDialog(){
-    modal('help','How to play','help','<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
+    modal('help','How to play','help',difficultyHtml()+'<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
   }
   function clubScene(canvas){
     if(window.FairClubScene){const plant=kitArt('plant');window.FairClubScene.mount(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined})});return}
@@ -977,6 +986,7 @@
     if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
     if(b.dataset.scoreView){scoreView=b.dataset.scoreView;scoreDialog();return}
+    if(b.dataset.difficulty){if(meterStart===null&&!view.flight){G.setDifficulty(b.dataset.difficulty);helpDialog();update()}return}
     if(b.dataset.act==='crew-fee'){const f=dlg.querySelector('.cc-fee');f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('#fee').focus();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
