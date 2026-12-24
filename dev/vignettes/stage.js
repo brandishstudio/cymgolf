@@ -18,7 +18,7 @@
   // invisibly here (the view restores the canvas right after it) and the quote sits closer to the head.
   view.paceQuote=(pick,said,spots)=>{
     const at=quote&&spots[quote.id];if(!at)return null;
-    view.ctx.globalAlpha=0;return {g:at.g,p:{x:at.p.x-8+(quote.dx||0),y:at.p.y+(scene.bubbleDrop??8)},text:quote.text};
+    view.ctx.globalAlpha=0;return {g:at.g,p:{x:at.p.x-8+(quote.dx||0),y:at.p.y+(quote.drop??scene.bubbleDrop??8)},text:quote.text};
   };
   // The golf bag as its own prop, for poses that don't draw one: the pixels that differ between the
   // game's golfer with the bag set down and the same golfer without it.
@@ -182,7 +182,7 @@
     if(n===stepped)for(const g of cast)g.pose=g.at(n*1000/FPS);
     stepped=n;const t=n*1000/FPS;
     const line=scene.lines.find(l=>t>=l.at&&t<(l.until??Infinity));
-    quote=line?{id:cast[line.by].id,text:line.text,dx:line.dx}:null;
+    quote=line?{id:cast[line.by].id,text:line.text,dx:line.dx,drop:line.drop}:null;
     view.snapshotting=!quote;if(scene.drone)fly(scene.drone(t));
     aimCamera();view.worldTime=scene.world+t;view.previousPaint=0;view.draw(1000+t);
     if(scene.brand!==false&&logo.complete&&logo.naturalWidth){

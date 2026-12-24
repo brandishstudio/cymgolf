@@ -92,13 +92,13 @@
         put('cactus',22.42,26.02,2);put('cactus',23.6,25.1,1);put('cactus',20.3,27.6,3);put('cactus',19.2,26.3,0);put('rock',21.2,28.6,1);put('creosote',25.2,24.2,0);
       },
       cast:(golfer,{person,thing,smooth,mix,wrap,clamp})=>{
-        const from={x:19.7,y:23.1},spot={x:21.75,y:26.05},right=-Math.PI/4,look={build:3,style:0,tone:374};
+        const from={x:19.7,y:23.1},spot={x:21.67,y:26.13},right=-Math.PI/4,look={build:3,style:0,tone:374};
         const go=700,arrive=2550,reach=Math.hypot(spot.x-from.x,spot.y-from.y),way=Math.atan2(spot.y-from.y,spot.x-from.x);
         const stand=person({...from,look,carries:false,hands:[[0,0,'easy'],[250,200,'glance']],faces:[[0,0,.9],[150,250,way]]});
         const there=person({...spot,look,carries:false,
-          hands:[[0,0,'loose'],[3950,250,'belt'],[4800,400,'relief'],[8650,160,'hips']],
-          faces:[[0,0,way],[2600,260,right+2.3],[3150,320,right-.5],[3680,260,right],[9350,300,right-1.2]],
-          holds:t=>({drop:Math.round(20*clamp((t-4350)/260,0,1)**2)/20})});
+          hands:[[0,0,'loose'],[3950,250,'belt'],[5300,300,'relief'],[8650,160,'hips'],[9500,350,'relief']],
+          faces:[[0,0,way],[2600,260,right+2.3],[3150,320,right-.5],[3680,260,right]],
+          holds:t=>({drop:Math.round(20*clamp((t-4350)/260,0,1)**2)/20,squat:Math.round(12*smooth((t-4720)/480))/12,look:Math.round(8*smooth((t-9500)/350))/8*1.35})});
         const he=thing(t=>{
           if(t<go)return stand.at(t);if(t>=arrive)return there.at(t);
           const k=(t-go)/(arrive-go),d=reach*k;return {x:mix(from.x,spot.x,k),y:mix(from.y,spot.y,k),action:'walk',phase:d/.70,amp:Math.min(1,k*8,(1-k)*8),carry:false,heading:way,...look,lefty:false};
@@ -107,10 +107,10 @@
         return [he,
           thing(()=>({x:from.x-.75,y:from.y+.35,action:'act',as:'golfer',heading:-.3,phase:0,act:{only:'bag'}})),
           thing(t=>{const k=clamp((t-7050)/1500,0,1),left=5*(1-k)**2.2;return {x:stop.x-left*.7071,y:stop.y+left*.7071,action:'ride',heading:H,phase:-left*1.4+20,variant:1,as:'cart'}}),
-          thing(t=>({x:spot.x+.03,y:spot.y+.03,action:'prop',heading:0,prop:'notes',from:17,notes:t>8700?[]:[4650,7200,7900].map((at,i)=>[(t-at)/1100,i%2?-9:-6])}))
+          thing(t=>({x:spot.x+.03,y:spot.y+.03,action:'prop',heading:0,prop:'notes',from:12,notes:t>8700?[]:[7250,7900].map((at,i)=>[(t-at)/1100,i%2?-9:-6])}))
         ];
       },
-      lines:[{by:0,at:5350,until:7300,text:'Nobody can see me back here.'},{by:2,at:8800,dx:-9,text:'We can see you, Bob.'}]
+      lines:[{by:0,at:5550,until:7300,drop:12,text:'Nobody can see me back here.'},{by:2,at:8800,dx:-9,text:'We can see you, Bob.'}]
     }
   ];
 })();

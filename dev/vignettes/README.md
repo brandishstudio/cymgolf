@@ -25,4 +25,4 @@ Short, scripted scenes for Instagram, drawn by the real game: its terrain, sprit
 - Scene 2: the drone's parcel by itself (the same pixels the game paints under a loaded drone), its drop, a small bounce and a puff of sand. The drone is the game's own, flown by the script.
 - Scene 3: a cup, the driver's outstretched arm, and the golfer's reach, hold and sip. A few fescue blades stand in front of the ball.
 - Scene 4: the caddie's offered ball, and the golf bag standing by itself.
-- Scene 5 (`nature`, on the desert): trousers that drop to the ankles, polka dot boxers, and whistled notes. `motion.js` lists which scenes load the desert, so open it with `?scene=nature`.
+- Scene 5 (`nature`, on the desert): trousers that drop to the ankles, polka dot boxers, a squat, a head turn to the camera, and whistled notes. `motion.js` lists which scenes load the desert, so open it with `?scene=nature`.
