@@ -99,6 +99,24 @@
     geese:{any:['Nobody move.'],dry:['I’ll let them putt first.']}
   };
 
+  // Club jokes, said word for word (never sent to the model). Each has a place where it makes sense and is
+  // seen at most once a game day. `who` returns the golfers in this group who could say it right now.
+  const starting=g=>!g.legs&&!g.swings&&g.hole===(g.firstHole??0);
+  const birdied=(g,t)=>g.chat?.hole&&g.chat.hole.diff<=-1&&t-g.chat.hole.at<15;
+  const jokes=[
+    {id:'zyn',text:'Do you sell any flavored Zyn?',chance:.3,
+      who:group=>group.filter(g=>starting(g)&&['transfer','rangeQueue','puttWalk'].includes(g.phase)&&A.distance(g,A.HOUSE)<4.5)},
+    {id:'tens',text:'Are we playing 10, 10, 20s?',chance:.4,
+      who:(group,t,s)=>group.length<2?[]:group.filter(g=>starting(g)&&g.phase==='ready'&&A.distance(g,s.holes[g.hole].tee)<2)},
+    {id:'range',text:'There’s some serious talent on the range today.',chance:.3,
+      who:(group,t,s)=>s.guests.filter(g=>g.phase==='rangePractice').length<2?[]:group.filter(g=>g.phase==='rangePractice')},
+    // About a partner who just made birdie, or Rick, who always has it coming.
+    {id:'sandbag',text:'I’m not saying he’s sandbagging, but...',chance:.3,
+      who:(group,t)=>{const him=group.find(g=>birdied(g,t))||group.find(g=>g.regular==='rick'&&g.legs);return him?group.filter(g=>g!==him&&g.regular!=='rick'):[]}},
+    {id:'bingo',text:'How is everyone doing in Birdie Bingo?',chance:.04,
+      who:group=>group.length<2?[]:group.filter(g=>g.legs&&g.phase!=='shot')}
+  ];
+
   function create(s,hooks){
     const book=s.chatter ||= {groups:{},sightings:[],nextSighting:0,log:[]};
     book.groups ||= {};book.sightings ||= [];book.log ||= [];
@@ -301,6 +319,27 @@
       for(let d=0;d<=30;d+=1)if(A.oceanAt(g.x+d,g.y))return high?'dune':d<=9?'shore':null;
       return null;
     }
+    // One joke at a time. A joke nobody saw (the view shows one comment a minute) gets another try later.
+    const JOKE_LASTS=12,JOKE_RETRY=20;
+    function joke(){
+      const t=now(),told=book.jokes ||= {};
+      if(s.guests.some(g=>g.chatMoment?.topic==='joke'&&g.chatMoment.until>=t))return;
+      const groups=new Map();
+      for(const g of s.guests)if(s.holes[g.hole]){const key=groupKey(g);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g)}
+      // Jokes that have waited longest since they were last seen go first.
+      const ready=jokes.filter(j=>told[j.id]?.day!==s.day&&t>=(told[j.id]?.next||0)).sort((a,b)=>(told[a.id]?.day||0)-(told[b.id]?.day||0)||A.hash(a.id.length,t,911)-A.hash(b.id.length,t,911));
+      for(const j of ready)for(const [key,group] of groups){
+        const who=j.who(group,t,s).filter(g=>!(g.chatMoment?.until>=t)&&!(g.regularMoment?.until>=t));
+        if(!who.length||A.hash(group[0].id,t,907+j.id.length)>=j.chance)continue;
+        const g=who[Math.floor(A.hash(group[0].id,t,913)*who.length)%who.length];
+        g.chatMoment={text:j.text,icon:'heart',delay:t,until:t+JOKE_LASTS,topic:'joke',joke:j.id};
+        (told[j.id] ||= {}).next=t+JOKE_RETRY;
+        const mem=memory(key);mem.quietUntil=Math.max(mem.quietUntil||0,t+6);
+        return j.id;
+      }
+    }
+    // The view calls this when a comment first appears on screen.
+    function seen(g){const m=g?.chatMoment;if(m?.joke&&live(g)===m)((book.jokes ||= {})[m.joke] ||= {}).day=s.day}
     let lastGust=null;
     function tick(){
       if(model.off)return;
@@ -332,6 +371,7 @@
         }
         sight(group);
       }
+      joke();
       for(const key of Object.keys(book.groups)){
         if(!s.guests.some(g=>groupKey(g)===key)&&!book.sightings.some(x=>x.group===key))delete book.groups[key];
       }
@@ -355,7 +395,7 @@
       });
     }
     function configure(options){Object.assign(model,options)}
-    return {tick,shot,holeDone,live,pose,sightingsAt,configure,react,spawn,personaOf,moodOf,groupOf,describe,filterLine,get model(){return model},get book(){return book}};
+    return {tick,joke,seen,shot,holeDone,live,pose,sightingsAt,configure,react,spawn,personaOf,moodOf,groupOf,describe,filterLine,get model(){return model},get book(){return book}};
   }
-  window.FairChatter=Object.freeze({create,personas,regularStyle,lines});
+  window.FairChatter=Object.freeze({create,personas,regularStyle,lines,jokes});
 })();

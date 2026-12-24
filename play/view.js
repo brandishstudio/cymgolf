@@ -599,7 +599,7 @@
         this.quote=null;this.quoteNext=now+QUOTE_GAP;
       }
       if(!pick||quiet||now<(this.quoteNext||0))return null;
-      this.quote={id:pick.g.id,text:pick.text,start:now};
+      this.quote={id:pick.g.id,text:pick.text,start:now};G.chatter.seen?.(pick.g);
       return pick;
     }
     // Screen box of the clubhouse as drawn: its footprint plus the walls and roof that rise above it.
