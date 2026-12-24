@@ -1,6 +1,6 @@
 # CymGolf
 
-> CymGolf is a free golf course building and club management game that runs in a web browser. Players design a course, run the club and play the holes they built. No account or download is needed.
+> CymGolf is a free golf tycoon game that runs in a web browser: part golf course builder, part club management sim. Players design a course, run the club and play the holes they built. No account or download is needed.
 
 ## What you do in CymGolf
 
@@ -11,8 +11,13 @@
 - Chase a perfect score: the 0 to 100 course rating opens at nine holes and is built from golfer reviews, layout, finances, scenery and on-course service.
 - Expect chaos: geese, drone snack deliveries, pranks and other incidents that need repairs.
 
+## Is it a tycoon game?
+
+Yes. CymGolf is a golf tycoon game in the tradition of RollerCoaster Tycoon, Railroad Tycoon and SimGolf: build something, set the prices, hire staff, keep visitors happy and grow the business. The difference is that players also take the shots and play the course they built. CymGolf is an independent game and isn't affiliated with those games or their owners.
+
 ## Details
 
+- Genre: tycoon, simulation, management, golf
 - Price: free
 - Platform: any modern web browser on desktop or phone
 - Saves: stored in the player's own browser
