@@ -23,8 +23,22 @@
       const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
       const breathe=Math.sin(t*tau)*.10,wide=Math.pow(girth,.4);
       if(bagDown)bag(m,[-1.1,-2.9,.3],[-2.2,-3.9,4.4],v);
+      const drop=act.drop||0;
+      if(drop>0){
+        // Trousers on their way to the ankles, in one piece with the belt. Polka dot boxers stay put.
+        const top=mix(6.5,1.75,drop),wide=mix(1.02,1.42,drop);
+        for(const side of [-1,1]){
+          const hip=[0,side*.94,6.20],knee=[.10,side*1.05,3.48],foot=[0,side*1.10,.04];
+          limbs(m,hip,knee,foot,skin,-.10*side);
+          m.tube(hip,blend(hip,knee,.62),1.12,1.16,'fbf6e6');
+          for(const [f,s,z] of [[1.0,.35,5.5],[.95,-.3,4.6],[-1.0,.3,5.4],[-.95,-.35,4.6],[.1,side*1.05,5.0],[-.35,side*1.0,6.0]])m.dot([f,side*1.0+s,z],.34,'d2453c');
+          m.tube([0,side*1.02,Math.max(1.3,top-.6)],[0,side*1.10,.95],wide,wide*.92,pants);
+        }
+        m.jacket([0,0,top-.85],[1.35,1.95],0,[0,0,top-.1],[1.4,2.05],0,pants);
+        m.jacket([0,0,top-.1],[1.42,2.08],0,[0,0,top+.25],[1.42,2.08],0,'495b54');
+      }
       for(const side of [-1,1]){
-        limbs(m,[0,side*.94,6.20],[.10,side*1.05,3.48],[0,side*1.10,.04],pants,-.10*side);
+        if(!drop)limbs(m,[0,side*.94,6.20],[.10,side*1.05,3.48],[0,side*1.10,.04],pants,-.10*side);
         const shoulder=[.12,side*1.67*wide,10.81],hand=side<0?act.l:act.r,raise=clamp((hand[2]-7.3)/2.5,0,1);
         const elbow=blend([.25,side*1.95,8.62],offset(blend(shoulder,hand,.5),-.25,side*.55,-.95),raise);
         arm(m,shoulder,elbow,hand,shirt,skin,side<0&&!outfit);
@@ -39,6 +53,9 @@
     "const out=side<0&&act?act.out:0,hand=blend(at(1.92,-1.73+side*.93,7.21),at(1.7,-5.5,8.3),out),elbow=blend(at(-.47,-1.54+side*1.37,7.56),at(-.3,-4.35,7.6),out);if(side<0&&act)held(m,hand,act.inL,0);");
   swap("carry?1:0].join('/')","carry?1:0,anim.act?JSON.stringify(anim.act):''].join('/')");
   swap("mode==='setup'||mode==='rest');","mode==='setup'||mode==='rest'||mode==='act');");
+  // With the trousers down, the hips and waistband are the boxers.
+  swap("pants=outfit?outfit.pants:trousers[v%trousers.length];\n    const torso","pants=act&&act.drop?'fbf6e6':outfit?outfit.pants:trousers[v%trousers.length];\n    const torso");
+  swap("[1.33*G,1.72*W],hipYaw,'495b54');","[1.33*G,1.72*W],hipYaw,act&&act.drop?'d2453c':'495b54');");
   swap("carrying=carry;","carrying=carry;act=anim.act||null;");
   (0,eval)(source+'\n//# sourceURL=vignette-golfers.js');
 })();

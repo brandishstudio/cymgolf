@@ -49,6 +49,12 @@
         if(py<=y+1){c.fillStyle=i%3?'#f3dca4':'#dfbd77';c.fillRect(px,py,1,1)}
       }
     },
+    // A whistled tune: little eighth notes that drift up. notes: [age 0 to 1, side].
+    notes(c,x,y,a){
+      for(const [k,dx] of a.notes){if(k<=0||k>=1)continue;const X=Math.round(x+dx+Math.sin(k*7)*1.6),Y=Math.round(y-a.from-k*13);
+        c.globalAlpha=k>.75?(1-k)*4:1;for(const [ox,col] of [[0,'#1f3659']]){c.fillStyle=col;c.fillRect(X+ox,Y+ox,2,1.5);c.fillRect(X+1.5+ox,Y-3.5+ox,.5,4);c.fillRect(X+2+ox,Y-3.5+ox,1,1);c.fillRect(X+3+ox,Y-3+ox,.5,1.5)}}
+      c.globalAlpha=1;
+    },
     // Fescue standing in front of a ball, in the course's own fescue colors.
     blades(c,x,y,a){
       a.stems.forEach(([dx,h,lean],i)=>{for(let j=0;j<h;j++){c.fillStyle=j>h-2?'#e3d298':j>1?'#c2af64':'#918749';c.fillRect(Math.round(x)+dx+(j>h*.6?lean:0),Math.round(y)-j-1,1,1)}});
@@ -124,6 +130,9 @@
     hold:{l:[2.15,-1.75,8.8],r:[1.49,2.44,7.32],tilt:0,lean:0},
     holdDown:{l:[2.15,-1.75,8.8],r:[1.49,2.44,7.32],tilt:.2,lean:0},
     sip:{l:[2.25,-.25,12.5],r:[1.49,2.44,7.32],tilt:-.32,lean:1},
+    belt:{l:[1.35,-1.0,6.75],r:[1.35,1.0,6.75],tilt:.3,lean:0},
+    hips:{l:[.35,-2.25,6.95],r:[.35,2.25,6.95],tilt:0,lean:0},
+    relief:{l:[.35,-2.25,6.95],r:[.35,2.25,6.95],tilt:-.5,lean:0},
     offer:{l:[.55,-2.10,7.12],r:[3.35,1.35,8.9],tilt:.12,lean:0}
   };
   // Poses change in twelve drawn steps, close to the pace of the game's own setup frames.
@@ -149,7 +158,7 @@
   function load(id){
     scene=window.VignetteScenes.find(s=>s.id===id)||window.VignetteScenes[0];
     while((view.angle/90)!==scene.turn)view.rotate(1);
-    fly(null);cast=scene.cast(golfer,{person,thing,smooth,mix,wrap,M,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});G.s.guests=cast;zoom=1;shift={x:0,y:0};rewind();
+    fly(null);if(scene.build&&!scene.built){scene.built=true;scene.build(G,A);view.terrain.invalidate(null);view.lastRevision=null}cast=scene.cast(golfer,{person,thing,smooth,mix,wrap,M,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});G.s.guests=cast;zoom=1;shift={x:0,y:0};rewind();
     return scene;
   }
   hook.pose=g=>g.pose;

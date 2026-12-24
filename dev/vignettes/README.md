@@ -4,7 +4,7 @@ Short, scripted scenes for Instagram, drawn by the real game: its terrain, sprit
 
 **Preview:** serve the repo root (`python3 -m http.server 8790`) and open `/dev/vignettes/`. Pick a scene, replay, pause, step a frame, or move the camera.
 
-**Export:** `python3 dev/vignettes/capture.py posting --out exports` writes a 1080 x 1920, 60 fps H.264 MP4 and a 540 x 960 GIF. It needs ffmpeg, Google Chrome and Playwright for Python. Scenes are `posting`, `drone`, `double` and `caddy`. Then `python3 dev/vignettes/sheet.py --out exports` makes the contact sheet of key frames. Add `--hash-only` to `capture.py` to print a fingerprint of every frame; two runs should match.
+**Export:** `python3 dev/vignettes/capture.py posting --out exports` writes a 1080 x 1920, 60 fps H.264 MP4 and a 540 x 960 GIF. It needs ffmpeg, Google Chrome and Playwright for Python. Scenes are `posting`, `drone`, `double`, `caddy` and `nature`. Then `python3 dev/vignettes/sheet.py --out exports` makes the contact sheet of key frames. Add `--hash-only` to `capture.py` to print a fingerprint of every frame; two runs should match.
 
 **How it stays separate**
 - No game file is changed. The page loads the game's scripts as they are, and `motion.js` answers the course view's question "what pose is this golfer in?" from the script.
@@ -25,3 +25,4 @@ Short, scripted scenes for Instagram, drawn by the real game: its terrain, sprit
 - Scene 2: the drone's parcel by itself (the same pixels the game paints under a loaded drone), its drop, a small bounce and a puff of sand. The drone is the game's own, flown by the script.
 - Scene 3: a cup, the driver's outstretched arm, and the golfer's reach, hold and sip. A few fescue blades stand in front of the ball.
 - Scene 4: the caddie's offered ball, and the golf bag standing by itself.
+- Scene 5 (`nature`, on the desert): trousers that drop to the ankles, polka dot boxers, and whistled notes. `motion.js` lists which scenes load the desert, so open it with `?scene=nature`.

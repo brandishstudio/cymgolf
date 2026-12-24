@@ -5,6 +5,8 @@
   const real=window.FairMotion,art=window.FairArt,hook={pose:null,draw:null};
   window.FairMotion=Object.freeze({...real,guestAt:(g,...rest)=>g.vignette?hook.pose(g):real.guestAt(g,...rest)});
   window.VignetteMotion={real,art,hook};
-  window.FairGame.startTerrain('countryside');
+  // One landscape per page load. Desert scenes are listed here.
+  const DESERT=['nature'],asked=new URLSearchParams(location.search).get('scene');
+  window.FairGame.startTerrain(DESERT.includes(asked)?'desert':'countryside');
   window.FairGame.s.guests=[];
 })();

@@ -13,7 +13,7 @@
   const camera=()=>V.camera({zoom:+$('zoom').value,x:-$('camx').value,y:-$('camy').value});
   function pick(id){V.load(id);$('seek').max=V.frames()-1;$('zoom').value=1;$('camx').value=$('camy').value=0;go(0);play(true)}
   for(const s of window.VignetteScenes)$('scene').add(new Option(s.title,s.id));
-  $('scene').onchange=e=>pick(e.target.value);$('play').onclick=()=>play(!playing);
+  $('scene').onchange=e=>{location.search='?scene='+e.target.value};$('play').onclick=()=>play(!playing);
   $('replay').onclick=()=>{go(0);play(true)};
   $('back').onclick=()=>{play(false);go(V.at-1)};$('next').onclick=()=>{play(false);go(V.at+1)};
   $('seek').oninput=e=>{play(false);go(+e.target.value)};
