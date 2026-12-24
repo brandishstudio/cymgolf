@@ -18,7 +18,7 @@
   // invisibly here (the view restores the canvas right after it) and the quote sits closer to the head.
   view.paceQuote=(pick,said,spots)=>{
     const at=quote&&spots[quote.id];if(!at)return null;
-    view.ctx.globalAlpha=0;return {g:at.g,p:{x:at.p.x-8,y:at.p.y+(scene.bubbleDrop??8)},text:quote.text};
+    view.ctx.globalAlpha=0;return {g:at.g,p:{x:at.p.x-8+(quote.dx||0),y:at.p.y+(scene.bubbleDrop??8)},text:quote.text};
   };
   // The golf bag as its own prop, for poses that don't draw one: the pixels that differ between the
   // game's golfer with the bag set down and the same golfer without it.
@@ -30,7 +30,40 @@
     for(let i=0;i<A32.length;i++)if(A32[i]===B32[i])A32[i]=0;
     const out=document.createElement('canvas');out.width=76;out.height=78;out.getContext('2d').putImageData(a,0,0);bags.set(key,out);return out;
   }
+  // The drone's parcel on its own, in the same pixels the game paints under a loaded drone.
+  function parcel(c,x,y,k,tilt){
+    const box=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(a*k,b*k,w*k,h*k)};
+    c.save();c.translate(x,y);c.transform(1,tilt,0,1,0,0);
+    box(-4,-5,8,5,'#ba8652');box(-3,-5,6,2,'#e5bd7d');box(-1,-3,2,2,'#f6edbd');c.restore();
+  }
+  const props={
+    none(){},
+    parcel(c,x,y,a){
+      const k=.82,h=a.height||0;
+      c.fillStyle='rgba(120,92,50,.34)';c.beginPath();c.ellipse(x,y-.4,Math.max(2,4.4-h*.08),Math.max(.8,1.5-h*.03),0,0,Math.PI*2);c.fill();
+      parcel(c,x,y-h,k,a.tilt||0);
+      if(a.buried){c.fillStyle='#f3dca4';for(const [dx,w] of [[-4,3],[-1,2],[2,2]])c.fillRect(x+dx,y-1,w,1)}
+      // A little sand kicked up on landing.
+      const q=a.puff;if(q>0&&q<1)for(let i=0;i<9;i++){
+        const w=(i*2.399)%1-.5,vx=(i-4)*1.5+w,up=5+(i*3)%4,px=Math.round(x+vx*(.6+q)),py=Math.round(y-(up*q*2.4-up*q*q*2.9));
+        if(py<=y+1){c.fillStyle=i%3?'#f3dca4':'#dfbd77';c.fillRect(px,py,1,1)}
+      }
+    },
+    // Fescue standing in front of a ball, in the course's own fescue colors.
+    blades(c,x,y,a){
+      a.stems.forEach(([dx,h,lean],i)=>{for(let j=0;j<h;j++){c.fillStyle=j>h-2?'#e3d298':j>1?'#c2af64':'#918749';c.fillRect(Math.round(x)+dx+(j>h*.6?lean:0),Math.round(y)-j-1,1,1)}});
+    }
+  };
   window.FairArt=Object.freeze({...art,draw(c,kind,x,y,scale,variant,anim){
+    if(anim?.prop){props[anim.prop](c,x,y,anim);return}
+    if(anim?.as){
+      const big=anim.as==='beverageCart';
+      art.draw(c,anim.as,x,y,big?1.15:scale,big?2:variant,anim);return;
+    }
+    if(kind==='drone'){
+      // The sprite lands on whole course pixels, which stutters this close up. Keep the leftover fraction.
+      const fine=v=>Math.round(v*20)/20-Math.round(v);c.save();c.translate(fine(x),fine(y));art.draw(c,kind,Math.round(x),Math.round(y),scale,variant,anim);c.restore();return;
+    }
     if(kind==='golfer'&&anim?.leftBag!=null){
       const {lefty,build,style,tone}=anim,k=scale/2,old=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;
       c.drawImage(bagSprite(anim.leftBag+view.angle*Math.PI/180,variant,{lefty,build,style,tone}),x-38*k,y-64*k,76*k,78*k);c.imageSmoothingEnabled=old;
@@ -80,16 +113,51 @@
     return Object.assign(g,{impact,landed});
   }
 
+  // Someone standing on the spot. Hands move between named poses; times are [start, duration, pose].
+  const HANDS={
+    easy:{l:[.55,-2.10,7.12],r:[1.49,2.44,7.32],tilt:0,lean:0},
+    loose:{l:[.55,-2.10,7.12],r:[.55,2.10,7.12],tilt:0,lean:0},
+    lookUp:{l:[.55,-2.10,7.12],r:[1.49,2.44,7.32],tilt:-.5,lean:0},
+    lookDown:{l:[.55,-2.10,7.12],r:[1.49,2.44,7.32],tilt:.42,lean:0},
+    glance:{l:[.55,-2.10,7.12],r:[1.49,2.44,7.32],tilt:.22,lean:0},
+    reach:{l:[3.9,-1.45,9.45],r:[1.49,2.44,7.32],tilt:0,lean:0},
+    hold:{l:[2.15,-1.75,8.8],r:[1.49,2.44,7.32],tilt:0,lean:0},
+    holdDown:{l:[2.15,-1.75,8.8],r:[1.49,2.44,7.32],tilt:.2,lean:0},
+    sip:{l:[2.25,-.25,12.5],r:[1.49,2.44,7.32],tilt:-.32,lean:1},
+    offer:{l:[.55,-2.10,7.12],r:[3.35,1.35,8.9],tilt:.12,lean:0}
+  };
+  // Poses change in twelve drawn steps, close to the pace of the game's own setup frames.
+  const steps=k=>Math.round(smooth(k)*12)/12;
+  const along=(list,t,blend)=>{let v=list[0][2];for(const [at,dur,to] of list.slice(1))if(t>=at)v=blend(v,to,(t-at)/dur);return v};
+  const blendPose=(a,b,k)=>{const q=steps(k),n=(x,y)=>+mix(x,y,q).toFixed(3);a=typeof a==='string'?HANDS[a]:a;b=HANDS[b];return {l:a.l.map((v,i)=>n(v,b.l[i])),r:a.r.map((v,i)=>n(v,b.r[i])),tilt:n(a.tilt,b.tilt),lean:n(a.lean,b.lean)}};
+  function person(o){
+    const g={vignette:true,name:o.name||'Golfer',variant:o.variant||0,hole:0,feePaid:0,score:0,legs:0,swings:1};
+    g.reset=id=>{g.id=id};
+    g.at=t=>{
+      const pose=along(o.hands,t,blendPose),hand=typeof pose==='string'?HANDS[pose]:pose,held=o.holds?.(t)||{};
+      return {x:o.x,y:o.y,action:'act',club:o.club||'iron',phase:t/2600,bag:!!o.bag,heading:along(o.faces,t,(a,b,k)=>a+wrap(b-a)*smooth(k)),
+        act:{...hand,club:o.carries!==false,...held},ball:o.ball||null,as:o.as,lefty:false,...o.look};
+    };
+    return g;
+  }
+  // Anything else that needs its place in the drawing order: a parcel, grass, the drinks cart.
+  function thing(at){const g={vignette:true,name:'',variant:0,hole:0,feePaid:0,score:0,legs:0,swings:1,reset:id=>{g.id=id},at};return g}
+
   let scene=null,cast=[],stepped=-1,zoom=1,shift={x:0,y:0};
   const logo=new Image();logo.src='../../play/assets/cymgolf-logo.png';
   function rewind(){take=(take+1)%takes.length;cast.forEach((g,i)=>g.reset(takes[(take+i)%takes.length]));stepped=-1}
   function load(id){
     scene=window.VignetteScenes.find(s=>s.id===id)||window.VignetteScenes[0];
     while((view.angle/90)!==scene.turn)view.rotate(1);
-    cast=scene.cast(golfer);G.s.guests=cast;zoom=1;shift={x:0,y:0};rewind();
+    fly(null);cast=scene.cast(golfer,{person,thing,smooth,mix,wrap,M,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});G.s.guests=cast;zoom=1;shift={x:0,y:0};rewind();
     return scene;
   }
   hook.pose=g=>g.pose;
+  // The game's own delivery drone, flown by the scene. d: {x, y, height, loaded}
+  function fly(d){
+    const book=G.club.book;book.outlets.drone.owned=!!d;if(!d)return;
+    Object.assign(book.drone,{x:d.x,y:d.y,prevX:d.x,prevY:d.y,height:d.height,prevHeight:d.height,job:{stage:d.loaded?'outbound':'return'}});
+  }
   function aimCamera(){
     const cam=scene.camera,scale=Math.max(4,Math.round(cam.pixels*zoom));
     view.zoom=scale/DPR/view.baseScale();view.pan={x:0,y:0};
@@ -105,8 +173,8 @@
     if(n===stepped)for(const g of cast)g.pose=g.at(n*1000/FPS);
     stepped=n;const t=n*1000/FPS;
     const line=scene.lines.find(l=>t>=l.at&&t<(l.until??Infinity));
-    quote=line?{id:cast[line.by].id,text:line.text}:null;
-    view.snapshotting=!quote;
+    quote=line?{id:cast[line.by].id,text:line.text,dx:line.dx}:null;
+    view.snapshotting=!quote;if(scene.drone)fly(scene.drone(t));
     aimCamera();view.worldTime=scene.world+t;view.previousPaint=0;view.draw(1000+t);
     if(scene.brand!==false&&logo.complete&&logo.naturalWidth){
       const c=view.ctx,w=scene.brandWidth||232,h=w*logo.naturalHeight/logo.naturalWidth;

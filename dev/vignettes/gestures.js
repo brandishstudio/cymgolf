@@ -1,0 +1,44 @@
+/* Vignette-only poses. The game's golfer art has walk, setup, swing and standing poses, but nobody
+   ever hands over a drink, sips it or holds out a ball. This page loads its own copy of golfers.js and
+   adds one extra pose to that copy, "act", which is the standing pose with movable hands and head, plus
+   an outstretched arm for the drinks cart driver. The game's file isn't changed, and every existing
+   pose draws exactly as before. If golfers.js changes shape, this stops with an error instead of guessing. */
+(() => {
+  'use strict';
+  const file='../../play/assets/golfers.js',ask=new XMLHttpRequest();
+  ask.open('GET',file,false);ask.send();if(ask.status!==200)throw new Error('Could not read '+file);
+  let source=ask.responseText;
+  const swap=(find,put)=>{if(source.split(find).length!==2)throw new Error('gestures.js no longer fits golfers.js at: '+find);source=source.replace(find,()=>put)};
+  // Held items. Same tube drawing and shading as a club or bag.
+  swap("  function golfer(m,v,action,t,club,amp,bagDown){",`  let act=null;
+  function held(m,hand,what,lean){
+    if(what==='ball'){m.dot(offset(hand,.35,0,.75),.62,'fffce2');return}
+    if(what!=='cup')return;
+    const at=k=>offset(hand,.45-lean*k*.95,0,-.75+k*(1-lean*.35));
+    m.tube(at(0),at(1.9),.62,.78,'d9973a');m.tube(at(1.75),at(2.15),.82,.84,'fff3c6');
+  }
+  function golfer(m,v,action,t,club,amp,bagDown){
+    if(action==='act'&&act.only==='bag'){m.shadow(1.9,.9);bag(m,[0,0,.3],[-1.1,-1,4.4],v);return}
+    if(action==='act'){
+      const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
+      const breathe=Math.sin(t*tau)*.10,wide=Math.pow(girth,.4);
+      if(bagDown)bag(m,[-1.1,-2.9,.3],[-2.2,-3.9,4.4],v);
+      for(const side of [-1,1]){
+        limbs(m,[0,side*.94,6.20],[.10,side*1.05,3.48],[0,side*1.10,.04],pants,-.10*side);
+        const shoulder=[.12,side*1.67*wide,10.81],hand=side<0?act.l:act.r,raise=clamp((hand[2]-7.3)/2.5,0,1);
+        const elbow=blend([.25,side*1.95,8.62],offset(blend(shoulder,hand,.5),-.25,side*.55,-.95),raise);
+        arm(m,shoulder,elbow,hand,shirt,skin,side<0&&!outfit);
+        held(m,hand,side<0?act.inL:act.inR,act.lean||0);
+      }
+      body(m,[0,0,6.22],[.13,0,10.80],0,0,v);head(m,[.20,0,13.77+breathe],0,v,act.tilt||0);
+      if(act.club)clubDraw(m,act.r,[2.23,2.83,.34],club);
+      return;
+    }`);
+  // The drinks cart driver reaches out over the side with a cup.
+  swap("const hand=at(1.92,-1.73+side*.93,7.21),elbow=at(-.47,-1.54+side*1.37,7.56);",
+    "const out=side<0&&act?act.out:0,hand=blend(at(1.92,-1.73+side*.93,7.21),at(1.7,-5.5,8.3),out),elbow=blend(at(-.47,-1.54+side*1.37,7.56),at(-.3,-4.35,7.6),out);if(side<0&&act)held(m,hand,act.inL,0);");
+  swap("carry?1:0].join('/')","carry?1:0,anim.act?JSON.stringify(anim.act):''].join('/')");
+  swap("mode==='setup'||mode==='rest');","mode==='setup'||mode==='rest'||mode==='act');");
+  swap("carrying=carry;","carrying=carry;act=anim.act||null;");
+  (0,eval)(source+'\n//# sourceURL=vignette-golfers.js');
+})();
