@@ -1063,8 +1063,9 @@
     if(first<0)return;
     const holesOpen=s.holes.length-(disasters.book.active?.closures.length||0);
     const privateClub=s.charter.mode==='private';
-    const capacity=privateClub?Math.min(s.charter.members,holesOpen*GROUP_SIZE):
-      Math.min(28,holesOpen*GROUP_SIZE+2);
+    // Public courses grow with the course like private clubs: about four golfers per open hole
+    // (December 24, 2026; it used to stop at 28 however many holes were open).
+    const capacity=privateClub?Math.min(s.charter.members,holesOpen*GROUP_SIZE):holesOpen*GROUP_SIZE+2;
     const space=capacity-s.guests.length;
     if(space<=0||(privateClub&&space<GROUP_SIZE))return;
 
