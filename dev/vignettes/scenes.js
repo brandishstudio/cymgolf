@@ -110,7 +110,7 @@
           thing(t=>({x:spot.x+.03,y:spot.y+.03,action:'prop',heading:0,prop:'notes',from:17,notes:t>8700?[]:[4650,7200,7900].map((at,i)=>[(t-at)/1100,i%2?-9:-6])}))
         ];
       },
-      lines:[{by:0,at:5350,until:7300,text:'Nobody can see me back here.'},{by:2,at:8800,dx:-9,text:'We can see you, Gary.'}]
+      lines:[{by:0,at:5350,until:7300,text:'Nobody can see me back here.'},{by:2,at:8800,dx:-9,text:'We can see you, Bob.'}]
     }
   ];
 })();
