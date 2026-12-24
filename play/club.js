@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const A=window.FairWorld;
+  const PUTTING_SURFACES=['green','fringe'];
   const outlets={
     rental:{name:'Cart rentals',icon:'bevcart',setup:2400,wages:45,supply:4,prices:[12,18,26],unit:'Cart rental',costName:'charging and wear',capacity:6,description:'Rent a fleet of six carts at check-in. Golfers are more likely to rent on longer courses with connected paths. Each cart stays with its golfer for the round.'},
     lessons:{name:'Resident pro',icon:'teeoff',setup:1500,wages:55,supply:6,prices:[22,32,46],unit:'Lesson',costName:'practice supplies',capacity:4,description:'Offer up to four lessons per day to arriving golfers. Coaching tightens their shot dispersion for the round. Requires a driving range.'},
@@ -158,7 +159,8 @@
       const target=customer?motion.guestAt(customer,s,1,0):tee;
       if(!target)return;
       const targetId=customer?.id??null;
-      if(customer&&A.distance(cart,target)<=2.2&&customer.phase!=='shot'){
+      const reach=customer&&PUTTING_SURFACES.includes(A.material(s,target.x,target.y))?3.6:2.2;
+      if(customer&&A.distance(cart,target)<=reach&&customer.phase!=='shot'){
         customer.cartRetry=s.day*1440+s.minutes+18;
         if(trySale('cart',customer,.92,91+s.minutes))api.serveSnack(customer);
         cart.stop=2;cart.path=null;return;
@@ -170,12 +172,15 @@
         cart.destination={x:target.x,y:target.y};cart.target=targetId;
         cart.path=motion.routeBetween({x:cart.x,y:cart.y},cart.destination,true,cart.heading);
         cart.distance=0;routeRevision=window.FairGame.revision;
-        if(cart.path.shuttle){cart.path=null;if(customer)customer.cartRetry=s.day*1440+s.minutes+20;cart.stop=3;return}
+        if(cart.path.shuttle||cart.path.forded){cart.path=null;if(customer)customer.cartRetry=s.day*1440+s.minutes+20;cart.stop=3;return}
       }
-      cart.distance=Math.min(cart.path.length,cart.distance+(links()?.55:.96));
+      // The beverage cart stops at the edge of a green rather than driving onto it.
+      const stopAt=cart.path.firstOff!=null?Math.max(0,Math.min(cart.path.length,cart.path.firstOff-.25)):cart.path.length;
+      if(cart.distance>=stopAt){cart.path=null;cart.stop=2;return}
+      cart.distance=Math.min(stopAt,cart.distance+(links()?.55:.96));
       const at=motion.onPath(cart.path,cart.distance);
       cart.x=at.x;cart.y=at.y;cart.heading=at.heading;
-      if(cart.distance>=cart.path.length)cart.path=null;
+      if(cart.distance>=stopAt)cart.path=null;
     }
     function flyDrone(){
       if(!unlocked())return;

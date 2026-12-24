@@ -170,6 +170,14 @@
   const assessmentTiers=[10000,20000,50000];
   const assessments=s.assessments ||= {active:null,last:null,nextDay:0};
   assessments.funds??={};
+  // Approved assessments go straight into club funds. assessments.funds only tracks how much members
+  // have raised toward each project, so later votes ask for the remainder. Older saves held that money
+  // outside club funds, so it moves into club funds once.
+  if(!assessments.inCash){
+    const held=Object.values(assessments.funds).reduce((t,v)=>t+(v||0),0);
+    if(held>0)s.cash+=held;
+    assessments.inCash=true;
+  }
   const projectFunds=id=>assessments.funds[id]||0;
   function assessmentProject(id){
     if(id==='land'){const next=nextLand();return {id,name:next?.name||'Buy the full property',cost:next?.cost||0,complete:!next,eligible:true}}
@@ -236,10 +244,7 @@
     assessments.nextDay=s.day+7;
     if(passed){
       earn(ballot.amount,'assessments');
-      if(project){
-        s.cash-=ballot.amount;
-        assessments.funds[project.id]=projectFunds(project.id)+ballot.amount;
-      }
+      if(project)assessments.funds[project.id]=projectFunds(project.id)+ballot.amount;
     }
     const result=money(ballot.amount)+' assessment'+(project?' for '+project.name:'')+' '+(passed?'passed':'failed')+' with '+yes+' in favor and '+no+' opposed.';
     note('Membership committee',result);
@@ -247,10 +252,7 @@
   }
   function spendOnProject(id,cost){
     const reserved=Math.min(cost,projectFunds(id));
-    if(reserved){
-      assessments.funds[id]-=reserved;
-      s.cash+=reserved;
-    }
+    if(reserved)assessments.funds[id]-=reserved;
     spend(cost);
     return reserved;
   }
@@ -389,7 +391,7 @@
   }
   function expandLand(){
     const next=nextLand();
-    if(!next||s.cash+projectFunds('land')<next.cost)return false;
+    if(!next||s.cash<next.cost)return false;
     spendOnProject('land',next.cost);note('Land office','Bought the '+next.width+' × '+next.height+' '+next.label.toLowerCase()+' for '+money(next.cost)+'.');
     s.landSize=next.size;A.openGrounds(next.size);touch(true);save();return true;
   }
@@ -511,7 +513,7 @@
       if(status.owned)return {error:'Your club already has '+tool.name+'.'};
       const cells=A.amenityCells(kind,x,y);
       if(cells.some(p=>!A.valid(p.x,p.y)||disasters.at(p)||A.protectedArea(s,p.x,p.y)||['water','green','tee'].includes(A.material(s,p.x,p.y))))return {error:'Find '+amenity.width+' × '+amenity.height+' dry tiles clear of tees, greens, the clubhouse and other amenities.'};
-      const needed=tool.cost-projectFunds(kind);
+      const needed=tool.cost;
       if(s.cash<needed)return {error:'You need '+money(needed)+' in club funds to build '+tool.name+'.'};
       for(const p of cells){
         const id=A.key(p.x,p.y);group.seen.add(id);group.entries.push(entry(p));s.props[id]=null;
@@ -583,12 +585,8 @@
       if(e.bridge)s.bridges[e.key]=true;else delete s.bridges[e.key];
       if(e.pot)(s.pots ||= {})[e.key]=true;else if(s.pots)delete s.pots[e.key];
     }
-    let reservedRefund=0;
-    for(const [id,amount] of Object.entries(last.projectRefunds||{})){
-      assessments.funds[id]=projectFunds(id)+amount;
-      reservedRefund+=amount;
-    }
-    s.cash+=last.cost-reservedRefund;
+    for(const [id,amount] of Object.entries(last.projectRefunds||{}))assessments.funds[id]=projectFunds(id)+amount;
+    s.cash+=last.cost;
     // Undoing a clear takes back the scenery refund it paid.
     if(last.refund){s.cash-=last.refund;s.income=Math.max(0,s.income-last.refund);s.revenue=Math.max(0,(s.revenue||0)-last.refund);club.receipt(-last.refund,'other')}
     if((last.day??s.day)===s.day)s.expenses=Math.max(0,s.expenses-last.cost);
@@ -597,7 +595,7 @@
     const cells=last.entries.map(e=>e.key.split(',').map(Number));
     if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0]))-1,minY:Math.min(...cells.map(p=>p[1]))-1,
       maxX:2+Math.max(...cells.map(p=>p[0])),maxY:2+Math.max(...cells.map(p=>p[1]))});
-    save();const net=last.cost-reservedRefund-(last.refund||0);return 'Last edit undone. '+(net>=0?money(net)+' refunded to club funds.':money(-net)+' scenery refund returned.')+(reservedRefund?' '+money(reservedRefund)+' returned to the project reserve.':'');
+    save();const net=last.cost-(last.refund||0);return 'Last edit undone. '+(net>=0?money(net)+' refunded to club funds.':money(-net)+' scenery refund returned.');
   }
   // On the links, dunes decide where turf can go: tees, greens and fairways
   // need the low corridors or ground the player has leveled.

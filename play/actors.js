@@ -32,15 +32,45 @@
     return k*(t-edge/2);
   }
   const routes=new WeakMap();
-  let terrainRevision=-1,passable;
+  let terrainRevision=-1,passable,greenTile,wetTile;
+  // Carts keep off greens: a ride may only touch the green it starts or ends on, and the golfer walks that part.
+  const PUTTING=new Set(['green','fringe']);
+  const onPutting=(game,p)=>PUTTING.has(A.material(game.s,p.x,p.y));
   function routeBetween(from,to,ride=false,entry,exit,preferPath=ride){
     const game=window.FairGame,b=A.bounds;
     if(terrainRevision!==game.revision){
-      terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);
+      terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);greenTile=new Int8Array(b.width*b.height);wetTile=new Int8Array(b.width*b.height);
     }
     const index=p=>(Math.floor(p.y)-b.minY)*b.width+Math.floor(p.x)-b.minX;
     const center=i=>({x:b.minX+i%b.width+.5,y:b.minY+Math.floor(i/b.width)+.5});
     const start=index(from),end=index(to);
+    // Greens and ponds have rounded edges, so a tile counts if any part of it is green or water.
+    const near=[[0,0],[.34,.34],[-.34,.34],[.34,-.34],[-.34,-.34]];
+    const edges=[...near,[.46,.46],[-.46,.46],[.46,-.46],[-.46,-.46],[.46,0],[-.46,0],[0,.46],[0,-.46]];
+    const any=(p,test,pts=edges)=>pts.some(([dx,dy])=>A.valid(p.x+dx,p.y+dy)&&test(A.material(game.s,p.x+dx,p.y+dy)));
+    function isGreen(i){
+      if(!greenTile[i]){const p=center(i);greenTile[i]=A.valid(p.x,p.y)&&any(p,m=>PUTTING.has(m),near)?1:-1}
+      return greenTile[i]>0;
+    }
+    function wet(i){
+      if(!wetTile[i]){const p=center(i);wetTile[i]=any(p,m=>m==='water')&&!game.s.bridges?.[A.key(p.x,p.y)]?1:-1}
+      return wetTile[i]>0;
+    }
+    // The green (with its fringe) that the ride starts or ends on, found by flood fill.
+    const allowed=new Set();
+    if(ride)for(const seed of [start,end]){
+      const sp=center(seed);if(!A.valid(sp.x,sp.y)||!isGreen(seed)&&!onPutting(game,seed===start?from:to))continue;
+      const queue=[seed];allowed.add(seed);
+      for(let k=0;k<queue.length&&k<400;k++){
+        const n=queue[k],p=center(n);
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const x=p.x+dx,y=p.y+dy;if(!A.valid(x,y))continue;
+          const m=n+dy*b.width+dx;if(allowed.has(m)||!isGreen(m))continue;
+          allowed.add(m);queue.push(m);
+        }
+      }
+    }
+    let strict=true,ford=false;
     function open(x,y){
       if(!A.valid(x,y))return false;
       const i=(Math.floor(y)-b.minY)*b.width+Math.floor(x)-b.minX;
@@ -48,41 +78,74 @@
       if(game.disasters?.blocked({x,y}))return false;
       if(i===end)return true;
       if(!passable[i]){
-        const p=center(i);passable[i]=A.houseArea(p.x,p.y)||A.material(game.s,p.x,p.y)==='water'?-1:1;
+        const p=center(i);passable[i]=A.houseArea(p.x,p.y)?-1:A.material(game.s,p.x,p.y)==='water'?-2:1;
       }
-      return passable[i]>0;
+      if(passable[i]===-2&&ford)return true;
+      if(passable[i]<0)return false;
+      if(ride&&strict&&(isGreen(i)&&!allowed.has(i)||wet(i)))return false;
+      return true;
     }
     function clear(a,b){
-      const steps=Math.ceil(distance(a,b)*2.5);
-      for(let k=1;k<steps;k++){const t=k/steps;if(!open(mix(a.x,b.x,t),mix(a.y,b.y,t)))return false}
+      const len=distance(a,b),steps=Math.ceil(len*(ride?5:2.5));
+      // A cart is wider than a walker, so check either side of its line too.
+      const side=ride&&len>.0001?[0,.3,-.3]:[0],nx=len?-(b.y-a.y)/len:0,ny=len?(b.x-a.x)/len:0;
+      for(let k=1;k<steps;k++){const t=k/steps;for(const o of side)if(!open(mix(a.x,b.x,t)+nx*o,mix(a.y,b.y,t)+ny*o))return false}
       return true;
     }
     const link=preferPath?game.feedback.survey.pathLink(from,to):null;
     const paved=link&&(!game.disasters?.book.active||
       (clear(from,link.nodes[0]||to)&&clear(link.nodes.at(-1)||from,to)))?link:null;
     let waypoints=paved?[from,...paved.nodes,to]:[from,to];
-    let shuttle=false;
+    let shuttle=false,forded=false;
     if(!paved&&!clear(from,to)&&A.valid(from.x,from.y)&&A.valid(to.x,to.y)){
       // Find dry tiles only when the direct walk crosses a pond or building.
-      const parents=new Int16Array(b.width*b.height).fill(-1),queue=[start];parents[start]=start;
       const moves=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
-      for(let k=0;k<queue.length&&parents[end]<0;k++){
-        const n=queue[k],p=center(n);
-        for(const [dx,dy] of moves){
-          const x=p.x+dx,y=p.y+dy,next=n+dy*b.width+dx;
-          if(!open(x,y)||parents[next]>=0)continue;
-          if(dx&&dy&&(!open(x,p.y)||!open(p.x,y)))continue;
-          parents[next]=n;queue.push(next);
+      const search=()=>{
+        const parents=new Int16Array(b.width*b.height).fill(-1),queue=[start];parents[start]=start;
+        for(let k=0;k<queue.length&&parents[end]<0;k++){
+          const n=queue[k],p=center(n);
+          for(const [dx,dy] of moves){
+            const x=p.x+dx,y=p.y+dy,next=n+dy*b.width+dx;
+            if(!open(x,y)||parents[next]>=0)continue;
+            if(dx&&dy&&(!open(x,p.y)||!open(p.x,y)))continue;
+            parents[next]=n;queue.push(next);
+          }
         }
-      }
+        return parents;
+      };
+      // Carts take the cheapest route: greens and pond edges are allowed only at a steep cost, so a cart
+      // crosses a creek at its narrowest point when there's no other way and otherwise goes around.
+      const weighted=()=>{
+        strict=false;
+        const n=b.width*b.height,cost=new Float64Array(n).fill(Infinity),parents=new Int16Array(n).fill(-1);
+        const heap=[[0,start]];cost[start]=0;parents[start]=start;
+        const push=e=>{heap.push(e);let i=heap.length-1;while(i){const u=(i-1)>>1;if(heap[u][0]<=heap[i][0])break;[heap[u],heap[i]]=[heap[i],heap[u]];i=u}};
+        const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
+        const soft=i=>i!==start&&i!==end&&(isGreen(i)&&!allowed.has(i)||wet(i));
+        while(heap.length){
+          const [c,u]=pop();if(c>cost[u])continue;if(u===end)break;
+          const p=center(u);
+          for(const [dx,dy] of moves){
+            const x=p.x+dx,y=p.y+dy;if(!open(x,y))continue;
+            if(dx&&dy&&(!open(x,p.y)||!open(p.x,y)))continue;
+            const v=u+dy*b.width+dx,step=(dx&&dy?1.414:1)*(passable[v]===-2?60:soft(v)?14:1);
+            if(c+step<cost[v]){cost[v]=c+step;parents[v]=u;push([c+step,v])}
+          }
+        }
+        strict=true;return parents;
+      };
+      let parents=ride?weighted():search();
+      // With no dry route at all (a creek and no bridge), cross the water at its narrowest point.
+      if(ride&&parents[end]<0){ford=true;parents=weighted();ford=false}
       if(parents[end]>=0){
-        const tiles=[to];for(let n=parents[end];n!==start;n=parents[n])tiles.push(center(n));
+        const tiles=[to];for(let n=parents[end];n!==start;n=parents[n]){tiles.push(center(n));if(ride&&wet(n))forded=true}
         tiles.push(from);tiles.reverse();waypoints=[from];
         for(let i=0;i<tiles.length-1;){
           let j=tiles.length-1;while(j>i+1&&!clear(tiles[i],tiles[j]))j--;
           waypoints.push(tiles[j]);i=j;
         }
-      }else if(game.disasters?.book.active){
+      }else if(ride)forded=true;
+      if(parents[end]<0&&game.disasters?.book.active){
         // If the only bridge is out, the grounds crew shuttles groups around the affected parcel.
         const steps=Math.ceil(distance(from,to)*4);
         shuttle=Array.from({length:steps},(_,i)=>between(from,to,i/steps)).some(p=>game.disasters.blocked(p));
@@ -110,7 +173,28 @@
       append(enter);
       for(let n=1;n<=6;n++){const t=n/6;append(between(between(enter,b,t),between(b,leave,t),t))}
     }
-    append(to);return {points:pts,length:pts[pts.length-1].length,bearing,shuttle};
+    append(to);
+    // forded: no dry cart route exists (a creek with no bridge), so the cart has to cross water.
+    const path={points:pts,length:pts[pts.length-1].length,bearing,shuttle,forded};
+    if(ride&&path.length>0){
+      // Park at the edge of the green or the water: the golfer walks the last few steps.
+      // Walk the stretch near each end that touches the green, ignoring gaps under a tile across its ragged edge.
+      const step=.1,n=Math.ceil(path.length/step),put=[];
+      const offLimits=q=>{const m=A.material(game.s,q.x,q.y);return PUTTING.has(m)||m==='water'};
+      for(let k=0;k<=n;k++)put.push(offLimits(onPath(path,Math.min(path.length,k*step))));
+      let a=-1,z=n+1;
+      {for(let k=0,gap=0;k<=n&&gap<10;k++){if(put[k]){a=k;gap=0}else gap++}}
+      {for(let k=n,gap=0;k>=0&&gap<10;k--){if(put[k]){z=k;gap=0}else gap++}}
+      // firstOff: where the route first reaches green or water after leaving its starting spot.
+      let s0=0;while(s0<=n&&put[s0])s0++;
+      let s1=s0;while(s1<=n&&!put[s1])s1++;
+      path.firstOff=s1<=n?s1*step:path.length;
+      if(a>=0||z<=n){
+        path.walkUntil=a>=0?Math.min(path.length,(a+2)*step):0;
+        path.walkFrom=Math.max(path.walkUntil,z<=n?(z-2)*step:path.length);
+      }
+    }
+    return path;
   }
   function clampTurn(a,limit){return Math.max(-limit,Math.min(limit,a))}
   function onPath(path,d){
@@ -140,6 +224,8 @@
     const d=travelDistance(path,t,riding),at=onPath(path,d);
     const near=onPath(path,Math.max(0,d-.18)),ahead=onPath(path,Math.min(path.length,d+.30));
     const direction=heading(near,ahead,at.heading),delta=ahead.heading-near.heading;
+    const onFoot=riding&&path.walkFrom!=null&&(d<path.walkUntil||d>path.walkFrom);
+    if(onFoot)riding=false;
     return {x:at.x,y:at.y,heading:direction,steer:riding?clampTurn(Math.atan2(Math.sin(delta),Math.cos(delta)),.52):0,
       action:riding?'ride':'walk',phase:(travelOffset+d)/(riding?1.05:.70*scale)+seed};
   }
@@ -156,7 +242,8 @@
         if(route.stage==='walk'&&!route.toCup)pose.ball=route.to;
         return pose;
       }
-      return traveler(routeBetween(prior,g),fraction,g.phase==='transfer'&&state.holes.length>=9&&state.terrain!=='links',g.id*.31);
+      const ride=g.phase==='transfer'&&state.holes.length>=9&&state.terrain!=='links';
+      return traveler(routeBetween(prior,g,ride),fraction,ride,g.id*.31);
     }
     if(g.phase==='puttPractice'&&g.puttVisit){
       const {from,to}=g.puttVisit,angle=heading(from,to);

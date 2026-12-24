@@ -49,7 +49,7 @@
         cash(last.amount)+' '+(last.passed?'passed':'failed')+' · '+last.yes+' yes, '+last.no+' no.')+'</p>':'';
       const projects=G.assessmentProjects();
       const funded=projects.filter(p=>G.projectFunds(p.id)>0).map(p=>safe(p.name)+' '+cash(G.projectFunds(p.id)));
-      const reserves=funded.length?'<p><b>Reserved for projects</b> · '+funded.join(' · ')+'. Funds apply when you buy land or build the amenity.</p>':'';
+      const reserves=funded.length?'<p><b>Raised by assessment</b> · '+funded.join(' · ')+'. The money is in club funds, and later votes only ask for the rest.</p>':'';
       if(active){
         return '<p><b>'+cash(active.amount)+' vote open'+(active.name?' · '+safe(active.name):'')+'</b> · '+active.members+' eligible members. Results on day '+active.closeDay+'.</p>'+result+reserves;
       }
@@ -92,7 +92,7 @@
       return '<div class="ops-heading"><h3>'+ (s.charter?.mode==='private'?'Private club':s.charter?.mode==='public'?'Public course':'Club operations')+'</h3><span>Day <b id="club-day">'+s.day+'</b> · <b id="club-visits">'+s.visits+'</b> visits today</span></div>'+
         '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+window.FairOpsCharts.render(G)+
         '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+(B.links()?facility('caddie')+(B.book.outlets.rental.owned?facility('rental'):''):facility('rental'))+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
-        (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds are reserved for that project.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
+        (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds go straight into club funds.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
         '<details class="club-journal"><summary>Tee box sponsorships</summary><p>Get paid upfront for seven days of signage. Busier holes earn more. Crowding nearby tees with signs can lower scenery reviews.</p><p id="sponsor-response" role="status"></p><div id="sponsor-offers">'+sponsorRows()+'</div></details>'+
         stories()+        amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
     }
