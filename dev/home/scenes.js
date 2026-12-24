@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const HERO=12000;
+  // Lunch: where it lands, when the drone lets go, how long it falls (ms) and from how high (pixels).
+  const DROP={x:13.35,y:23.3},REL=2300,FALL=420,TOP=27;
   // Panels in the game's current look: cream paper, navy ink, a hard offset shadow and Fairway lettering.
   function panel(c,x,y,w,h){c.fillStyle='#1f342655';c.fillRect(x+3,y+3,w,h);c.fillStyle='#1f3659';c.fillRect(x,y,w,h);c.fillStyle='#f7f0db';c.fillRect(x+2,y+2,w-4,h-4)}
   function label(c,x,y,text,color='#1f3659'){c.font='14px Fairway';c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=color;c.fillText(text,x,y)}
@@ -103,6 +105,116 @@
         const x=12,y=o.h-22-40;panel(c,x,y,142,40);c.fillStyle='#e2a93a';c.beginPath();c.arc(x+20,y+20,8,0,7);c.fill();c.fillStyle='#f5cf6a';c.beginPath();c.arc(x+19,y+19,6,0,7);c.fill();c.fillStyle='#b97f1e';c.fillRect(x+19,y+15,2,9);
         c.font='21px Fairway';c.fillStyle='#1f3659';c.fillText('$'+cash.toLocaleString('en-US'),x+38,y+27);
         const s=SALES.filter(q=>t>=q[0]&&t<q[0]+1050).at(-1);if(s){const k=(t-s[0])/1050,up=Math.round(Math.min(1,k*5)*8);c.globalAlpha=k>.8?(1-k)*5:1;const text='+$'+s[1]+'  '+s[2];c.font='14px Fairway';const w=Math.ceil(c.measureText(text).width)+20;panel(c,x,y-30-up+6,w,26);label(c,x+10,y-30-up+23,text,'#3e7a3a');c.globalAlpha=1}
+      }
+    },
+    {
+      // Lunch by drone: the vignette's delivery, then a goose makes off with it.
+      id:'drone',length:9400,world:52000,turn:0,size:{w:375,h:264},bubbleDrop:6,
+      camera:{on:{x:12.9,y:23.0},x:.5,y:.72,pixels:4},
+      cast:(golfer,{person,thing,clamp})=>{
+        const go=(t,a,b)=>clamp((t-a)/(b-a),0,1),grab=6750;
+        return [
+          person({x:11.95,y:22.75,look:{build:0,style:2,tone:27},hands:[[0,0,'lookUp'],[2950,240,'glance'],[8700,500,'lookUp']],faces:[[0,0,-.75],[2950,300,.3],[7300,900,-.35],[8700,500,-.75]]}),
+          thing(t=>{const k=(t-REL)/FALL,after=t-REL-FALL,hop=clamp(after/230,0,1);
+            return {...DROP,action:'prop',heading:0,prop:t<REL||t>=grab?'none':'parcel',height:k<1?TOP*(1-k*k):7*hop*(1-hop),tilt:k<1?0:.22*hop,buried:after>=230,puff:after/420}}),
+          thing(t=>{const inn=go(t,5300,grab),out=go(t,grab+150,9000),x=t<grab+150?DROP.x+.52+3.1*(1-inn):DROP.x+.52+3.4*out,y=t<grab+150?DROP.y-.4-2.3*(1-inn):DROP.y-.4-2.6*out;
+            return {x,y,action:'prop',heading:0,prop:t<5300||t>=9000?'none':'goose',left:t<grab+150,carry:t>=grab,phase:(inn+out*1.2)*9}})
+        ];
+      },
+      drone:t=>{const s=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},come=1-Math.pow(1-Math.max(0,Math.min(1,t/1400)),2.2),down=s((t-700)/1300),away=Math.max(0,(t-REL-260)/1500)**2;
+        return {x:DROP.x+3.4*(1-come)+5*away,y:DROP.y-3.4*(1-come)-5*away,height:46-(46-TOP-7.5)*down+34*away,loaded:t<REL}},
+      lines:[{by:0,at:3500,until:6500,text:'Still faster than the clubhouse.'}]
+    },
+    {
+      // The geese have unionized: a picket line around the flag.
+      id:'geese',build(G){for(let x=0;x<5;x++)for(let y=19;y<22;y++)G.s.props[x+','+y]=null},length:9000,world:31000,turn:0,size:{w:375,h:264},bubbleDrop:6,
+      camera:{on:{x:5.1,y:18.8},x:.66,y:.68,pixels:4},plainFlag:true,
+      cast:(golfer,{person,thing})=>{
+        const pin={x:5.1,y:18.8},list=[
+          person({x:2.95,y:20.05,look:{build:3,style:3,tone:10},club:'putter',hands:[[0,0,'easy'],[6900,300,'glance'],[8300,400,'easy']],faces:[[0,0,-.35]]})
+        ];
+        ['HONK',null,'BREAD',null].forEach((sign,i)=>list.push(thing(t=>{const at=q=>{const X=(Math.cos(q)*20-3)/11,Y=(8+Math.sin(q)*7)/5.5;return {x:pin.x+(Y+X)/2,y:pin.y+(Y-X)/2}},a=t/9000*Math.PI*2+i*Math.PI/2+.4,p=at(a),n=at(a+.05);
+          return {...p,action:'prop',heading:0,prop:'goose',sign,left:(n.x-p.x)-(n.y-p.y)<0,phase:t/9000*18*Math.PI*2/5+i*1.3}})));
+        const mess=[];for(let i=0;i<13;i++){const a=i*2.4,r=7+(i*5)%9;mess.push([Math.cos(a)*r*1.5,31+Math.sin(a)*r*.62,i%3?2:1,1,i%2?'#5d5134':'#6f6140'])}
+        list.push(thing(()=>({x:pin.x-2.82,y:pin.y-2.82,action:'prop',heading:0,prop:'ground',marks:mess})));
+        return list;
+      },
+      lines:[{by:0,at:2300,until:6500,text:'What do they even want?'}]
+    },
+    {
+      // Someone took a victory lap: donuts around the flag, tire tracks and a friend's verdict.
+      id:'lap',length:9000,world:31000,turn:0,size:{w:375,h:264},bubbleDrop:6,
+      camera:{on:{x:5.1,y:18.8},x:.60,y:.70,pixels:4},
+      cast:(golfer,{person,thing,clamp})=>{
+        const pin={x:5.1,y:18.8},R=1.32,pts=[[11.6,14.6],[9.2,15.8],[7.4,16.9]];
+        for(let k=0;k<=30;k++){const a=-1.02-k/12*Math.PI*2*.8;pts.push([pin.x+Math.cos(a)*R,pin.y+Math.sin(a)*R])}
+        const last=pts.at(-1);pts.push([last[0]+1.3,last[1]+.9],[8.6,20.6],[11.2,19.6],[14,18.2]);
+        const road=trail(pts),T0=300,T1=5600,far=t=>{const k=clamp((t-T0)/(T1-T0),0,1);return k*road.length};
+        const tracks=[];for(let d=0;d<road.length;d+=.045){const p=road.at(d);for(const s of [-.2,.2]){const x=p.x-Math.sin(p.heading)*s-pin.x,y=p.y+Math.cos(p.heading)*s-pin.y;tracks.push([d,(x-y)*11,(x+y)*5.5])}}
+        const back=2.35;
+        return [
+          person({x:3.35,y:19.55,look:{build:1,style:5,tone:30},hands:[[0,0,'easy']],faces:[[0,0,-.4],[5200,500,.1],[8300,500,-.4]]}),
+          thing(t=>{const d=far(t)-.35,fade=t>8200?Math.ceil((9000-t)/200)/4:1;return {x:pin.x-back,y:pin.y-back,action:'prop',heading:0,prop:'ground',alpha:Math.min(1,fade),marks:tracks.filter(q=>q[0]<d).map(q=>[q[1],q[2]+back*11,1,1,'#7a5c3c'])}}),
+          thing(t=>t<T0||t>=T1?{x:-90,y:-90,action:'prop',heading:0,prop:'none'}:{...road.at(far(t)),action:'ride',phase:far(t),variant:0,as:'cart'})
+        ];
+      },
+      lines:[{by:0,at:5150,until:8300,text:'He shot 112.'}]
+    },
+    {
+      // From three holes to legendary: the same land, built out to 18 holes.
+      id:'legend',length:12000,world:31000,turn:0,size:{w:618,h:404},camera:{on:{x:14.5,y:14.5},x:.5,y:.5,pixels:1},lines:[],
+      // Holes 4 to 18 as tee and flag, then facilities and scenery by the hole they follow.
+      HOLES:[[11.5,26,2.5,23.5],[28.5,7.5,27,16.5],[26.5,2.5,17.5,0.5],[-1,6.5,3.5,14],[18.5,26,28,26.5],[10,-3.5,15.5,3.5],[20.5,29.5,11.5,30],[19,10,12,15.5],[28.5,21.5,32.5,13.5],[-2,11,-9.5,15.5],[30.5,31,32,22],[-8,18.5,1.5,17.5],[18.5,33.5,27.5,32.5],[10,-9,16.5,-2.5],[39.5,13.5,35,21.5]],
+      EXTRAS:[[5,'flamingo'],[7,'gumball'],[9,'bar'],[10,'drivingRange'],[11,'windmill'],[12,'beacon'],[13,'spa'],[16,'lodge'],[18,'saucer']],
+      SPOTS:{"drivingRange":[14.5,33.5],"lodge":[26.5,19.5],"spa":[25.5,5.5],"bar":[15.5,26.5],"flamingo":[18.5,17.5],"beacon":[9.5,18.5],"windmill":[17.5,8.5],"saucer":[4.5,10.5],"gumball":[12.5,11.5]},
+      START:900,STEP:270,
+      build(G,A){
+        const s=G.s,keep=()=>JSON.stringify({holes:s.holes,tiles:s.tiles,props:s.props});
+        s.landSize=18;A.openGrounds(18);s.cash=1e7;this.stages=[{at:null,state:keep()}];
+        this.HOLES.forEach(([a,b,c,d],i)=>{
+          const r=G.makeHole({x:a,y:b},{x:c,y:d});if(!r.ok)console.log('hole',i+4,JSON.stringify(r));
+          // Nothing tall in front of a flag.
+          for(let x=-2;x<=3;x++)for(let y=-2;y<=3;y++)s.props[A.key(c+x,d+y)]=null;
+          this.stages.push({at:{x:c,y:d},state:keep()});
+          for(const [after,kind] of this.EXTRAS)if(after===i+4){
+            const [x,y]=this.SPOTS[kind],cells=A.amenities[kind]?A.amenityCells(kind,x,y):[];
+            for(const q of cells)for(const [m,n] of [[0,0],[1,0],[0,1],[1,1]])s.props[A.key(q.x+m,q.y+n)]=null;
+            for(const [m,n] of [[1,0],[0,1],[1,1],[2,1],[1,2],[2,2]])s.props[A.key(x+m,y+n)]=null;
+            s.props[A.key(x,y)]={x,y,kind,scale:1,variant:0,builtDay:0,builtMinute:0};
+            this.stages.push({at:{x,y},state:keep(),big:cells.length>0});
+          }
+        });
+        this.show=-1;
+      },
+      stageAt(t){return Math.max(0,Math.min(this.stages.length-1,Math.floor((t-this.START)/this.STEP)+1))},
+      holesAt(t){return JSON.parse(this.stages[this.stageAt(t)].state).holes.length},
+      step(t,n,G,A,view){
+        const i=this.stageAt(t);if(i===this.show)return;this.show=i;
+        Object.assign(G.s,JSON.parse(this.stages[i].state));view.terrain.invalidate(null);view.lastRevision=null;this.count=G.s.holes.length;
+      },
+      cast(golfer,{person,thing}){
+        const self=this,list=[];
+        // Carts on the road from the first day.
+        for(const k of [0,1])list.push(thing(t=>{const d=(t/12000+k)/2*ROAD.length;return {...ROAD.at(d),action:'ride',phase:d,variant:k,as:'cart'}}));
+        // Golfers show up as each green opens.
+        const when=h=>{let q=h-4;for(const [after] of self.EXTRAS)if(after<h)q++;return self.START+q*self.STEP+250};
+        const add=(x,y,face,look,from)=>{const p=person({x,y,look,club:'putter',hands:[[0,0,'easy']],faces:[[0,0,face]]});list.push(thing(t=>t<from?{x:-90,y:-90,action:'prop',heading:0,prop:'none'}:p.at(t)))};
+        self.HOLES.forEach(([, ,c,d],i)=>{const look={build:i%6,style:(i*3)%8,tone:i*7+3};
+          if(i%4!==3)add(c+.75,d-.5,2.6,look,when(i+4));
+          if(i%3===0)add(c-.2,d+.9,-1.2,{build:(i+2)%6,style:(i+5)%8,tone:i*11+20},when(i+4))});
+        return list;
+      },
+      hud(c,t,o,view){
+        // A puff of dust where something new just landed.
+        const i=this.show,st=this.stages[i],age=t-this.START-(i-1)*this.STEP;
+        if(st.at&&age<260){const X=o.w/2+(st.at.x-st.at.y)*11,Y=o.h/2+(st.at.x+st.at.y-29)*5.5,k=age/260,R=(st.big?34:16)*(.45+.55*k);
+          c.fillStyle='#fff6d8';for(let a=0;a<14;a++){const w=a/14*Math.PI*2,z=k<.5?3:2;c.fillRect(Math.round(X+Math.cos(w)*R),Math.round(Y+Math.sin(w)*R*.5),z,z)}}
+        const done=i/(this.stages.length-1),h=this.count,day=Math.round(3+done*57),rate=Math.round(52+(100-52)*Math.max(0,(h-9)/9));
+        const w=150,x=14,y=o.h-74;panel(c,x,y,w,60);
+        label(c,x+12,y+22,h+' holes');label(c,x+12,y+45,h<9?'Day '+day:'Rating '+rate+'/100',h<9?'#5a6a55':'#c2801a');
+        // Dissolve back to day one so the loop has no jump.
+        if(t===0&&!this.first){const k=document.createElement('canvas');k.width=o.w;k.height=o.h;k.getContext('2d').drawImage(c.canvas,0,0);this.first=k}
+        const k=(t-11400)/600;if(k>0&&this.first)for(let yy=0;yy<o.h;yy+=8)for(let xx=0;xx<o.w;xx+=8){const q=Math.sin(xx*12.9898+yy*78.233)*43758.5453;if(q-Math.floor(q)<k*1.05)c.drawImage(this.first,xx,yy,8,8,xx,yy,8,8)}
       }
     }
   ];

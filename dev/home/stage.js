@@ -36,6 +36,7 @@
     c.save();c.translate(x,y);c.transform(1,tilt,0,1,0,0);
     box(-4,-5,8,5,'#ba8652');box(-3,-5,6,2,'#e5bd7d');box(-1,-3,2,2,'#f6edbd');c.restore();
   }
+  const FONT={H:['101','101','111','101','101'],O:['111','101','101','101','111'],N:['110','101','101','101','101'],K:['101','101','110','101','101'],B:['110','101','110','101','110'],R:['110','101','110','101','101'],E:['111','100','110','100','111'],A:['010','101','111','101','101'],D:['110','101','101','101','110'],M:['101','111','111','101','101']};
   const props={
     splash(c,x,y,a){
       const k=a.k;if(!(k>0&&k<1))return;
@@ -44,7 +45,21 @@
     },
     goose(c,x,y,a){
       const X=Math.round(x),Y=Math.round(y),step=Math.sin(a.phase*5)>0?1:0,f=a.left?-1:1,b=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(f>0?X+dx:X-dx-w,Y+dy,w,h)};
-      b(-4,0,9,2,'#587455');b(-4,-4,8,4,'#f6f5dd');b(2,-8-step,2,6,'#f6f5dd');b(2,-9-step,3,2,'#343335');b(5,-8-step,2,1,'#d39b57');b(-1+step,0,1,2,'#544843');
+      b(-4,0,9,2,'#587455');
+      if(a.sign){
+        // Picket sign, held over the back. The board always reads left to right.
+        const w=a.sign.length*4+3,sx=X-f*2,sy=Y-23-step;c.fillStyle='#8a6a44';c.fillRect(sx,sy+8,1,15);
+        c.fillStyle='#5b4630';c.fillRect(sx-(w>>1)-1,sy-1,w+2,11);c.fillStyle='#fbf5e3';c.fillRect(sx-(w>>1),sy,w,9);c.fillStyle='#a8341e';
+        [...a.sign].forEach((ch,n)=>(FONT[ch]||[]).forEach((row,ry)=>[...row].forEach((v,rx)=>{if(v==='1')c.fillRect(sx-(w>>1)+2+n*4+rx,sy+2+ry,1,1)})));
+      }
+      b(-4,-4,8,4,'#f6f5dd');b(2,-8-step,2,6,'#f6f5dd');b(2,-9-step,3,2,'#343335');b(5,-8-step,2,1,'#d39b57');b(-1+step,0,1,2,'#544843');
+      if(a.carry){c.save();parcel(c,X+f*10,Y-3-step,.82,0);c.restore()}
+    },
+    // Marks on the ground. The item sits at the back of the drawing order; marks are offsets in course pixels.
+    ground(c,x,y,a){
+      c.globalAlpha=a.alpha??1;
+      for(const [dx,dy,w,h,col] of a.marks){c.fillStyle=col;c.fillRect(Math.round(x+dx),Math.round(y+dy),w,h)}
+      c.globalAlpha=1;
     },
     none(){},
     parcel(c,x,y,a){
@@ -219,12 +234,16 @@
     quote=line?{id:cast[line.by].id,text:line.text,dx:line.dx}:null;
     scene.step?.(t,n,window.FairGame,A,view);view.snapshotting=!quote;if(scene.drone)fly(scene.drone(t));
     if(scene.paint)scene.paint(view.ctx,t,OUT);
-    else{aimCamera();view.worldTime=scene.world+t;view.previousPaint=0;view.draw(1000+t)}
+    else{aimCamera();view.worldTime=scene.world+t;view.previousPaint=0;
+      // Some scenes hide the hole number by the flag: its three colors are skipped while the course draws.
+      const c=view.ctx,tag=['#324c37','#fcf3cd','#324b34'];
+      if(scene.plainFlag)c.fillRect=function(...r){if(!tag.includes(this.fillStyle))CanvasRenderingContext2D.prototype.fillRect.apply(this,r)};
+      try{view.draw(1000+t)}finally{delete c.fillRect}}
     if(scene.hud){const c=view.ctx;c.save();c.setTransform(1,0,0,1,0,0);scene.hud(c,t,OUT,view);c.restore()}
     return n;
   }
   const frames=()=>Math.round(scene.length*FPS/1000);
   const ready=Promise.all([document.fonts.load('14px Fairway'),document.fonts.load('28px Fairway'),logo.decode().catch(()=>{})]);
-  window.Vignette={FPS,OUT,load,frame,frames,ready,view,png:()=>canvas.toDataURL('image/png'),get scene(){return scene},get at(){return stepped},
+  window.__v=view;window.Vignette={FPS,OUT,load,frame,frames,ready,view,png:()=>canvas.toDataURL('image/png'),get scene(){return scene},get at(){return stepped},
     camera(change){zoom=change.zoom??zoom;shift={x:change.x??shift.x,y:change.y??shift.y};frame(Math.max(0,stepped))},get zoom(){return zoom},get shift(){return shift}};
 })();
