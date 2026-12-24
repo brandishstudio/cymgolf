@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>CymGolf vignettes (development only)</title>
+<style>
+@font-face{font-family:Fairway;src:url('../../play/assets/fairway-display.woff2') format('woff2');font-weight:400 900}
+*{box-sizing:border-box}body{margin:0;background:#193126;color:#f3f1e4;font:15px/1.45 system-ui,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:20px}
+.frame{position:relative;height:min(88vh,960px);aspect-ratio:9/16;background:#000}
+.frame canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.safe{position:absolute;left:6%;right:6%;top:12%;bottom:20%;border:2px dashed #fff8;pointer-events:none}
+.panel{width:300px}h1{font:400 26px Fairway,sans-serif;margin:0 0 4px}p{margin:0 0 14px;color:#c9d3bd}
+fieldset{border:1px solid #47624f;margin:0 0 14px;padding:10px 12px}legend{padding:0 6px;color:#f5c86f}
+button,select,input{font:inherit}button,select{background:#fbf9eb;color:#223e31;border:0;padding:8px 12px;border-radius:3px;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}label{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px;margin:6px 0}
+label.check{display:flex}input[type=range]{width:100%}output{font-variant-numeric:tabular-nums}select{width:100%}
+</style>
+<script src="boot.js"></script>
+<script defer src="../../play/assets/sprites.js"></script>
+<script defer src="../../play/world.js"></script>
+<script defer src="../../play/regulars.js"></script>
+<script defer src="../../play/survey.js"></script>
+<script defer src="../../play/feedback.js"></script>
+<script defer src="../../play/club.js"></script>
+<script defer src="../../play/disasters.js"></script>
+<script defer src="../../play/chatter.js"></script>
+<script defer src="../../play/controversy.js"></script>
+<script defer src="../../play/engine.js"></script>
+<script defer src="../../play/actors.js"></script>
+<script defer src="../../play/assets/golfers.js"></script>
+<script defer src="gestures.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="../../play/icons.js"></script>
+<script defer src="../../play/disaster-view.js"></script>
+<script defer src="../../play/view.js"></script>
+<script defer src="clubhouse.js"></script>
+<script defer src="scenes.js"></script>
+<script defer src="stage.js"></script>
+<script defer src="ready.js"></script>
+</head><body><main>
+<div class="frame"><canvas id="stage" width="1080" height="1920" aria-label="Vignette preview"></canvas><div class="safe" hidden></div></div>
+<section class="panel"><h1>CymGolf vignettes</h1><p>Development only. This page keeps its own storage and never touches your club.</p>
+<fieldset><legend>Scene</legend><select id="scene" aria-label="Scene"></select></fieldset>
+<fieldset><legend>Playback</legend>
+<div class="row"><button id="play">Pause</button><button id="replay">Replay</button></div>
+<div class="row"><button id="back">Back a frame</button><button id="next">Next frame</button></div>
+<input id="seek" type="range" min="0" value="0" aria-label="Frame"><output id="clock"></output></fieldset>
+<fieldset><legend>Camera</legend>
+<label>Zoom<input id="zoom" type="range" min=".4" max="1.8" step=".1" value="1"></label>
+<label>Left/right<input id="camx" type="range" min="-120" max="120" value="0"></label>
+<label>Up/down<input id="camy" type="range" min="-200" max="200" value="0"></label>
+<div class="row"><button id="camreset">Reset camera</button></div>
+<label class="check"><input id="safe" type="checkbox">Show the area clear of Instagram's buttons</label></fieldset>
+</section></main></body></html>
