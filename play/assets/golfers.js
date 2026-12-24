@@ -177,7 +177,7 @@
       const end=offset(top,f*1.5,s,z);m.tube(offset(top,f,s,-.1),end,.18,.17,metal);m.tube(end,offset(end,-.54,.08,.16),.30,.28,steel);
     }
   }
-  function golfer(m,v,action,t,club){
+  function golfer(m,v,action,t,club,amp,bagDown){
     const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
     if(action==='rest'){
       const waist=[0,0,6.22],chest=[.13,0,10.80],breathe=Math.sin(t*tau)*.10;
@@ -189,42 +189,51 @@
       clubDraw(m,[1.49,2.44,7.32],[2.23,2.83,.34],club);return;
     }
     if(action==='walk'){
-      const a=t*tau,wave=Math.sin(a),bob=-.31*Math.cos(2*a),hipYaw=.16*wave,chestYaw=-.19*wave;
-      const waist=[0,0,6.24+bob],chest=[.27,0,10.66+bob];
+      // amp shortens the stride for the first and last steps; at 0 the golfer stands with feet planted.
+      const A=amp??1,a=t*tau,wave=Math.sin(a)*A,bob=-.24*Math.cos(2*a)*A,hipYaw=.18*wave,chestYaw=-.22*wave;
+      const waist=[0,0,6.24+bob],chest=[.27,0,10.66+bob*.6];
       for(const side of [-1,1]){
         const step=(t+(side<0?.5:0))%1,swing=clamp((step-.53)/.47,0,1);
-        const stride=step<.53?1-2*step/.53:-1+2*swing*swing*(3-2*swing),lift=Math.sin(swing*Math.PI);
+        const stride=A*(step<.53?1-2*step/.53:-1+2*swing*swing*(3-2*swing)),lift=A*Math.sin(swing*Math.PI);
         const foot=[2.89*stride,side*1.00,.06+1.52*lift];
         const hip=turn(waist,0,side*1.02,-.3,hipYaw),knee=[.43+stride*1.42+1.25*lift,side*.99,3.53+bob+.63*lift];
         limbs(m,hip,knee,foot,pants,-.07*side);
-        const sh=turn(chest,0,side*1.74,-.02,chestYaw),el=[-.21-stride*1.06,side*1.97,8.75+bob];
-        const hand=[.37-stride*1.70,side*1.93,7.27+bob+.35*Math.abs(stride)];
+        const sh=turn(chest,0,side*1.74,-.02,chestYaw),el=[-.21-stride*1.22,side*2.02,8.75+bob];
+        const hand=[.37-stride*2.05,side*2.06,7.27+bob+.45*Math.abs(stride)];
         arm(m,sh,el,hand,shirt,skin,side<0);
       }
       body(m,waist,chest,hipYaw,chestYaw,v);
       const bottom=[-2.0,.97,4.8+bob],top=[-1.41,2.05,10.48+bob-.20*wave];bag(m,bottom,top,v);
       m.tube(turn(chest,1.19,-.93,.16,chestYaw),turn(waist,1.01,1.18,.87,hipYaw),.25,.27,'d3bc8e');
-      head(m,[.45,0,13.75+bob],-.07*wave,v);return;
+      head(m,[.45,0,13.75+bob*.5],-.07*wave,v);return;
     }
-    const swinging=action==='swing',pose=swingPose(club,swinging?t:0),waggle=swinging?0:Math.sin(t*tau);
+    const swinging=action==='swing',setting=action==='setup',pose=swingPose(club,swinging?t:0),waggle=swinging||setting?0:Math.sin(t*tau);
+    // Setup: from standing feet-together (the end of the walk) the trail foot steps out, the hips hinge and the club lowers.
+    const set=setting?t*t*(3-2*t):1,lower=setting?clamp((t-.3)/.7,0,1):1,low=lower*lower*(3-2*lower);
+    if(bagDown){
+      // Putting: the bag stays on the shoulder, never set down on the green.
+      const k=club==='putter'?0:setting?clamp(t/.45,0,1):1;
+      bag(m,blend([-.97,-2,4.8],[-5.2,-2.6,.3],k),blend([-2.05,-1.41,10.48],[-6.7,-3.7,4.4],k),v);
+    }
     const shift=pose.shift,heel=pose.heel,hipYaw=mix(1.57,pose.yaw,.60),chestYaw=pose.yaw;
-    const waist=[shift,-.55,6.02+.49*heel],chest=[shift*1.3,1.51-1.17*heel,10.16+1.18*heel+.09*waggle];
-    const spread=club==='putter'?1.55:club==='wedge'?1.77:2.16;
+    const waist=[shift,mix(0,-.55,set),mix(6.24,6.02,set)+.49*heel],chest=[shift*1.3,mix(.27,1.51,set)-1.17*heel,mix(10.66,10.16,set)+1.18*heel+.09*waggle];
+    const spread=(club==='putter'?1.55:club==='wedge'?1.77:2.16)*mix(.46,1,set);
     for(const side of [-1,1]){
-      const trail=side>0,sign=trail?-1:1,heelLift=trail?heel:0;
-      const hip=turn(waist,0,side*1.03,-.28,hipYaw),knee=[sign*spread*.74+shift*.75,.30+heelLift*.48,3.62+heelLift*.55];
-      const foot=[sign*spread+(trail?heel*.43:0),.04,heelLift*.82];
-      limbs(m,hip,knee,foot,pants,1.57-sign*(trail?-.10:.37)-heelLift*.50);
+      const trail=side>0,sign=trail?-1:1,heelLift=trail?heel:0,stepUp=setting&&trail?.95*Math.sin(Math.PI*clamp(t/.6,0,1)):0;
+      const hip=turn(waist,0,side*1.03,-.28,hipYaw),knee=[sign*spread*.74+shift*.75,mix(0,.30,set)+heelLift*.48,mix(3.53,3.62,set)+heelLift*.55+stepUp*.6];
+      const foot=[sign*spread+(trail?heel*.43:0),mix(0,.04,set),heelLift*.82+stepUp];
+      limbs(m,hip,knee,foot,pants,mix(0,1.57-sign*(trail?-.10:.37),set)-heelLift*.50);
     }
     body(m,waist,chest,hipYaw,chestYaw,v);
-    const hands=offset(pose.hands,0,0,.07*waggle),tip=offset(pose.tip,.17*waggle,0,Math.abs(waggle)*.21);
+    const carryHands=[.3,1.1,7.2],carryTip=[1.4,2.8,.4];
+    const hands=blend(carryHands,offset(pose.hands,0,0,.07*waggle),low),tip=blend(carryTip,offset(pose.tip,.17*waggle,0,Math.abs(waggle)*.21),low);
     for(const side of [-1,1]){
       const shoulder=turn(chest,0,side*1.72,0,chestYaw),hand=offset(hands,-side*.26,-side*.16,side<0?.27:-.12);
       const elbow=offset(blend(shoulder,hand,.53),side>0?-.76:.15,.40,side>0?-.45:-.19);
       arm(m,shoulder,elbow,hand,shirt,skin,side<0);
     }
     const headYaw=t>.62&&swinging?mix(1.51,.02,clamp((t-.62)/.30,0,1)):1.59;
-    head(m,[chest[0]+.12,chest[1]+.80,12.94+1.40*heel+.09*waggle],headYaw,v,.43*(1-heel));
+    head(m,[chest[0]+.12,chest[1]+mix(.18,.80,set),mix(13.75,12.94,set)+1.40*heel+.09*waggle],headYaw,v,.43*(1-heel)*set);
     clubDraw(m,hands,tip,club);
   }
   function wheel(m,f,s,r,phase,steer){
@@ -291,10 +300,12 @@
     const anim=pose&&typeof pose==='object'?pose:{action:kind==='cart'?'park':'address',heading:.25+(v%3)*.65,phase:0};
     const mode=anim.action,club=anim.club||'iron';
     const direction=window.FairMotion.bearingIndex(anim.heading||0);
-    const steps=mode==='swing'?50:mode==='walk'?16:mode==='ride'?10:mode==='park'?1:8;
-    const p=anim.phase||0,frame=mode==='swing'?Math.round(clamp(p,0,1)*steps):Math.floor(((p%1+1)%1)*steps);
+    const steps=mode==='swing'?50:mode==='walk'?16:mode==='ride'?10:mode==='park'?1:mode==='setup'?10:8;
+    const p=anim.phase||0,frame=mode==='swing'||mode==='setup'?Math.round(clamp(p,0,1)*steps):Math.floor(((p%1+1)%1)*steps);
     const steer=mode==='ride'?Math.round(clamp(anim.steer||0,-.52,.52)*4):0;
-    const key=[kind,v,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest')?club:''].join('/');
+    // Walk stride amplitude in quarters (shortened first and last steps), and whether the bag is set down.
+    const amp=mode==='walk'?Math.round(clamp(anim.amp??1,0,1)*4)/4:1,bagDown=!!anim.bag&&(mode==='swing'||mode==='address'||mode==='setup');
+    const key=[kind,v,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0].join('/');
     let slot=cache.get(key),fresh=slot===undefined;
     if(fresh)slot=allocate(key);else{cache.delete(key);cache.set(key,slot)}
     const sheetIndex=Math.floor(slot/(sheetSide*sheetSide)),sx=(slot%sheetSide)*width,sy=(Math.floor(slot/sheetSide)%sheetSide)*height;
@@ -306,7 +317,7 @@
     if(fresh){
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
       depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings);
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,v,mode,frame/steps,club);outfit=null}
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,v,mode,frame/steps,club,amp,bagDown);outfit=null}
       atlas.ctx.putImageData(image,sx,sy);
     }
     const k=scale/detail,old=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;

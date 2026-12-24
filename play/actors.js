@@ -229,17 +229,66 @@
     return {x:at.x,y:at.y,heading:direction,steer:riding?clampTurn(Math.atan2(Math.sin(delta),Math.cos(delta)),.52):0,
       action:riding?'ride':'walk',phase:(travelOffset+d)/(riding?1.05:.70*scale)+seed};
   }
+  // Per-golfer animation memory for the drawn view only (never saved, never read by the simulation):
+  // when they arrived at the end of a walk, the heading they arrived on, and the last drawn heading.
+  const memory=new Map(),WALK_PER_MINUTE=.5,BEARING=2*Math.PI/bearings;
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+  function remember(g,clock){
+    if(!(clock>0)||typeof g.id!=='number')return null;
+    let m=memory.get(g.id);if(!m){m={clock};memory.set(g.id,m)}
+    if(clock<m.clock-1)return null;m.clock=clock;return m;
+  }
+  // Keep the drawn facing steady near the boundary between two of the 32 rendered bearings.
+  function steady(m,h){
+    if(!m)return h;
+    if(m.heading==null||Math.abs(wrap(h-m.heading))>BEARING*.7)m.heading=h;
+    return m.heading;
+  }
+  // After the last step: turn to face the ball (a pivot on the spot for a big turn, folded into
+  // the setup for a small one), step into the stance and lower the club, then waggle at address.
+  function settle(m,clock,at,angle,club,ball,phaseSeed){
+    const since=clock-m.arrivedAt,facing=angle+Math.PI/2,turn=wrap(facing-m.arrivedHeading),size=Math.abs(turn);
+    const pivot=size<.45?0:Math.min(560,200+240*size),setup=480;
+    if(since<pivot){
+      const k=smooth(since/pivot);
+      return {...at,heading:m.arrivedHeading+turn*k,action:'walk',amp:.25,phase:m.arrivedPhase+since/430,ball,bag:true};
+    }
+    if(since<pivot+setup)return {...at,heading:angle,action:'setup',club,phase:(since-pivot)/setup,ball,bag:true};
+    return null;
+  }
   function guestAt(g,state,fraction,clock){
     const hole=state.holes[g.hole];if(!hole)return null;
     const prior={x:g.priorX??g.x,y:g.priorY??g.y};
+    const m=remember(g,clock);
     if(distance(prior,g)>.0001){
       const route=g.travel;
       if(route){
-        const len=distance(route.from,route.to),position=between(prior,g,fraction);
+        const len=distance(route.from,route.to);
+        // On the final, shorter leg of a walk, keep walking pace and arrive early instead of creeping.
+        const leg=distance(prior,g),last=distance(g,route.to)<.0001&&!route.ride;
+        const k=last&&leg<WALK_PER_MINUTE?Math.min(1,fraction*WALK_PER_MINUTE/Math.max(leg,.0001)):fraction;
+        const position=between(prior,g,k);
         const t=len>.0001?distance(route.from,position)/len:1;
         const path=routeForTravel(route);
         const pose=traveler(path,t,route.ride,g.id*.31,route.odometer||0);
         if(route.stage==='walk'&&!route.toCup)pose.ball=route.to;
+        if(pose.action==='walk'){
+          const d=travelDistance(path,t,false),left=path.length-d;
+          // Shorter first and last steps, so the golfer sets off and arrives on planted feet.
+          pose.amp=Math.min(1,.25+d/.45,left/.5);
+          if(m){
+            if(m.route!==route){m.route=route;m.arrivedAt=null}
+            if(t>=1&&m.arrivedAt==null){m.arrivedAt=clock;m.arrivedHeading=m.heading??pose.heading;m.arrivedPhase=pose.phase;m.walkedIn=route.stage==='walk'&&!route.toCup}
+            if(t<1)pose.heading=steady(m,pose.heading);
+          }
+          if(t>=1&&m&&m.arrivedAt!=null&&m.walkedIn){
+            const ball=route.to,angle=heading(ball,hole.pin,route.exit),club=window.FairGame.guestClub(ball,hole.pin);
+            const at=stance(ball,angle,club,guestScale);
+            return settle(m,clock,at,angle,club,ball)||{...at,heading:angle,action:'address',club,phase:clock/1850+g.id*.37,ball,bag:true};
+          }
+          if(t>=1){pose.amp=0;if(m&&m.arrivedHeading!=null)pose.heading=m.arrivedHeading}
+        }
         return pose;
       }
       const ride=g.phase==='transfer'&&state.holes.length>=9&&state.terrain!=='links';
@@ -282,13 +331,26 @@
     const angle=heading(ball,target,g.lastHeading??heading(g,hole.pin));
     const club=striking&&g.shotClub?g.shotClub:window.FairGame.guestClub(ball,hole.pin);
     const at=stance(ball,angle,club,guestScale);
-    if(!striking)return {...at,heading:angle,action:'address',club,phase:clock/1850+g.id*.37,ball};
+    // The bag stays down from the end of the walk until the golfer sets off again.
+    const walked=!!(m&&m.arrivedAt!=null&&m.walkedIn);
+    if(!striking){
+      if(walked){const s=settle(m,clock,at,angle,club,ball);if(s)return s}
+      return {...at,heading:angle,action:'address',club,phase:clock/1850+g.id*.37,ball,bag:walked};
+    }
     const duration=g.shotDuration||2,cycle=clamp((duration-g.wait+fraction)/duration);
-    // The swing leads, then the airborne ball and the finish overlap.
+    // The swing leads, then the airborne ball and the finish overlap. The ball leaves exactly at impact.
     const strikeAt=club==='putter'?.33:.41;
-    const swing=cycle<strikeAt?impact*cycle/strikeAt:Math.min(1,impact+(cycle-strikeAt)*(club==='putter'?1.08:1.2));
+    const swing=cycle<strikeAt?guestBackswing(cycle/strikeAt,club):Math.min(1,impact+(cycle-strikeAt)*(club==='putter'?1.08:1.6));
     const flight=clamp((cycle-strikeAt)/(.96-strikeAt));
-    return {...at,heading:angle,action:'swing',club,phase:swing,ball:ballAt(ball,target,club,flight,g.shotCurve||0)};
+    return {...at,heading:angle,action:'swing',club,phase:swing,ball:ballAt(ball,target,club,flight,g.shotCurve||0),bag:walked};
+  }
+  // Guests' swing rhythm up to impact (u runs 0 to 1): an unhurried takeaway, a held top so the
+  // shape registers, then a quick downswing into the ball. Putts keep an even pendulum.
+  function guestBackswing(u,club){
+    if(club==='putter')return impact*u;
+    if(u<.55)return top*smooth(u/.55);
+    if(u<.82)return top+.02*(u-.55)/.27;
+    const k=(u-.82)/.18;return mix(top+.02,impact,k*k);
   }
   function backswing(elapsed,club){
     const t=clamp(elapsed/(club==='putter'?320:530));return top*t*t*(3-2*t);
