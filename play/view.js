@@ -287,6 +287,20 @@
           if(n<2){c.fillStyle=BLADE[1];c.fillRect(bx-1,by-2,1,2);c.fillStyle=BLADE[2];c.fillRect(bx-1-(lean<0?1:0),by-3,1,1)}
         }
       }
+      // Pot bunkers: a deep, shadowed floor and a stacked sod wall around the far rim.
+      if(G.s.pots)for(const pk in G.s.pots){
+        const [pi,pj]=pk.split(',').map(Number);
+        if(pi<fx0-1||pi>fx1||pj<fy0-1||pj>fy1)continue;
+        const q=proj(pi+.5,pj+.5),cx=Math.round(q.x)-left,cy=Math.round(q.y)-top;
+        if(cx<-14||cx>chunkW+14||cy<-10||cy>chunkH+10)continue;
+        for(let yy=-3;yy<=3;yy++)for(let xx=-7;xx<=7;xx++){const d=(xx*xx)/49+(yy*yy)/9;if(d>1)continue;
+          c.fillStyle=d>.62?'#d2b06c':yy<0?'#b99654':'#c7a361';c.fillRect(cx+xx,cy+yy+1,1,1)}
+        for(let xx=-8;xx<=8;xx++){const yTop=Math.round(-Math.sqrt(Math.max(0,1-(xx*xx)/64))*4);
+          if(yTop>-1)continue;
+          c.fillStyle='#55693a';c.fillRect(cx+xx,cy+yTop-1,1,1);
+          c.fillStyle='#6d5433';c.fillRect(cx+xx,cy+yTop,1,1);
+          c.fillStyle=(xx&1)?'#4a5c31':'#5e4a2e';c.fillRect(cx+xx,cy+yTop+1,1,1);}
+      }
       this.ctx.drawImage(patch,left-this.left,top-this.top);this.ready.add(key);
     }
     makeGrid(){

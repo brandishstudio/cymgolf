@@ -474,7 +474,7 @@
   }
   function entry(pos){
     const k=A.key(pos.x,pos.y);
-    return {key:k,tile:s.tiles[k]??null,hasProp:Object.hasOwn(s.props,k),prop:s.props[k]??null,bridge:!!s.bridges[k]};
+    return {key:k,tile:s.tiles[k]??null,hasProp:Object.hasOwn(s.props,k),prop:s.props[k]??null,bridge:!!s.bridges[k],pot:!!s.pots?.[k]};
   }
   function canBuild(x,y){
     return A.valid(x,y)&&!A.oceanAt(x,y)&&!A.protectedArea(s,x,y);
@@ -527,7 +527,7 @@
     if(kind==='water'&&requests.active==='water')return {error:'The water district agreement bars new ponds today.'};
     const terrain=tool.tab==='terrain'&&!tool.prop, clear=kind==='erase';
     if(!terrain&&!clear&&surface==='water'&&!['waterfall','duckling','reeds'].includes(kind))return {error:'Scenery needs dry ground.'};
-    if((terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
+    if((kind==='pot'&&s.pots?.[k]&&!existing)||(terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
     // Clearing scenery the club bought is free and gives back 30% of its price, so
     // moving it means clearing it here and building it again somewhere else.
     // Amenity buildings count too. Generated trees and rocks were free, so no refund.
@@ -540,7 +540,9 @@
     if(terrain||clear){
       const wasBridge=!!s.bridges[k];
       if(kind==='path'&&(surface==='water'||wasBridge))s.bridges[k]=true;else delete s.bridges[k];
-      s.tiles[k]=clear?(wasBridge?'water':'rough'):kind;s.props[k]=null;
+      // A pot bunker is bunker sand plus a pot flag, so everything that knows bunkers still works.
+      s.tiles[k]=clear?(wasBridge?'water':'rough'):kind==='pot'?'bunker':kind;s.props[k]=null;
+      if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
     else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
     spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y));return {ok:true,refund};
@@ -579,6 +581,7 @@
       if(e.tile===null)delete s.tiles[e.key];else s.tiles[e.key]=e.tile;
       if(e.hasProp)s.props[e.key]=e.prop;else delete s.props[e.key];
       if(e.bridge)s.bridges[e.key]=true;else delete s.bridges[e.key];
+      if(e.pot)(s.pots ||= {})[e.key]=true;else if(s.pots)delete s.pots[e.key];
     }
     let reservedRefund=0;
     for(const [id,amount] of Object.entries(last.projectRefunds||{})){
@@ -745,8 +748,8 @@
   function guestClub(ball,pin,lie=A.material(s,ball.x,ball.y)){
     const yards=A.distance(ball,pin)*A.YARDS;
     if(lie==='green'||yards<20)return 'putter';
-    if(lie==='bunker'||yards<85)return 'wedge';
-    return yards>170&&!['rough','bush','fescue','heather'].includes(lie)?'driver':'iron';
+    if(lie==='bunker'||lie==='pot'||yards<85)return 'wedge';
+    return yards>170&&!['rough','bush','fescue','heather','bunker','pot'].includes(lie)?'driver':'iron';
   }
   const marshal=s.marshal ||= {hired:false,actions:0,status:'Watching for backups'};
   contro=window.FairControversy.create(s,{money,spend,note,message,save:()=>save(),regulars,drivingRange:()=>drivingRange(),unlocked:()=>club.unlocked(),
@@ -766,7 +769,7 @@
   }
   function guestShotDistance(g,hole,lie,style,roll){
     const distance=A.distance(g.ball,hole.pin);
-    const reach=lie==='bunker'?2.8:lie==='bush'?3:lie==='heather'?3.4:lie==='fescue'?4:lie==='rough'?4.8:7.5;
+    const reach=lie==='pot'?2:lie==='bunker'?2.8:lie==='bush'?3:lie==='heather'?3.4:lie==='fescue'?4:lie==='rough'?4.8:7.5;
     return distance<1.35?distance:Math.min(distance*(.68+roll*.24),
       reach*slopeFactor(g.ball,hole.pin)*style.range*(.8+roll*.4));
   }
@@ -967,7 +970,8 @@
       const travel=shot.range===1?normalTravel:Math.min(A.distance(g.ball,shot.aim),normalTravel*shot.range);
       let p={x:g.ball.x+Math.cos(angle)*travel,y:g.ball.y+Math.sin(angle)*travel};
       // Into the green golfers play for the roll: they land it short by about the run-out they expect.
-      if(shotClub!=='putter'&&A.distance(shot.aim,hole.pin)<.5){
+      if(lie==='pot'&&shotClub!=='putter'&&Math.random()<.22)p={x:g.ball.x+Math.cos(angle)*.12,y:g.ball.y+Math.sin(angle)*.12};
+      else if(shotClub!=='putter'&&A.distance(shot.aim,hole.pin)<.5){
         const expect=(ROLL[A.material(s,p.x,p.y)]??0)*(shotClub==='wedge'?.45:shotClub==='driver'?1.3:1);
         if(expect>0){const t2=travel/(1+expect);p={x:g.ball.x+Math.cos(angle)*t2,y:g.ball.y+Math.sin(angle)*t2}}
       }
@@ -1201,7 +1205,7 @@
   }
   function clubRange(club,lie){
     const c=A.clubs.find(c=>c.id===club)||A.clubs[0];
-    const factor=lie==='heather'?.6:lie==='fescue'?.72:lie==='bunker'?(club==='wedge'?.64:club==='putter'?.2:.4):lie==='bush'?(club==='putter'?.25:.55):lie==='rough'?(club==='putter'?.36:.83):lie==='fringe'?(club==='putter'?.72:.94):lie==='tee'&&club==='driver'?1.02:1;
+    const factor=lie==='heather'?.6:lie==='fescue'?.72:lie==='pot'?(club==='wedge'?.45:club==='putter'?.15:.25):lie==='bunker'?(club==='wedge'?.64:club==='putter'?.2:.4):lie==='bush'?(club==='putter'?.25:.55):lie==='rough'?(club==='putter'?.36:.83):lie==='fringe'?(club==='putter'?.72:.94):lie==='tee'&&club==='driver'?1.02:1;
     return c.yards*factor;
   }
   function recommend(){
@@ -1258,7 +1262,7 @@
   const ROLL={tee:.10,fairway:.12,path:.12,fringe:.07,green:.05,rough:.025,fescue:.01,heather:.01,bunker:0};
   const FRICTION={tee:1,fairway:1,path:.8,green:1.15,fringe:1.6,rough:4,fescue:9,heather:9};
   const LOST_SHRUBS=new Set(['gorse','cactus']),BUSHES=new Set(['creosote','bush','hawthorn']),TALL_GRASS=new Set(['marram']);
-  const LIE_SPREAD={rough:1.28,fescue:1.35,heather:1.45,bunker:1.5,bush:1.5};
+  const LIE_SPREAD={rough:1.28,fescue:1.35,heather:1.45,bunker:1.5,bush:1.5,pot:1.8};
   function shrubAt(p){
     if(!p||!A.valid(p.x,p.y))return null;
     const k=A.key(p.x,p.y),prop=k in s.props?s.props[k]:A.baseProps[k];
@@ -1267,6 +1271,7 @@
   }
   function lieAt(p){
     const m=A.material(s,p.x,p.y);
+    if(m==='bunker'&&s.pots?.[A.key(p.x,p.y)])return 'pot';
     if(['water','outside','green','tee','bunker','path'].includes(m))return m;
     const shrub=shrubAt(p);
     if(shrub&&BUSHES.has(shrub))return 'bush';
@@ -1360,13 +1365,16 @@
     const hard=s.swingMode==='three';
     const D=diff(),err=hard?skew:Math.sign(skew)*Math.max(0,(Math.abs(skew)-D.zone)/(1-D.zone));
     const mishit=!putt&&Math.abs(skew)>D.mis?(Math.abs(skew)-D.mis)/(1-D.mis):0;
-    const lieVar=lie==='bunker'||lie==='bush'?1.6:['rough','fescue','heather'].includes(lie)?1.3:1;
+    const lieVar=lie==='pot'?1.8:lie==='bunker'||lie==='bush'?1.6:['rough','fescue','heather'].includes(lie)?1.3:1;
     const scatter=(putt?.018:club==='driver'?.06:club==='iron'?.045:.04)*D.spread*lieVar*(1+Math.abs(err)*1.5)*gauss();
     const tangent=putt?angle:angle+err*(hard?2:1)*(club==='driver'?.24:.17)*lieSpread(lie)*(.65+power*.55)+scatter;
     const spread=Math.max(.6,1+(putt?.07:club==='driver'?.06:club==='iron'?.06:.08)*D.dist*lieVar*gauss());
     const distance=max*slopeFactor(from,aimAt)*power*(putt?1+err*(hard?.35:.3):1-Math.abs(err)*(hard?.12:.06))*spread*(mishit?.7-.3*mishit:1)/A.YARDS;
     const putted=putt?puttPath(from,tangent,distance):null;
     let landed=putt?{...putted.end}:windLanding(from,{x:from.x+Math.cos(tangent)*distance,y:from.y+Math.sin(tangent)*distance},club,D.wind*(club==='driver'?1.15:1));
+    // The steep sod face of a pot bunker sometimes throws the ball straight back down.
+    let faced=false;
+    if(lie==='pot'&&!putt&&Math.random()<(err===0?.15:.4)*Math.min(1.3,D.spread/1.5)){faced=true;landed={x:from.x+Math.cos(tangent)*.12,y:from.y+Math.sin(tangent)*.12}}
     let mat=A.material(s,landed.x,landed.y),msg='',penalty=false,holed=false;
     const clipped=disasters.strike(from,landed,club)||feedback.survey.treeOnShot(from,landed,club);
     if(clipped){
@@ -1420,6 +1428,7 @@
     const contact=mishit?(skew<0?'Topped it':'Hit it fat'):(hard?Math.abs(err)<.09:err===0)?'Square contact':err<0?'Pulled left':'Pushed right';
     if(lipped&&!holed)msg='Lipped out. '+msg;
     if(gimme)msg='Inside 3 ft, that\'s a gimme. '+msg;
+    if(faced&&!holed)msg='Caught the face of the pot bunker. '+msg;
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
     r.message=msg;touch();save();try{window.FairTrack&&window.FairTrack.active('shot')}catch{}return {from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
   }

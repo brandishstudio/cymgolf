@@ -861,6 +861,14 @@
       face(outline.map(([u,v])=>[u*.95,v*.95-.05]),'#e2c98e');
       face([[-.70,.07],[-.59,-.39],[-.38,-.58],[.16,-.6],[.47,-.44],[.13,-.39],[-.2,-.41],[-.47,-.24],[-.48,.03]],'#f4dfa6');
       [[-.3,.23],[-.1,.3],[.22,-.23],[.04,-.34],[.53,.46]].forEach(([u,v])=>p.dot(...project(u,v),'#bfaa77'));
+    } else if(kind==='pot'){
+      // A small round pot with a revetted sod wall on the far side.
+      const ring=[];for(let k=0;k<16;k++){const t=k/16*Math.PI*2;ring.push([Math.cos(t)*.6,Math.sin(t)*.6])}
+      face(ring,'#5d4a2e');
+      face(ring.map(([u,v])=>[u*.86,v*.86+.04]),'#4f6334');
+      face(ring.map(([u,v])=>[u*.7,v*.7+.1]),'#d9bb7c');
+      face(ring.map(([u,v])=>[u*.5,v*.5+.16]),'#c09c5a');
+      [[-.2,.25],[.1,.32],[.18,.12]].forEach(([u,v])=>p.dot(...project(u,v),'#e8d097'));
     } else if(kind==='water'){
       face([[-1,-1],[.15,-1],[-.15,-.73],[-.02,-.62],[-.4,-.62],[-.67,-.38],[-.79,-.34],[-1,.03]],'#8db8a4');
       [[-.53,-.60,4],[-.53,-.05,5],[.01,.41,4],[.28,-.23,5],[.64,.38,3]].forEach(([u,v,l],i)=>{const [x,y]=project(u,v);p.box(x,y,l,1,i%2?'#9bcfc1':'#b8dcd0');});

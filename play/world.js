@@ -170,6 +170,7 @@
       names:{flowers:['Dune wildflowers','Bird’s-foot trefoil and wild thyme that carpet the fixed dunes.'],rock:['Stone outcrop','A low outcrop of weathered coastal stone.']}}
   });
   function toolAllowed(terrain,id){
+    if(id==='pot')return terrain==='links';
     const rules=flora[terrain];
     if(NATURAL.has(id))return rules?rules.natural.includes(id):LEGACY_NATURAL.includes(id);
     return !rules?.surfacesHidden?.includes(id);
@@ -598,6 +599,7 @@
     fairway:{name:'Fairway',cost:60,tab:'terrain',hint:'Short, striped grass gives golfers a clean lie.'},
     rough:{name:'Rough',cost:20,tab:'terrain',hint:'Natural grass slows the ball and costs little to maintain.'},
     bunker:{name:'Bunker',cost:90,tab:'terrain',hint:'A sand trap rewards golfers who place their shots well.'},
+    pot:{name:'Pot bunker',cost:140,tab:'terrain',hint:'A small, deep links bunker with a steep sod face. Hard to escape, and its face sometimes throws the ball straight back.'},
     water:{name:'Water',cost:150,tab:'terrain',hint:'A water hazard adds risk. A splash costs a stroke.'},
     path:{name:'Cart path',cost:35,tab:'terrain',hint:'Connect holes with rounded cart paths. Land costs $35 per tile. Over water, a wooden bridge is built automatically for $180 per tile. Hover to preview the total brush cost. Clear a bridge to restore the water.'},
     green:{name:'Green',cost:100,tab:'terrain',hint:'Smooth turf lets golfers use a putter.'},
@@ -675,7 +677,7 @@
     {id:'driver',name:'Driver',yards:255}, {id:'iron',name:'7 iron',yards:158},
     {id:'wedge',name:'Wedge',yards:82}, {id:'putter',name:'Putter',yards:30}
   ];
-  const lies={fescue:'Tall fescue',heather:'Heather',fairway:'Fairway',rough:'Rough',fringe:'First cut',green:'Green',tee:'Tee box',bunker:'Bunker',water:'Water',path:'Cart path',outside:'Out of bounds',bush:'Bush'};
+  const lies={fescue:'Tall fescue',heather:'Heather',fairway:'Fairway',rough:'Rough',fringe:'First cut',green:'Green',tee:'Tee box',bunker:'Bunker',water:'Water',path:'Cart path',outside:'Out of bounds',bush:'Bush',pot:'Pot bunker'};
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
