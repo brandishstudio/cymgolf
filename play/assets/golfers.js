@@ -20,12 +20,15 @@
     });palettes.set(hex,out);return out;
   }
   class Model {
-    constructor(angle){
+    // mirror -1 draws a left-handed figure (the side axis is flipped); tall stretches the figure upward.
+    constructor(angle,mirror=1,tall=1){
       this.right=(Math.cos(angle)-Math.sin(angle))*Math.SQRT1_2;
       this.front=(Math.cos(angle)+Math.sin(angle))*Math.SQRT1_2;
+      this.mirror=mirror;this.tall=tall;
     }
-    project([f,s,z]){
-      const east=this.right*f-this.front*s,toward=this.front*f+this.right*s;
+    project(p){return this.raw([p[0],p[1]*this.mirror,p[2]])}
+    raw([f,s,z]){
+      z*=this.tall;const east=this.right*f-this.front*s,toward=this.front*f+this.right*s;
       return [anchorX+detail*east,anchorY+detail*(toward*.5-z),toward+z*.5];
     }
     shadow(rx,ry){
@@ -48,12 +51,14 @@
       }
     }
     face(poly,material){
+      // A mirrored figure flips each face's winding, so reverse it to keep the outside facing out.
+      if(this.mirror<0)poly=poly.map(([f,s,z])=>[f,-s,z]).reverse();
       const [a,b,c]=poly,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
       const nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
       const sideways=this.right*nx-this.front*ny,toward=this.front*nx+this.right*ny;
       if(toward+nz*.5<-.001)return;
       const light=(-.45*sideways+.26*toward+.85*nz)/(Math.hypot(nx,ny,nz)||1);
-      const color=palette(material)[light>.58?3:light>.12?2:light>-.35?1:0],p=poly.map(pt=>this.project(pt));
+      const color=palette(material)[light>.58?3:light>.12?2:light>-.35?1:0],p=poly.map(pt=>this.raw(pt));
       for(let i=1;i<p.length-1;i++)this.triangle(p[0],p[i],p[i+1],color);
     }
     solid(bottom,top,material){
@@ -84,10 +89,17 @@
     }
     dot(p,r,material){this.tube(p,p,r,r,material)}
   }
-  const shirts=['d16b4f','4e9cae','8ba748','e3ab4c','9d74aa','50a18b','c88d69','6c9ec0','ae9060'];
-  const skins=['daa578','ac7854','c58c64','e8ba89','b27c57'];
-  const trousers=['637669','566a70','536359','667576'];
-  const caps=['f3e4ba','dd9472','e5ddd0','f2cb76','f5e9cd','9fbcac'];
+  const shirts=['d16b4f','4e9cae','8ba748','e3ab4c','9d74aa','50a18b','c88d69','6c9ec0','ae9060','e6e2d6','d9849b','3f6e8f','b5c95a'];
+  const skins=['daa578','ac7854','c58c64','e8ba89','b27c57','8a5a3c','f0c9a0'];
+  const trousers=['637669','566a70','536359','667576','c3ae84','3f4f6e','e4e0d2','8e4a42','7d8b5f'];
+  const caps=['f3e4ba','dd9472','e5ddd0','f2cb76','f5e9cd','9fbcac','2f3f5c','c8503f'];
+  const hairs=['3b2a20','6b4a2e','a8794a','d8c08a','8f8a82','e6e1d6','2a2422'];
+  const vests=['2f3f5c','6f2f3a','4a6b4a','c9b48a','3d3d3d','e8e2cf'];
+  // Body types (height, girth) and outfit styles (hat, shorts, vest). A golfer's look comes from
+  // FairMotion.lookFor, so each golfer keeps theirs.
+  const BUILDS=[[1,1],[1.11,.86],[.89,1.06],[1,1.42],[1.05,.8],[.94,1.24]];
+  const STYLES=[{hat:'cap'},{hat:'cap',shorts:1},{hat:'visor',vest:1},{hat:'bucket',shorts:1},{hat:'none'},{hat:'cap',vest:1},{hat:'visor',shorts:1},{hat:'bucket'}];
+  let look=STYLES[0],girth=1,skinIndex=0,carrying=true;
   // Caddies on the links wear all-white jumpsuits and caps.
   let outfit=null;const CADDIE={shirt:'f7f6ef',pants:'eeede4',cap:'f7f6ef'};
   const shoe='f4ebd4',sole='4e635c',metal='c4d0ca',steel='657974',leather='3c504c',glove='f6ebd4';
@@ -100,9 +112,19 @@
     m.dot(at(1.24,0,.37),.5,skin);m.dot(at(-.23,1.24,.24),.38,skin);m.dot(at(-.23,-1.24,.24),.38,skin);
     m.dot(at(1.12,.79,.69),.24,'635344');m.dot(at(1.12,-.79,.69),.24,'635344');
     m.box(at(-1.04,0,.22),.95,2.22,1.25,yaw,'715846');
-    m.solid(layer(-.1,1.28,1.64,1.52),layer(-.2,2.35,1.16,1.24),cap);
-    m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.57,1.71,1.50),cap);
-    m.box(at(-1.55,0,1.30),.4,1.26,.34,yaw,'8d9278');
+    const hat=outfit?'cap':look.hat,hair=hairs[(v*3+1)%hairs.length];
+    if(hat==='cap'){
+      m.solid(layer(-.1,1.28,1.64,1.52),layer(-.2,2.35,1.16,1.24),cap);
+      m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.57,1.71,1.50),cap);
+      m.box(at(-1.55,0,1.30),.4,1.26,.34,yaw,'8d9278');
+    }else if(hat==='visor'){
+      m.solid(layer(-.12,1.25,1.5,1.42),layer(-.24,2.05,1.04,1.06),hair);
+      m.solid(layer(-.1,1.28,1.66,1.54),layer(-.1,1.62,1.66,1.54),cap);
+      m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.50,1.71,1.50),cap);
+    }else if(hat==='bucket'){
+      m.solid(layer(-.06,1.30,1.62,1.52),layer(-.1,2.25,1.30,1.24),cap);
+      m.solid(layer(.02,1.12,2.05,1.95),layer(.02,1.42,1.98,1.88),cap);
+    }else m.solid(layer(-.12,1.05,1.46,1.38),layer(-.26,2.0,1.06,1.06),hair);
   }
   function shoeAt(m,at,yaw){
     const toe=turn(at,.45,0,.09,yaw);
@@ -154,7 +176,11 @@
     }else m.box(offset(tip,0,0,-.12),club==='putter'?.61:.53,club==='putter'?1.78:1.22,.52,yaw,steel);
   }
   function limbs(m,hip,knee,ankle,pants,yaw){
-    m.tube(hip,knee,1.02,.72,pants);m.tube(knee,offset(ankle,0,0,1.07),.72,.55,pants);
+    const w=Math.sqrt(girth),shorts=!outfit&&look.shorts;
+    if(shorts){
+      const hem=blend(hip,knee,.82);m.tube(hip,hem,1.08*w,.86*w,pants);
+      m.tube(hem,knee,.7,.66,skins[skinIndex%skins.length]);m.tube(knee,offset(ankle,0,0,1.07),.66,.5,skins[skinIndex%skins.length]);
+    }else{m.tube(hip,knee,1.02*w,.72*w,pants);m.tube(knee,offset(ankle,0,0,1.07),.72*w,.55*w,pants)}
     m.tube(offset(ankle,0,0,1.30),offset(ankle,0,0,.72),.52,.51,'d9dfc6');shoeAt(m,ankle,yaw);
   }
   function arm(m,shoulder,elbow,hand,shirt,skin,gloved){
@@ -163,10 +189,11 @@
   }
   function body(m,waist,chest,hipYaw,chestYaw,v){
     const shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
-    m.jacket(offset(waist,0,0,-.65),[1.15,1.65],hipYaw,offset(waist,0,0,.55),[1.28,1.66],hipYaw,pants);
-    m.jacket(offset(waist,0,0,.26),[1.33,1.68],hipYaw,offset(waist,0,0,.72),[1.33,1.72],hipYaw,'495b54');
-    m.jacket(offset(waist,0,0,.67),[1.33,1.69],hipYaw,chest,[1.39,2.10],chestYaw,shirt);
-    m.jacket(chest,[1.38,2.08],chestYaw,offset(chest,0,0,.79),[.83,1.23],chestYaw,shirt);
+    const torso=!outfit&&look.vest?vests[v%vests.length]:shirt,G=girth,W=Math.pow(girth,.8),C=Math.pow(girth,.65);
+    m.jacket(offset(waist,0,0,-.65),[1.15*G,1.65*W],hipYaw,offset(waist,0,0,.55),[1.28*G,1.66*W],hipYaw,pants);
+    m.jacket(offset(waist,0,0,.26),[1.33*G,1.68*W],hipYaw,offset(waist,0,0,.72),[1.33*G,1.72*W],hipYaw,'495b54');
+    m.jacket(offset(waist,0,0,.67),[1.33*G*1.03,1.69*W],hipYaw,chest,[1.39*C,2.10*C],chestYaw,torso);
+    m.jacket(chest,[1.38*C,2.08*C],chestYaw,offset(chest,0,0,.79),[.83,1.23],chestYaw,torso);
     const collar=turn(chest,.30,0,.79,chestYaw);m.box(collar,1.46,1.59,.45,chestYaw,'e8e4c9');
     m.tube(turn(collar,.59,0,-.81,chestYaw),turn(collar,.71,0,-.05,chestYaw),.21,.22,'e1dac0');
   }
@@ -181,9 +208,10 @@
     const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
     if(action==='rest'){
       const waist=[0,0,6.22],chest=[.13,0,10.80],breathe=Math.sin(t*tau)*.10;
+      if(bagDown)bag(m,[-1.1,-2.9,.3],[-2.2,-3.9,4.4],v);
       for(const side of [-1,1]){
         limbs(m,[0,side*.94,6.20],[.10,side*1.05,3.48],[0,side*1.10,.04],pants,-.10*side);
-        arm(m,[.12,side*1.67,10.81],[.25,side*1.95,8.62],side<0?[.55,-2.10,7.12]:[1.49,2.44,7.32],shirt,skin,side<0);
+        arm(m,[.12,side*1.67*Math.pow(girth,.4),10.81],[.25,side*1.95,8.62],side<0?[.55,-2.10,7.12]:[1.49,2.44,7.32],shirt,skin,side<0);
       }
       body(m,waist,chest,0,0,v);head(m,[.20,0,13.77+breathe],0,v);
       clubDraw(m,[1.49,2.44,7.32],[2.23,2.83,.34],club);return;
@@ -198,13 +226,15 @@
         const foot=[2.89*stride,side*1.00,.06+1.52*lift];
         const hip=turn(waist,0,side*1.02,-.3,hipYaw),knee=[.43+stride*1.42+1.25*lift,side*.99,3.53+bob+.63*lift];
         limbs(m,hip,knee,foot,pants,-.07*side);
-        const sh=turn(chest,0,side*1.74,-.02,chestYaw),el=[-.21-stride*1.22,side*2.02,8.75+bob];
+        const sh=turn(chest,0,side*1.74*Math.pow(girth,.4),-.02,chestYaw),el=[-.21-stride*1.22,side*2.02,8.75+bob];
         const hand=[.37-stride*2.05,side*2.06,7.27+bob+.45*Math.abs(stride)];
         arm(m,sh,el,hand,shirt,skin,side<0);
       }
       body(m,waist,chest,hipYaw,chestYaw,v);
-      const bottom=[-2.0,.97,4.8+bob],top=[-1.41,2.05,10.48+bob-.20*wave];bag(m,bottom,top,v);
-      m.tube(turn(chest,1.19,-.93,.16,chestYaw),turn(waist,1.01,1.18,.87,hipYaw),.25,.27,'d3bc8e');
+      if(carrying){
+        const bottom=[-2.0,.97,4.8+bob],top=[-1.41,2.05,10.48+bob-.20*wave];bag(m,bottom,top,v);
+        m.tube(turn(chest,1.19,-.93,.16,chestYaw),turn(waist,1.01,1.18,.87,hipYaw),.25,.27,'d3bc8e');
+      }
       head(m,[.45,0,13.75+bob*.5],-.07*wave,v);return;
     }
     const swinging=action==='swing',setting=action==='setup',pose=swingPose(club,swinging?t:0),waggle=swinging||setting?0:Math.sin(t*tau);
@@ -228,7 +258,7 @@
     const carryHands=[.3,1.1,7.2],carryTip=[1.4,2.8,.4];
     const hands=blend(carryHands,offset(pose.hands,0,0,.07*waggle),low),tip=blend(carryTip,offset(pose.tip,.17*waggle,0,Math.abs(waggle)*.21),low);
     for(const side of [-1,1]){
-      const shoulder=turn(chest,0,side*1.72,0,chestYaw),hand=offset(hands,-side*.26,-side*.16,side<0?.27:-.12);
+      const shoulder=turn(chest,0,side*1.72*Math.pow(girth,.4),0,chestYaw),hand=offset(hands,-side*.26,-side*.16,side<0?.27:-.12);
       const elbow=offset(blend(shoulder,hand,.53),side>0?-.76:.15,.40,side>0?-.45:-.19);
       arm(m,shoulder,elbow,hand,shirt,skin,side<0);
     }
@@ -304,8 +334,11 @@
     const p=anim.phase||0,frame=mode==='swing'||mode==='setup'?Math.round(clamp(p,0,1)*steps):Math.floor(((p%1+1)%1)*steps);
     const steer=mode==='ride'?Math.round(clamp(anim.steer||0,-.52,.52)*4):0;
     // Walk stride amplitude in quarters (shortened first and last steps), and whether the bag is set down.
-    const amp=mode==='walk'?Math.round(clamp(anim.amp??1,0,1)*4)/4:1,bagDown=!!anim.bag&&(mode==='swing'||mode==='address'||mode==='setup');
-    const key=[kind,v,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0].join('/');
+    const amp=mode==='walk'?Math.round(clamp(anim.amp??1,0,1)*4)/4:1,bagDown=!!anim.bag&&(mode==='swing'||mode==='address'||mode==='setup'||mode==='rest');
+    // Per-golfer look: left-handed (mirrored), body type, outfit style and a wider color pick.
+    const person=kind==='golfer'||kind==='caddie',lefty=person&&!!anim.lefty,build=person?((anim.build|0)%BUILDS.length+BUILDS.length)%BUILDS.length:0;
+    const style=kind==='golfer'?((anim.style|0)%STYLES.length+STYLES.length)%STYLES.length:0,tone=kind==='golfer'&&anim.tone!=null?Math.abs(anim.tone|0)%997:v,carry=anim.carry!==false;
+    const key=[kind,tone,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0,lefty?1:0,build,style,carry?1:0].join('/');
     let slot=cache.get(key),fresh=slot===undefined;
     if(fresh)slot=allocate(key);else{cache.delete(key);cache.set(key,slot)}
     const sheetIndex=Math.floor(slot/(sheetSide*sheetSide)),sx=(slot%sheetSide)*width,sy=(Math.floor(slot/sheetSide)%sheetSide)*height;
@@ -316,8 +349,10 @@
     const atlas=sheets[sheetIndex];
     if(fresh){
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
-      depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings);
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,v,mode,frame/steps,club,amp,bagDown);outfit=null}
+      depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,BUILDS[build][0]);
+      look=STYLES[style];girth=BUILDS[build][1];skinIndex=tone;carrying=carry;
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
+      look=STYLES[0];girth=1;carrying=true;
       atlas.ctx.putImageData(image,sx,sy);
     }
     const k=scale/detail,old=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;

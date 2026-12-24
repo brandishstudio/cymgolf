@@ -176,6 +176,7 @@
       }
       // The beverage cart stops at the edge of a green rather than driving onto it.
       const stopAt=cart.path.firstOff!=null?Math.max(0,Math.min(cart.path.length,cart.path.firstOff-.25)):cart.path.length;
+      cart.stopAt=stopAt;
       if(cart.distance>=stopAt){cart.path=null;cart.stop=2;return}
       cart.distance=Math.min(stopAt,cart.distance+(links()?.55:.96));
       const at=motion.onPath(cart.path,cart.distance);

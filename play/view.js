@@ -895,7 +895,9 @@
       const cart=G.club.book.cart;
       if(G.club.unlocked()&&G.club.book.outlets.cart.trading){
         const t=G.phaseProgress,x=(cart.prevX??cart.x)*(1-t)+cart.x*t,y=(cart.prevY??cart.y)*(1-t)+cart.y*t;
-        if(s.terrain==='links')items.push({x,y,kind:'runner',scale:1,depth:depth(x,y)+.05,walking:!cart.stop&&!!cart.path,heading:cart.heading+turn*Math.PI/2,phase:(cart.distance+t)/.7});
+        // Maya shortens her first and last steps, so she stops on planted feet.
+        const walking=!cart.stop&&!!cart.path,along=cart.distance+t*.55,amp=walking?Math.max(0,Math.min(1,.25+along/.45,((cart.stopAt??cart.path.length)-along)/.5)):0;
+        if(s.terrain==='links')items.push({x,y,kind:'runner',scale:1,depth:depth(x,y)+.05,amp,heading:cart.heading+turn*Math.PI/2,phase:(cart.distance+t)/.7});
         else items.push({x,y,kind:'beverageCart',variant:2,scale:1.15,depth:depth(x,y)+.05,
           anim:{action:cart.stop?'park':'ride',heading:cart.heading+turn*Math.PI/2,phase:cart.distance+t}});
       }
@@ -930,13 +932,23 @@
         const react=!riding&&(pose.action==='rest'||pose.action==='address')?G.chatter.pose(g):null;
         const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
         if(react)pose.action='rest';
-        items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2}});
+        items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2,...(g.caddie?{carry:false,bag:false}:{})}});
         if(g.caddie&&!riding&&!(g.phase||'').startsWith('range')&&!(g.phase||'').startsWith('putt')){
           // Links caddies walk a step behind and to the side, then stand off the golfer's shoulder for shots.
-          const hd=pose.heading||0,walking=pose.action==='walk',back=walking?.55:.15,side=walking?.4:.85;
-          const cx=pose.x-Math.cos(hd)*back+Math.cos(hd+Math.PI/2)*side,cy=pose.y-Math.sin(hd)*back+Math.sin(hd+Math.PI/2)*side;
-          const look=walking?hd:Math.atan2(pose.y-cy,pose.x-cx);
-          items.push({x:cx,y:cy,kind:'caddie',variant:(g.variant+5)%12,scale:M.guestScale,depth:depth(cx,cy)+.04,anim:{action:walking?'walk':'rest',heading:look+turn*Math.PI/2,phase:walking?(pose.phase||0)+.5:0}});
+          // While the golfer settles in, the caddie walks around their side from a step behind to the spot
+          // across the ball. Worked out from the way the golfer's body faces, so nothing jumps when the setup starts.
+          const k=pose.settle??(pose.action==='walk'?0:1),ease=k*k*(3-2*k),hand=pose.lefty?-1:1,moving=k<1;
+          const F=pose.action==='walk'?(pose.heading||0):(pose.heading||0)+hand*Math.PI/2;
+          const a=(2.51+(.17-2.51)*ease)*hand,r=.68+(.86-.68)*ease;
+          const cx=pose.x+Math.cos(F+a)*r,cy=pose.y+Math.sin(F+a)*r;
+          const toGolfer=Math.atan2(pose.y-cy,pose.x-cx),tangent=F+a-hand*Math.PI/2;
+          const turnTo=(x,y,t)=>x+Math.atan2(Math.sin(y-x),Math.cos(y-x))*t;
+          const look=k===0?F:turnTo(tangent,toGolfer,Math.max(0,Math.min(1,(k-.7)/.3)));
+          // At a full shot the caddie sets the bag down; on the green it stays on the shoulder.
+          const putt=pose.club==='putter'||g.phase==='putt';
+          const anim=moving||putt?{action:'walk',amp:moving?(pose.action==='walk'&&k===0?(pose.amp??1):.25):0,heading:look+turn*Math.PI/2,phase:(pose.phase||0)+.5}
+            :{action:'rest',bag:true,heading:look+turn*Math.PI/2,phase:0};
+          items.push({x:cx,y:cy,kind:'caddie',variant:(g.variant+5)%12,scale:M.guestScale,depth:depth(cx,cy)+.04,anim});
         }
         this.guestHits.push({x:sx,y:sy-7*cam.scale,w:Math.max(7,cam.scale*(riding?9:5)),h:Math.max(9,cam.scale*9),g});
         if(g.id===thoughtId)thinker={g,p:gp};
@@ -1012,7 +1024,7 @@
           c.fillStyle='#fffce2';c.fillRect(x-item.scale,y-2.2*item.scale,2.1*item.scale,1.8*item.scale);
         }else if(item.kind==='runner'){
           // Maya on foot with a shoulder cooler on the walked links.
-          art.draw(c,'golfer',p.x,p.y,item.scale,5,{action:item.walking?'walk':'rest',heading:item.heading,phase:item.phase});
+          art.draw(c,'golfer',p.x,p.y,item.scale,5,{action:'walk',amp:item.amp,carry:false,heading:item.heading,phase:item.phase});
           const x=Math.round(p.x),y=Math.round(p.y);
           c.fillStyle='#1f5f8b';c.fillRect(x+2,y-11,5,4);c.fillStyle='#e9f1f4';c.fillRect(x+2,y-12,5,1);c.fillStyle='#5a3b26';c.fillRect(x+1,y-16,1,5);
         }else if(item.kind==='marshal'){
