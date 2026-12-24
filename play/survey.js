@@ -38,11 +38,14 @@
         const [i,j]=key.split(',').map(Number),x=i+.5,y=j+.5;
         if(!A.valid(x,y)||A.houseArea(x,y)||window.FairGame?.disasters?.blocked({x,y}))continue;
         if(state.holes.filter((h,i)=>i>=3||h.rerouted).some(h=>A.pinSurface(x,y,h)))continue;
-        nodes.set(key,{x,y,i,j,neighbors:[],group:-1});
+        // Follow the drawn line of a painted path, which runs off-center on diagonals.
+        nodes.set(key,{x,y,...(state.tiles[key]==='path'?A.pathPoint(state,key):null),i,j,neighbors:[],group:-1});
       }
       for(const p of nodes.values())for(const [dx,dy] of pavedSteps){
         const q=nodes.get((p.i+dx)+','+(p.j+dy));if(!q)continue;
-        if(dx&&dy&&!nodes.has((p.i+dx)+','+p.j)&&!nodes.has(p.i+','+(p.j+dy)))continue;
+        // Painted tiles that touch at a corner are drawn joined, so they count as joined.
+        const painted=state.tiles[p.i+','+p.j]==='path'&&state.tiles[q.i+','+q.j]==='path';
+        if(dx&&dy&&!painted&&!nodes.has((p.i+dx)+','+p.j)&&!nodes.has(p.i+','+(p.j+dy)))continue;
         p.neighbors.push(q);
       }
       const sizes=[];

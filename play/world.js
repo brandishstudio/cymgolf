@@ -448,45 +448,120 @@
       if(baseMaterial(px,py)==='path')basePathCells.add(key(px,py));
     }
   }
+  // Painted cart paths are drawn as one flowing line through their tiles, the same width as the
+  // original paths, instead of filling each tile. The line moves off the tile centers to take the
+  // steps out of a diagonal. Routing, quotes and the survey ask what is at the exact center of a
+  // tile, so that one point always answers path, wherever the line runs.
+  const PATH_HALF=.3,BRIDGE_HALF=.36,PATH_SHIFT=.33,TURF=new Set(['rough','fairway','fringe','fescue','heather']);
+  const SIDES=[[1,0],[0,1],[-1,0],[0,-1]],DIAGONALS=[[1,1],[-1,1],[-1,-1],[1,-1]];
+  let net=null,netLine=new Map(),netTiles=null,netRevision=null;
+  function pathNet(s){
+    const revision=window.FairGame?.revision??null;
+    if(net&&netTiles===s.tiles&&netRevision===revision)return net;
+    netTiles=s.tiles;netRevision=revision;net=new Map();netLine=new Map();
+    const nodes=new Map();
+    for(const [k,paint] of Object.entries(s.tiles))if(paint==='path'){
+      const [i,j]=k.split(',').map(Number);nodes.set(k,{i,j,x:i+.5,y:j+.5,half:s.bridges?.[k]?BRIDGE_HALF:PATH_HALF,links:[],join:null});
+    }
+    if(!nodes.size)return net;
+    const at=(i,j)=>nodes.get(i+','+j);
+    for(const n of nodes.values()){
+      for(const [dx,dy] of SIDES){const o=at(n.i+dx,n.j+dy);if(o)n.links.push(o)}
+      for(const [dx,dy] of DIAGONALS){const o=at(n.i+dx,n.j+dy);if(o&&!at(n.i+dx,n.j)&&!at(n.i,n.j+dy))n.links.push(o)}
+      if(n.links.length<2)n.join=joinBasePath(s,n);
+    }
+    // Three passes of averaging with the neighbors on either side; ends and junctions stay put.
+    for(const n of nodes.values()){n.px=n.x;n.py=n.y}
+    for(let pass=0;pass<3;pass++){
+      for(const n of nodes.values()){
+        const ends=n.join?[...n.links.map(o=>[o.px,o.py]),n.join]:n.links.map(o=>[o.px,o.py]);
+        n.nx=n.px;n.ny=n.py;
+        if(ends.length===2){n.nx=n.px*.5+(ends[0][0]+ends[1][0])*.25;n.ny=n.py*.5+(ends[0][1]+ends[1][1])*.25}
+      }
+      for(const n of nodes.values()){
+        const dx=n.nx-n.x,dy=n.ny-n.y,far=Math.hypot(dx,dy),k=far>PATH_SHIFT?PATH_SHIFT/far:1;
+        n.px=n.x+dx*k;n.py=n.y+dy*k;
+      }
+    }
+    const put=(i,j,piece)=>{const k=i+','+j;let list=net.get(k);if(!list)net.set(k,list=[]);list.push(piece)};
+    const segment=(ax,ay,bx,by,half)=>{
+      const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,piece=[ax,ay,dx,dy,l?1/l:0,half*half];
+      for(let j=Math.floor(Math.min(ay,by)-half);j<=Math.floor(Math.max(ay,by)+half);j++)
+        for(let i=Math.floor(Math.min(ax,bx)-half);i<=Math.floor(Math.max(ax,bx)+half);i++)put(i,j,piece);
+    };
+    const bend=(a,n,b)=>{
+      let ox=a[0],oy=a[1];
+      for(let q=1;q<=6;q++){
+        const t=q/6,u=1-t,x=u*u*a[0]+2*u*t*n.px+t*t*b[0],y=u*u*a[1]+2*u*t*n.py+t*t*b[1];
+        segment(ox,oy,x,y,n.half);ox=x;oy=y;
+      }
+    };
+    for(const n of nodes.values()){
+      const ends=n.links.map(o=>[(n.px+o.px)/2,(n.py+o.py)/2]);if(n.join)ends.push(n.join);
+      netLine.set(n.i+','+n.j,ends.length===2?{x:n.px*.5+(ends[0][0]+ends[1][0])*.25,y:n.py*.5+(ends[0][1]+ends[1][1])*.25}:{x:n.px,y:n.py});
+      if(!ends.length)segment(n.px,n.py,n.px,n.py,n.half+.08);
+      else if(ends.length===1)segment(n.px,n.py,ends[0][0],ends[0][1],n.half);
+      else for(let a=0;a<ends.length;a++)for(let b=a+1;b<ends.length;b++)bend(ends[a],n,ends[b]);
+      // Four tiles in a square (a wide brush) make a paved area, so fill the middle.
+      if(at(n.i+1,n.j)&&at(n.i,n.j+1)&&at(n.i+1,n.j+1))for(const [dx,dy] of [[0,0],[1,0],[0,1],[1,1]])
+        put(n.i+dx,n.j+dy,[n.i+.5,n.j+.5]);
+    }
+    return net;
+  }
+  // Where the drawn path passes through a painted tile, for carts and walkers that follow it.
+  function pathPoint(s,k){pathNet(s);return netLine.get(k)}
+  // The end of a painted path runs on to meet an original path beside it.
+  function joinBasePath(s,n){
+    let best=null,near=1.25;
+    for(const p of paths)for(const [a,b,dx,dy,inv] of p.segments){
+      const t=clamp(((n.x-a)*dx+(n.y-b)*dy)*inv,0,1),x=a+t*dx,y=b+t*dy,d=Math.hypot(x-n.x,y-n.y);
+      if(d<near&&!(s.tiles[key(x,y)]&&s.tiles[key(x,y)]!=='path')){near=d;best=[x,y]}
+    }
+    if(best)return near>.05?best:null;
+    for(const [dx,dy] of SIDES)if(!s.tiles[key(n.x+dx,n.y+dy)]&&baseMaterial(n.x+dx,n.y+dy,s.holes)==='path')return [n.x+dx,n.y+dy];
+    return null;
+  }
+  function pathAt(s,x,y){
+    const list=pathNet(s).get(key(x,y));if(!list)return false;
+    for(const p of list){
+      if(p.length===2){if(x>=p[0]&&x<=p[0]+1&&y>=p[1]&&y<=p[1]+1)return true;continue}
+      const t=clamp(((x-p[0])*p[2]+(y-p[1])*p[3])*p[4],0,1);
+      if((x-p[0]-t*p[2])**2+(y-p[1]-t*p[3])**2<p[5])return true;
+    }
+    return false;
+  }
+  // The ground showing beside a slim path: the original ground, unless the nearest neighboring tile
+  // was painted with turf (a path laid through a painted fairway keeps fairway on both sides).
+  function shoulderMaterial(s,x,y){
+    if(s.bridges?.[key(x,y)])return 'water';
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    let paint=null,near=9;
+    for(const [dx,dy] of [...SIDES,...DIAGONALS]){
+      const beside=s.tiles[(i+dx)+','+(j+dy)];if(!TURF.has(beside))continue;
+      const d=Math.hypot(dx>0?1-u:dx<0?u:0,dy>0?1-v:dy<0?v:0);
+      if(d<near){near=d;paint=beside}
+    }
+    const base=baseMaterial(x,y,s.holes);
+    return base==='path'?base:paint||base;
+  }
   // Painted surfaces get rounded corners so square tiles read as natural shapes.
   const SMOOTH=new Set(['bunker','fairway','green','water','rough']);
   // Bunkers keep their original tighter corners; turf and water use wider curves.
   const cornerRadius=(i,j,paint)=>(paint==='bunker'?.38:.47)+.025*Math.sin(i*1.7+j*2.3);
   function paintedMaterial(s,x,y){
     const i=Math.floor(x),j=Math.floor(y),paint=s.tiles[key(x,y)];
-    if(!SMOOTH.has(paint)&&paint!=='path')return paint;
+    if(paint==='path')return (x-i===.5&&y-j===.5)||pathAt(s,x,y)?'path':shoulderMaterial(s,x,y);
+    if(!SMOOTH.has(paint))return paint;
     const u=x-i,v=y-j;
-    const sameSurfaceAt=(a,b)=>(s.tiles[key(a,b)]||baseMaterial(a,b,s.holes))===paint;
+    // Painted turf runs right up to a slim path, which shows the same turf on its sides.
+    const sameSurfaceAt=(a,b)=>{const t=s.tiles[key(a,b)]||baseMaterial(a,b,s.holes);return t===paint||(t==='path'&&TURF.has(paint)&&s.tiles[key(a,b)]==='path')};
     const left=sameSurfaceAt(i-.5,j+.5),right=sameSurfaceAt(i+1.5,j+.5);
     const top=sameSurfaceAt(i+.5,j-.5),bottom=sameSurfaceAt(i+.5,j+1.5);
     const underlying=s.bridges?.[key(x,y)]?'water':baseMaterial(x,y,s.holes);
     const grass=underlying===paint?'rough':underlying;
-    if(paint==='path'){
-      const count=Number(left)+Number(right)+Number(top)+Number(bottom);
-      if(count<2){
-        const ends=[];
-        if(left)ends.push([-.5,0]);if(right)ends.push([.5,0]);
-        if(top)ends.push([0,-.5]);if(bottom)ends.push([0,.5]);
-        for(const dx of [-1,1])for(const dy of [-1,1]){
-          if(!(dx<0?left:right)&&!(dy<0?top:bottom)&&sameSurfaceAt(i+.5+dx,j+.5+dy))ends.push([dx*.5,dy*.5]);
-        }
-        let nearest=Math.hypot(u-.5,v-.5);
-        for(const [dx,dy] of ends){
-          const t=clamp(((u-.5)*dx+(v-.5)*dy)/(dx*dx+dy*dy),0,1);
-          nearest=Math.min(nearest,Math.hypot(u-.5-dx*t,v-.5-dy*t));
-        }
-        return nearest<.46?'path':grass;
-      }
-      if(count===2&&left!==right&&top!==bottom){
-        const cx=left?0:1,cy=top?0:1;
-        if(!sameSurfaceAt(i+(left?-.5:1.5),j+(top?-.5:1.5))){
-          return Math.abs(Math.hypot(u-cx,v-cy)-.5)<.44?'path':grass;
-        }
-      }
-    }
-    const inset=paint==='path'?.012:.025+.012*Math.sin(x*2.1+y*1.7);
+    const inset=.025+.012*Math.sin(x*2.1+y*1.7);
     let inside=(left||u>inset)&&(right||u<1-inset)&&(top||v>inset)&&(bottom||v<1-inset);
-    const radius=paint==='path'?.45:cornerRadius(i,j,paint);
+    const radius=cornerRadius(i,j,paint);
     const dx=u<.5?radius-u:u-(1-radius),dy=v<.5?radius-v:v-(1-radius);
     if(!(u<.5?left:right)&&!(v<.5?top:bottom)&&dx>0&&dy>0){
       inside=inside&&dx*dx+dy*dy<radius*radius;
@@ -508,6 +583,8 @@
   }
   function smoothedMaterial(s,x,y){
     const paint=paintedMaterial(s,x,y);
+    // A path can cut across the corner of a tile it wasn't painted on: diagonal steps and joins.
+    if(paint!=='path'&&pathAt(s,x,y)&&TURF.has(paint||baseMaterial(x,y,s.holes)))return 'path';
     return filletMaterial(s,x,y,paint||baseMaterial(x,y,s.holes))||paint;
   }
   function material(s,x,y) {
@@ -681,5 +758,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

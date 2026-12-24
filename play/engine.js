@@ -395,8 +395,9 @@
     spendOnProject('land',next.cost);note('Land office','Bought the '+next.width+' × '+next.height+' '+next.label.toLowerCase()+' for '+money(next.cost)+'.');
     s.landSize=next.size;A.openGrounds(next.size);touch(true);save();return true;
   }
-  function tileRegion(x,y){
-    const i=Math.floor(x),j=Math.floor(y);return {minX:i-1,minY:j-1,maxX:i+2,maxY:j+2};
+  // A cart path is one smoothed line, so changing a tile can shift it a few tiles away.
+  function tileRegion(x,y,reach=1){
+    const i=Math.floor(x),j=Math.floor(y);return {minX:i-reach,minY:j-reach,maxX:i+1+reach,maxY:j+1+reach};
   }
   function spend(amount,category){
     s.cash-=amount;s.expenses+=amount;
@@ -547,7 +548,7 @@
       if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
     else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
-    spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y));return {ok:true,refund};
+    spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:1));return {ok:true,refund};
   }
   function sculpt(kind,x,y,group,cost){
     if(s.cash<cost)return {error:'You need '+money(cost)+' to sculpt here.'};
@@ -593,8 +594,8 @@
     else {s.income+=last.cost;club.receipt(last.cost,'other')}
     for(const [k,z] of Object.entries(last.heights||{})){if(z)s.elevation[k]=z;else delete s.elevation[k]}
     const cells=last.entries.map(e=>e.key.split(',').map(Number));
-    if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0]))-1,minY:Math.min(...cells.map(p=>p[1]))-1,
-      maxX:2+Math.max(...cells.map(p=>p[0])),maxY:2+Math.max(...cells.map(p=>p[1]))});
+    if(refreshPracticeGreen()||Object.keys(last.heights||{}).length)touch(true);else touch({minX:Math.min(...cells.map(p=>p[0]))-5,minY:Math.min(...cells.map(p=>p[1]))-5,
+      maxX:6+Math.max(...cells.map(p=>p[0])),maxY:6+Math.max(...cells.map(p=>p[1]))});
     save();const net=last.cost-(last.refund||0);return 'Last edit undone. '+(net>=0?money(net)+' refunded to club funds.':money(-net)+' scenery refund returned.');
   }
   // On the links, dunes decide where turf can go: tees, greens and fairways

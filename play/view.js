@@ -147,6 +147,8 @@
         const [i,j]=key.split(',').map(Number);if(!A.valid(i,j))continue;
         this.paint[this.index(i,j)]=idx[type]||0;
         // Cells next to smoothed paint may need a rounded inside corner.
+        // Paths can also cross the corner of a diagonal neighbor.
+        if(type==='path')for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(A.valid(i+di,j+dj))this.near[this.index(i+di,j+dj)]=1;
         if(A.SMOOTH.has(type))for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(A.valid(i+di,j+dj))this.near[this.index(i+di,j+dj)]=1;
       }
       this.raised=new Set();this.heights=new Float32Array((b.width+2)*(b.height+2));
@@ -638,7 +640,7 @@
         const paint=codes[this.terrain.paint[n]],extra=this.terrain.special.get(n);
         for(let y=0;y<tile;y++)for(let x=0;x<tile;x++){
           const gx=i+(x+.5)/tile,gy=j+(y+.5)/tile;
-          let type=this.terrain.paint[n]?paint:this.terrain.meadow[n]?'rough':A.baseMaterial(gx,gy,G.s.holes);
+          let type=paint==='path'?A.smoothedMaterial(G.s,gx,gy):this.terrain.paint[n]?paint:this.terrain.meadow[n]?'rough':A.baseMaterial(gx,gy,G.s.holes);
           if(extra)for(const h of extra){const v=A.pinSurface(gx,gy,h);if(v){type=v;break}}
           const meadow=Math.sin(gx*.24+gy*.08)+Math.cos(gy*.32-gx*.13)+.47*Math.sin(gx*.42+gy*.33);
           const color=A.oceanAt(gx,gy)?'#589aab':planColors[type]||(meadow>1.2?'#b5c898':meadow>.52?'#c0cfa2':meadow<-.7?'#d3dbb1':'#cbd5a9');

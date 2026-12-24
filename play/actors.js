@@ -181,7 +181,7 @@
       // Park at the edge of the green or the water: the golfer walks the last few steps.
       // Walk the stretch near each end that touches the green, ignoring gaps under a tile across its ragged edge.
       const step=.1,n=Math.ceil(path.length/step),put=[];
-      const offLimits=q=>{const m=A.material(game.s,q.x,q.y);return PUTTING.has(m)||m==='water'};
+      const offLimits=q=>{const m=A.material(game.s,q.x,q.y);return PUTTING.has(m)||(m==='water'&&!game.s.bridges?.[A.key(q.x,q.y)])};
       for(let k=0;k<=n;k++)put.push(offLimits(onPath(path,Math.min(path.length,k*step))));
       let a=-1,z=n+1;
       {for(let k=0,gap=0;k<=n&&gap<10;k++){if(put[k]){a=k;gap=0}else gap++}}
