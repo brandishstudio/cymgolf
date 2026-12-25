@@ -1178,5 +1178,7 @@
     }
     target(c,pt,color){if(!pt)return;const p=ground(pt.x,pt.y);this.ring(c,p.x,p.y,5,color);line(c,p.x-2,p.y,p.x+2,p.y,'#5a784c');line(c,p.x,p.y-2,p.x,p.y+1,'#fff6bd');}
   }
+  // The course's own paint, for the practice hole and Gus's welcome (practice.js).
+  window.FairPaint={palette,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
   window.CourseView=CourseView;
 })();

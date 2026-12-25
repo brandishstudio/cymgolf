@@ -469,7 +469,7 @@ dialog[data-page=operations],dialog[data-page=events]{width:min(740px,calc(100% 
 .pr-bottom{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 18px 26px;min-height:150px}
 .pr-hint{margin:0;font:700 20px/1.3 'DM Sans',sans-serif;text-align:center;min-height:2.6em;display:flex;align-items:flex-end;justify-content:center}
 .pr-meter{position:relative;width:min(320px,80vw);height:16px;background:#3a4a3c;border:2px solid #f4efdc}
-.pr-meter[hidden]{display:block;visibility:hidden}
+.pr-meter[hidden]{display:block!important;visibility:hidden}
 .pr-zone{position:absolute;left:36%;width:28%;top:0;bottom:0;background:#6fbf5a}
 .pr-dot{position:absolute;top:-5px;width:4px;height:22px;margin-left:-2px;background:#fff3b0;box-shadow:0 0 0 1px #233b2b}
 .pr-go{font-size:18px;padding:12px 30px;min-width:180px}
@@ -624,3 +624,24 @@ dialog.opening-card::backdrop{background:#0f171133}
 .opening-card .op-actions button.primary{background:#ffd98a;border-color:#ffd98a;color:#16240f}
 .opening-card .op-actions button:hover{filter:brightness(1.1)}
 @media(max-width:480px){.opening-card .ms-pips{gap:4px;flex-wrap:nowrap}.opening-card .ms-pips span{width:27px;height:27px}.opening-card .op-actions button{min-width:0;flex:1}}
+
+/* Onboarding (Gus's welcome and the practice hole) uses the course's sky and land, with the same cream
+   paper and navy ink as the grounds-crew panels. */
+.practice,.story-screen{background:#bfddbf;color:#1f3659;overflow:hidden}
+.practice>canvas,.st-scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.practice>canvas{cursor:pointer}
+.pr-top{position:relative;z-index:1;pointer-events:none;padding:14px}
+.pr-top b,.pr-skip,.pr-bottom,.st-card{background:#f7f0db;border:2px solid #1f3659;color:#1f3659;box-shadow:3px 3px 0 #1f365940}
+.pr-top b{padding:9px 14px;font-size:18px}.pr-skip{pointer-events:auto;padding:9px 16px}.pr-skip:hover{background:#fffaf0;border-color:#1f3659}
+.pr-bottom{position:relative;z-index:1;margin:auto auto 14px;width:min(480px,calc(100vw - 28px));box-sizing:border-box;min-height:168px;justify-content:center;padding:12px 18px 16px;gap:10px}
+.pr-hint{font-size:18px;min-height:2.6em;align-items:center;order:-1}
+.pr-meter{background:#efe4c4;border-color:#1f3659;box-sizing:border-box}.pr-zone{background:#7fa65f}.pr-dot{background:#1f3659;box-shadow:1px 0 #fff3c0}
+.story-screen .st-inner{position:relative;z-index:1;justify-content:center;padding:20px 14px;box-sizing:border-box;width:min(520px,100%)}
+.st-card{box-sizing:border-box;width:100%;padding:20px 20px 22px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.st-card .st-frame{border-color:#1f3659;box-shadow:3px 3px 0 #1f365940;background:#fffaf0}.st-card .st-frame canvas{width:clamp(112px,18vh,150px)}
+.st-card .st-name span{color:#5d6b7e}
+.st-card .st-say{background:#fffdf4;border:2px solid #1f3659;color:#1f3659;box-shadow:none;box-sizing:border-box}
+.st-card .st-say::before{border-bottom-color:#1f3659}
+.pr-bottom{transition:opacity .2s}.pr-bottom.quiet{opacity:0;pointer-events:none}
+@media(max-height:480px){.pr-bottom{min-height:0;width:210px;margin:auto 14px 14px auto;padding:10px 12px 12px}.pr-hint{font-size:15px}.pr-go{min-width:0;width:100%;padding:9px 12px}.pr-meter{width:100%}
+  .st-card{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;padding:14px}.st-card .st-gus{grid-row:1/3}.story-screen .st-inner{width:min(660px,100%);padding:10px 14px}.st-card .st-frame canvas{width:96px}.st-card .st-text{font-size:15px}.st-card .st-say{padding:10px 14px;min-height:0}.st-card .st-say::before{display:none}}
