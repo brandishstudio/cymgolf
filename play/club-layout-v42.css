@@ -588,3 +588,29 @@ body.m-layout .moment-toast{top:calc(env(safe-area-inset-top,0px) + 60px)}
 .egg-hint{font-size:13px;opacity:.8}
 
 .difficulty-row{display:flex;gap:6px;margin:6px 0}.difficulty-row .sc-opt{display:inline-flex;align-items:center;gap:6px;background:none;border:2px solid #b3a57e;padding:6px 12px;font-weight:700;cursor:pointer}.difficulty-row .sc-opt[aria-pressed="true"]{border-color:#e8722e;color:#e8722e}.difficulty-note{margin:4px 0 14px;font-size:14px}
+
+/* Gus's report after days away (reuses the full-screen alert layout) */
+.disaster-alert.away{background:#24372a}
+.aw-banner{background:#8fb15c;color:#16240f}.aw-flash{background:#1f3324;color:#d8e7a9}
+.away .da-scene{border-bottom-color:#8fb15c}
+.aw-gus{display:flex;gap:14px;align-items:center;margin:14px 0 14px}
+.aw-gus canvas{flex:none;width:72px;height:72px;image-rendering:pixelated;background:#a9c987;border:2px solid #f4efdc}
+.aw-gus p{margin:0!important;font-size:18px!important;line-height:1.4;color:#fff6d8}
+.aw-ledger{margin:0 0 10px;max-width:460px;font-variant-numeric:tabular-nums}
+.aw-ledger div{display:flex;justify-content:space-between;gap:20px;padding:7px 0;border-bottom:1px solid #45604b;color:#dfe6d2;font-size:16px}
+.aw-ledger dd{margin:0;font-weight:600}.aw-ledger .in dd{color:#c9e8a8}.aw-ledger .sum{border-bottom:0;color:#fff6d8;font-weight:700}
+.aw-note{color:#c9d3bf}
+.aw-all{border-color:#8fb15c}
+.aw-holes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:10px 0 14px}
+.aw-hole{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid #c5cdb4;background:#fbf9ec;color:#203b30}
+.aw-hole span{color:#5a6a55;font-size:14px}
+.away .da-scene{height:clamp(150px,30vh,290px);object-fit:cover;object-position:50% 45%}
+@media(min-width:900px){
+  .away .da-scene,.away .da-body{width:min(100%,920px)}
+  .away .da-body{display:grid;grid-template-columns:1fr 1fr;column-gap:34px;align-items:start}
+  .away .da-body>*{grid-column:1/3}
+  .away .aw-gus{grid-column:1;align-items:flex-start}
+  .away .aw-ledger{grid-column:2;grid-row:1/4;width:100%}
+  .away #aw-heading{grid-column:1}.away .aw-note{grid-column:1}
+}
+.aw-flash{animation:none}

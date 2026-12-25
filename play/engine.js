@@ -33,6 +33,7 @@
       milestones:0,soldSnacks:0,finished:[],log:[]};
   }
   const saved=read(),s=saved||fresh();
+  const lastSeen=s.away?.seen;
   if(!saved)regulars.assign(s,s.guests[0],'walter');
   if(saved&&s.namePending===undefined&&(!s.name||s.name===PREVIOUS_NAME)){
     s.name=CLUB_NAME;
@@ -70,12 +71,15 @@
   });
   const chatter=window.FairChatter.create(s,{
     disasters:()=>disasters.book.active,
+    away:{gossip:(t,day)=>away.gossip(t,day)},
     behind:g=>s.guests.some(o=>o.hole===g.hole&&o!==g&&(g.teeGroup==null||o.teeGroup!==g.teeGroup)&&o.teeHold==='clearance')
   });
   if(/(^|\.)cymgolf\.com$/.test(location.hostname)||window.__chatterEndpoint)chatter.configure({fetch:payload=>
     fetch(window.__chatterEndpoint||'/api/chatter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
       .then(r=>r.ok?r.json():null).then(j=>j&&typeof j.line==='string'?j.line:null).catch(()=>null)});
-  let contro=null;
+  let contro=null,checkingAway=true;
+  // What the club earned and what grew over while the player was gone (away.js).
+  const away=window.FairAway.create(s,{money,spend,earn,message,rating:()=>rating(),unlocked:()=>club.unlocked(),save:()=>save(),touch:map=>touch(map)},lastSeen);
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
     coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>contro?.eventDone(e),lessonHold:()=>contro?.lessonHold()||0,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
@@ -374,6 +378,7 @@
   }
   function save(){
     if(resetting)return true;
+    if(s.away&&!checkingAway)s.away.seen=Date.now();
     try{localStorage.setItem(SAVE,JSON.stringify(s));saveOk=true}catch{saveOk=false}
     return saveOk;
   }
@@ -416,7 +421,7 @@
   }
   function upkeep(){
     const improvements=Object.entries(s.props).filter(([,v])=>v);
-    return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?.upkeep??(p.kind==='kiosk'?6:1)),0);
+    return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+away.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?.upkeep??(p.kind==='kiosk'?6:1)),0);
   }
   function rating(){return feedback.rating()}
   const goals=[
@@ -1081,6 +1086,7 @@
       demand=.31+(rating()-4)*.18+(28-s.fee)*.008+(s.holes.length-9)*.014;
       if(requests.active==='visitors')demand*=2;
       const incident=disasters.book.active;
+      demand*=1-.3*away.average();
       if(incident)demand*=1-(incident.closures.length?Math.min(.45,1/s.holes.length):.14*disasters.condition(incident.hole));
       demand=A.clamp(demand,.07,.94);
       count=0;
@@ -1128,6 +1134,7 @@
       try{const done=s.holes.length>=9&&window.FairCourseScore?.snapshot?window.FairCourseScore.snapshot(window.FairGame):null;
         if(done){earn(done.reward||500,'other');note('Club committee',done.text+' complete. Club award '+money(done.reward||500)+'.')}}catch(e){console.error(e)}
       try{contro.closeDay()}catch(e){console.error(e)}
+      try{away.closeDay()}catch(e){console.error(e)}
       s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();settleAssessment();requestDay();try{contro.startDay()}catch(e){console.error(e)}bookTeeTime();save();
       note('Clubhouse','Day '+(s.day-1)+' closed with '+money(expense)+' in course upkeep.');
       return;
@@ -1192,7 +1199,7 @@
   function announceDisaster(){if(s.disasters?.active){s.disasters.active.announced=true;touch();save()}}
   function controversyPending(){return !!s.controversy?.pending}
   function tick(seconds){
-    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||celebrationPending()||controversyPending())return false;
+    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||celebrationPending()||controversyPending()||away.pending||away.busy)return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
     if(!n)return false;
@@ -1285,7 +1292,7 @@
     if(club==='putter')return {to:{...landed},roll:0};
     const start=A.material(s,landed.x,landed.y);
     if(shrubAt(landed)||disasters.wet(landed))return {to:{...landed},roll:0};
-    let left=A.distance(from,landed)*(ROLL[start]??0)*(club==='wedge'?.45:club==='driver'?1.3:1);
+    let left=A.distance(from,landed)*(ROLL[start]??0)*(club==='wedge'?.45:club==='driver'?1.3:1)*(1-.65*away.wearAt(landed));
     const ux=Math.cos(dir),uy=Math.sin(dir);let p={...landed},moved=0;
     for(let i=0;i<80&&left>.001;i++){
       const step=Math.min(.15,left/Math.max(1,FRICTION[A.material(s,p.x,p.y)]??4)),q={x:p.x+ux*step,y:p.y+uy*step};
@@ -1470,7 +1477,11 @@
     else {s.speed=action;s.paused=false}
     touch();save();
   }
+  // Back after real days away? Work it out before the first save moves the clock on.
+  if(Number.isFinite(lastSeen)){s.away.seen=lastSeen;try{away.check()}catch(e){console.error(e)}}
+  checkingAway=false;
+  function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    get roundDiversion(){return roundDiversion},eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    get roundDiversion(){return roundDiversion},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

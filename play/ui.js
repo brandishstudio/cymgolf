@@ -813,6 +813,58 @@
     notify(mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
     showIncident();
   });
+  // Gus's report after real days away (away.js). The clock holds until the player picks what to do.
+  const awDlg=$('#away-alert');
+  awDlg.addEventListener('cancel',e=>e.preventDefault());
+  function openAway(){
+    const v=G.away.view();if(!v)return;
+    awDlg.innerHTML=window.FairAway.html(G,v);
+    const worst=[...S.holes].sort((a,b)=>G.away.wearOf(b.id)-G.away.wearOf(a.id))[0],at=v.stage>=4?S.holes[0].pin:v.stage?worst.pin:courseCenter();
+    const shot=view.snapshot({x:at.x-.8,y:at.y-.8},{scale:v.stage?2.6:1.6,width:768}),cv=awDlg.querySelector('.da-scene');
+    cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
+    window.FairStory.portrait(awDlg.querySelector('.aw-gus canvas').getContext('2d'));
+    if(!awDlg.open)awDlg.showModal();
+    awDlg.scrollTop=0;awDlg.querySelector('[data-away]:not([disabled])')?.focus({preventScroll:true});requestAnimationFrame(()=>awDlg.scrollTop=0);
+    sound('click');
+  }
+  awDlg.addEventListener('click',e=>{
+    const b=e.target.closest('[data-away]');if(!b||b.disabled)return;
+    const pick=b.dataset.away;
+    if(pick==='all'){
+      const r=G.away.fix();if(r.error){const box=awDlg.querySelector('.da-error');box.textContent=r.error;box.hidden=false;return}
+      G.away.close();awDlg.close();sweep(r.ids,'The course is back in shape. That was '+G.money(r.cost)+'.');return;
+    }
+    G.away.close();awDlg.close();sound('click');update();
+    if(pick==='holes')awayHoles();
+    if(pick==='wait')notify('The crew is on it. You can still pay to fix holes any time in Club operations.');
+  });
+  function awayHoles(){
+    modal('repairs','Course repairs','club',window.FairAway.holesHtml(G));
+  }
+  function fixCourse(ids){
+    const r=G.away.fix(ids);if(r.error){notify(r.error);return}
+    closeDialog();sweep(r.ids,r.ids.length>1?'The course is back in shape. That was '+G.money(r.cost)+'.':'Hole '+r.ids[0]+' is back in shape. That was '+G.money(r.cost)+'.');
+  }
+  // A mower drives each hole and the ground comes back behind it.
+  function sweep(ids,done){
+    const holes=S.holes.filter(h=>ids.includes(h.id)),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish=()=>{for(const h of holes)G.away.mowed(h.id);view.mower=null;view.terrain.invalidate(null);G.away.busy=false;if(S.round)centerHole();update();sound('build');notify(done)};
+    if(calm||!holes.length){finish();return}
+    if(holes.length===1){const h=holes[0];view.frameHole(h.tee,h.pin)}else view.fit();
+    G.away.busy=true;update();
+    const each=holes.length===1?1700:Math.max(330,Math.min(750,5200/holes.length));let n=0,start=performance.now();
+    const step=now=>{
+      if(!G.away.busy)return;
+      const h=holes[n];if(!h){finish();return}
+      const k=Math.min(1,(now-start)/each),pts=G.away.lineOf(h),lens=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])),all=lens.reduce((a,b)=>a+b,0);
+      let d=k*all,i=0;while(i<lens.length-1&&d>lens[i]){d-=lens[i];i++}
+      const a=pts[i],b=pts[i+1],f=lens[i]?d/lens[i]:0,at=view.forScreen({x:a[0],y:a[1]}),to=view.forScreen({x:b[0],y:b[1]});
+      view.mower={x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,flip:to.x<at.x};
+      if(k>=1){const r=G.away.region(h.id);G.away.mowed(h.id);view.terrain.invalidate(r);n++;start=now}
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   // Clubhouse controversies, in the disaster alert's layout. A real one holds the clock until a choice is made;
   // ?controversy-preview=<id> shows one with sample numbers and changes nothing.
   const ctDlg=$('#controversy-alert');let ctPreview=null;
@@ -1025,6 +1077,7 @@
       if(result.ok)sound('award');
       return;
     }
+    if(b.dataset.awayFix){fixCourse(b.dataset.awayFix==='all'?null:[Number(b.dataset.awayFix)]);return}
     if(b.dataset.openOutlet){changeFacility(b.dataset.openOutlet,true);return}
     if(b.dataset.trade){changeFacility(b.dataset.trade,false);return}
     if(b.dataset.result){clubhouse.selectResult(Number(b.dataset.result));refreshEvents(true);return}
@@ -1037,6 +1090,11 @@
       case 'hire-marshal':{
         const error=G.hireMarshal();operationsDialog();update();
         $('#club-response').textContent=error||'The course marshal is on duty.';
+        break;
+      }
+      case 'hire-super':{
+        const error=G.away.hireSuper();operationsDialog();update();
+        $('#club-response').textContent=error||(G.away.book.super?'The superintendent is on staff.':'The superintendent has moved on.');
         break;
       }
       case 'welcome':welcome();break;
@@ -1224,7 +1282,7 @@
   });
   window.addEventListener('blur',()=>{finishEdit();lastPointer=null;contacts.clear();pinch=null});
   window.addEventListener('pagehide',()=>{finishEdit();G.save()});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){finishEdit();G.save()}lastClock=performance.now()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){finishEdit();G.save()}else{const r=G.backFromAway();if(r&&!r.quiet)update()}lastClock=performance.now()});
   const sunset=$('#sunset-light');
   let lightingKey='';
   function updateSunset(){
@@ -1242,12 +1300,14 @@
     if(!document.hidden){
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
-      if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
+      if(G.away.pending){if(!awDlg.open&&!dlg.open&&!G.logoPending())openAway()}
+      else if(G.away.busy);
+      else if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
       else if(G.celebrationPending()&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
-      if(!toastBusy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
+      if(!toastBusy&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
@@ -1274,6 +1334,9 @@
       const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:'Club Championship',count:100,members:50};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
+    // Preview and local builds only: ?away=<days> pretends the player was gone that long.
+    const aw=Number(new URLSearchParams(location.search).get('away'));
+    if(aw>0&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){history.replaceState(null,'',location.pathname);G.away.arrive(aw)}
     // Preview and local builds only: ?controversy-start=<id> opens that story for real in this save.
     const cs=new URLSearchParams(location.search).get('controversy-start');
     if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}

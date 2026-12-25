@@ -29,7 +29,7 @@
   // damaged; once it is repaired, fresh rounds carry the recovery.
   function freshReviews(game){
     const active=game.disasters?.book.active;
-    return game.feedback.book.history.slice(-REVIEW_WINDOW).filter(r=>!(r.notes?.damage||r.reason==='damage')||active?.hole===r.hole);
+    return game.feedback.book.history.slice(-REVIEW_WINDOW).filter(r=>!(r.notes?.damage||r.reason==='damage')||active?.hole===r.hole||!!game.away?.review(r.hole));
   }
   function perGolferMean(records,read){
     const by=new Map();

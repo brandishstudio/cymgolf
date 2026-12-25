@@ -231,6 +231,8 @@
         const severity=c.damage.severity==='Major'?22:13;
         scores[0]=limit(scores[0]-severity);scores[3]=limit(scores[3]-severity-4);
       }
+      const neglect=!c.damage&&window.FairGame?.away?.review(h.id);
+      if(neglect){scores[0]=limit(scores[0]-neglect.wear*18);scores[3]=limit(scores[3]-neglect.wear*30)}
       scores[5]=valueFor(g.feePaid,weighted(scores,p.weights),s.holes.length);
       const rank=topics.map((_,i)=>scores[i]===null?-Infinity:(86-scores[i])*(.6+p.weights[i]/28));
       let selected=rank.indexOf(Math.max(...rank));
@@ -241,8 +243,8 @@
         share!==null&&share>=.60?'pathgood':'pathgap',c.clips?'clips':(c.blocked||0)/c.shots>.12?'trees':(c.framed||0)/c.shots>.16?'framed':'open',
         challenge,(scores[5]??90)<72?'price':'value'];
       const review={serial:++book.serial,day:s.day,guest:g.id,member:!!g.member,name:g.name,group:profileIndex(g),hole:h.id,
-        scores:scores.map(v=>v===null?null:Math.round(v)),overall:Math.round(weighted(scores,p.weights)),reason:c.damage?'damage':reasons[selected],
-        notes:{damage:c.damage?.text,teeWait:g.teeGroup!=null&&c.full?g.clearanceMinutes??null:null,landmark:c.scenery?.[0],strokes,full:c.full,penalties:c.penalties,clips:c.clips,clipSpot:c.clipSpot,challenge,foodDue:c.foodDue,bought:c.bought,purchases:c.purchases,
+        scores:scores.map(v=>v===null?null:Math.round(v)),overall:Math.round(weighted(scores,p.weights)),reason:c.damage||neglect?'damage':reasons[selected],
+        notes:{damage:c.damage?.text||neglect?.text,teeWait:g.teeGroup!=null&&c.full?g.clearanceMinutes??null:null,landmark:c.scenery?.[0],strokes,full:c.full,penalties:c.penalties,clips:c.clips,clipSpot:c.clipSpot,challenge,foodDue:c.foodDue,bought:c.bought,purchases:c.purchases,
           transfer:Math.round(c.transfer*10)/10,paved:Math.round(c.paved*10)/10,fee:Number.isFinite(g.feePaid)?g.feePaid:null}};
       book.history.push(review);if(book.history.length>historyLimit)book.history.shift();
       g.latestReview={hole:h.id,text:quote(review)};g.fieldNotes=null;reputation=null;reports.clear();return review;

@@ -112,6 +112,22 @@
   }
   // The isometric world keeps the same origin across expansions. Chunks are
   // generated at working resolution when the camera needs them.
+  // Vines on the clubhouse after weeks of neglect.
+  function vines(c,p){
+    const X=Math.round(p.x),Y=Math.round(p.y);
+    for(const [x0,y0,len,seed] of VINES)for(let n=0;n<len;n++){
+      const v=A.hash(x0+50,n,seed),x=X+x0+Math.round(Math.sin(n*.9+seed)*1.4),y=Y+y0+n;
+      c.fillStyle=v>.66?'#7fa84e':v>.3?'#5d8a3f':'#456c33';c.fillRect(x-(v>.5?1:0),y,v>.75?3:2,1);
+      if(v>.9){c.fillStyle='#e9e3f2';c.fillRect(x+1,y,1,1)}
+    }
+  }
+  const VINES=[[-30,-34,20,3],[-24,-33,13,5],[-17,-31,22,8],[-9,-27,12,11],[6,-24,15,13],[14,-28,20,17],[23,-32,12,19],[31,-36,20,23]];
+  function mower(c,p,t,flip){
+    const X=Math.round(p.x),Y=Math.round(p.y),b=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(X+(flip?-dx-w:dx),Y+dy,w,h)};
+    b(-8,0,18,2,'#2c43324d');b(-7,-7,13,5,'#c9402f');b(-7,-7,13,1,'#e36a4f');b(3,-10,4,3,'#c9402f');b(-5,-3,4,4,'#2a2f2c');b(-4,-2,2,2,'#c9c3a6');b(3,-3,4,4,'#2a2f2c');b(4,-2,2,2,'#c9c3a6');b(7,-3,3,3,'#e8c04a');
+    b(-4,-13,4,6,'#3e7a3a');b(-4,-17,4,4,'#e0a878');b(-5,-18,6,2,'#2f5a2c');b(0,-11,3,1,'#e0a878');
+    for(let n=0;n<7;n++){const k=(t/260+n/7)%1;c.globalAlpha=1-k;b(-9-Math.round(k*11),-3-Math.round(Math.sin(k*3.1)*(5+n%3*3)),1,1,n%2?'#a9c96e':'#6f9a48')}c.globalAlpha=1;
+  }
   class TerrainLayer {
     constructor(){this.reset()}
     reset(){
@@ -169,6 +185,7 @@
           }
         }
       }
+      this.wear=G.away?.field()||null;
       this.needsLookup=false;
     }
     height(x,y){
@@ -250,6 +267,24 @@
           const mow=(Math.floor(p.x*.73+p.y*.64)&1);
           color=pal[mow?2:0];if(r>.966)color=pal[mow?3:1];
         }
+        // Neglect (away.js): stripes go first, then weeds and rough creep in, then algae.
+        const w=this.wear?this.wear[cells[k]]:0;
+        if(w>.01){
+          const creep=.5+.21*Math.sin(p.x*1.55+p.y*.62)+.19*Math.sin(p.y*1.75-p.x*.71)+.10*Math.sin((p.x+p.y)*3.7)+(cluster-.5)*.34;
+          if(name==='fairway'||name==='green'||name==='tee'||name==='fringe'){
+            const grab=name==='green'?w*1.05-.08:w*1.25-.02;
+            if(creep<grab)color=palette.rough[r>.8?3:creep<grab-.3?0:creep<grab-.12?1:2];
+            else if(w>.06)color=r>.93?pal[1]:pal[0];
+            if(edge&&w>.3&&r>.4)color=palette.rough[1];
+          }else if(name==='bunker'){
+            if(creep<w*.72-.04)color=r>.6?'#8fae58':r>.25?'#759a4c':'#5f8443';else if(r<w*.05)color='#8a9a55';
+          }else if(name==='water'){
+            if(creep<w*.95-.16)color=r>.82?'#b4cc72':r>.35?'#8fb15c':'#789e52';
+          }else if(name==='path'){
+            if(A.hash(i>>1,j,61)<w*.16)color=r>.5?'#8aa65a':'#75934c';
+          }
+          if((name==='rough'||name==='fairway'||name==='green'||name==='tee')&&A.hash(i,j,77)<.004+w*.016)color=A.hash(i,j,78)>.3?'#f4d548':'#f6f4e4';
+        }
         if(!d||!l||!rr){if(!d||r>.35)color=name==='rough'?'#82a259':color}
         const col=rgb(color),m=(y*chunkW+x)*4;
         pixels[m]=col[0]+slopes[k];pixels[m+1]=col[1]+slopes[k];pixels[m+2]=col[2]+slopes[k];pixels[m+3]=255;
@@ -287,6 +322,21 @@
           c.fillStyle=BLADE[3];c.fillRect(bx+lean,by-h,1,1);
           if(v>.8){c.fillStyle=BLADE[3];c.fillRect(bx+lean,by-h-1,1,1);c.fillStyle=BLADE[2];c.fillRect(bx+lean-1,by-h+1,1,1)}
           if(n<2){c.fillStyle=BLADE[1];c.fillRect(bx-1,by-2,1,2);c.fillStyle=BLADE[2];c.fillRect(bx-1-(lean<0?1:0),by-3,1,1)}
+        }
+      }
+      // Uncut grass on a neglected course, taller the longer it's been.
+      if(this.wear)for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
+        const w=this.wear[this.index(i,j)]||0;if(w<.16)continue;
+        for(let n=0;n<Math.ceil(w*8);n++){
+          const x=i+.06+.88*A.hash(i,j,n+220),y=j+.06+.88*A.hash(i,j,n+240),mt=A.material(G.s,x,y);
+          if(mt!=='fairway'&&mt!=='rough'&&mt!=='tee'&&mt!=='fringe'&&!(mt==='green'&&w>.4)&&!(mt==='bunker'&&w>.55&&n<2))continue;
+          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y)-top;
+          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9)continue;
+          const v=A.hash(i,j,n+260),h=Math.max(2,Math.round((mt==='green'?.6:1)*(1.5+w*5.5*(.55+v*.45)))),lean=v>.6?1:v<.25?-1:0;
+          c.fillStyle='#55803f';c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)+1);
+          c.fillStyle=v>.5?'#86ad55':'#779f4b';c.fillRect(bx+(h>3?lean:0),by-h+1,1,Math.max(1,h-Math.ceil(h/2)));
+          c.fillStyle=w>.6&&v>.72?'#d9d08a':'#a9c96e';c.fillRect(bx+lean,by-h,1,1);
+          if(v>.93){c.fillStyle='#f4d548';c.fillRect(bx+lean,by-h-1,1,1)}
         }
       }
       // Pot bunkers: a deep, shadowed floor and a stacked sod wall around the far rim.
@@ -877,6 +927,10 @@
         }
       }
       items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:0});
+      // Leftovers and locals on a neglected course, and the mower putting it right.
+      if(G.away)for(const it of window.FairAway.scene(G))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
+      if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
+      if(this.mower)items.push({...this.mower,kind:'mower',depth:depth(this.mower.x,this.mower.y)+.3});
       // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
       for(const hole of s.holes){
         if(G.club.sponsorAt(hole.id)){
@@ -1020,6 +1074,9 @@
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
+        else if(item.kind==='away')item.paint(c,p,this.worldTime);
+        else if(item.kind==='vines')vines(c,p);
+        else if(item.kind==='mower')mower(c,p,this.worldTime,item.flip);
         else if(item.kind==='airborne'){
           const x=Math.round(p.x),y=Math.round(p.y-item.height);
           c.fillStyle='#738574';c.fillRect(x-item.scale,y-1.6*item.scale,2.7*item.scale,2.1*item.scale);

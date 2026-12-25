@@ -114,10 +114,15 @@
     {id:'sandbag',text:'I’m not saying he’s sandbagging, but...',chance:.3,
       who:(group,t)=>{const him=group.find(g=>birdied(g,t))||group.find(g=>g.regular==='rick'&&g.legs);return him?group.filter(g=>g!==him&&g.regular!=='rick'):[]}},
     {id:'bingo',text:'How is everyone doing in Birdie Bingo?',chance:.04,
-      who:group=>group.length<2?[]:group.filter(g=>g.legs&&g.phase!=='shot')}
+      who:group=>group.length<2?[]:group.filter(g=>g.legs&&g.phase!=='shot')},
+    // After the owner has been gone: what they think of the state of the place (away.js picks the line).
+    {id:'away',text:(t,s)=>hooksAway?.gossip(t,s.day),chance:.5,first:true,again:150,
+      who:(group,t,s)=>hooksAway?.gossip(t,s.day)?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
   ];
+  let hooksAway=null;
 
   function create(s,hooks){
+    hooksAway=hooks.away||null;
     const book=s.chatter ||= {groups:{},sightings:[],nextSighting:0,log:[]};
     book.groups ||= {};book.sightings ||= [];book.log ||= [];
     const now=()=>s.day*1440+s.minutes;
@@ -327,19 +332,19 @@
       const groups=new Map();
       for(const g of s.guests)if(s.holes[g.hole]){const key=groupKey(g);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g)}
       // Jokes that have waited longest since they were last seen go first.
-      const ready=jokes.filter(j=>told[j.id]?.day!==s.day&&t>=(told[j.id]?.next||0)).sort((a,b)=>(told[a.id]?.day||0)-(told[b.id]?.day||0)||A.hash(a.id.length,t,911)-A.hash(b.id.length,t,911));
+      const ready=jokes.filter(j=>(j.again?t>=(told[j.id]?.seenAt||0)+j.again:told[j.id]?.day!==s.day)&&t>=(told[j.id]?.next||0)).sort((a,b)=>(b.first?1:0)-(a.first?1:0)||(told[a.id]?.day||0)-(told[b.id]?.day||0)||A.hash(a.id.length,t,911)-A.hash(b.id.length,t,911));
       for(const j of ready)for(const [key,group] of groups){
         const who=j.who(group,t,s).filter(g=>!(g.chatMoment?.until>=t)&&!(g.regularMoment?.until>=t));
         if(!who.length||A.hash(group[0].id,t,907+j.id.length)>=j.chance)continue;
         const g=who[Math.floor(A.hash(group[0].id,t,913)*who.length)%who.length];
-        g.chatMoment={text:j.text,icon:'heart',delay:t,until:t+JOKE_LASTS,topic:'joke',joke:j.id};
+        g.chatMoment={text:typeof j.text==='function'?j.text(t,s):j.text,icon:'heart',delay:t,until:t+JOKE_LASTS,topic:'joke',joke:j.id};
         (told[j.id] ||= {}).next=t+JOKE_RETRY;
         const mem=memory(key);mem.quietUntil=Math.max(mem.quietUntil||0,t+6);
         return j.id;
       }
     }
     // The view calls this when a comment first appears on screen.
-    function seen(g){const m=g?.chatMoment;if(m?.joke&&live(g)===m)((book.jokes ||= {})[m.joke] ||= {}).day=s.day}
+    function seen(g){const m=g?.chatMoment;if(m?.joke&&live(g)===m)((book.jokes ||= {})[m.joke] ||= {}).day=s.day,book.jokes[m.joke].seenAt=now()}
     let lastGust=null;
     function tick(){
       if(model.off)return;

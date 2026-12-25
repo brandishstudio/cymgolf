@@ -96,5 +96,7 @@
     dlg.showModal();paintScene();window.addEventListener('resize',paintScene);
     typeStart=performance.now()+450;raf=requestAnimationFrame(frame);
   }
-  window.FairStory=Object.freeze({open,skipTyping:finishTyping});
+  // Gus on a 24 x 24 canvas, for other screens.
+  function portrait(c){FACE.forEach((row,y)=>[...row].forEach((k,x)=>{if(PAL[k]){c.fillStyle=PAL[k];c.fillRect(x,y,1,1)}}))}
+  window.FairStory=Object.freeze({portrait,open,skipTyping:finishTyping});
 })();

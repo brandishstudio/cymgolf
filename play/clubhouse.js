@@ -34,6 +34,14 @@
           (active?'<p>Active through day '+(deal.until-1)+'</p>':'<button class="secondary" data-sponsor="'+hole.id+'">Accept seven-day deal</button>')+'</article>';
       }).join('')+'</div>';
     }
+    // The superintendent keeps the course in shape while the owner is away.
+    function superCard(){
+      const a=G.away,R=a.RULES,on=a.book.super;
+      return '<article class="facility"><h3>Superintendent</h3><p>Runs the crew when you’re not here. The course holds up about three days longer, then wears down 40% slower, and catch-up work goes twice as fast.</p>'+
+        (on?'<p>On staff. '+cash(R.superWages)+' per day</p><button class="secondary" data-dialog="hire-super">Let go</button>':
+          B.unlocked()?'<button class="secondary" id="hire-super" data-dialog="hire-super"'+(s.cash<R.superCost?' disabled':'')+'>Hire superintendent · '+cash(R.superCost)+'</button><p>'+cash(R.superWages)+' per day</p>':'<p>Opens at nine holes</p>')+'</article>';
+    }
+    function repairs(){return G.away.worn().length?'<section class="feedback-entry" id="away-repairs"><h3>Course repairs</h3>'+window.FairAway.holesHtml(G)+'</section>':''}
     function marshalCard(){
       return '<article class="facility"><h3>Course marshal</h3><p>Monitors tee backups, nudges slow groups, and waves faster groups through at a safe tee.</p>'+
         (G.marshal.hired?'<p id="marshal-status">'+safe(G.marshal.status)+'</p><p>'+cash(G.marshalWages)+' per day</p>':
@@ -90,8 +98,8 @@
       const fees=s.charter?.mode==='private'?'<section class="green-fees"><h3>Private membership</h3><p><b>'+s.charter.members+'</b> members pay '+cash(s.charter.dues)+' each per game day. Collected today '+cash(book.today.dues)+'.</p><p>Foursomes tee off on a seven-minute schedule when there’s room. Membership adjusts daily with the club rating. Private service adds $120 to daily upkeep. Members expect better scenery and cart paths.</p></section>':'<section class="green-fees"><h3>Green fee</h3><p>Every seven minutes, up to four golfers can book a tee time. Higher green fees can mean fewer seats sold.</p><div class="fee-line"><label><span class="field-row"><span>Per golfer</span><span id="fee-value">'+cash(s.fee)+'</span></span><input id="fee" type="range" min="8" max="100" step="1" value="'+s.fee+'" aria-label="Green fee per golfer"></label><button class="secondary" data-dialog="fee">Set fee</button></div><p id="fee-response" aria-live="polite"></p></section>';
       const ledger='<section class="receipts"><h3>Today’s takings</h3><dl>'+Object.entries(B.receiptNames).filter(([k])=>!(B.links()&&k==='rental'&&!book.outlets.rental.owned)).map(([k])=>'<div><dt>'+B.receiptLabel(k)+'</dt><dd id="receipt-'+k+'">'+cash(book.today[k])+'</dd></div>').join('')+'</dl><small>Other income includes awards, refunds and earlier unitemized receipts.</small><p>Disaster repairs today '+span('disaster-expenses',cash(s.disasterRepairExpenses||0))+'</p></section>';
       return '<div class="ops-heading"><h3>'+ (s.charter?.mode==='private'?'Private club':s.charter?.mode==='public'?'Public course':'Club operations')+'</h3><span>Day <b id="club-day">'+s.day+'</b> · <b id="club-visits">'+s.visits+'</b> visits today</span></div>'+
-        '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+window.FairOpsCharts.render(G)+
-        '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+(B.links()?facility('caddie')+(B.book.outlets.rental.owned?facility('rental'):''):facility('rental'))+facility('lessons')+marshalCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
+        '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+repairs()+window.FairOpsCharts.render(G)+
+        '<div class="facility-grid">'+facility('cart')+facility('shop')+facility('atm')+facility('grill')+facility('drone')+(B.links()?facility('caddie')+(B.book.outlets.rental.owned?facility('rental'):''):facility('rental'))+facility('lessons')+marshalCard()+superCard()+'</div><p class="retail-response" id="club-response" role="status"></p><div class="ops-bottom">'+fees+ledger+'</div>'+
         (s.charter.mode==='private'?'<section class="feedback-entry"><h3>Member assessments</h3><p>Choose a project and ask members to help pay for it. A majority must vote yes. Approved funds go straight into club funds.</p><p id="assessment-response" role="status" tabindex="-1"></p><div id="assessment-panel">'+assessmentPanel()+'</div></section>':'')+
         '<details class="club-journal"><summary>Tee box sponsorships</summary><p>Get paid upfront for seven days of signage. Busier holes earn more. Crowding nearby tees with signs can lower scenery reviews.</p><p id="sponsor-response" role="status"></p><div id="sponsor-offers">'+sponsorRows()+'</div></details>'+
         stories()+        amenities+'<details class="club-journal"><summary>Club journal</summary><p class="ops-snacks">Lifetime on-course snack sales '+span('snack-sales',cash(s.soldSnacks||0))+'</p><div id="ops-journal">'+journal()+'</div></details>';
@@ -111,6 +119,7 @@
       }
       text(root,'marshal-status',G.marshal.status);
       const hire=root.querySelector('#hire-marshal');if(hire)hire.disabled=s.cash<G.marshalCost;
+      const sup=root.querySelector('#hire-super');if(sup)sup.disabled=s.cash<G.away.RULES.superCost;
       text(root,'caddie-capacity',B.activeCaddies()+' / '+B.outlets.caddie.capacity+' caddies out');
       text(root,'rental-capacity',B.activeRentals()+' / '+B.outlets.rental.capacity+' carts out');
       text(root,'lesson-capacity',book.outlets.lessons.todayUnits+' / '+B.outlets.lessons.capacity+' lessons booked today');
