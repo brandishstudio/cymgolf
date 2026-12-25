@@ -578,3 +578,5 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 }
 @media(min-width:701px) and (max-width:1000px) and (max-height:640px){.shot-strip .ss-meter{order:6;flex:1 1 170px}}
 @media(min-width:701px) and (max-height:440px){.land-card{padding:5px 5px 6px;gap:4px}.land-card canvas{aspect-ratio:5/2}.land-card b{font-size:15px}}
+.kit-plus{position:absolute;top:2px;right:2px;padding:1px 4px;font:600 11px/1.2 var(--mono);font-style:normal;color:var(--cr-navy);background:#fff1cb;border:1px solid #d9b45f}
+.kit-plus.on{color:#fff;background:#3e7a3a;border-color:#3e7a3a}

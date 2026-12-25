@@ -62,6 +62,7 @@
   }
   function brushButtons(){return '<div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div>'}
   function crewKit(){
+    const counted=editor.kit==='shape'||editor.kit==='route'?new Set():new Set(window.FairCourseScore.attractions(G).items.filter(i=>i.counts).map(i=>i.kind));
     const kit=editor.kit||'shape',armed=editor.armed&&!editor.pan;
     const cats='<div class="kit-cats">'+KITS.map(([k,l])=>'<button data-kit="'+k+'" class="kit-cat'+(kit===k?' active':'')+(k==='route'?' route':'')+'" aria-pressed="'+(kit===k)+'"><canvas width="48" height="30" data-art="'+kitArt(k)+'" aria-hidden="true"></canvas><span>'+l+'</span><i aria-hidden="true">›</i></button>').join('')+'</div>';
     let body,ctx='';
@@ -73,11 +74,11 @@
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
-        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas><strong>'+safe(name)+'</strong><small>'+cash(t.cost)+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
+        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+cash(t.cost)+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
       if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       else if(armed){
         const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
-        ctx='<div class="kit-ctx"><small>'+safe(am?(st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.next+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles. Upkeep '+cash(am.upkeep)+'/day.':editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':A.toolHint(S.terrain,editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
+        ctx='<div class="kit-ctx"><small>'+safe(am?(st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.next+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles. Upkeep '+cash(am.upkeep)+'/day.'+(st.owned?'':' Adds '+A.tools[editor.tool].rating+' points to your course rating.'):editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':A.toolHint(S.terrain,editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       }
     }
     const tool=A.tools[editor.tool];
@@ -543,6 +544,15 @@
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
   function openClubhouse(){sound('click');if(crew())crewToday();else clubDialog()}
+  // Says what a landmark or facility just did for the course rating.
+  function extraNotice(kind,before,was){
+    const now=window.FairCourseScore.attractions(G).items.find(i=>i.kind===kind),old=before.items.find(i=>i.kind===kind),pts=now.points+(now.points===1?' point':' points');
+    if(old.counts)return now.name+' placed. You already have one, so it won’t add more to your rating.';
+    if(!now.counts)return now.name+' placed, but it’s too far from a hole to count. Within '+A.sceneryRange.landmark+' tiles of one it adds '+pts+' to your rating.';
+    const total=currentCourseScore().total;
+    if(total===null)return now.name+' placed. It adds '+pts+' to your course rating, which opens at nine holes.';
+    return now.name+' placed. '+(total>was?'Your course rating went from '+was+' to '+total+'.':'It adds '+pts+' to your course rating.');
+  }
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
     if(view.overview&&!editor.hole){
@@ -587,6 +597,7 @@
     if(!editor.armed)return;
     const size=editor.tab==='terrain'?editor.brush:1,points=A.brushCells(p.x,p.y,size);
     let added=false,error='',refund=0,refunded='';
+    const extra=!moving&&A.tools[editor.tool]?.rating?editor.tool:'',extrasBefore=moving?null:window.FairCourseScore.attractions(G),totalBefore=extra?currentCourseScore().total:null;
     for(const pt of points){
       const before=S.props[A.key(Math.floor(pt.x)+.5,Math.floor(pt.y)+.5)];
       const result=G.place(editor.tool,pt.x,pt.y,group);
@@ -594,8 +605,10 @@
       else if(result.error&&!error)error=result.error;
     }
     if(added){if(!moving)sound('build');update()}
-    if(refund)notify(refunded+' removed. '+cash(refund)+' back to club funds (30% of its price) to rebuild it somewhere else.');
-    else if(!moving){if(error)sound('error');notify(error||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
+    const lostPoints=refund&&extrasBefore?extrasBefore.points-window.FairCourseScore.attractions(G).points:0;
+    if(refund)notify(refunded+' removed. '+cash(refund)+' back to club funds (30% of its price) to rebuild it somewhere else.'+(lostPoints>0?' Your course rating drops '+lostPoints+(lostPoints===1?' point':' points')+' until you do.':''));
+    else if(added&&extra)notify(extraNotice(extra,extrasBefore,totalBefore));
+    else if(!added&&!moving){if(error)sound('error');notify(error||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
 
   }
   function artCanvas(kind,width,height){return '<canvas width="'+width+'" height="'+height+'" data-art="'+kind+'" aria-hidden="true"></canvas>'}

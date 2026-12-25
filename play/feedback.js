@@ -13,6 +13,10 @@
     {name:'Low handicapper',target:64,range:1.17,spread:.73,hunger:18,weights:[24,8,10,13,36,9]}
   ];
   const remarks={
+    duckling:['That duck is bigger than my first apartment.','We all said hi to the duck. It felt rude not to.','The duck reads the wind better than my caddie ever did.'],
+    windmill:['I kept waiting for a tiny door to putt through.','Every course should have a windmill. I will not be taking questions.','I watched the sails and took one less club. Best yardage help out here.'],
+    waterfall:['I could listen to that waterfall all day. My scorecard certainly can’t.','That waterfall is the calmest thing in our group.','Finally, some water I managed to miss.'],
+    piggy:['Is that where my green fee went?','I patted the pig for luck. I made bogey, but a happy one.','That pig has held on to more than I ever have on the back nine.'],
     saucer:['If that saucer takes my ball, I’m calling it a free drop.','I came for nine holes. First contact was a bonus.','I’m aiming just left of the UFO. Believe it or not, that’s my safe line.'],
     flamingo:['That flamingo just spat on my ball. Fair enough.','We’re taking our group photo with the flamingo. The scorecard can wait.','I used the flamingo as my target. It had better aim than I did.'],
     gumball:['My ball’s in the pond. Think that machine takes quarters?','I’d buy a bucket of those if they came in golf ball flavor.','I’ve never seen a candy machine with better carry than my driver.'],

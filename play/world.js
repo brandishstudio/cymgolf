@@ -671,7 +671,7 @@
   Object.assign(legacyProps,baseProps);
   const sceneryRange={view:3.35,landmark:3.5,snack:2.65,restroom:4.5};
   const scenicHint=`Within ${sceneryRange.view} tiles of the hole’s route, this improves the scenery rating.`;
-  const landmarkHint=` ${scenicHint} Golfers passing within ${sceneryRange.landmark} tiles can comment and give the hole a higher rating.`;
+  const landmarkHint=` Raises your course rating when it stands within ${sceneryRange.landmark} tiles of a hole, and golfers who pass it will talk about it.`;
   const tools={
     fairway:{name:'Fairway',cost:60,tab:'terrain',hint:'Short, striped grass gives golfers a clean lie.'},
     rough:{name:'Rough',cost:20,tab:'terrain',hint:'Natural grass slows the ball and costs little to maintain.'},
@@ -695,10 +695,10 @@
     ['fringe','First cut',45,'terrain','Lay a short collar of grass between fairway and rough.'],
     ['fescue','Tall fescue',35,'terrain','Golden, wiry grass takes distance off a shot.'],
     ['heather','Heather',55,'terrain','Flowering purple scrub makes for a tricky recovery.'],
-    ['piggy','Giant piggy bank',550,'scenery','Give your fairway a very well-funded mascot.'+' '+scenicHint],
-    ['waterfall','Waterfall',420,'scenery','Place a cascading rock pool on dry ground or in water.'+' '+scenicHint],
-    ['windmill','Windmill',310,'scenery','A miniature windmill with turning sails.'+' '+scenicHint],
-    ['duckling','Giant rubber duck',260,'scenery','Float a giant yellow duck on a pond or park it on the lawn.'+' '+scenicHint],
+    ['piggy','Giant piggy bank',550,'scenery','Give your fairway a very well-funded mascot.'+landmarkHint],
+    ['waterfall','Waterfall',420,'scenery','Place a cascading rock pool on dry ground or in water.'+landmarkHint],
+    ['windmill','Windmill',310,'scenery','A miniature windmill with turning sails.'+landmarkHint],
+    ['duckling','Giant rubber duck',260,'scenery','Float a giant yellow duck on a pond or park it on the lawn.'+landmarkHint],
     ['flamingo','Flamingo fountain',390,'scenery','A pink flamingo spits a stream of water into its own pool.'+landmarkHint],
     ['saucer','Lost flying saucer',610,'scenery','Someone from out of town missed the landing area.'+landmarkHint],
     ['gumball','Giant gumball machine',325,'scenery','A glass globe full of candy the size of golf balls. Display only.'+landmarkHint],
@@ -716,7 +716,10 @@
     ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.']
   ];
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
-  for(const kind of ['saucer','flamingo','gumball','beacon'])tools[kind].landmark=true;
+  // Landmarks and club facilities add whole points to the course rating (course-score.js, attractions()).
+  // A landmark has to stand near a hole; a facility counts wherever it's built.
+  const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4};
+  for(const kind of ['duckling','windmill','gumball','flamingo','waterfall','beacon','piggy','saucer'])Object.assign(tools[kind],{landmark:true,rating:ratingPoints[kind]});
   const amenities={
     bar:{name:'The turn bar',cost:3500,golfers:50,members:20,width:3,height:3,upkeep:45,rate:8,capacity:30,description:'A terrace bar earns from post-round refreshments.'},
     drivingRange:{name:'Driving range',cost:6000,golfers:100,members:30,width:5,height:3,upkeep:80,rate:12,capacity:35,description:'Practice bays earn bucket fees from golfers and members.'},
@@ -736,7 +739,7 @@
     });
   }
   for(const [kind,a] of Object.entries(amenities)){
-    tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,
+    tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,rating:ratingPoints[kind],
       hint:a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
   }
   function elevation(s,x,y){

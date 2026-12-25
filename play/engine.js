@@ -420,7 +420,11 @@
     if(!p||nk===k||s.props[nk]||A.props(s).some(q=>Math.abs(q.x-x)<.6&&Math.abs(q.y-y)<.6))return false;
     if(!A.valid(x,y)||A.houseArea(x,y)||A.protectedArea(s,x,y)||A.amenityAt(s,x,y)||A.practiceGreenAt(s,x,y))return false;
     if(!['rough','fescue','heather','fringe'].includes(A.material(s,x,y)))return false;
-    delete s.props[k];s.props[nk]={...p,x,y};touch(true);save();return true;
+    // A landmark that counts toward the rating only hops to a spot where it still counts.
+    const points=()=>window.FairCourseScore?.attractions(window.FairGame).points||0,before=points();
+    delete s.props[k];s.props[nk]={...p,x,y};
+    if(points()<before){delete s.props[nk];s.props[k]=p;return false}
+    touch(true);save();return true;
   }
   function upkeep(){
     const improvements=Object.entries(s.props).filter(([,v])=>v);

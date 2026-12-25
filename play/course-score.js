@@ -70,6 +70,21 @@
     }))??70;
   }
   function sceneryDesignOf(holeList){return weakWeighted(holeList.map(h=>clamp(58+h.framed*20-h.blocked*70)))??60}
+  // Big scenery and club facilities add whole points on top of the five factors and the ceiling, so buying one
+  // always shows. Each kind counts once. A landmark counts when it stands near a hole's route.
+  function attractions(game){
+    const {s}=game,A=window.FairWorld,range=A.sceneryRange.landmark,placed=new Map(),items=[];
+    for(const p of Object.values(s.props||{}))if(p&&A.tools[p.kind]?.rating){if(!placed.has(p.kind))placed.set(p.kind,[]);placed.get(p.kind).push(p)}
+    const lines=s.holes.map(h=>h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin]);
+    const gap=(p,a,b)=>{const u=b.x-a.x,v=b.y-a.y,t=clamp(((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1),0,1);return Math.hypot(a.x+u*t-p.x,a.y+v*t-p.y)};
+    const nearHole=p=>lines.some(l=>l.slice(1).some((b,i)=>gap(p,l[i],b)<=range));
+    for(const [kind,t] of Object.entries(A.tools)){
+      if(!t.rating)continue;
+      const own=placed.get(kind)||[],facility=!!A.amenities[kind];
+      items.push({kind,name:A.toolName(s.terrain,kind),points:t.rating,cost:t.cost,facility,built:own.length>0,counts:own.length>0&&(facility||own.some(nearHole))});
+    }
+    return {items,points:items.reduce((n,i)=>n+(i.counts?i.points:0),0),possible:items.reduce((n,i)=>n+i.points,0)};
+  }
   function calculate(game){
     const {s,feedback}=game,report=feedback.report(),m=measure(game),reviews=m.reviews,plans=m.plans;
     const confidence=Math.min(1,m.people/8,reviews.length/12);
@@ -119,13 +134,11 @@
     const financeValue=clamp((coverage*.6+reserves*.4)*finWeight+(reserves*.7+30*.3)*(1-finWeight));
     if(days.length<3)estimated.push(['Financial health',days.length?count(days.length,'closed day')+' of results. Fully counted after 3.':'Based on cash reserves until the first day closes.']);
 
-    // Scenery: framed fairways and views from the holes golfers play, trees crowding shot lines, and
-    // landmarks golfers actually noticed. Different landmarks count more than repeats of one kind.
+    // Scenery: framed fairways and views from the holes golfers play, and trees crowding shot lines.
+    // Landmarks add their own points below, on top of what they do for golfers' reviews.
     const sceneryDesign=sceneryDesignOf(holeList);
-    const kinds=m.landmarks.length,landmarkBonus=[0,6,10,13,15][Math.min(4,kinds)];
-    const placedKinds=new Set(Object.values(s.props||{}).filter(p=>p&&window.FairWorld.tools[p.kind]?.landmark).map(p=>p.kind)).size;
-    const plannedBonus=[0,3,5,6,7][Math.min(4,placedKinds)];
-    const sceneryValue=clamp(blend(topic('trees'),sceneryDesign,confidence*.5)+Math.max(landmarkBonus,plannedBonus*(1-confidence)));
+    const kinds=m.landmarks.length;
+    const sceneryValue=clamp(blend(topic('trees'),sceneryDesign,confidence*.5));
 
     // On-course service: golfers eat at the clubhouse before the round, so snack stops only matter from
     // hole 9. Any service that feeds a hungry golfer counts. Paths matter where the walk to a tee is long.
@@ -150,7 +163,7 @@
       {key:'finance',name:'Financial health',weight:20,value:financeValue,
         detail:(days.length?game.money((income-costs)/days.length)+' operating result per day across '+count(days.length,'closed day')+'.':'Operating results start with the first day close.')+' Cash covers '+Math.round(reserveDays)+' days of running costs.'},
       {key:'scenery',name:'Scenery',weight:15,value:sceneryValue,
-        detail:'Framed fairways and views from the holes, trees in shot lines, and landmarks golfers notice.'+(kinds?' Golfers have mentioned '+count(kinds,'different landmark')+'.':'')},
+        detail:'Framed fairways and views from the holes, trees in shot lines, and what golfers say about the view.'+(kinds?' Golfers have mentioned '+count(kinds,'different landmark')+'.':'')},
       {key:'service',name:'On-course service',weight:10,value:serviceValue,
         detail:(hungryHoles.length?(missed+served?count(missed,'missed snack stop')+' and '+count(served,'served stop')+' after hole 8. ':'Snack stops matter from hole 9. '):'Golfers eat at the clubhouse first, so snacks don\u2019t matter until hole 9. ')+'Paths count where the walk to a tee is long.'}
     ];
@@ -160,7 +173,8 @@
     const raw=Math.round(factors.reduce((sum,f)=>sum+f.value*f.weight/100,0));
     const locked=s.holes.length<9,since=Number.isFinite(s.ratingSince)?s.ratingSince:s.day;
     const cap=Math.min(100,50+4*Math.max(0,s.holes.length-9)+2*Math.max(0,s.day-since));
-    const score={total:locked?null:Math.min(raw,cap),raw,cap,locked,capped:!locked&&raw>cap,
+    const extras=attractions(game);
+    const score={total:locked?null:Math.min(100,Math.min(raw,cap)+extras.points),raw,cap,extras,locked,capped:!locked&&raw>cap,
       provisional:confidence<1||!days.length,estimated,factors,patterns,backups,courseWait,m,incident};
     score.changes=locked?[]:explain(game,score);
     score.next=locked?null:nextMove(game,score);
@@ -215,6 +229,13 @@
     const missedBefore=Object.entries(prev.holes||{}).filter(([id])=>+id>FED_HOLES).reduce((t,[,h])=>t+(h.missed||0),0);
     if(missedBefore-missedNow>=2)out.push({key:'service',weight:missedBefore-missedNow,text:'Fewer golfers went hungry after hole 8 ('+missedBefore+' missed stops before, '+missedNow+' now).'});
     else if(missedNow-missedBefore>=2)out.push({key:'service',weight:missedNow-missedBefore,text:count(missedNow,'golfer')+' missed a snack stop after hole 8. Back-nine golfers are getting hungry.'});
+    // Landmarks and facilities bought or lost.
+    if(cur.extras&&prev.extras){
+      const items=score.extras.items,named=list=>{const n=list.map(i=>i.name.toLowerCase());return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]},sum=list=>list.reduce((n,i)=>n+i.points,0);
+      const won=items.filter(i=>cur.extras.includes(i.kind)&&!prev.extras.includes(i.kind)),lost=items.filter(i=>!cur.extras.includes(i.kind)&&prev.extras.includes(i.kind));
+      if(won.length)out.push({key:'scenery',weight:20,text:'You added the '+named(won)+', worth '+count(sum(won),'rating point')+'.'});
+      if(lost.length)out.push({key:'scenery',weight:20,text:'You lost the '+named(lost)+', which took away '+count(sum(lost),'rating point')+'.'});
+    }
     // Landmarks golfers noticed.
     if((cur.landmarks||0)>(prev.landmarks||0))out.push({key:'scenery',weight:2,text:'Golfers noticed a new landmark. They now mention '+count(cur.landmarks,'different landmark')+'.'});
     // Money, when the factor moved.
@@ -250,6 +271,9 @@
     };
     // On the first rating the design evidence names a hole when it can.
     const first=score.changes.find(c=>c.first&&c.fix);
+    // A landmark the club can pay for with money to spare is a sure gain.
+    const pick=score.extras.items.filter(i=>!i.facility&&!i.counts&&(i.built||i.cost*2<=game.s.cash)).sort((a,b)=>b.built-a.built||b.points-a.points||a.cost-b.cost)[0];
+    if(!first&&pick&&score.total<100)return {kind:'general',text:pick.built?'Your '+pick.name.toLowerCase()+' is too far from the holes to count. Place it within '+window.FairWorld.sceneryRange.landmark+' tiles of one and your rating goes up '+count(pick.points,'point')+'.':'A '+pick.name.toLowerCase()+' beside a hole adds '+count(pick.points,'point')+' to your rating for '+game.money(pick.cost)+'. '+tips[weakest.key]};
     return {kind:'general',text:first?'Start with hole '+first.hole+'. '+first.fix:tips[weakest.key]};
   }
 
@@ -265,7 +289,7 @@
       holes[id]={wait:h.wait,groups:h.groups,dayWait:w.length?round1(avg(w)):null,dayGroups:w.length,missed:h.missed,complaints:h.complaints};
     }
     (s.ratingLog ||= []).unshift({day,raw:score.raw,total:score.total,cap:score.cap,
-      factors:Object.fromEntries(score.factors.map(f=>[f.key,Math.round(f.value*10)/10])),holes,landmarks:score.m.landmarks.length,incident:score.incident?.hole||null,opening:!!opts.opening});
+      factors:Object.fromEntries(score.factors.map(f=>[f.key,Math.round(f.value*10)/10])),holes,landmarks:score.m.landmarks.length,extras:score.extras.items.filter(i=>i.counts).map(i=>i.kind),incident:score.incident?.hole||null,opening:!!opts.opening});
     if(opts.opening)return null;
     s.ratingLog=s.ratingLog.slice(0,14);
     // Follow-up challenge, modeled on the club honors: one at a time, two closed days in a row.
@@ -286,6 +310,15 @@
     return done;
   }
 
+  function extrasHtml(score){
+    const x=score.extras,row=i=>{
+      const st=window.FairWorld.amenities[i.kind]?window.FairGame.amenityStatus(i.kind):null;
+      const note=i.counts?'Counts':i.built?'Too far from a hole':st&&!st.unlocked?st.next:'$'+i.cost.toLocaleString('en-US');
+      return '<li class="'+(i.counts?'on':i.built?'far':'')+'"><span class="re-pts">'+(i.counts?'✓ ':'')+'+'+i.points+'</span><span><b>'+i.name+'</b><small>'+note+'</small></span></li>';
+    };
+    return '<section class="rating-extras"><h3>Landmarks and facilities <span>+'+x.points+' of '+x.possible+'</span></h3><p>Each one adds points on top of your score, once per kind. Landmarks need to be within '+window.FairWorld.sceneryRange.landmark+' tiles of a hole.</p>'+
+      '<h4>Landmarks</h4><ul>'+x.items.filter(i=>!i.facility).map(row).join('')+'</ul><h4>Facilities</h4><ul>'+x.items.filter(i=>i.facility).map(row).join('')+'</ul></section>';
+  }
   function build(score){
     const factors=score.factors.map(factor=>{
       const value=Math.round(factor.value);
@@ -294,7 +327,7 @@
         '<p>'+factor.detail+' <span class="course-weight">'+factor.weight+'% of score</span></p></li>';
     }).join('');
     if(score.locked)return '<section class="rating-brief"><div class="rating-number"><strong>9</strong><small>holes</small></div><div><h3>Course rating opens at nine holes</h3><p>'+
-      'Open nine holes to get your first official rating. It\u2019s built from your real design and results. Here is how the course is shaping up so far.</p></div></section><ul class="course-factors">'+factors+'</ul>';
+      'Open nine holes to get your first official rating. It\u2019s built from your real design and results. Here is how the course is shaping up so far.</p></div></section>'+extrasHtml(score)+'<ul class="course-factors">'+factors+'</ul>';
     const lead=score.provisional?'Provisional course rating':'Overall course rating';
     const est=score.provisional&&score.estimated.length?'<details class="rating-estimated"><summary>Still estimated</summary><ul>'+score.estimated.map(([n,t])=>'<li><b>'+n+':</b> '+t+'</li>').join('')+'</ul></details>':'';
     const dl=score.changes.delta,dtext=dl?'<p class="rating-delta">'+(dl.opening?'Since the rating opened':'Day '+dl.fromDay+' to day '+dl.toDay)+': '+(dl.to===dl.from?'holding steady':(dl.to>dl.from?'up ':'down ')+Math.abs(dl.to-dl.from)+(Math.abs(dl.to-dl.from)===1?' point':' points'))+'.</p>':'';
@@ -303,8 +336,8 @@
       (score.challenge?'<p class="rating-challenge"><b>Challenge:</b> '+score.challenge.text+'. <span>'+(score.challenge.streak||0)+' of '+score.challenge.need+' days</span> · Club award $'+(score.challenge.reward||500)+'</p>':'')+'</section>':'';
     return '<section class="rating-brief"><div class="rating-number"><strong>'+score.total+'</strong><small>/ 100</small></div><div><h3>'+lead+'</h3><p>'+
       (score.provisional?'Some inputs are still estimated. It firms up as golfers finish holes and days close.':'Based on golfer reviews, play, your books and what golfers notice.')+'</p></div></section>'+
-      changes+next+est+'<ul class="course-factors">'+factors+'</ul>'+
+      changes+next+extrasHtml(score)+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }
-  window.FairCourseScore={calculate,build,snapshot,COMPLAINTS};
+  window.FairCourseScore={calculate,build,snapshot,attractions,COMPLAINTS};
 })();
