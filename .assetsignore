@@ -5,3 +5,5 @@ README.txt
 CLAUDE.md
 worker.js
 .wrangler
+portal
+.gitignore

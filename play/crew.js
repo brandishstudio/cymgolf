@@ -123,10 +123,11 @@
       setCam(false);
     }
   }
-  // Phones show only the current speed; tapping it steps to the next one.
+  // Phones and narrow windows hide the other speeds; tapping the current one steps to the next.
   top.addEventListener('click', e => {
-    const sp = e.target.closest('.speed'); if (!sp || !body.classList.contains('m-layout') || !sp.classList.contains('active') || !e.isTrusted) return;
-    const all = [...top.querySelectorAll('.speed')], next = all[(all.indexOf(sp) + 1) % all.length];
+    const sp = e.target.closest('.speed'); if (!sp || !sp.classList.contains('active') || !e.isTrusted) return;
+    const all = [...top.querySelectorAll('.speed')]; if (all.every(b => b.offsetParent)) return;
+    const next = all[(all.indexOf(sp) + 1) % all.length];
     e.preventDefault(); e.stopPropagation(); setTimeout(() => next.click(), 0);
   }, true);
   phone.addEventListener?.('change', placeHeader);

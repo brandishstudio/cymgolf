@@ -68,6 +68,8 @@
       requestAnimationFrame(step);
     }
   }
+  // These animations count frames, so hold them to 60 a second on faster screens.
+  function pacer(fn){let due=0;const loop=now=>{if(!due||now-due>200)due=now;if(now<due-1){requestAnimationFrame(loop);return}due+=1000/60;fn()};return ()=>requestAnimationFrame(loop)}
   // Animated layer over the course picture.
   function animate(canvas,data){
     if(!SCREENS[data.id])return confetti(canvas);
@@ -87,6 +89,7 @@
       const sweep=(t*.6)%40-10;if(sweep>-7&&sweep<8){c.fillStyle='#fffbe6';c.fillRect(Math.round(x+sweep),y-9,1,9)}
       c.fillStyle='#fff3c4';c.fillRect(x,y-7,1,1);c.fillRect(x-1,y-6,3,1);c.fillRect(x-2,y-5,5,1);c.fillRect(x-1,y-4,3,1);c.fillRect(x-1,y-3,1,1);c.fillRect(x+1,y-3,1,1);
     }
+    const next=pacer(step);
     function step(){
       if(!alive||!canvas.isConnected)return;
       const t=frame;c.clearRect(0,0,W,H);
@@ -106,7 +109,7 @@
       for(const b of bits){b.y+=b.v;b.w+=.08;const x=b.x+Math.sin(b.w)*2;if(b.y>H){b.y=-2;b.x=Math.random()*W}px(x,b.y,b.c,Math.sin(b.w*2)>0?2:1)}
       for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.97;p.life--;if(p.life<=0){sparks.splice(i,1);continue}c.globalAlpha=Math.min(1,p.life/20);px(p.x,p.y,p.c,2);c.globalAlpha=1}
       frame++;
-      if(!reduce)requestAnimationFrame(step);
+      if(!reduce)next();
     }
     if(reduce){frame=60;}
     step();return ()=>{alive=false};
@@ -118,6 +121,7 @@
     const colors=['#e8c37c','#d9534a','#f4efdc','#6fb6c8','#86c46a','#c27aa8'];
     const bits=Array.from({length:70},(_,i)=>({x:Math.random()*W,y:Math.random()*-H,v:.35+Math.random()*.6,w:Math.random()*Math.PI*2,c:colors[i%colors.length],s:Math.random()<.3?2:1}));
     let frame=0,alive=true;
+    const next=pacer(step);
     function step(){
       if(!alive||!canvas.isConnected)return;
       c.clearRect(0,0,W,H);
@@ -126,7 +130,7 @@
         if(b.y>H){b.y=-2;b.x=Math.random()*W}
         c.fillStyle=b.c;c.fillRect(Math.round(x),Math.round(b.y),b.s+(Math.sin(b.w*2)>0?1:0),b.s);
       }
-      if(++frame<(reduce?1:900))requestAnimationFrame(step);
+      if(++frame<(reduce?1:900))next();
     }
     step();return ()=>{alive=false};
   }
@@ -136,5 +140,5 @@
     return UNLOCKS.map(u=>u[1]==='Golfers ride carts'?['guests','Caddies','Golfers walk the links. Hire caddies in white jumpsuits from Club operations, and each round with a caddie adds $100.']:
       u[1]==='Club businesses'?[u[0],u[1],u[2].replace('beverage cart','refreshment runner').replace('cart rentals','caddies')]:u);
   }
-  window.FairMilestone=Object.freeze({openingHtml,html,screenHtml,animate,countUp,confetti,UNLOCKS,unlocksFor,SCREENS:Object.keys(SCREENS)});
+  window.FairMilestone=Object.freeze({pacer,openingHtml,html,screenHtml,animate,countUp,confetti,UNLOCKS,unlocksFor,SCREENS:Object.keys(SCREENS)});
 })();
