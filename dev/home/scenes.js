@@ -3,7 +3,7 @@
   'use strict';
   const HERO=12000;
   // Lunch: where it lands, when the drone lets go, how long it falls (ms) and from how high (pixels).
-  const DROP={x:13.35,y:23.3},REL=2300,FALL=420,TOP=27;
+  const DROP={x:13.35,y:23.3},REL=2300,FALL=420,TOP=27,POND={x:15.0,y:13.4},LETGO=2900;
   // Panels in the game's current look: cream paper, navy ink, a hard offset shadow and Fairway lettering.
   function panel(c,x,y,w,h){c.fillStyle='#1f342655';c.fillRect(x+3,y+3,w,h);c.fillStyle='#1f3659';c.fillRect(x,y,w,h);c.fillStyle='#f7f0db';c.fillRect(x+2,y+2,w-4,h-4)}
   function label(c,x,y,text,color='#1f3659'){c.font='14px Fairway';c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=color;c.fillText(text,x,y)}
@@ -216,6 +216,38 @@
         if(t===0&&!this.first){const k=document.createElement('canvas');k.width=o.w;k.height=o.h;k.getContext('2d').drawImage(c.canvas,0,0);this.first=k}
         const k=(t-11400)/600;if(k>0&&this.first)for(let yy=0;yy<o.h;yy+=8)for(let xx=0;xx<o.w;xx+=8){const q=Math.sin(xx*12.9898+yy*78.233)*43758.5453;if(q-Math.floor(q)<k*1.05)c.drawImage(this.first,xx,yy,8,8,xx,yy,8,8)}
       }
+    },
+    {
+      // All three at once, side by side: geese on hole 1, lunch in the pond, a victory lap on hole 3.
+      id:'pano',length:12000,world:31000,turn:0,size:{w:1800,h:500},bubbleDrop:6,plainFlag:true,
+      camera:{on:{x:14.4,y:13.1},x:.5,y:.50,pixels:3},
+      build(G){for(let x=0;x<5;x++)for(let y=19;y<22;y++)G.s.props[x+','+y]=null;for(let x=22;x<26;x++)for(let y=3;y<7;y++)G.s.props[x+','+y]=null},
+      cast:(golfer,{person,thing,clamp})=>{
+        const L=12000,one={x:5.1,y:18.8},three={x:21.7,y:5.1},hide={x:-90,y:-90,action:'prop',heading:0,prop:'none'};
+        const list=[
+          person({x:7.55,y:16.75,look:{build:3,style:3,tone:10},club:'putter',hands:[[0,0,'easy'],[7600,300,'glance'],[9600,400,'easy']],faces:[[0,0,2.4]]}),
+          person({x:14.0,y:15.5,look:{build:0,style:2,tone:27},hands:[[0,0,'lookUp'],[3500,240,'lookDown'],[11000,500,'lookUp']],faces:[[0,0,-.75],[3500,300,-1.0],[11000,500,-.75]]}),
+          person({x:22.9,y:8.4,look:{build:1,style:5,tone:30},hands:[[0,0,'easy']],faces:[[0,0,2.6],[3600,400,-1.7],[11200,500,2.6]]})
+        ];
+        ['HONK',null,'BREAD',null].forEach((sign,i)=>list.push(thing(t=>{const at=q=>{const X=(Math.cos(q)*20-3)/11,Y=(8+Math.sin(q)*7)/5.5;return {x:one.x+(Y+X)/2,y:one.y+(Y-X)/2}},a=t/L*Math.PI*2+i*Math.PI/2+.4,p=at(a),n=at(a+.05);
+          return {...p,action:'prop',heading:0,prop:'goose',sign,left:(n.x-p.x)-(n.y-p.y)<0,phase:t/L*24*Math.PI*2/5+i*1.3}})));
+        // Lunch: falls, splashes, bobs for a while, then goes under.
+        list.push(thing(t=>{const k=(t-LETGO)/FALL,after=t-LETGO-FALL;return t<LETGO||t>10200?hide:{...POND,action:'prop',heading:0,prop:'parcel',height:k<1?TOP*(1-k*k):Math.round(Math.sin(after/420)),tilt:k<1?0:.22,buried:k>=1,puff:9}}));
+        for(const at of [LETGO+FALL,10150])list.push(thing(t=>{const k=(t-at)/620;return k<0||k>1?hide:{x:POND.x+.02,y:POND.y+.02,action:'prop',heading:0,prop:'splash',k}}));
+        // The cart comes up the path, laps the flag and leaves by the far side.
+        const R=1.32,pts=[[22.6,19.6],[20.5,17.4],[21.6,13.1],[20.9,9.4]];
+        for(let k=0;k<=26;k++){const a=2.3-k/12*Math.PI*2*.8;pts.push([three.x+Math.cos(a)*R,three.y+Math.sin(a)*R])}
+        const last=pts.at(-1);pts.push([last[0]+1.1,last[1]-.9],[26,1.6],[30,-3.4]);
+        const road=trail(pts),T0=1200,T1=8200,far=t=>clamp((t-T0)/(T1-T0),0,1)*road.length,tracks=[];
+        for(let d=0;d<road.length;d+=.045){const p=road.at(d);if(Math.hypot(p.x-three.x,p.y-three.y)>5)continue;for(const q of [-.2,.2]){const x=p.x-Math.sin(p.heading)*q-three.x,y=p.y+Math.cos(p.heading)*q-three.y;tracks.push([d,(x-y)*11,(x+y)*5.5])}}
+        const back=2.35;
+        list.push(thing(t=>{const d=far(t)-.35;return {x:three.x-back,y:three.y-back,action:'prop',heading:0,prop:'ground',alpha:t>11200?Math.max(0,Math.ceil((12000-t)/200)/4):1,marks:tracks.filter(q=>q[0]<d).map(q=>[q[1],q[2]+back*11,1,1,'#7a5c3c'])}}));
+        list.push(thing(t=>t<T0||t>=T1?hide:{...road.at(far(t)),action:'ride',phase:far(t),variant:0,as:'cart'}));
+        return list;
+      },
+      drone:t=>{const s=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},come=1-Math.pow(1-Math.max(0,Math.min(1,t/2000)),2.2),down=s((t-1200)/1400),away=Math.max(0,(t-LETGO-260)/1500)**2;
+        return {x:POND.x+5*(1-come)+5*away,y:POND.y-5*(1-come)-5*away,height:56-(56-TOP-7.5)*down+34*away,loaded:t<LETGO}},
+      lines:[{by:1,at:4100,until:7000,text:'I asked for it dry.'},{by:0,at:7600,until:10200,text:'What do they even want?'},{by:2,at:8400,until:11200,text:'He shot 112.'}]
     }
   ];
 })();
