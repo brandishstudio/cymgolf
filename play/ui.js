@@ -422,7 +422,9 @@
       if(guided){S.guideDone=true;G.save();guideSync()}
       // The hole is already built and paid for; the crew plays over it, then the news comes out.
       buildSite(result.h,redo,prior,()=>{
-      if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
+      // The first hole's news is on its own card (openOpening), so it isn't announced twice.
+      if(G.celebrationNow()?.id==='hole4'){setTip((result.award?'Club award +'+cash(result.award)+'. ':'')+'Next up: keep building toward nine holes. Each new hole brings more golfers.');update()}
+      else if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
       });
     return true;
@@ -432,22 +434,34 @@
   let siteDone=null;
   function buildSite(h,old,prior,done){
     if(!prior||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
-    try{view.site=window.FairSite.create({G,view,hole:h,old,prior})}catch(e){console.error(e);view.site=null;done();return}
-    siteDone=done;G.setBuilding(h.id);editor.sheet='closed';document.body.classList.add('building');
-    update();
-    // The dock changes height as routing closes, so measure it once that has settled.
-    const aim=()=>{const b=$('#main-panel').getBoundingClientRect();view.frameBetween(h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin],narrow()?96:124,Math.max(0,view.el.getBoundingClientRect().bottom-b.top)+48)};
-    aim();
-    const chip=document.createElement('div');chip.id='site-chip';chip.className='guide-chip site-chip';chip.setAttribute('role','status');
-    chip.innerHTML='<span><b>'+(old?'Rebuilding':'Building')+' hole '+h.id+'</b> · <i></i><u><em></em></u></span><button type="button">Skip</button>';
-    chip.querySelector('button').onclick=()=>{sound('click');endSite()};document.body.append(chip);
+    if(!startSite(h,(old?'Rebuilding':'Building')+' hole '+h.id,done,()=>window.FairSite.create({G,view,hole:h,old,prior})))return;
     setTip(old?'The crew is rebuilding hole '+h.id+'.':'The crew is on it. Hole '+h.id+' opens when they’re done.');update();
+  }
+  function startSite(h,label,done,make){
+    siteDone=done;G.setBuilding(h.id);editor.sheet='closed';document.body.classList.add('building');update();
+    // The dock changes height as routing closes, so measure it once that has settled.
+    const b=$('#main-panel').getBoundingClientRect();
+    view.frameBetween(h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin],narrow()?96:124,Math.max(0,view.el.getBoundingClientRect().bottom-b.top)+48);
+    try{view.site=make()}catch(e){console.error(e);view.site=null;siteDone=null;G.setBuilding(null);document.body.classList.remove('building');done();return false}
+    const chip=document.createElement('div');chip.id='site-chip';chip.className='guide-chip site-chip';chip.setAttribute('role','status');
+    chip.innerHTML='<span><b>'+label+'</b> · <i></i><u><em></em></u></span><button type="button">Skip</button>';
+    chip.querySelector('button').onclick=()=>{sound('click');endSite()};document.body.append(chip);return true;
+  }
+  // ?milestone-preview=hole4: the ribbon cutting and card on the newest hole. Changes nothing.
+  function previewOpening(){
+    const h=S.holes.at(-1),done=()=>openMilestone('hole4');if(!h||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+    startSite(h,'Opening hole '+h.id,done,()=>window.FairSite.ceremony({G,view,hole:h}));
   }
   function siteSync(){
     const site=view.site;if(!site)return;
+    if(site.over&&!site.ceremony&&!S.round&&G.celebrationNow()?.id==='hole4'){
+      // A club's first hole gets a ribbon cutting on the spot before its card opens.
+      const h=S.holes.find(h=>h.id===site.id);
+      if(h){view.site=window.FairSite.ceremony({G,view,hole:h});$('#site-chip b').textContent='Opening hole '+h.id;return}
+    }
     if(site.over||S.round){endSite();return}
     const chip=$('#site-chip'),name=site.phase(),i=chip.querySelector('i');
-    if(i.textContent!==name){i.textContent=name;if(site.time>1)sound('dig')}
+    if(i.textContent!==name){i.textContent=name;if(site.time>1)sound(site.sound?.(name)||'dig')}
     chip.querySelector('em').style.width=Math.min(100,site.time/site.total*100)+'%';
   }
   function endSite(){
@@ -948,24 +962,29 @@
     if(id==='rating100')return {id,day:S.day,preview:true,days:38,visits:Math.max(1240,S.totalVisits||0)};
     return {id:'nine',day:S.day,award:4000,preview:true};
   }
+  // Hole 4's grand opening: a card over the live course, after the ribbon cutting.
+  const opDlg=document.querySelector('#opening-card');
+  opDlg.addEventListener('cancel',e=>{e.preventDefault();closeMilestone('close')});
+  function openOpening(data,preview){
+    msPreview=preview;msData=data;opDlg.innerHTML=window.FairMilestone.openingHtml(G,data);opDlg.showModal();
+    window.FairMilestone.countUp(opDlg);opDlg.querySelector('[data-milestone="close"]').focus({preventScroll:true});sound('award');
+  }
   function openMilestone(preview=false){
     const data=preview?previewData(preview):G.celebrationNow();if(!data)return;
+    if(data.id==='hole4'){openOpening(data,!!preview);return}
     msPreview=!!preview;msData=data;
     msDlg.innerHTML=data.id==='nine'?window.FairMilestone.html(G,data):window.FairMilestone.screenHtml(G,data);window.FairIcons.paint(msDlg);
-    // Hole 4 frames the new hole and marks its tee and pin for the ball flight; the others show the course.
-    const hole=data.id==='hole4'?S.holes.find(h=>h.id===data.hole)||null:null;
-    const center=hole?{x:(hole.tee.x+hole.pin.x)/2,y:(hole.tee.y+hole.pin.y)/2}:courseCenter();
-    const shot=view.snapshot(center,{scale:hole?2.2:data.id==='eighteen'?1.05:1.5,width:768,marks:hole?[hole.tee,hole.pin]:[]});
+    const shot=view.snapshot(courseCenter(),{scale:data.id==='eighteen'?1.05:1.5,width:768});
     const cv=msDlg.querySelector('.ms-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!msDlg.open)msDlg.showModal();
-    stopConfetti?.();stopConfetti=window.FairMilestone.animate(msDlg.querySelector('.ms-confetti'),data,shot.marks);
+    stopConfetti?.();stopConfetti=window.FairMilestone.animate(msDlg.querySelector('.ms-confetti'),data);
     window.FairMilestone.countUp(msDlg);
     msDlg.querySelector('[data-milestone="close"]')?.focus({preventScroll:true});
     msDlg.scrollTop=0;requestAnimationFrame(()=>msDlg.scrollTop=0);
     sound('build');
   }
   function closeMilestone(next){
-    stopConfetti?.();stopConfetti=null;msDlg.close();
+    stopConfetti?.();stopConfetti=null;msDlg.close();opDlg.close();
     const data=msData,wasPreview=msPreview;msData=null;
     if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
     update();if(next==='operations')operationsDialog();
@@ -973,7 +992,7 @@
       if(data.id==='hole4'){const i=S.holes.findIndex(h=>h.id===data.hole);startRound(i<0?3:i,true)}else startRound(0,false);
     }
   }
-  msDlg.addEventListener('click',e=>{const b=e.target.closest('[data-milestone]');if(b)closeMilestone(b.dataset.milestone)});
+  for(const d of [msDlg,opDlg])d.addEventListener('click',e=>{const b=e.target.closest('[data-milestone]');if(b)closeMilestone(b.dataset.milestone)});
   function showIncident(){
     const incident=G.disasters.book.active;
     if(!incident){disasterDialog();return}
@@ -1338,12 +1357,12 @@
       else if(G.away.busy);
       else if(view.site);
       else if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
-      else if(G.celebrationPending()&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
+      else if(G.celebrationPending()&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
-      if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
-      else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
+      if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
+      else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
       siteSync();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
@@ -1365,7 +1384,7 @@
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
-    {const id=new URLSearchParams(location.search).get('milestone-preview');if(['nine','hole4','eighteen','rating100'].includes(id))openMilestone(id)}
+    {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
       const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:'Club Championship',count:100,members:50};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}

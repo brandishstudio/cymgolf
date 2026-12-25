@@ -900,6 +900,7 @@
         this.objects=A.props(G.s).map(p=>({...p,depth:depth(p.x,p.y),projected:ground(p.x,p.y)}));
         this.lastRevision=G.revision;
       }
+      if(!this.snapshotting&&!this.overview)this.site?.camera?.();
       const c=this.ctx,w=this.width,h=this.height,cam=this.camera(),art=window.FairArt;this.t=now;
       if(!G.s.paused&&this.previousPaint)this.worldTime+=Math.max(0,Math.min(180,now-this.previousPaint))*G.s.speed;
       this.previousPaint=now;
@@ -1091,6 +1092,7 @@
       items.sort((a,b)=>a.depth-b.depth);
       for(const item of items){
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
+        const veil=this.site?.veil?.(item,depth)??1;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
         else if(item.kind==='site')item.paint(c,p);
@@ -1118,14 +1120,14 @@
           c.save();c.translate(Math.round(p.x),0);c.scale(-1,1);art.draw(c,item.kind,0,p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));c.restore();
         }else art.draw(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
         if(item.kind==='golfer'){guestAccessory(c,p,item);if(item.gesture)guestGesture(c,p,item,this.worldTime)}
-        if(item.ghost)c.globalAlpha=1;
+        if(item.ghost||veil<1)c.globalAlpha=1;
       }
       if(window.FairEggs&&!this.snapshotting)try{window.FairEggs.render(c,ground,this.worldTime)}catch(e){console.error(e)}
       for(const hole of s.holes){
         if(this.site?.hides(hole))continue;
         const p=ground(hole.pin.x,hole.pin.y);
         numberTag(c,p.x+5,p.y-17,hole.id,!!r&&hole.id===s.holes[r.hole].id);
-        if(G.disasters.closed(hole.id)){
+        if(G.disasters.closed(hole.id)&&G.building!==hole.id){
           c.fillStyle='#a54431';c.fillRect(p.x+20,p.y-16,7,7);
           line(c,p.x+22,p.y-14,p.x+25,p.y-11,'#fff2d1');line(c,p.x+25,p.y-14,p.x+22,p.y-11,'#fff2d1');
         }

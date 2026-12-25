@@ -294,5 +294,80 @@
       touches:r=>!!r&&!(r.maxX<region.minX||r.minX>region.maxX||r.maxY<region.minY||r.minY>region.maxY),
       hides:h=>h.id===hole.id};
   }
-  window.FairSite={before,create,TIME};
+  // ---------- The ribbon cutting ----------
+  // After the crew finishes a club's first hole: Gus cuts a ribbon at the new tee and a golfer hits the
+  // first ball. It takes over from the build as view.site, so it has the same shape.
+  const GUS={shirt:'3e7a3a',pants:'b39b6a',cap:'2f5a2c'},SHOW=11.2,SNIP=4.4,HIT=6.9;
+  const SPEECH=['I’d like to thank the trees. They were very brave.','I had a speech. The geese ate it.','Three weeks of permits for this one ribbon.'];
+  const SHOTS=['First ball on the new hole. Nobody touch my divot.','Straight down the middle. Frame that one.','That’s the course record.'];
+  function gus(m,k,open,up){
+    k.setSkin(0);m.shadow(4.4,1.6);const waist=[0,0,6.2],chest=[.25,0,10.6],hold=k.mix(7.6,9.2,up);
+    for(const s of [-1,1])k.limbs(m,[0,s*1,6],[.3,s*1.2,3.4],[0,s*1.3,.04],GUS.pants,-.12*s);
+    k.body(m,waist,chest,0,0,0);
+    for(const s of [-1,1])k.arm(m,k.offset(chest,0,s*1.7,0),[1.5,s*2.5,8.2],[3.5,s*(.5+open*.9),hold],GUS.shirt,k.skins[0],true);
+    // Ceremonial scissors: gold handles, long steel blades.
+    for(const s of [-1,1]){m.tube([3.5,s*(.6+open*1.1),hold],[5.2,0,hold],.55,.45,'e8b93f');m.dot([3.4,s*(.7+open*1.1),hold],.95,'e8b93f');m.tube([5.2,0,hold],[10.4,-s*open*2.4,hold],.62,.3,'dfe7e2')}
+    m.dot([5.2,0,hold+.4],.5,'8a6a1c');
+    k.head(m,[.5,0,13.75],0,0);for(const s of [-.55,.55])m.dot([1.72,s,13.35],.52,'f3efe2');
+  }
+  function ceremony({G,view,hole}){
+    const K=view.kit,s=G.s,art=window.FairGolfArt,M=window.FairMotion,line=hole.points||[[hole.tee.x,hole.tee.y],[hole.pin.x,hole.pin.y]];
+    const dx=line[1][0]-line[0][0],dy=line[1][1]-line[0][1],D=Math.hypot(dx,dy),ux=dx/D,uy=dy/D,dir=Math.atan2(uy,ux);
+    const at=(f,r)=>({x:hole.tee.x+ux*f-uy*r,y:hole.tee.y+uy*f+ux*r}),carry=Math.min(D-(line.length>2?.3:.7),11.5),land=at(carry,.25),pick=(a,n)=>a[Math.floor(hash(hole.id,s.day+n,Math.round(hole.pin.y*10))*a.length)];
+    const start={zoom:view.zoom,pan:{...view.pan}},base=view.baseScale(),small=view.width<530;
+    let T=0,last=0,mine=null,turn=K.turn();
+    // Close in on the tee, then pull back to the whole hole behind the first ball. Let go if the player moves the map.
+    function camera(){
+      if(mine&&(mine.x!==view.pan.x||mine.y!==view.pan.y||mine.zoom!==view.zoom||turn!==K.turn())){mine=false}if(mine===false)return;
+      const k=smooth(T/1.3)*(1-smooth((T-HIT-.15)/1.7)),z=Math.max(start.zoom,(small?3.6:5)/base),q=K.ground(...Object.values(at(.75,0))),scale=base*z,near={x:(313-q.x)*scale,y:(184-q.y)*scale-(small?40:30)};
+      // Ease in log zoom about the same spot, so the tee doesn't swing across the screen.
+      view.zoom=start.zoom*Math.pow(z/start.zoom,k);const f=z===start.zoom?k:(view.zoom-start.zoom)/(z-start.zoom);
+      view.pan={x:start.pan.x+(near.x-start.pan.x)*f,y:start.pan.y+(near.y-start.pan.y)*f};mine={x:view.pan.x,y:view.pan.y,zoom:view.zoom};
+    }
+    const ground=(c,now)=>{if(last)T+=Math.min(.12,Math.max(0,(now-last)/1000));last=now};
+    // Everyone stands on dry ground inside the property, so a tee by the edge or a pond moves them to the other side.
+    const firm=p=>[[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].every(([x,y])=>A.valid(p.x+x,p.y+y)&&!['water','outside'].includes(A.material(s,p.x+x,p.y+y)))&&!A.houseArea(p.x,p.y);
+    const people=[[.75,-2.7],[1.35,2.15],[1.35,-2.15],[1.75,2.75],[1.75,-2.75],[.6,2.8],[2.2,-2.2],[2.2,2.2],[0,-2.9],[0,3]].map(([f,r])=>at(f,r)).filter(firm).slice(0,5).map((p,n)=>({p,v:[4,5,3,2,1][n],boss:n===0}));
+    const aside=[[.1,2.1],[.1,-2.1],[-.9,1.6],[-.9,-1.6]].map(([f,r])=>at(f,r)).find(p=>firm(p)&&people.every(w=>Math.hypot(w.p.x-p.x,w.p.y-p.y)>.5))||at(-.6,0),back=[[-1.6,-.4],[-.6,-1.5],[-.6,1.5]].map(([f,r])=>at(f,r)).find(firm)||hole.tee;
+    const posts=[at(1.2,-1.3),at(1.2,1.3)],mid=at(1.2,0),bits=Array.from({length:54},(_,n)=>({a:hash(n,1,7)*6.28,v:.5+hash(n,2,7),s:hash(n,3,7),c:['#ffd45c','#d9534a','#fff6d8','#6fb6c8','#8ec565','#ff8a2a'][n%6]}));
+    function items(list,depth){
+      const add=(p,paint,lift=0)=>list.push({x:p.x,y:p.y,kind:'site',depth:depth(p.x,p.y)+lift,paint}),facing=a=>a+K.turn()*Math.PI/2,show=clamp(T/.35,0,1);
+      const strike=(c,a,b,sag,col,w)=>{const n=Math.max(2,Math.ceil(Math.abs(b.x-a.x)+Math.abs(b.y-a.y)));c.fillStyle=col;for(let i=0;i<=n;i++){const t=i/n;c.fillRect(Math.round(a.x+(b.x-a.x)*t),Math.round(a.y+(b.y-a.y)*t+Math.sin(t*Math.PI)*sag),1,w)}};
+      // Posts and ribbon. Once cut, each half swings down to its own post.
+      const gone=clamp((T-6)/.4,0,1),cut=smooth((T-SNIP)/.5);
+      if(gone<1){
+        for(const [n,p] of posts.entries())add(p,(c,q)=>{const x=Math.round(q.x),y=Math.round(q.y);c.globalAlpha=show*(1-gone);c.fillStyle='#22331f55';c.fillRect(x-2,y,6,1);c.fillStyle='#f4efdc';c.fillRect(x,y-11,2,12);c.fillStyle='#c89a3a';c.fillRect(x-1,y-12,4,2);
+          if(cut>0){const m=K.ground(mid.x,mid.y),e={x:q.x+(m.x-q.x)*(1-cut*.8),y:q.y-9+(m.y-q.y)*(1-cut*.8)+cut*9};strike(c,{x:q.x+1,y:q.y-10},e,1,'#8f2f2a',3);strike(c,{x:q.x+1,y:q.y-10},e,1,'#d9423a',2)}c.globalAlpha=1},n*.001);
+        if(cut<=0)add(mid,(c,q)=>{const a=K.ground(posts[0].x,posts[0].y),b=K.ground(posts[1].x,posts[1].y),l={x:a.x+1,y:a.y-10},r={x:b.x+1,y:b.y-10};c.globalAlpha=show;strike(c,l,r,2,'#8f2f2a',3);strike(c,l,r,2,'#d9423a',2);
+          const x=Math.round((l.x+r.x)/2),y=Math.round((l.y+r.y)/2+2);c.fillStyle='#8f2f2a';c.fillRect(x-4,y-2,4,5);c.fillRect(x+1,y-2,4,5);c.fillRect(x-2,y+2,2,5);c.fillRect(x+1,y+2,2,5);c.fillStyle='#ee6a5c';c.fillRect(x-4,y-2,3,3);c.fillRect(x+2,y-2,3,3);c.fillStyle='#ffd45c';c.fillRect(x-1,y-1,3,3);c.globalAlpha=1},.05);
+      }
+      if(T>SNIP&&T<SNIP+2.6)add(mid,(c,q)=>{const t=T-SNIP;for(const b of bits){const r=b.v*34*(1-Math.exp(-t*2.2)),x=q.x+Math.cos(b.a)*r+Math.sin(t*5+b.s*9)*2,y=q.y-10+Math.sin(b.a)*r*.5-26*b.v*(1-Math.exp(-t*4))+t*t*9*(.5+b.s*.5);if(y>q.y+16)continue;c.globalAlpha=clamp((2.6-t)*1.6,0,1);c.fillStyle=b.c;c.fillRect(Math.round(x),Math.round(y),Math.sin(t*9+b.s*20)>0?2:1,Math.sin(t*9+b.s*20)>0?1:2)}c.globalAlpha=1},40);
+      // Gus, then the golfer takes his place on the tee.
+      const off=smooth((T-5.1)/.9),gp={x:at(.42,0).x+(aside.x-at(.42,0).x)*off,y:at(.42,0).y+(aside.y-at(.42,0).y)*off},walk=off>0&&off<1;
+      {const open=T<SNIP-.55?.35:T<SNIP-.1?1:T<SNIP+.15?0:.15,up=T>SNIP-.9&&T<SNIP+.5?1:.2,w=walk?Math.floor(T*1.5%1*10)/10:0,h=walk?Math.atan2(aside.y-at(.42,0).y,aside.x-at(.42,0).x):off>=1?Math.atan2(land.y-gp.y,land.x-gp.x):dir;
+        const img=walk?art.sprite('guswalk'+w,SIZE,facing(h),(m,k)=>k.golfer(m,0,'walk',w,'iron',1,false),GUS):art.sprite('gus'+open+up,SIZE,facing(h),(m,k)=>gus(m,k,open,up),GUS);add(gp,(c,q)=>{c.globalAlpha=show;art.stamp(c,img,q.x,q.y);c.globalAlpha=1},.02)}
+      for(const w of people){const cheer=(T>SNIP&&T<SNIP+1.5)||T>HIT+1.7,t=T*2+w.v*.21,f=cheer?Math.floor(t%1*6)/6:0,h=T>HIT?Math.atan2(land.y-w.p.y,land.x-w.p.x):Math.atan2(gp.y-w.p.y,gp.x-w.p.x);
+        const img=art.sprite('man'+(cheer?'cheer':'stand')+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,k)=>worker(m,k,cheer?'cheer':'stand',f,w.v),w.boss?BOSS:SUIT),hop=cheer?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
+        add(w.p,(c,q)=>{c.globalAlpha=show;art.stamp(c,img,q.x,q.y-hop);c.globalAlpha=1})}
+      const ball={...hole.tee};
+      if(T>5.2){const spot=M.stance(ball,dir,'driver',M.guestScale),t=T-HIT,p=t<-.95?0:t<-.25?.4*smooth((t+.95)/.7):t<0?.4+.16*(t+.25)/.25:Math.min(1,.56+.44*Math.min(1,t/.7)),k=smooth((T-5.2)/.6),from={x:back.x+(spot.x-back.x)*k,y:back.y+(spot.y-back.y)*k};
+        const anim=k<1?{action:'walk',heading:facing(Math.atan2(spot.y-back.y,spot.x-back.x)),phase:T*1.5}:{action:t<-.95?'address':'swing',club:'driver',heading:facing(dir),phase:p};
+        add(from,(c,q)=>{c.globalAlpha=clamp((T-5.2)/.3,0,1);window.FairArt.draw(c,'golfer',q.x,q.y,M.guestScale,3,anim);c.globalAlpha=1},.03)}
+      const dot=(c,x,y)=>{c.fillStyle='#2f4a2c88';c.fillRect(Math.round(x)-1,Math.round(y)-1,3,3);c.fillStyle='#fff';c.fillRect(Math.round(x)-1,Math.round(y)-2,2,2)};
+      if(T>5.6&&T<HIT)add(ball,(c,q)=>dot(c,q.x,q.y),.2);
+      else if(T>=HIT){const FLY=1.9,k=Math.min(1,(T-HIT)/FLY),p={x:ball.x+(land.x-ball.x)*k*.93,y:ball.y+(land.y-ball.y)*k*.93},roll=clamp((T-HIT-FLY)/.9,0,1),e=1-(1-roll)**2;
+        if(k>=1){p.x=ball.x+(land.x-ball.x)*(.93+.07*e);p.y=ball.y+(land.y-ball.y)*(.93+.07*e)}
+        const up=k<1?Math.sin(k*Math.PI)*46:Math.abs(Math.sin(roll*Math.PI*2.5))*5*(1-roll);
+        add(p,(c,q)=>{if(k<1)for(let n=9;n>0;n--){const j=Math.max(0,k-n*.022),g=K.ground(ball.x+(land.x-ball.x)*j*.93,ball.y+(land.y-ball.y)*j*.93);c.globalAlpha=.75-n*.075;c.fillStyle='#fffbe6';c.fillRect(Math.round(g.x),Math.round(g.y-Math.sin(j*Math.PI)*46),2,2)}
+          c.globalAlpha=1;if(up>1){c.fillStyle='#2f4a2c66';c.fillRect(Math.round(q.x)-1,Math.round(q.y),3,1)}dot(c,q.x,q.y-up)},60)}
+    }
+    const words=[pick(SPEECH,1),pick(SHOTS,2)];
+    function quote(){if(T>1.2&&T<3.7){const p=at(.42,0);return {p:K.ground(p.x,p.y),text:words[0]}}if(T>HIT+2.1&&T<SHOW)return {p:K.ground(hole.tee.x,hole.tee.y),text:words[1]};return null}
+    return {id:hole.id,ceremony:true,ground,items,quote,camera,get time(){return T},set time(v){T=v},total:SHOW,get over(){return T>=SHOW},
+      phase:()=>T<SNIP?'A few words from Gus':T<5.6?'Ribbon cutting':T<HIT?'Quiet, please':'First ball',sound:n=>({'Ribbon cutting':'award','First ball':'swing'})[n]||'click',
+      // Trees standing between the camera and the tee fade so they don't hide the ribbon.
+      veil:(it,depth)=>it.projected&&Math.hypot(it.x-mid.x,it.y-mid.y)<4&&depth(it.x,it.y)>depth(mid.x,mid.y)-.6&&T<HIT+1.2?.22:1,
+      touches:()=>false,hides:()=>false};
+  }
+  window.FairSite={before,create,ceremony,TIME};
 })();

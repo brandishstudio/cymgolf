@@ -614,3 +614,13 @@ body.m-layout .moment-toast{top:calc(env(safe-area-inset-top,0px) + 60px)}
   .away #aw-heading{grid-column:1}.away .aw-note{grid-column:1}
 }
 .aw-flash{animation:none}
+
+/* Hole 4's grand opening: a card low on the screen, with the course in view behind it */
+dialog.opening-card{width:min(470px,calc(100vw - 24px));padding:16px 20px 18px;text-align:center;margin:auto auto 22px}
+dialog.opening-card::backdrop{background:#0f171133}
+.opening-card h2{font-size:26px;margin:8px 0 4px}.opening-card p{margin:0 0 12px}.opening-card p b{color:#ffd98a}
+.opening-card .ms-pips{justify-content:center}.op-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+.opening-card .op-actions button{min-width:140px;border:2px solid #f4efdc;background:transparent;color:#f4efdc;box-shadow:none}
+.opening-card .op-actions button.primary{background:#ffd98a;border-color:#ffd98a;color:#16240f}
+.opening-card .op-actions button:hover{filter:brightness(1.1)}
+@media(max-width:480px){.opening-card .ms-pips{gap:4px;flex-wrap:nowrap}.opening-card .ms-pips span{width:27px;height:27px}.opening-card .op-actions button{min-width:0;flex:1}}

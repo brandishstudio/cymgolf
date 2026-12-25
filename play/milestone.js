@@ -26,15 +26,18 @@
       '<div class="ms-actions"><button class="secondary" data-milestone="operations">Open club operations</button><button class="primary" data-milestone="close">Back to the course</button></div>'+
       '<p class="da-note">'+(data.preview?'This is a preview. Nothing changes in your game.':'The game is paused until you close this.')+'</p></div>';
   }
-  // Other milestone screens share the nine-hole layout: hole 4, the full 18 and a perfect rating.
+  // Hole 4's card sits over the live course after the ribbon cutting (openOpening in ui.js).
+  function openingHtml(G,d){
+    const n=Math.min(9,Math.max(G.s.holes.length,d.hole||4));
+    return '<span class="mc-tag">Grand opening</span><h2 id="op-heading">Hole '+(d.hole||4)+' is open!</h2>'+
+      '<p>'+(d.yards?'<b data-count="'+d.yards+'">0</b> yards · par '+(d.par||4)+'. ':'')+'Golfers can play it now.</p>'+
+      '<div class="ms-pips" role="img" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
+      '<p>At nine holes you unlock businesses, tournaments, sponsors and your course rating.</p>'+
+      '<div class="op-actions"><button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button></div>';
+  }
+  // Other milestone screens share the nine-hole layout: the full 18 and a perfect rating.
   const esc=t=>String(t??'').replace(/[&<>"]/g,'');
   const SCREENS={
-    hole4:{tag:'Your first hole',label:'The hole you just built',head:(G,d)=>'Hole '+(d.hole||4)+' is open!',
-      intro:d=>'<p class="ms-lead">'+(d.yards?'<b data-count="'+d.yards+'">0</b> yards · par '+(d.par||4)+'. ':'')+'Golfers will start playing it right away.</p>',
-      ask:'Next up',body:(G,d)=>{const n=Math.min(9,Math.max(G.s.holes.length,d.hole||4));
-        return '<div class="ms-pips" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
-          '<p class="ms-text">Build to nine holes and your club comes alive: businesses, tournaments, sponsors and your official course rating.</p>'},
-      actions:'<button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button>'},
     eighteen:{tag:'Full 18',label:'Your full 18-hole course',head:(G,d)=>(G.s.name?esc(G.s.name)+' is':'You’re')+' a full 18-hole course!',
       intro:d=>'<p class="ms-lead"><b data-count="'+(d.yards||0)+'">0</b> yards · par <b data-count="'+(d.par||72)+'">0</b>. Ribbon cut, gates open.</p>',
       ask:'Your eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes).slice(0,18).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+1)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
@@ -65,21 +68,16 @@
       requestAnimationFrame(step);
     }
   }
-  // Animated layer over the course picture. marks are fractions of the picture: [tee, pin] for hole 4.
-  function animate(canvas,data,marks=[]){
+  // Animated layer over the course picture.
+  function animate(canvas,data){
     if(!SCREENS[data.id])return confetti(canvas);
     const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const W=192,H=96,c=canvas.getContext('2d');canvas.width=W;canvas.height=H;
     const colors=['#e8c37c','#d9534a','#f4efdc','#6fb6c8','#86c46a','#c27aa8'];
-    const bits=Array.from({length:data.id==='hole4'?26:46},(_,i)=>({x:Math.random()*W,y:Math.random()*-H,v:.3+Math.random()*.5,w:Math.random()*6.3,c:colors[i%colors.length]}));
+    const bits=Array.from({length:46},(_,i)=>({x:Math.random()*W,y:Math.random()*-H,v:.3+Math.random()*.5,w:Math.random()*6.3,c:colors[i%colors.length]}));
     const sparks=[],rockets=[];let frame=0,alive=true;
     const px=(x,y,col,s=1)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),s,s)};
     const burst=(x,y,n,cols)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,v=.6+Math.random()*.9;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,life:40+Math.random()*25,c:cols[i%cols.length]})}};
-    const tee=marks[0]?{x:marks[0].x*W,y:marks[0].y*H}:{x:W*.28,y:H*.72},pin=marks[1]?{x:marks[1].x*W,y:marks[1].y*H}:{x:W*.68,y:H*.42};
-    function flag(x,y,t){
-      c.fillStyle='#f4efdc';c.fillRect(Math.round(x),Math.round(y)-12,1,12);
-      for(let i=0;i<6;i++){const wave=Math.round(Math.sin(t*.25+i*.8)*(i/6)*1.6);c.fillStyle=i%2?'#c0392b':'#d9534a';c.fillRect(Math.round(x)+1+i,Math.round(y)-12+wave,1,4-Math.floor(i/3))}
-    }
     function trophy(x,y,t){
       const bob=Math.round(Math.sin(t*.07)*1.5),g='#e8b93f',d='#a8761c',l='#fbe39a';y+=bob;
       c.fillStyle=d;c.fillRect(x-6,y+9,13,3);c.fillStyle=g;c.fillRect(x-4,y+7,9,2);c.fillRect(x-1,y+3,3,4);
@@ -105,20 +103,8 @@
         for(const r of rockets){r.y+=r.vy;r.vy+=.02;r.fuse--;px(r.x,r.y,'#fff3c4',2);px(r.x,r.y+2,'#e8c37c',1);px(r.x+.5,r.y+4,'rgba(232,195,124,.5)',1);if(r.fuse<=0){burst(r.x,r.y,36,[r.c,'#fff3c4',r.c]);r.dead=true}}
         for(let i=rockets.length-1;i>=0;i--)if(rockets[i].dead)rockets.splice(i,1);
       }
-      if(data.id==='hole4'){
-        const loop=150,u=t%loop,fly=Math.min(1,u/70);
-        flag(pin.x+1,pin.y,t);
-        if(u<70){
-          const gx=tee.x+(pin.x-tee.x)*fly,gy=tee.y+(pin.y-tee.y)*fly;
-          c.fillStyle='rgba(20,40,24,.35)';c.fillRect(Math.round(gx)-1,Math.round(gy)+1,4,1);
-          for(let k=8;k>=1;k--){const f=Math.max(0,fly-k*.025),x=tee.x+(pin.x-tee.x)*f,y=tee.y+(pin.y-tee.y)*f-Math.sin(f*Math.PI)*28;px(x,y,'rgba(255,251,230,'+(.75-k*.08)+')',2)}
-          const bx=Math.round(gx),by=Math.round(gy-Math.sin(fly*Math.PI)*28);
-          c.fillStyle='#22331f';c.fillRect(bx-1,by-1,4,4);c.fillStyle='#ffffff';c.fillRect(bx,by,2,2);
-        }else if(u<84){const b=(u-70)/14,x=Math.round(pin.x-3+3*b),y=Math.round(pin.y-Math.abs(Math.sin(b*Math.PI*2))*3*(1-b));c.fillStyle='#22331f';c.fillRect(x-1,y-1,4,4);px(x,y,'#ffffff',2)}
-        if(u===84)burst(pin.x+1,pin.y-2,20,['#f5d06b','#fff3c4','#86c46a']);
-      }
       for(const b of bits){b.y+=b.v;b.w+=.08;const x=b.x+Math.sin(b.w)*2;if(b.y>H){b.y=-2;b.x=Math.random()*W}px(x,b.y,b.c,Math.sin(b.w*2)>0?2:1)}
-      for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.97;p.life--;if(p.life<=0){sparks.splice(i,1);continue}c.globalAlpha=Math.min(1,p.life/20);px(p.x,p.y,p.c,data.id==='hole4'?1:2);c.globalAlpha=1}
+      for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.vx*=.97;p.life--;if(p.life<=0){sparks.splice(i,1);continue}c.globalAlpha=Math.min(1,p.life/20);px(p.x,p.y,p.c,2);c.globalAlpha=1}
       frame++;
       if(!reduce)requestAnimationFrame(step);
     }
@@ -150,5 +136,5 @@
     return UNLOCKS.map(u=>u[1]==='Golfers ride carts'?['guests','Caddies','Golfers walk the links. Hire caddies in white jumpsuits from Club operations, and each round with a caddie adds $100.']:
       u[1]==='Club businesses'?[u[0],u[1],u[2].replace('beverage cart','refreshment runner').replace('cart rentals','caddies')]:u);
   }
-  window.FairMilestone=Object.freeze({html,screenHtml,animate,countUp,confetti,UNLOCKS,unlocksFor,SCREENS:Object.keys(SCREENS)});
+  window.FairMilestone=Object.freeze({openingHtml,html,screenHtml,animate,countUp,confetti,UNLOCKS,unlocksFor,SCREENS:Object.keys(SCREENS)});
 })();
