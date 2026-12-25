@@ -7,10 +7,13 @@
   }
   const starter=parcel(0,0,29,26);
   // Starting grounds hold 9 holes. Two land purchases grow the property to
-  // 13 holes and then the full 18. Each parcel contains the one before it.
-  const estates={9:parcel(-14,-13,58,52),13:parcel(-21,-19,72,65),18:parcel(-29,-26,87,78)};
+  // 13 holes and then the full 18. Two more add a second course: 27 holes to the west and
+  // 36 to the north (the sea is on the east side of the coast and links). Each parcel contains the one before it.
+  const estates={9:parcel(-14,-13,58,52),13:parcel(-21,-19,72,65),18:parcel(-29,-26,87,78),27:parcel(-60,-26,118,78),36:parcel(-60,-58,118,110)};
+  // The land past the first 18 is only generated once a club buys it.
+  let extent=estates[18];
   let grounds=estates[9];
-  function openGrounds(size){grounds=estates[size]||estates[9]}
+  function openGrounds(size){grounds=estates[size]||estates[9];extent=size>18?estates[36]:estates[18]}
   const key = (x,y) => Math.floor(x) + ',' + Math.floor(y);
   const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -238,7 +241,7 @@
   function buildDunes(){
     duneGrid=null;
     if(landscape?.id!=='links')return;
-    const b=estates[18],w=b.width+3,h=b.height+3,grid=new Float32Array(w*h);
+    const b=extent,w=b.width+3,h=b.height+3,grid=new Float32Array(w*h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)grid[j*w+i]=rawDune(b.minX-1+i,b.minY-1+j);
     duneGrid={grid,w,h,x0:b.minX-1,y0:b.minY-1};
   }
@@ -312,7 +315,16 @@
     for(const [k,p] of Object.entries(baseProps)){
       if(!['cart','bench'].includes(p.kind)||(p.kind==='cart'&&landscape?.id==='links'))delete baseProps[k];
     }
-    const b=estates[18];
+    // Ponds for the land past the first 18, kept clear of it so the older ground never changes.
+    if(extent!==estates[18]&&landscape.ponds.length){
+      const old=estates[18],wide=extent;
+      for(let n=0;n<14;n++){
+        const x=wide.minX+4+r(n*7+610)*(wide.width-8),y=wide.minY+4+r(n*7+611)*(wide.height-8),rx=1.6+r(n*7+612)*4.2,ry=1.2+r(n*7+613)*2.8;
+        if((x>old.minX-9&&y>old.minY-9)||oceanAt(x+rx+2,y)||n>=Math.max(3,Math.min(9,pondCount+2)))continue;
+        landscape.ponds.push([x,y,rx,ry,r(n*7+614)*Math.PI]);
+      }
+    }
+    const b=extent;
     for(let y=b.minY;y<b.maxY;y++)for(let x=b.minX;x<b.maxX;x++){
       const px=x+.25+r(x*277+y*19+31)*.5,py=y+.25+r(x*131+y*37+41)*.5;
       if(!valid(px,py,b)||naturalClearance(px,py))continue;
@@ -428,7 +440,7 @@
     });
   }
   function generatedElevations(){
-    const result={},b=estates[18],{seed,phase,amplitude}=landscape;
+    const result={},b=extent,{seed,phase,amplitude}=landscape;
     for(let y=b.minY-1;y<=b.maxY+1;y++)for(let x=b.minX-1;x<=b.maxX+1;x++){
       const home=clamp((Math.hypot(x-HOUSE.x,y-HOUSE.y)-3)/5,0,1);
       const z=amplitude*(Math.sin(x*.075+phase)*.55+Math.cos(y*.09-phase)*.45)+
@@ -718,14 +730,21 @@
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
   // Landmarks and club facilities add whole points to the course rating (course-score.js, attractions()).
   // A landmark has to stand near a hole; a facility counts wherever it's built.
-  const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4};
+  const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4,par3:1,grandstand:1,helipad:1};
   for(const kind of ['duckling','windmill','gumball','flamingo','waterfall','beacon','piggy','saucer'])Object.assign(tools[kind],{landmark:true,rating:ratingPoints[kind]});
   const amenities={
     bar:{name:'The turn bar',cost:3500,golfers:50,members:20,width:3,height:3,upkeep:45,rate:8,capacity:30,description:'A terrace bar earns from post-round refreshments.'},
     drivingRange:{name:'Driving range',cost:6000,golfers:100,members:30,width:5,height:3,upkeep:80,rate:12,capacity:35,description:'Practice bays earn bucket fees from golfers and members.'},
     ballroom:{name:'Grand ballroom',cost:12500,golfers:175,members:40,width:3,height:3,upkeep:125,rate:18,capacity:45,description:'Host receptions and private functions as club demand grows.'},
-    spa:{name:'Lakeside spa',cost:16000,golfers:250,members:45,width:3,height:3,upkeep:160,rate:22,capacity:40,description:'Earn from treatments and pool passes.'},
-    lodge:{name:'Golf lodge',cost:22000,golfers:400,members:50,width:3,height:3,upkeep:220,rate:30,capacity:40,description:'Guest suites bring overnight golf income.'}
+    spa:{name:'Lakeside spa',cost:16000,golfers:250,members:45,width:3,height:3,upkeep:160,rate:22,capacity:40,description:'Earn from treatments, saunas and quiet afternoons.'},
+    lodge:{name:'Golf lodge',cost:22000,golfers:400,members:50,width:3,height:3,upkeep:220,rate:30,capacity:40,description:'Guest suites bring overnight golf income.'},
+    // These open with a full 18, or once 18 holes have been open for ten days. How each one earns is in venues.js.
+    pool:{name:'Swimming pool',cost:18000,holes:18,width:3,height:3,upkeep:150,rate:20,capacity:45,venue:true,most:'$900',description:'Busiest in the afternoon. Private clubs also draw about 6 more members.'},
+    courts:{name:'Tennis and pickleball',cost:15000,holes:18,width:5,height:3,upkeep:105,rate:17,capacity:40,venue:true,most:'$680',description:'Brings in people who don\u2019t golf, so it earns the same on a slow golf day. Private clubs also draw about 4 more members.'},
+    simulator:{name:'Indoor simulator',cost:20000,holes:18,width:3,height:3,upkeep:140,rate:25,capacity:30,venue:true,most:'$750',description:'Earns in the evening after the course closes, and 50% more while a hole is closed for repairs.'},
+    par3:{name:'Par-3 course',cost:30000,holes:18,days:10,width:7,height:5,upkeep:200,rate:14,capacity:80,venue:true,most:'$1,120',description:'Families play it all day, and groups your first tee has no room for play here instead of leaving.'},
+    grandstand:{name:'Championship grandstand',cost:40000,holes:18,days:10,width:5,height:3,upkeep:180,rate:0,capacity:0,venue:true,most:'a big TV payday each season',description:'Host the televised open once every 14 days for a broadcast fee of $12,000 or more. Sells tickets at your other tournaments too.'},
+    helipad:{name:'Helipad',cost:50000,holes:18,days:10,width:3,height:3,upkeep:250,rate:0,capacity:0,venue:true,most:'$4,000 a visit',description:'Every two or three days a VIP drops in, tips $1,500 to $4,000 and complains about something.'}
   };
   function amenityCells(kind,x,y){
     const a=amenities[kind],cells=[],left=Math.floor(x)-Math.floor(a.width/2),top=Math.floor(y)-Math.floor(a.height/2);
@@ -740,7 +759,8 @@
   }
   for(const [kind,a] of Object.entries(amenities)){
     tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,rating:ratingPoints[kind],
-      hint:a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
+      hint:a.holes?a.description+' Opens '+(a.days?'once 18 holes have been open for '+a.days+' days':'with 18 holes')+'. Costs $'+a.cost.toLocaleString('en-US')+'. Needs '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. One per club.':
+        a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
   }
   function elevation(s,x,y){
     const z=s.elevation;if(!z)return 0;

@@ -136,17 +136,17 @@
   }
   function header(title,icon){return '<div class="panel-title">'+ico(icon)+'<h2>'+title+'</h2><span class="grip" aria-hidden="true"></span></div>'}
   function addHoleButton(){
-    return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=18?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+cash(G.HOLE_COST)+'</small></button>';
+    return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=G.MAX_HOLES?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+cash(G.HOLE_COST)+'</small></button>';
   }
   function landButton(){
     const next=G.nextLand();
-    if(!next)return '<div class="land-open">'+ico('map')+'<span>Full property open</span><small>'+A.estates[18].width+' × '+A.estates[18].height+' tiles</small></div>';
+    if(!next)return '<div class="land-open">'+ico('map')+'<span>Full property open</span><small>'+A.estates[36].width+' × '+A.estates[36].height+' tiles</small></div>';
     return '<button class="expand-land" data-act="expand-land">'+ico('map')+'<span>Expand land to '+next.size+' holes</span><small>'+cash(next.cost)+'</small></button>';
   }
   function propertyPanel(){
-    const name=S.landSize===18?'Full 18-hole grounds':S.landSize===13?'13-hole grounds':'Front nine grounds';
+    const name=S.landSize>18?S.landSize+'-hole grounds':S.landSize===18?'Full 18-hole grounds':S.landSize===13?'13-hole grounds':'Front nine grounds';
     const yards=S.holes.reduce((total,h)=>total+h.yards,0).toLocaleString('en-US');
-    return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===18?'':landButton())+'</div></div>';
+    return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===36?'':landButton())+'</div></div>';
   }
   function designPanel(){
     if(crew()&&(!view.overview||editor.hole||editor.pickReroute))return crewKit();
@@ -499,6 +499,13 @@
   // Secondary controls get one line from Gus the first time a new owner uses them.
   function firstUse(key,text){if(S.guideDone===undefined)return;S.seen=S.seen||{};if(S.seen[key])return;S.seen[key]=1;G.save();setTip(text)}
   function resetBuild(){guidedBuild=false;editor.routeMsg='';editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
+  // With holes past 18, a round is one course or the other, so ask which.
+  function playRound(){
+    if(S.holes.length<=18||S.round){startRound();return}
+    const par=l=>l.reduce((n,h)=>n+h.par,0),yd=l=>l.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US'),one=S.holes.slice(0,18),two=S.holes.slice(18);
+    const row=(at,name,l)=>'<button class="secondary course-pick" data-play-course="'+at+'"><b>'+name+'</b><small>Holes '+l[0].id+(l.length>1?' to '+l[l.length-1].id:'')+' · Par '+par(l)+' · '+yd(l)+' yd</small></button>';
+    modal('course-pick','Which course?','flag','<div class="course-picks">'+row(0,'First course',one)+row(18,'Second course',two)+'</div>');
+  }
   function startRound(index=0,single=false){
     firstUse('round','Your scorecard is in the Menu. Open it any time to see how the round is going.');
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
@@ -539,7 +546,7 @@
       closeDialog();resetBuild();editor.hole=true;editor.redo=index;editor.sheet='closed';view.setOverview(true);
       setTip('Choose a replacement tee and pin. Cancel any time before placing the pin.');update();return;
     }
-    if(S.landSize<18&&S.holes.length>=S.landSize){landOffer();return}
+    if(S.landSize<G.MAX_HOLES&&S.holes.length>=S.landSize){landOffer();return}
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
@@ -802,7 +809,7 @@
     const vs=d=>d==null?'–':Math.abs(d)<.05?'E':(d>0?'+':'−')+Math.abs(d).toFixed(1);
     const note=!R.eighteen?'Average score is everyone who has played each hole lately. Hole handicaps rank the holes from hardest (1) to easiest (18) once all 18 holes are open.'
       :!R.ready?'Hole handicaps show once every hole has '+R.need+' scores. '+R.waiting+(R.waiting===1?' hole needs':' holes need')+' more play.'
-      :'Handicap 1 is the hardest hole against par. Odd numbers are on the front nine, even on the back.';
+      :'Handicap 1 is the hardest hole against par. Odd numbers are on the front nine, even on the back.'+(R.second&&!R.secondReady?' The second course gets its own handicaps once all 18 of its holes have '+R.need+' scores.':'');
     const body=R.rows.map(r=>'<tr><td>'+r.id+'</td><td>'+r.par+'</td><td>'+r.yards+'</td><td>'+(r.avg==null?'–':r.avg.toFixed(1))+'</td><td class="'+(r.diff==null?'':r.diff>.05?'hr-over':r.diff<-.05?'hr-under':'')+'">'+vs(r.diff)+'</td><td>'+r.n+'</td><td class="sc-hcp">'+(r.hcp??'–')+'</td></tr>').join('');
     return '<p class="sc-label">Hole ratings</p><div class="hr-wrap"><table class="hr-table"><thead><tr><th>Hole</th><th>Par</th><th>Yards</th><th>Avg score</th><th>Vs par</th><th>Scores</th><th>HCP</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="hr-note">'+note+'</p>';
   }
@@ -972,6 +979,7 @@
     const h=S.holes[3]||{id:4,yards:297,par:4};
     if(id==='hole4')return {id,day:S.day,preview:true,hole:h.id,yards:h.yards,par:h.par};
     if(id==='eighteen'){const holes=Array.from({length:18},(_,i)=>({id:i+1,par:S.holes[i]?.par||[4,3,5,4,4,3,4,5,4][i%9]}));return {id,day:S.day,preview:true,yards:6420,par:holes.reduce((a,x)=>a+x.par,0),holes}}
+    if(id==='thirtysix'){const holes=Array.from({length:18},(_,i)=>({id:i+19,par:[4,4,3,5,4,3,4,4,5][i%9]}));return {id,day:S.day,preview:true,yards:6610,par:holes.reduce((a,x)=>a+x.par,0),holes}}
     if(id==='rating100')return {id,day:S.day,preview:true,days:38,visits:Math.max(1240,S.totalVisits||0)};
     return {id:'nine',day:S.day,award:4000,preview:true};
   }
@@ -987,7 +995,7 @@
     if(data.id==='hole4'){openOpening(data,!!preview);return}
     msPreview=!!preview;msData=data;
     msDlg.innerHTML=data.id==='nine'?window.FairMilestone.html(G,data):window.FairMilestone.screenHtml(G,data);window.FairIcons.paint(msDlg);
-    const shot=view.snapshot(courseCenter(),{scale:data.id==='eighteen'?1.05:1.5,width:768});
+    const shot=view.snapshot(courseCenter(),{scale:data.id==='thirtysix'?.7:data.id==='eighteen'?1.05:1.5,width:768});
     const cv=msDlg.querySelector('.ms-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!msDlg.open)msDlg.showModal();
     stopConfetti?.();stopConfetti=window.FairMilestone.animate(msDlg.querySelector('.ms-confetti'),data);
@@ -1002,7 +1010,7 @@
     if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
     update();if(next==='operations')operationsDialog();
     if(next==='play'&&!wasPreview&&data&&!G.celebrationPending()){
-      if(data.id==='hole4'){const i=S.holes.findIndex(h=>h.id===data.hole);startRound(i<0?3:i,true)}else startRound(0,false);
+      if(data.id==='hole4'){const i=S.holes.findIndex(h=>h.id===data.hole);startRound(i<0?3:i,true)}else startRound(data.id==='thirtysix'?18:0,false);
     }
   }
   for(const d of [msDlg,opDlg])d.addEventListener('click',e=>{const b=e.target.closest('[data-milestone]');if(b)closeMilestone(b.dataset.milestone)});
@@ -1124,6 +1132,7 @@
     if(b.dataset.answer){const err=G.decideRequest(b.dataset.request,Number(b.dataset.issued),b.dataset.answer==='yes');notices();update();if(err){const msg=document.createElement('p');msg.setAttribute('role','alert');msg.textContent=err;dlg.querySelector('.actions')?.before(msg)}return}
     if(b.dataset.dialog==='purchase-land'){expandLand();update();return}
     if(b.hasAttribute('data-redo')){newHole(Number(b.dataset.redo));return}
+    if(b.dataset.playCourse!=null){startRound(Number(b.dataset.playCourse));return}
     if(b.hasAttribute('data-play')){startRound(Number(b.dataset.play),true);return}
     if(b.hasAttribute('data-topic')){reportTopic=Number(b.dataset.topic);refreshFeedback(true);return}
     if(b.hasAttribute('data-hole-report')){clubDialog(Number(b.dataset.holeReport));return}
@@ -1197,7 +1206,7 @@
       }
       case 'close':closeDialog();break;
       case 'score':scoreDialog();break;
-      case 'full-round':startRound();break;
+      case 'full-round':playRound();break;
       case 'fee':G.setFee(Number($('#fee').value));$('#fee-response').textContent='Green fee set to '+cash(S.fee)+'.';sound('build');update();break;
       case 'quit':G.stopRound();meterStart=null;view.flight=null;view.reset();closeDialog();update();break;
     }
@@ -1250,7 +1259,7 @@
   panel.addEventListener('input',e=>{if(e.target.id==='power'){G.setPower(Number(e.target.value));$('#power-value').textContent=powerLabel();const target=$('#swing-target');if(target)target.style.left=S.round.power+'%';view.draw(performance.now())}});
   $('#nav-course').onclick=()=>{closeDialog();view.reset();update()};$('#nav-club').onclick=courseScoreDialog;$('#read-course-score').onclick=courseScoreDialog;$('#nav-score').onclick=scoreDialog;$('#help').onclick=helpDialog;
   $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
-  $('#start-round').onclick=()=>startRound();
+  $('#start-round').onclick=()=>playRound();
   $('#course-incident').onclick=disasterDialog;
   $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};
   $('#next-tip').onclick=()=>{tipIndex=(tipIndex+1)%tips.length;setTip(tips[tipIndex])};
@@ -1391,7 +1400,7 @@
   if(S.name)document.title='CymGolf | '+S.name;
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
-  else if(S.landSize>9)setTip('The '+(S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
+  else if(S.landSize>9)setTip('The '+(S.landSize>18?S.landSize+'-hole':S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
   update();
   if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();

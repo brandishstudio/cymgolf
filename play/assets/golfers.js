@@ -102,6 +102,8 @@
   let look=STYLES[0],girth=1,skinIndex=0,carrying=true;
   // Caddies on the links wear all-white jumpsuits and caps.
   let outfit=null;const CADDIE={shirt:'f7f6ef',pants:'eeede4',cap:'f7f6ef'};
+  // The helicopter's passenger: a dark suit and silver hair.
+  const SUIT={shirt:'2d3646',pants:'232a36',cap:'d8d3c6'};
   const shoe='f4ebd4',sole='4e635c',metal='c4d0ca',steel='657974',leather='3c504c',glove='f6ebd4';
   function head(m,p,yaw,v,tilt=0){
     const pitch=Math.cos(tilt),dip=Math.sin(tilt),at=(f,s,z)=>turn(p,f*pitch+z*dip,s,z*pitch-f*dip,yaw);
@@ -356,7 +358,7 @@
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
       depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,BUILDS[build][0]);
       look=STYLES[style];girth=BUILDS[build][1];skinIndex=tone;carrying=carry;
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:kind==='vip'?SUIT:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
       look=STYLES[0];girth=1;carrying=true;
       atlas.ctx.putImageData(image,sx,sy);
     }

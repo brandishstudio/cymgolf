@@ -12,7 +12,7 @@
     ['keeper','Community requests','Invitations arrive by club text. The local school is first in line.'],
     ['bevcart','Golfers ride carts','Golfers ride between holes now, so bigger layouts stay quick to play.'],
     ['grill','Back-nine appetite','Golfers get hungry after the turn, and snack huts earn $3 a snack.'],
-    ['club','Big amenities on the horizon','The turn bar, grand ballroom, lakeside spa and golf lodge unlock as your golfers and members grow.']
+    ['club','Big amenities on the horizon','The turn bar, grand ballroom, lakeside spa and golf lodge unlock as your golfers and members grow. A full 18 opens even more.']
   ];
   function html(G,data){
     const money=G.money,award=data.award||0;
@@ -43,6 +43,11 @@
       ask:'Your eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes).slice(0,18).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+1)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
         '<p class="ms-text">Bigger fields, longer rounds and a scorecard worth framing. Keep polishing it toward a perfect rating.</p>',
       actions:'<button class="secondary" data-milestone="play">Play all 18</button><button class="primary" data-milestone="close">Back to the course</button>'},
+    thirtysix:{tag:'36 holes',label:'Your 36-hole club',head:(G,d)=>(G.s.name?esc(G.s.name)+' has':'You have')+' two full courses!',
+      intro:d=>'<p class="ms-lead">The second 18 plays <b data-count="'+(d.yards||0)+'">0</b> yards · par <b data-count="'+(d.par||72)+'">0</b>.</p>',
+      ask:'Your second eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes.slice(18)).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+19)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
+        '<p class="ms-text">Thirty-six holes, two tee sheets and nowhere left to build but up.</p>',
+      actions:'<button class="secondary" data-milestone="play">Play the second 18</button><button class="primary" data-milestone="close">Back to the course</button>'},
     rating100:{tag:'100 / 100',label:'Your perfect course',head:()=>'A perfect 100!',
       intro:d=>'<p class="ms-lead ms-score"><b data-count="100">0</b><small>/ 100</small></p>',
       ask:'Gus says',body:(G,d)=>'<blockquote class="ms-quote">“You did it. This is the course I always knew this place could be.”</blockquote>'+
@@ -53,7 +58,7 @@
     const sc=SCREENS[data.id];if(!sc)return html(G,data);
     return '<div class="da-banner ms-banner"><span class="da-flash ms-flash">Milestone</span> Day '+data.day+(data.preview?' · Preview':'')+'</div>'+
       '<div class="ms-hero"><canvas class="da-scene ms-scene" role="img" aria-label="'+sc.label+'"></canvas><canvas class="ms-confetti" aria-hidden="true"></canvas></div>'+
-      '<div class="da-body ms-'+data.id+'"><div class="da-tag ms-tag ms-pop">'+sc.tag+'</div>'+
+      '<div class="da-body ms-'+(data.id==='thirtysix'?'eighteen':data.id)+'"><div class="da-tag ms-tag ms-pop">'+sc.tag+'</div>'+
       '<h2 id="ms-heading" class="ms-pop">'+sc.head(G,data)+'</h2>'+sc.intro(data)+
       '<h3 class="da-ask">'+sc.ask+'</h3>'+sc.body(G,data)+
       '<div class="ms-actions">'+sc.actions+'</div>'+
@@ -101,7 +106,7 @@
         c.save();c.translate(Math.round(cx),Math.round(cy));c.scale(2,2);trophy(0,-1,t);c.restore();
         if(t%70===20)burst(cx+(Math.random()-.5)*120,cy-10+(Math.random()-.5)*30,18,['#f5d06b','#fff3c4','#e8b93f']);
       }
-      if(data.id==='eighteen'){
+      if(data.id==='eighteen'||data.id==='thirtysix'){
         if(t%22===0)rockets.push({x:20+Math.random()*(W-40),y:H+2,vy:-(1.5+Math.random()*.5),fuse:26+Math.random()*14,c:colors[Math.floor(Math.random()*colors.length)]});
         for(const r of rockets){r.y+=r.vy;r.vy+=.02;r.fuse--;px(r.x,r.y,'#fff3c4',2);px(r.x,r.y+2,'#e8c37c',1);px(r.x+.5,r.y+4,'rgba(232,195,124,.5)',1);if(r.fuse<=0){burst(r.x,r.y,36,[r.c,'#fff3c4',r.c]);r.dead=true}}
         for(let i=rockets.length-1;i>=0;i--)if(rockets[i].dead)rockets.splice(i,1);

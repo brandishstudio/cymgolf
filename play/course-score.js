@@ -23,6 +23,8 @@
     hard:{label:'found it too hard',fix:h=>'Give hole '+h+' a wider, safer landing area for newer golfers.',factor:'layout'},
     price:{label:'felt the fee was too high',fix:()=>'Lower the green fee a little, or improve the holes golfers grumble about.',factor:'reviews'}
   };
+  // From 27 holes the second course is its own round: hole 19 is an opening tee and golfers eat before it.
+  const inRound=(id,holes)=>holes>=27&&id>18?id-18:id;
   const FACTOR_KEYS=['reviews','layout','finance','scenery','service'];
 
   // Reviews that still describe the course as it is. Damage reviews only count while that hole is still
@@ -38,7 +40,7 @@
   }
   // Measurements behind the factors, also stored in the daily snapshot.
   function measure(game){
-    const {s}=game,plans=game.feedback.survey.holes(),reviews=freshReviews(game);
+    const {s}=game,plans=game.feedback.survey.holes(),reviews=freshReviews(game),at=id=>inRound(id,s.holes.length);
     const holes={};
     for(const p of plans)holes[p.h.id]={walk:round1(p.walk),share:round1(p.share||0),cross:p.crossings.filter(id=>id<p.h.id).length,parRun:!!p.parRun,forced:round1(p.forced),
       blocked:round1(p.blocked),framed:round1(p.framed),choices:round1(p.choices),waits:[],complaints:{},missed:0,served:0};
@@ -46,8 +48,8 @@
     for(const r of reviews){
       const h=holes[r.hole];if(!h)continue;
       // Hole 1's wait is golfers queuing for their tee time, not a layout problem.
-      if(Number.isFinite(r.notes?.teeWait)&&r.hole>1)h.waits.push(r.notes.teeWait);
-      if(r.notes?.foodDue&&!r.notes?.bought&&r.hole>FED_HOLES)h.missed++;
+      if(Number.isFinite(r.notes?.teeWait)&&at(r.hole)>1)h.waits.push(r.notes.teeWait);
+      if(r.notes?.foodDue&&!r.notes?.bought&&at(r.hole)>FED_HOLES)h.missed++;
       if(r.notes?.bought)h.served++;
       if(COMPLAINTS[r.reason]&&r.overall<72){
         const k=r.hole+'|'+r.reason;const set=patterns.get(k)||new Set();set.add(r.guest);patterns.set(k,set);
@@ -142,10 +144,10 @@
 
     // On-course service: golfers eat at the clubhouse before the round, so snack stops only matter from
     // hole 9. Any service that feeds a hungry golfer counts. Paths matter where the walk to a tee is long.
-    const hungryHoles=holeList.filter(h=>h.id>FED_HOLES);
+    const hungryHoles=holeList.filter(h=>inRound(h.id,holeList.length)>FED_HOLES);
     const missed=hungryHoles.reduce((t,h)=>t+h.missed,0),served=hungryHoles.reduce((t,h)=>t+h.served,0);
     // Hunger builds slowly after hole 8, so hut placement only shapes the design estimate from hole 10.
-    const backNine=plans.filter(p=>p.h.id>FED_HOLES+1);
+    const backNine=plans.filter(p=>inRound(p.h.id,plans.length)>FED_HOLES+1);
     const snackDesign=backNine.length?avg(backNine.map(p=>p.snacks)):88;
     const seenFood=missed+served,snackSeen=seenFood?clamp(92-missed/seenFood*75):snackDesign;
     const snacks=snackDesign+(snackSeen-snackDesign)*Math.min(1,seenFood/8);
@@ -282,7 +284,7 @@
   function snapshot(game,opts={}){
     const {s}=game;if(s.holes.length<9)return null;
     const score=calculate(game),day=s.day;
-    const todays=game.feedback.book.history.filter(r=>r.day===day&&r.hole>1&&Number.isFinite(r.notes?.teeWait)&&!(r.notes?.damage&&score.incident?.hole!==r.hole));
+    const todays=game.feedback.book.history.filter(r=>r.day===day&&inRound(r.hole,s.holes.length)>1&&Number.isFinite(r.notes?.teeWait)&&!(r.notes?.damage&&score.incident?.hole!==r.hole));
     const holes={};
     for(const [id,h] of Object.entries(score.m.holes)){
       const w=todays.filter(r=>r.hole===+id).map(r=>r.notes.teeWait);

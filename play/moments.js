@@ -7,6 +7,8 @@
   const DEFS = {
     thirteen: { tag: 'Thirteen holes', title: () => 'Thirteen holes and growing',
       line: d => 'Your course now runs ' + yd(d.yards) + ' yards. Five more and you have a full 18.', button: 'Keep building' },
+    twentyseven: { tag: 'Second course', title: () => 'Your second course is open!',
+      line: () => 'Holes 19 to 27 have their own tee sheet now, so two groups can start at once. Nine more holes make it a full 36.', button: 'Keep building' },
     rating60: { tag: 'Course rating', title: () => 'Your course is rated 60',
       line: () => 'Golfers are starting to talk. Keep an eye on the Next move in your rating panel to climb toward 80.', button: 'Nice' },
     rating80: { tag: 'Course rating', title: () => 'Rated 80 and climbing',
@@ -25,7 +27,7 @@
     firstRepair: { title: () => 'Back in business', line: d => 'Your first disaster is fully repaired' + (d.hole ? ' on hole ' + d.hole : '') + '. The crew earned a long lunch.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { thirteen: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', ace: 'ace',
+  const ICON = { thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.

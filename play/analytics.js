@@ -8,7 +8,7 @@
      game_play_started        once per play session, on the first successful shot, course edit or new hole
      course_created           once per new course, when setup finishes (landscape chosen and club named)
      first_hole_completed     once per course, when the player holes out (or picks up) on their own round
-     hole_milestone_reached   once per course at 4, 9 and 18 holes (hole_count)
+     hole_milestone_reached   once per course at 4, 9, 18, 27 and 36 holes (hole_count)
      course_resumed           once per session, on the first meaningful action on a course made in an earlier session
      rating_milestone_reached once per course when the displayed rating first reaches 60, 80, 90, 100 (rating_threshold)
 
@@ -19,7 +19,7 @@ window.FairTrack = (() => {
   'use strict';
   const PROD = location.hostname === 'cymgolf.com';
   const IDLE = 30 * 60 * 1000, KEY = 'cymgolf.playSession', QA_KEY = 'cymgolf.gaQA';
-  const HOLES = [4, 9, 18], RATINGS = [60, 80, 90, 100];
+  const HOLES = [4, 9, 18, 27, 36], RATINGS = [60, 80, 90, 100];
   const log = (window.__cymTrackLog = window.__cymTrackLog || []);
   const VERSION = ((document.currentScript && document.currentScript.src.match(/[?&]v=([^&]+)/)) || [])[1] || 'dev';
   const store = {

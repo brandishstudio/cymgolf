@@ -118,11 +118,14 @@
     // After the owner has been gone: what they think of the state of the place (away.js picks the line).
     {id:'away',text:(t,s)=>hooksAway?.gossip(t,s.day),chance:.5,first:true,again:150,
       who:(group,t,s)=>hooksAway?.gossip(t,s.day)?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
+    // For a few days after the televised open (venues.js picks the line).
+    ,{id:'tv',text:(t,s)=>hooksTv?.talk(Math.floor(t/30)),chance:.4,again:180,
+      who:(group,t,s)=>hooksTv?.buzz()?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
   ];
-  let hooksAway=null;
+  let hooksAway=null,hooksTv=null;
 
   function create(s,hooks){
-    hooksAway=hooks.away||null;
+    hooksAway=hooks.away||null;hooksTv=hooks.tv||null;
     const book=s.chatter ||= {groups:{},sightings:[],nextSighting:0,log:[]};
     book.groups ||= {};book.sightings ||= [];book.log ||= [];
     const now=()=>s.day*1440+s.minutes;

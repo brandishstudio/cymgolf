@@ -159,7 +159,9 @@
     }
     function inspect(h,index,lines){
       const line=lines[index],legs=line.slice(1).map((p,i)=>dist(line[i],p)),length=legs.reduce((n,l)=>n+l,0);
-      const incoming=index?state.holes[index-1].pin:{x:A.HOUSE.x+1.65,y:A.HOUSE.y+1.70};
+      // From 27 holes the second course starts from the clubhouse, like the first.
+      const split=state.holes.length>=27,opens=!index||(split&&index===18);
+      const incoming=!opens?state.holes[index-1].pin:{x:A.HOUSE.x+1.65,y:A.HOUSE.y+1.70};
       const link=pathLink(incoming,h.tee),walk=dist(incoming,h.tee);
       const n=Math.max(7,Math.min(34,Math.ceil(length*1.2))),map=land();
       let leg=0,start=0,risk=0,choice=0,forced=0,blocked=0,framed=0,clean=0,sidePath=0,details=0;
@@ -198,7 +200,7 @@
           if(at&&!crossings.includes(state.holes[j].id)){crossings.push(state.holes[j].id);crossPoint??=at}
         }
       });
-      const parRun=index>=2&&state.holes[index-1].par===h.par&&state.holes[index-2].par===h.par&&
+      const parRun=index>=2&&!(split&&(index===18||index===19))&&state.holes[index-1].par===h.par&&state.holes[index-2].par===h.par&&
         Math.abs(state.holes[index-1].yards-h.yards)<45&&Math.abs(state.holes[index-2].yards-h.yards)<45;
       const share=link?.share||0;
       const layout=limit(92-Math.max(0,walk-4)*2.5*(1-.57*share)-Math.min(34,crossings.length*24)-(parRun?13:0)-Math.max(0,.55-clean/n)*19);
@@ -215,6 +217,7 @@
       plans=state.holes.map((h,i)=>inspect(h,i,lines));
       let gap=0,holesWithoutRestroom=0;
       for(const plan of plans){
+        if(plans.length>=27&&plan.h.id===19){gap=0;holesWithoutRestroom=0}
         const walkPoints=[plan.incoming,...(plan.link?.nodes||[]),plan.h.tee],samples=[];
         for(let i=1;i<walkPoints.length;i++){
           const a=walkPoints[i-1],b=walkPoints[i],n=Math.max(1,Math.ceil(dist(a,b)/1.8));

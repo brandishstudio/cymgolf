@@ -24,7 +24,8 @@
       charity:{name:'Charity scramble',holes:9,capacity:12,prices:[],hosting:0,purse:0},
       invitational:{name:'Club invitational',holes:9,capacity:8,prices:[30,45,65],hosting:80,purse:100},
       open:{get name(){return s.name+' open'},holes:9,capacity:12,prices:[65,90,130],hosting:220,purse:360},
-      championship:{name:'Club championship',holes:18,capacity:16,prices:[100,150,215],hosting:560,purse:800}
+      championship:{name:'Club championship',holes:18,capacity:16,prices:[100,150,215],hosting:560,purse:800},
+      televised:{name:'Televised open',holes:18,capacity:16,prices:[150,225,300],hosting:2500,purse:5000,tv:true}
     };
     if(!s.business){
       const today=ledger();today.green=openingFees;today.other=s.income-openingFees;
@@ -233,9 +234,10 @@
       else if(s.requests?.booking?.id==='school'||s.requests?.active==='school')reason='The course is reserved for the school fundraiser.';
       else if(s.requests?.booking?.id==='charity')reason='The charity scramble tees off tomorrow. Host another event after it.';
       else if(s.holes.length<f.holes)reason='Open '+f.holes+' holes to host this event.';
+      else if(f.tv&&api.tvReason())reason=api.tvReason();
       else if(book.lastHostDay===s.day)reason='The next event can tee off on day '+(s.day+1)+'.';
       else if(s.cash<cost)reason='The club needs '+api.money(cost)+' to cover hosting and the purse.';
-      return {kind,fee,cost,low,high,breakEven:Math.ceil(cost/fee),lowNet:low*fee-cost,highNet:high*fee-cost,reason};
+      return {kind,fee,cost,low,high,breakEven:f.tv?0:Math.ceil(cost/fee),tv:f.tv?api.tvFee():0,lowNet:low*fee-cost+(f.tv?api.tvFee():0),highNet:high*fee-cost+(f.tv?api.tvFee():0),reason};
     }
     function host(kind,fee){
       const q=quote(kind,fee);if(!q||q.reason)return {error:q?.reason||'Choose an available format and entry fee.'};
@@ -276,7 +278,7 @@
       const best=Math.min(...event.field.map(r=>r.strokes));
       return event.field.filter(r=>r.strokes===best).map(r=>r.name);
     }
-    function eventNet(event){return event.entries-event.hosting-event.purse}
+    function eventNet(event){return event.entries+(event.tv||0)+(event.gate||0)-event.hosting-event.purse}
     function scoreHole(g,h){
       const event=book.active;if(!event||event.id!==g.eventId)return null;
       const row=event.field.find(r=>r.guest===g.id);if(!row)return null;
@@ -289,9 +291,9 @@
         event.endDay=s.day;book.history.unshift(event);book.history.length=Math.min(book.history.length,6);book.active=null;
         const names=winners(event),champions=event.field.filter(r=>names.includes(r.name)).sort((a,b)=>a.guest-b.guest);
         champions.forEach((r,i)=>{r.prize=Math.floor(event.purse/champions.length)+(i<event.purse%champions.length?1:0)});
+        try{api.eventDone?.(event)}catch(e){console.error(e)}
         if(event.kind==='charity')api.note('Tournament desk','Charity scramble finished. The prizes wait on the final scorecards.');
         else api.note('Tournament desk',formats[event.kind].name+' finished. '+names.join(' and ')+(names.length===1?' won':' tied for first')+'. Event net '+api.money(eventNet(event))+'.');
-        try{api.eventDone?.(event)}catch(e){console.error(e)}
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }

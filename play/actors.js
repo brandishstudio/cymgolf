@@ -33,7 +33,7 @@
     return k*(t-edge/2);
   }
   const routes=new WeakMap();
-  let terrainRevision=-1,passable,greenTile,wetTile;
+  let terrainRevision=-1,passable,greenTile,wetTile,buildings;
   // Carts keep off greens: a ride may only touch the green it starts or ends on, and the golfer walks that part.
   const PUTTING=new Set(['green','fringe']);
   const onPutting=(game,p)=>PUTTING.has(A.material(game.s,p.x,p.y));
@@ -41,6 +41,11 @@
     const game=window.FairGame,b=A.bounds;
     if(terrainRevision!==game.revision){
       terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);greenTile=new Int8Array(b.width*b.height);wetTile=new Int8Array(b.width*b.height);
+      // Which club building stands on each tile, so golfers and carts go around it. The range is walked on.
+      buildings=new Uint8Array(b.width*b.height);let n=0;
+      for(const p of Object.values(game.s.props))if(p&&A.amenities[p.kind]&&p.kind!=='drivingRange'){
+        n++;for(const q of A.amenityCells(p.kind,p.x,p.y))if(A.valid(q.x,q.y))buildings[(Math.floor(q.y)-b.minY)*b.width+Math.floor(q.x)-b.minX]=n;
+      }
     }
     const index=p=>(Math.floor(p.y)-b.minY)*b.width+Math.floor(p.x)-b.minX;
     const center=i=>({x:b.minX+i%b.width+.5,y:b.minY+Math.floor(i/b.width)+.5});
@@ -78,6 +83,7 @@
       if(i===start)return true;
       if(game.disasters?.blocked({x,y}))return false;
       if(i===end)return true;
+      if(buildings[i]&&buildings[i]!==buildings[start]&&buildings[i]!==buildings[end])return false;
       if(!passable[i]){
         const p=center(i);passable[i]=A.houseArea(p.x,p.y)?-1:A.material(game.s,p.x,p.y)==='water'?-2:1;
       }
@@ -94,7 +100,8 @@
       return true;
     }
     const link=preferPath?game.feedback.survey.pathLink(from,to):null;
-    const paved=link&&(!game.disasters?.book.active||
+    const underBuilding=p=>{const at=A.valid(p.x,p.y)&&buildings[index(p)];return at&&at!==buildings[start]&&at!==buildings[end]};
+    const paved=link&&!link.nodes.some(underBuilding)&&(!game.disasters?.book.active||
       (clear(from,link.nodes[0]||to)&&clear(link.nodes.at(-1)||from,to)))?link:null;
     let waypoints=paved?[from,...paved.nodes,to]:[from,to];
     let shuttle=false,forded=false;

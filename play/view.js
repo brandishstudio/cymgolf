@@ -719,7 +719,7 @@
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }
       this.planOutline=surveyOutline(b,A.valid);
-      this.priorOutline=G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
+      this.priorOutline=G.s.landSize===36?surveyOutline(A.estates[27],A.valid):G.s.landSize===27?surveyOutline(A.estates[18],A.valid):G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
       this.planCache=out;
     }
     drawPlan(c){
@@ -996,6 +996,14 @@
         c.save();c.fillStyle='rgba(35,58,40,.25)';c.beginPath();c.ellipse(at.x,at.y,4,1.4,0,0,Math.PI*2);c.fill();c.restore();
         items.push({x,y,kind:'drone',variant:drone.job?.stage==='outbound'?0:1,height:height+(drone.job?Math.sin(this.worldTime/170)*.5:0),scale:.82,depth:Infinity});
       }
+      // The helicopter comes in low from the north, and its passenger stands by the pad with opinions (venues.js).
+      const heli=G.venues.helicopter(G.phaseProgress);this.vipQuote=null;
+      if(heli){
+        const {pad,lift}=heli,away=heli.leaving?-1:1,at=ground(pad.x,pad.y),out=lift*lift;
+        c.save();c.fillStyle='rgba(35,58,40,'+(.3*(1-lift*.75))+')';c.beginPath();c.ellipse(at.x+away*out*230,at.y+3,20*(1-lift*.4),6*(1-lift*.4),0,0,Math.PI*2);c.fill();c.restore();
+        items.push({x:pad.x,y:pad.y,kind:'helicopter',scale:1,dx:away*out*230,height:lift*130+(lift?Math.sin(this.worldTime/190)*1.2:0),variant:lift?0:1,depth:lift>.06?Infinity:depth(pad.x,pad.y)+.4});
+        if(heli.vip){const x=pad.x+1.9,y=pad.y+.7;items.push({x,y,kind:'vip',scale:window.FairMotion.guestScale,variant:0,depth:depth(x,y)+.1,anim:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true}});if(heli.talking)this.vipQuote={x,y,text:heli.gripe}}
+      }
       this.guestHits=[];this.bubbleHit=null;let thinker=null,observer=null;const said={},spots={};
       const thoughtId=!r&&!ed.hole&&s.guests.length&&this.worldTime%8000<5200?s.guests[(Math.floor(this.worldTime/8000)+1)%s.guests.length].id:-1;
       for(const g of s.guests){
@@ -1112,6 +1120,8 @@
           art.draw(c,'golfer',p.x,p.y,item.scale,6,{action:'rest',heading:turn*Math.PI/2,phase:0});
           c.fillStyle='#f4c36c';c.fillRect(Math.round(p.x)-2,Math.round(p.y)-20,5,5);
           c.fillStyle='#294537';c.fillRect(Math.round(p.x),Math.round(p.y)-19,1,3);
+        }else if(item.kind==='helicopter'){
+          art.draw(c,'helicopter',p.x+item.dx,p.y-item.height,item.scale,item.variant,item.variant?0:Math.floor(this.worldTime/45));
         }else if(item.kind==='drone'){
           art.draw(c,'drone',p.x,p.y-item.height,item.scale,item.variant,Math.floor(this.worldTime/65));
         }else if(item.kind==='cart'&&!item.anim){
@@ -1145,6 +1155,8 @@
         this.bubbleHit={x:t.x*cam.scale+cam.tx,y:t.y*cam.scale+cam.ty,w:Math.max(9,cam.scale*8),h:Math.max(8,cam.scale*6),g:thinker.g};
       }
       c.restore();
+      const vipLine=!this.snapshotting&&!window.FairTour?.active?.()&&!this.site&&this.vipQuote;
+      if(vipLine){const v=ground(vipLine.x,vipLine.y);drawGolferQuote(c,{x:v.x*cam.scale+cam.tx,y:(v.y-20)*cam.scale+cam.ty},null,vipLine.text,w,h)}
       const crewLine=!this.snapshotting&&this.site?.quote();
       if(crewLine)drawGolferQuote(c,{x:crewLine.p.x*cam.scale+cam.tx,y:(crewLine.p.y-18)*cam.scale+cam.ty},null,crewLine.text,w,h);
       if(observer){
