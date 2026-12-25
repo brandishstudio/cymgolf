@@ -94,7 +94,8 @@
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     canvas.width = w; canvas.height = h; const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
     let t = 0, alive = true;
-    const loop = () => { if (!alive || !canvas.isConnected) return; c.clearRect(0, 0, w, h); art(c, kind, t, w, h, d); t++; if (!reduce) requestAnimationFrame(loop) };
+    const next = window.FairMilestone.pacer(() => loop());
+    const loop = () => { if (!alive || !canvas.isConnected) return; c.clearRect(0, 0, w, h); art(c, kind, t, w, h, d); t++; if (!reduce) next() };
     if (reduce) t = 40; loop(); return () => { alive = false };
   }
   // Centered card. The game stays paused until it's closed.
