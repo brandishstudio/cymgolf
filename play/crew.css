@@ -545,3 +545,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 }
 
 .difficulty-row{display:flex;gap:6px;margin:6px 0}.difficulty-note{margin:4px 0 14px;font-size:14px}
+
+/* Construction crew progress (buildSite in ui.js) */
+.site-chip span{position:relative;padding-bottom:6px;min-width:215px}.site-chip i{font-style:normal}
+.site-chip u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#fffaf033}.site-chip em{display:block;height:3px;width:0;background:#ff8a2a}

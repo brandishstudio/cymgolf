@@ -35,7 +35,7 @@
     try{
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
       audioCtx??=new AC();audioCtx.resume().catch(()=>{});
-      const sets={build:[370,490],award:[440,550,660,880],swing:[240,130],putt:[620,910],click:[390],error:[170,132]};
+      const sets={build:[370,490],award:[440,550,660,880],swing:[240,130],putt:[620,910],click:[390],dig:[98,74],error:[170,132]};
       const values=sets[kind]||sets.click,now=audioCtx.currentTime;
       for(const [i,f] of values.entries()){
         const o=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=now+i*.052;
@@ -414,13 +414,47 @@
   // One hole, one charge: the classic flow commits on the flag tap, the grounds-crew flow on Confirm route.
   function commitHole(pt){
     const guided=guideActive();
+    if(view.site)endSite();
+    const redo=editor.redo>=0?S.holes[editor.redo]:null,prior=window.FairSite?.before(G);
     const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
     if(result.error){sound('error');if(crew()&&editor.hole){editor.routeMsg=result.error;update()}else notify(result.error);return false}
     const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+(result.award?' Club award +'+cash(result.award)+'.':'');
+      if(guided){S.guideDone=true;G.save();guideSync()}
+      // The hole is already built and paid for; the crew plays over it, then the news comes out.
+      buildSite(result.h,redo,prior,()=>{
       if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
+      });
     return true;
   }
+  // The construction crew (construction.js): about 20 seconds of work drawn over the new hole. Skippable, and
+  // it ends early if another hole starts or someone edits the same ground.
+  let siteDone=null;
+  function buildSite(h,old,prior,done){
+    if(!prior||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+    try{view.site=window.FairSite.create({G,view,hole:h,old,prior})}catch(e){console.error(e);view.site=null;done();return}
+    siteDone=done;G.setBuilding(h.id);editor.sheet='closed';document.body.classList.add('building');
+    update();
+    // The dock changes height as routing closes, so measure it once that has settled.
+    const aim=()=>{const b=$('#main-panel').getBoundingClientRect();view.frameBetween(h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin],narrow()?96:124,Math.max(0,view.el.getBoundingClientRect().bottom-b.top)+48)};
+    aim();
+    const chip=document.createElement('div');chip.id='site-chip';chip.className='guide-chip site-chip';chip.setAttribute('role','status');
+    chip.innerHTML='<span><b>'+(old?'Rebuilding':'Building')+' hole '+h.id+'</b> · <i></i><u><em></em></u></span><button type="button">Skip</button>';
+    chip.querySelector('button').onclick=()=>{sound('click');endSite()};document.body.append(chip);
+    setTip(old?'The crew is rebuilding hole '+h.id+'.':'The crew is on it. Hole '+h.id+' opens when they’re done.');update();
+  }
+  function siteSync(){
+    const site=view.site;if(!site)return;
+    if(site.over||S.round){endSite();return}
+    const chip=$('#site-chip'),name=site.phase(),i=chip.querySelector('i');
+    if(i.textContent!==name){i.textContent=name;if(site.time>1)sound('dig')}
+    chip.querySelector('em').style.width=Math.min(100,site.time/site.total*100)+'%';
+  }
+  function endSite(){
+    if(!view.site)return;view.site=null;G.setBuilding(null);document.body.classList.remove('building');$('#site-chip')?.remove();
+    const done=siteDone;siteDone=null;done?.();update();
+  }
+  G.onMapChange(r=>{if(view.site?.touches(r))endSite()});
   // Guided build: new clubs open hole 4 with the real tools instead of a card tour. The step comes from
   // the current state (no tee, no valid flag, ready), so cancelling or coming back to a draft lands on the
   // right step. S.guideDone is only ever false for clubs started after this shipped.
@@ -1302,13 +1336,15 @@
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(G.away.pending){if(!awDlg.open&&!dlg.open&&!G.logoPending())openAway()}
       else if(G.away.busy);
+      else if(view.site);
       else if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
       else if(G.celebrationPending()&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
-      if(!toastBusy&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
+      if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
+      siteSync();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;

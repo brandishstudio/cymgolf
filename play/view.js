@@ -355,6 +355,13 @@
       }
       this.ctx.drawImage(patch,left-this.left,top-this.top);this.ready.add(key);
     }
+    // A piece of the course as pixels, painted from the current state without touching the live chunks.
+    picture(x0,y0,w,h){
+      const out=canvas(w,h),pc=out.getContext('2d',{willReadFrequently:true}),side=Object.create(this);
+      side.samples=new Map();side.ready=new Set();side.needsLookup=true;pc.translate(this.left-x0,this.top-y0);side.ctx=pc;side.prepare();
+      for(let cy=Math.floor(y0/chunkH);cy<=Math.floor((y0+h)/chunkH);cy++)for(let cx=Math.floor(x0/chunkW);cx<=Math.floor((x0+w)/chunkW);cx++)side.paintChunk(cx,cy);
+      return pc.getImageData(0,0,w,h);
+    }
     makeGrid(){
       const out=canvas(this.surface.width,this.surface.height),c=out.getContext('2d'),b=this.area;
       c.translate(-this.left,-this.top);c.strokeStyle='rgba(47,76,45,.30)';c.lineWidth=.65;c.beginPath();
@@ -611,6 +618,7 @@
   class CourseView {
     constructor(el,opts){
       this.el=el;this.ctx=el.getContext('2d');this.opts=opts;this.zoom=.88;this.pan={x:0,y:0};this.hover=null;this.flight=null;this.lastRevision=-1;this.worldTime=0;this.previousPaint=0;this.guestHits=[];this.bubbleHit=null;this.width=0;this.height=0;this.t=0;this.frame=0;
+      this.kit={ground,inv,projectedBounds,depth,turn:()=>turn,unground:(x,y)=>groundPoint(x,y,(a,b)=>this.terrain.height(a,b))};this.site=null;
       this.terrain=new TerrainLayer();this.overview=false;this.planCache=null;this.approach=null;
       G.onMapChange(region=>{this.terrain.invalidate(region);this.planCache=null});
       this.resize();this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(el);
@@ -828,6 +836,14 @@
       this.focusOn({x:(Math.min(...xs)+Math.max(...xs))*.5,y:(Math.min(...ys)+Math.max(...ys))*.5},Math.min(limit,this.width<530?1.60:1.45));
       this.draw(performance.now());
     }
+    // Fit a whole hole into the part of the map the panels leave open.
+    frameBetween(pts,top,bottom){
+      this.overview=false;const g=pts.map(p=>ground(p.x,p.y)),xs=g.map(p=>p.x),ys=g.map(p=>p.y),spanX=Math.max(...xs)-Math.min(...xs),spanY=Math.max(...ys)-Math.min(...ys);
+      const open=Math.max(160,this.height-top-bottom);
+      this.zoom=A.clamp(Math.min((this.width-24)/(spanX+84),open/(spanY+62))/this.baseScale(),this.minimumZoom(),this.width<530?2.4:2);
+      const k=this.camera().scale;this.pan={x:(313-(Math.min(...xs)+Math.max(...xs))/2)*k,y:(184-(Math.min(...ys)+Math.max(...ys))/2+4)*k+(top-bottom)/2};
+      this.draw(performance.now());
+    }
     guestAt(clientX,clientY,bubbleOnly=false){
       const r=this.el.getBoundingClientRect(),x=clientX-r.left,y=clientY-r.top;
       const hit=v=>v&&Math.abs(v.x-x)<=v.w&&Math.abs(v.y-y)<=v.h;
@@ -899,6 +915,7 @@
       for(let i=0;i<32;i++){const x=A.hash(i,5,2)*w,y=A.hash(i,6,3)*h;c.fillRect(x|0,y|0,3,1)}
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
       this.terrain.draw(c,cam,w,h,G.s.grid);
+      if(this.site)this.site.ground(c,now);
       if(!G.s.terrain||G.s.terrain==='countryside'&&A.material(G.s,12,13)==='water')drawDock(c);
       if(G.s.practiceGreen)drawPracticeGreen(c,G.s.practiceGreen);
       if(!G.s.terrain)for(let i=0;i<2;i++){
@@ -930,6 +947,7 @@
       // Leftovers and locals on a neglected course, and the mower putting it right.
       if(G.away)for(const it of window.FairAway.scene(G))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
+      if(this.site)this.site.items(items,depth);
       if(this.mower)items.push({...this.mower,kind:'mower',depth:depth(this.mower.x,this.mower.y)+.3});
       // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
       for(const hole of s.holes){
@@ -937,6 +955,7 @@
           const x=hole.tee.x+.75,y=hole.tee.y-.65;
           items.push({x,y,kind:'sponsorSign',scale:1,depth:depth(x,y)+.1});
         }
+        if(this.site?.hides(hole))continue;
         items.push({...hole.tee,kind:'tee',scale:.86,variant:hole.id,depth:depth(hole.tee.x,hole.tee.y)});
         items.push({...hole.pin,kind:'flag',scale:1.05,variant:hole.id,depth:depth(hole.pin.x,hole.pin.y)+.1,hole});
       }
@@ -1074,6 +1093,7 @@
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
+        else if(item.kind==='site')item.paint(c,p);
         else if(item.kind==='away')item.paint(c,p,this.worldTime);
         else if(item.kind==='vines')vines(c,p);
         else if(item.kind==='mower')mower(c,p,this.worldTime,item.flip);
@@ -1102,6 +1122,7 @@
       }
       if(window.FairEggs&&!this.snapshotting)try{window.FairEggs.render(c,ground,this.worldTime)}catch(e){console.error(e)}
       for(const hole of s.holes){
+        if(this.site?.hides(hole))continue;
         const p=ground(hole.pin.x,hole.pin.y);
         numberTag(c,p.x+5,p.y-17,hole.id,!!r&&hole.id===s.holes[r.hole].id);
         if(G.disasters.closed(hole.id)){
@@ -1114,7 +1135,7 @@
         this.ring(c,at.x,at.y,10,'#294833');this.ring(c,at.x,at.y-1,10,'#ffe190');
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
-      observer=this.paceQuote(observer,said,spots,r||ed.hole);
+      observer=this.paceQuote(observer,said,spots,r||ed.hole||this.site);
       thinker=observer||thinker;
       if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){
@@ -1122,6 +1143,8 @@
         this.bubbleHit={x:t.x*cam.scale+cam.tx,y:t.y*cam.scale+cam.ty,w:Math.max(9,cam.scale*8),h:Math.max(8,cam.scale*6),g:thinker.g};
       }
       c.restore();
+      const crewLine=!this.snapshotting&&this.site?.quote();
+      if(crewLine)drawGolferQuote(c,{x:crewLine.p.x*cam.scale+cam.tx,y:(crewLine.p.y-18)*cam.scale+cam.ty},null,crewLine.text,w,h);
       if(observer){
         this.bubbleHit.quote=drawGolferQuote(c,this.bubbleHit,observer.g,observer.text,w,h);
       }

@@ -2,9 +2,9 @@
    ground axes as the course keep a shoe, clubhead or wheel on its line. */
 (() => {
   'use strict';
-  const tau=Math.PI*2, detail=2, width=76, height=78, anchorX=38, anchorY=64;
+  const tau=Math.PI*2, detail=2;let width=76, height=78, anchorX=38, anchorY=64;
   const sheets=[], cache=new Map(), sheetSide=8, capacity=768;
-  const depth=new Float32Array(width*height), palettes=new Map();
+  let depth=new Float32Array(width*height);const palettes=new Map();
   let image, pixels, allocated=0;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -112,11 +112,16 @@
     m.dot(at(1.24,0,.37),.5,skin);m.dot(at(-.23,1.24,.24),.38,skin);m.dot(at(-.23,-1.24,.24),.38,skin);
     m.dot(at(1.12,.79,.69),.24,'635344');m.dot(at(1.12,-.79,.69),.24,'635344');
     m.box(at(-1.04,0,.22),.95,2.22,1.25,yaw,'715846');
-    const hat=outfit?'cap':look.hat,hair=hairs[(v*3+1)%hairs.length];
+    const hat=outfit?(outfit.hard?'hard':'cap'):look.hat,hair=hairs[(v*3+1)%hairs.length];
     if(hat==='cap'){
       m.solid(layer(-.1,1.28,1.64,1.52),layer(-.2,2.35,1.16,1.24),cap);
       m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.57,1.71,1.50),cap);
       m.box(at(-1.55,0,1.30),.4,1.26,.34,yaw,'8d9278');
+    }else if(hat==='hard'){
+      // Construction hard hat: a wide brim, a round shell and a ridge down the middle.
+      m.solid(layer(.12,1.0,2.05,1.86),layer(.12,1.32,2.0,1.82),cap);
+      m.solid(layer(-.06,1.3,1.66,1.58),layer(-.1,2.35,1.32,1.26),cap);m.solid(layer(-.1,2.3,1.32,1.26),layer(-.12,2.85,.7,.66),cap);
+      m.box(at(-.05,0,1.5),2.3,.5,1.5,yaw,cap);
     }else if(hat==='visor'){
       m.solid(layer(-.12,1.25,1.5,1.42),layer(-.24,2.05,1.04,1.06),hair);
       m.solid(layer(-.1,1.28,1.66,1.54),layer(-.1,1.62,1.66,1.54),cap);
@@ -359,5 +364,27 @@
     ctx.drawImage(atlas.sheet,sx,sy,width,height,x-anchorX*k,y-anchorY*k,width*k,height*k);
     ctx.imageSmoothingEnabled=old;
   }
-  window.FairGolfArt=Object.freeze({draw});
+  // Other figures and machines built from the same model kit (construction.js). Each frame is
+  // rendered once into its own small canvas. size is [width, height, anchorX, anchorY] in half pixels.
+  const extras=new Map();
+  function sprite(key,size,heading,paint,wear=null){
+    const direction=window.FairMotion.bearingIndex(heading||0);key+='/'+direction;
+    let out=extras.get(key);
+    if(out){extras.delete(key);extras.set(key,out);return out}
+    const keep=[width,height,anchorX,anchorY,depth,pixels,outfit,look,girth,skinIndex,carrying];
+    [width,height,anchorX,anchorY]=size;depth=new Float32Array(width*height).fill(-Infinity);
+    out=document.createElement('canvas');out.width=width;out.height=height;out.ax=anchorX;out.ay=anchorY;
+    const oc=out.getContext('2d'),data=oc.createImageData(width,height);pixels=new Uint32Array(data.data.buffer);
+    try{outfit=wear;look=STYLES[0];girth=1;carrying=false;paint(new Model(direction*tau/window.FairMotion.bearings),kit)}
+    finally{[width,height,anchorX,anchorY,depth,pixels,outfit,look,girth,skinIndex,carrying]=keep}
+    oc.putImageData(data,0,0);extras.set(key,out);
+    if(extras.size>520)extras.delete(extras.keys().next().value);
+    return out;
+  }
+  const kit={tau,clamp,mix,blend,offset,turn,points,skins,wheel,limbs,arm,body,head,golfer,setSkin:v=>{skinIndex=v}};
+  function stamp(ctx,img,x,y,scale=1){
+    const k=scale/detail,old=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(img,x-img.ax*k,y-img.ay*k,img.width*k,img.height*k);ctx.imageSmoothingEnabled=old;
+  }
+  window.FairGolfArt=Object.freeze({draw,sprite,stamp});
 })();

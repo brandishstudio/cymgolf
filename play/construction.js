@@ -1,0 +1,298 @@
+/* The construction crew. Confirming a hole builds it in the game right away (one charge, saved), and
+   this plays about 20 seconds of work over it: stakes, bulldozers clearing to dirt, an excavator and
+   dump truck, men with shovels, a roller, then a seeder that brings the finished hole in behind it.
+   Everything here is drawing: view.js calls ground(), items() and quote(), ui.js starts and ends it.
+   Nothing is saved, so closing the game mid-build just shows the finished hole next time. */
+(() => {
+  'use strict';
+  const A=window.FairWorld,TIME=20;
+  const PHASES=[[0,'Staking the route'],[2.4,'Clearing the land'],[5.2,'Moving dirt'],[8.6,'Shaping the green'],[10,'Rolling it flat'],[12.8,'Laying the turf'],[16.9,'Planting the flag'],[18.2,'Done. Mostly on budget']];
+  const QUIPS=[['That was the good shovel.','Measure twice, dig once. We measured once.','Is it lunch? It feels like lunch.','I’m supervising.'],
+    ['Nobody told me golf had this much dirt.','The plans were upside down. We’re fine.','If anyone asks, that hill was already there.','Did we order the bunker or did that just happen?']];
+  const SOIL={countryside:['#8a6040','#97694a','#a57651','#75502f'],mountain:['#7d5b42','#89664b','#967256','#694a33'],coast:['#9a7449','#a98253','#b8905f','#82603a'],desert:['#b98a55','#c59661','#d2a56f','#9f7343'],links:['#8d6d48','#9b7a52','#ab895f','#765a39']};
+  const FLAT={countryside:['#b28660','#bb8f68','#a87c56'],mountain:['#a27e61','#ab886a','#987457'],coast:['#c19b69','#caa573','#b68f5e'],desert:['#d8b07b','#dfb986','#cda36d'],links:['#b2936b','#bc9d75','#a68760']};
+  const YEL='f0b32c',DARK='38403d',TRACK='474a44',GLASS='8ec4cf',STEEL='b9c2bd';
+  const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hash=A.hash;
+
+  // ---------- Machines ----------
+  const SIZE=[156,146,78,108],BIG=[196,176,98,126];
+  const box=(m,f,s,z,l,b,h,col)=>m.box([f,s,z],l,b,h,0,col);
+  function tracks(m,len,gauge,wide,t){
+    for(const s of [-gauge,gauge]){
+      box(m,0,s,.9,len,wide,2.6,TRACK);box(m,0,s,.1,len-2.6,wide,.9,'34373a');box(m,0,s,3.4,len-2.2,wide,.5,'565a52');
+      for(let i=0;i<7;i++){const f=-len/2+1.4+((i/7+t)%1)*(len-2.8);box(m,f,s,3.85,.7,wide+.1,.35,'7d7f74')}
+      for(let i=0;i<4;i++)m.dot([-len/2+2.4+i*(len-4.8)/3,s+Math.sign(s)*(wide/2+.05),1.7],.85,'8a8c80');
+    }
+  }
+  function cab(m,f,s,z,l,b,h,col){
+    box(m,f,s,z,l,b,h*.36,col);box(m,f,s,z+h*.36,l-.5,b-.5,h*.5,GLASS);
+    for(const x of [-1,1])for(const y of [-1,1])m.tube([f+x*(l/2-.25),s+y*(b/2-.25),z+h*.3],[f+x*(l/2-.25),s+y*(b/2-.25),z+h*.9],.3,.3,col);
+    box(m,f,s,z+h*.86,l+.6,b+.6,h*.14,col);
+  }
+  function dozer(m,t,load){
+    m.shadow(12.5,5);tracks(m,15.5,4.8,2.9,t);
+    box(m,1.2,0,3,12,6.6,2.4,'d79a22');box(m,3.6,0,5.2,7.4,5.2,3.6,YEL);box(m,7.4,0,4.4,.5,4.6,3.8,DARK);
+    m.tube([4.2,1.5,8.6],[4.2,1.5,12.2],.5,.45,'5b615a');cab(m,-3.2,0,5.2,6.2,6.6,8.2,YEL);
+    for(const s of [-6.6,6.6])m.tube([1,s,2.4],[9.6,s,2.2],.55,.55,'d79a22');
+    box(m,10.2,0,.5,1.1,15,5.6,'e6a628');box(m,10.9,0,.3,.5,15.2,1.1,STEEL);
+    if(load){m.jacket([12.6,0,0],[2.6,6.8],0,[11.6,0,3.8],[1,5.2],0,'8a6040');m.jacket([13,2.6,0],[1.7,2],0,[12.6,2.6,2],[.7,1],0,'97694a')}
+    m.dot([-6.4,0,13.4],.7,'ff8a2a');
+  }
+  // reach: 0 bucket in the dirt, 1 lifted over the truck. yaw turns the house on its tracks.
+  function digger(m,k,{turn},reach,yaw,full){
+    m.shadow(10,4.6);tracks(m,13,4.3,2.7,0);
+    const at=(f,s,z)=>turn([0,0,0],f,s,z,yaw),b=(f,s,z,l,w,h,c)=>m.box(at(f,s,z),l,w,h,yaw,c);
+    b(0,0,3.8,5,5,1,DARK);b(-1.6,0,4.8,10.5,7.6,3.8,YEL);b(-5.8,0,4.6,2.4,7.8,4.4,'d79a22');
+    b(1.6,2.1,4.8,4.4,3.4,3,YEL);b(1.6,2.1,7.8,3.9,2.9,4,GLASS);b(1.6,2.1,11.7,4.8,3.7,.7,YEL);
+    const e=k.mix(11.6,9.4,reach),ez=k.mix(13.6,18.2,reach),w=k.mix(16.6,16,reach),wz=k.mix(3.6,13,reach);
+    const base=at(2.8,-1.6,7.4),knee=at(e,-1.6,ez),wrist=at(w,-1.6,wz),tip=at(w-k.mix(3.4,1.6,reach),-1.6,wz-k.mix(3,2.6,reach));
+    m.tube(base,knee,1.15,.95,YEL);m.tube(knee,wrist,.95,.7,'d79a22');m.tube(at(4.4,-1.6,8.4),at((2.8+e)/2+1,-1.6,(7.4+ez)/2-.6),.42,.42,STEEL);
+    m.tube(wrist,tip,1.7,1.9,DARK);m.tube(at(w-1.2,-3,wz-1.4),at(w-1.2,-.2,wz-1.4),1.5,1.5,'565a52');
+    if(full)m.dot(at(w-1.6,-1.6,wz-.2),2,'8a6040');
+  }
+  function truck(m,k,t,load){
+    m.shadow(15,5);for(const f of [-8,-3.4,8])for(const s of [-4.1,4.1])k.wheel(m,f,s,2.5,t,0);
+    box(m,0,0,2.6,23,6.4,1.4,DARK);cab(m,8.4,0,3.8,6.2,8,8.4,YEL);box(m,11.7,0,3,.7,8,2.6,'d79a22');
+    for(const s of [-2.8,2.8])box(m,12.05,s,4,.3,1.4,.8,'fff0b8');
+    const r=(f,s,z,l,w)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[f+a*l/2,s+b*w/2,z]);
+    m.solid(r(-3.6,0,4.6,13.4,7),r(-3.6,0,10,15.6,9.2),YEL);box(m,-3.6,0,10.02,13.8,7.6,.2,load?'8a6040':'6a4f1c');
+    for(const f of [-9,-5.4,-1.8,1.8])for(const s of [-4.45,4.45])box(m,f,s,5.6,.7,.5,4,'d79a22');
+    if(load)m.jacket([-3.6,0,9.8],[6.2,3.5],0,[-3.6,0,9.8+3.4*load],[2.6,1.5],0,'97694a');
+  }
+  function drum(m,k,f,r,half,t,col){
+    const ring=s=>k.points.map(([a,b])=>[f+a*r,s,r-b*r]);m.solid(ring(-half),ring(half),col);
+    for(let i=0;i<3;i++){const a=(t+i/3)*k.tau;m.tube([f+Math.sin(a)*r*.97,-half,r+Math.cos(a)*r*.97],[f+Math.sin(a)*r*.97,half,r+Math.cos(a)*r*.97],.22,.22,'8b938c')}
+  }
+  function roller(m,k,t){
+    m.shadow(12,4.8);drum(m,k,7,3.7,5,t,STEEL);for(const s of [-3.9,3.9])k.wheel(m,-5.6,s,3.1,t,0);
+    for(const s of [-5.6,5.6])m.tube([1,s,4.4],[7,s,3.7],.6,.6,'d79a22');box(m,1.4,0,3.8,1.4,11.6,1.6,'d79a22');
+    box(m,-5.4,0,4.6,8,6,4,YEL);box(m,-9.5,0,5,.4,4.6,3,DARK);cab(m,-.9,0,5,4.4,6.2,8,YEL);
+  }
+  function seeder(m,k,t){
+    m.shadow(15,5);for(const f of [-8,-3.4,8])for(const s of [-4.1,4.1])k.wheel(m,f,s,2.5,t,0);
+    box(m,0,0,2.6,23,6.4,1.4,DARK);cab(m,8.4,0,3.8,6.2,8,8.4,'f2efe2');for(const s of [-2.8,2.8])box(m,12.05,s,4,.3,1.4,.8,'fff0b8');
+    const ring=(f,r)=>k.points.map(([a,b])=>[f,a*r,8+b*r]);
+    m.solid(ring(-10.6,3),ring(-9.8,4.2),'4f9a58');m.solid(ring(-9.8,4.2),ring(2.8,4.2),'4f9a58');m.solid(ring(2.8,4.2),ring(3.6,3),'4f9a58');
+    for(const f of [-6.6,-.6])m.solid(ring(f-.5,4.35),ring(f+.5,4.35),'f2efe2');
+    m.tube([-4,0,12],[-4,0,14.4],.9,.9,DARK);m.tube([-4,0,14.2],[-8.6,0,15.6],.6,.8,STEEL);
+  }
+  // ---------- People ----------
+  const SUIT={shirt:'f47b20',pants:'e56a15',cap:'f7cf3d',hard:1},BOSS={...SUIT,cap:'f7f3e6'};
+  function band(m,k){m.jacket([0,0,7.6],[1.5,1.86],0,[0,0,8.25],[1.54,1.92],0,'f8f0a0')}
+  function shovel(m,k,top,tip){
+    m.tube(top,tip,.36,.36,'c0925a');m.tube(k.offset(top,0,-.7,0),k.offset(top,0,.7,0),.34,.34,DARK);
+    const u=tip.map((v,i)=>v-top[i]),l=Math.hypot(...u),end=tip.map((v,i)=>v+u[i]/l*1.9);m.tube(tip,end,.95,.75,STEEL);
+  }
+  function worker(m,k,act,t,v){
+    k.setSkin(v);const skin=k.skins[v%k.skins.length],shirt=SUIT.shirt;
+    if(act==='walk'||act==='stand'){
+      k.golfer(m,v,'walk',t,'iron',act==='walk'?1:0,false);band(m,k);
+      if(act==='walk')shovel(m,k,[2.6,1.5,8.2],[-4.6,1.9,13.6]);return;
+    }
+    m.shadow(4.4,1.6);
+    let lean=0,yaw=0,hands,top,tip;
+    if(act==='lean'){hands=[[2.1,-.5,8.6],[2.1,.5,9]];top=[2.2,0,8.8];tip=[2.3,0,1.6]}
+    else if(act==='cheer'){const up=.5*Math.sin(t*k.tau);hands=[[.4,-3.9,17.6+up],[.4,3.9,17.6-up]]}
+    else if(act==='plant'){hands=[[2.4,-.4,8.4],[2.4,.4,6.8]]}
+    else{ // dig: drive the blade in, lift, throw it over the shoulder, come back.
+      const down=t<.4?smooth(t/.4):t<.52?1:1-smooth((t-.52)/.2),toss=t<.6?0:t<.78?smooth((t-.6)/.18):1-smooth((t-.78)/.22);
+      lean=.35+.65*down;yaw=.9*toss;const z=k.mix(k.mix(3.4,.3,down),8.6,toss);
+      tip=k.turn([0,0,z],k.mix(5.2,4.6,toss),.3,0,yaw);top=k.turn([0,0,k.mix(8.6,8.4,toss)],1.2,-.4,0,yaw);
+      const low=k.blend(top,tip,.52);hands=[k.blend(top,tip,.04),low];
+    }
+    const waist=[-.3*lean,0,6.15-.3*lean],chest=[1.5*lean,0,10.6-1.1*lean];
+    for(const s of [-1,1]){
+      const f=act==='dig'?(s<0?1.7:-1.3):0;
+      k.limbs(m,[waist[0],s*1,6],[f*.6+.35+lean*.5,s*1.25,3.4],[f,s*1.35,.04],SUIT.pants,-.12*s);
+    }
+    k.body(m,waist,chest,0,yaw*.6,v);
+    m.jacket([k.mix(waist[0],chest[0],.36),0,7.6-.3*lean],[1.5,1.86],0,[k.mix(waist[0],chest[0],.48),0,8.2-.35*lean],[1.54,1.92],0,'f8f0a0');
+    for(const [n,s] of [[0,-1],[1,1]]){
+      const sh=k.turn(chest,0,s*1.7,0,yaw*.6),h=hands[n],el=act==='cheer'?[.2,s*3.4,13.2]:k.offset(k.blend(sh,h,.5),-.7,s*.6,-.7);
+      k.arm(m,sh,el,h,shirt,skin,true);
+    }
+    if(tip)shovel(m,k,top,tip);
+    k.head(m,[chest[0]+.35+.5*lean,yaw*.5,13.75-1.7*lean],yaw*.7,v,.45*lean);
+  }
+
+  // ---------- The job ----------
+  // What the ground looked like before the hole went in. Taken by ui.js just before G.makeHole.
+  function before(G){const s=G.s;return {tiles:{...s.tiles},holes:s.holes.slice(),objects:A.props(s).map(p=>({...p}))}}
+  function create({G,view,hole,old=null,prior}){
+    const K=view.kit,s=G.s,line=(hole.points||[[hole.tee.x,hole.tee.y],[hole.pin.x,hole.pin.y]]).map(p=>[...p]);
+    const oldLine=old?(old.points||[[old.tee.x,old.tee.y],[old.pin.x,old.pin.y]]):null;
+    const seg=[];let L=0;for(let i=1;i<line.length;i++){const d=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);seg.push({a:line[i-1],b:line[i],d,s:L});L+=d}
+    const was={...s,tiles:prior.tiles,holes:prior.holes},art=window.FairGolfArt;
+    let T=0,last=0,turn=-1,over=null,overCtx=null,data=null,px=null,painted=-1,ended=false;
+    const near=(x,y,pts)=>{let best=Infinity,at=0,len=0;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],dx=pts[i][0]-ax,dy=pts[i][1]-ay,d=Math.hypot(dx,dy)||1,t=clamp(((x-ax)*dx+(y-ay)*dy)/(d*d),0,1),g=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(g<best){best=g;at=len+t*d}len+=d}return [best,at]};
+    // Point at distance d along the hole, off tiles to its right.
+    const along=(d,off=0)=>{const q=seg.find(g=>d<=g.s+g.d)||seg.at(-1),t=clamp((d-q.s)/q.d,0,1),ux=(q.b[0]-q.a[0])/q.d,uy=(q.b[1]-q.a[1])/q.d;return {x:q.a[0]+ux*q.d*t-uy*off,y:q.a[1]+uy*q.d*t+ux*off,dir:Math.atan2(uy,ux)}};
+    const dry=(x,y)=>A.valid(x,y)&&!['water','outside'].includes(A.material(was,x,y))&&!A.houseArea(x,y);
+    // Which way machines come and go: a dry way in, from the clubhouse side if there is one.
+    const gate=p=>{const home=Math.atan2(A.HOUSE.y-p.y,A.HOUSE.x-p.x);
+      for(let n=0;n<12;n++){const a=home+(n%2?1:-1)*Math.ceil(n/2)*Math.PI/6;let ok=true;
+        for(let r=.8;r<=4.4;r+=.6){const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r,m=dry(x,y)&&A.material(was,x,y);if(!m||m==='green'||m==='tee'){ok=false;break}}
+        if(ok&&near(p.x+Math.cos(a)*4,p.y+Math.sin(a)*4,line)[0]>2.4)return {x:p.x+Math.cos(a)*4.4,y:p.y+Math.sin(a)*4.4}}
+      return {x:p.x,y:p.y}};
+    const teeGate=gate(hole.tee),pinGate=gate(hole.pin);
+    const mid=L/2,T0=2.4,T1=7.4,first=d=>d<mid?T0+(T1-T0)*d/mid:T0+.3+(T1-T0-.3)*(L-d)/mid;
+    const flatAt=d=>9.7+3.9*d/L,seedAt=d=>13+3.7*d/L,flagAt=17.4;
+
+    // ---------- Ground ----------
+    function prepare(){
+      turn=K.turn();
+      const pts=[...line,...(oldLine||[])],b={minX:Math.min(...pts.map(p=>p[0]))-3.2,maxX:Math.max(...pts.map(p=>p[0]))+3.2,minY:Math.min(...pts.map(p=>p[1]))-3.2,maxY:Math.max(...pts.map(p=>p[1]))+3.2};
+      const box=K.projectedBounds(b),x0=box.left-2,y0=box.top-34,w=box.right-x0+3,h=box.bottom-y0+8;
+      // Paint the old ground through the renderer itself, with the course as it was a moment ago.
+      const keep=[s.tiles,s.holes];let img;
+      try{s.tiles=prior.tiles;s.holes=prior.holes;img=view.terrain.picture(x0,y0,w,h)}finally{[s.tiles,s.holes]=keep}
+      const src=new Uint32Array(img.data.buffer);
+      over=document.createElement('canvas');over.width=w;over.height=h;over.x=x0;over.y=y0;overCtx=over.getContext('2d');data=overCtx.createImageData(w,h);
+      const out=new Uint32Array(data.data.buffer);px={i:[],d:[],g:[],n:[],dirt:[],tD:[],tF:[],tS:[],tE:[],src:[],out};
+      const links=s.terrain==='links',mats=new Map();
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=y*w+x;if(!(src[i]>>>24))continue;
+        const f=K.inv(x0+x+.5,y0+y+.5);if(near(f.x,f.y,line)[0]>5&&(!oldLine||near(f.x,f.y,oldLine)[0]>5))continue;
+        const p=K.unground(x0+x+.5,y0+y+.5),[g,d]=near(p.x,p.y,line),pinR=Math.hypot(p.x-hole.pin.x,p.y-hole.pin.y),teeR=Math.hypot(p.x-hole.tee.x,p.y-hole.tee.y);
+        const o=oldLine?Math.min(near(p.x,p.y,oldLine)[0],Math.hypot(p.x-old.pin.x,p.y-old.pin.y)-.6):9;
+        if(g>2.5&&pinR>2.7&&o>2.5)continue;
+        const cl=hash((x0+x)>>2,(y0+y)>>1,31),n=hash(x0+x,y0+y,33),wob=.24*Math.sin(p.x*2.1+p.y*1.3)+.2*Math.sin(p.y*2.7-p.x*1.1)+(cl-.5)*.26;
+        const pad=pinR<2.05+wob*.7||teeR<1.35+wob*.5;let dirt=pad||g<1.38+wob;
+        if(dirt){const mk=((x0+x)>>1)+','+((y0+y)>>1);let mt=mats.get(mk);if(!mt){mt=A.material(was,p.x,p.y);mats.set(mk,mt)}
+          dirt=mt==='rough'||mt==='fringe'||(links&&['fescue','heather'].includes(mt)&&g<1.4)||(pad&&!['water','path','outside'].includes(mt))}
+        const edge=dirt&&!pad&&g>1.38+wob-.13;
+        const side=Math.min(1,g/1.6),td=first(d)+.1+side*.35+n*.3+cl*.2,ts=seedAt(d)+side*.3+n*.25;
+        px.i.push(i);px.d.push(d);px.g.push(g);px.n.push(n);px.dirt.push(dirt?(edge?2:1):0);px.tD.push(td);px.tF.push(flatAt(d)+.12+n*.12);px.tS.push(ts);px.tE.push(ts+.9+cl*.6+n*.35);px.src.push(src[i]);
+      }
+      painted=-1;
+    }
+    const pack=h=>{const [r,g,b]=rgb(h);return (0xff000000|b<<16|g<<8|r)>>>0};
+    const land=s.terrain in SOIL?s.terrain:'countryside',soil=SOIL[land].map(pack),flat=FLAT[land].map(pack),shoots=['#7fa651','#93b95d','#6f9747'].map(pack),dark=pack(SOIL[land][3]);
+    function repaint(){
+      const {i,d,g,n,dirt,tD,tF,tS,tE,src,out}=px;
+      for(let k=0;k<i.length;k++){
+        let v=0;const r=n[k];
+        if(!dirt[k])v=T<tS[k]?src[k]:0;
+        else if(T<tD[k])v=src[k];
+        else if(T<tF[k]){
+          // Loose dirt, with clods and the tread marks the machines leave.
+          v=soil[r>.86?2:r>.5?1:r<.1?3:0];const tr=Math.abs(Math.abs(g[k]-.02)-.33);
+          if(tr<.1&&(Math.floor(d[k]*9)&1)&&r>.2)v=dark;if(dirt[k]===2)v=dark;
+        }else if(T<tE[k]){
+          v=flat[r>.93?1:r<.06?2:Math.floor(g[k]*5)&1];if(dirt[k]===2&&r>.4)v=soil[2];
+          if(T>tS[k]&&r<(T-tS[k])*1.1)v=shoots[r*37%1>.6?1:r*53%1>.7?2:0];
+        }
+        out[i[k]]=v;
+      }
+      overCtx.putImageData(data,0,0);
+    }
+    function ground(c,now){
+      if(last)T+=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
+      if(turn!==K.turn())prepare();
+      if(painted<0||T-painted>.075){repaint();painted=T}
+      c.drawImage(over,over.x,over.y);
+      stakes(c);
+    }
+    // Survey stakes with orange ribbon, planted down both sides and pulled as the turf goes in.
+    const pegs=[];for(let d=0;d<=L+.01;d+=L/Math.max(3,Math.round(L/2.2)))for(const off of [-1.95,1.95]){const p=along(d,off);if(dry(p.x,p.y))pegs.push({...p,on:.25+1.7*d/L+(off>0?.12:0),off:seedAt(d)-.2})}
+    function stakes(c){
+      for(const p of pegs){if(T<p.on||T>p.off)continue;const q=K.ground(p.x,p.y),x=Math.round(q.x),drop=Math.round(5*(1-smooth((T-p.on)/.18))),y=Math.round(q.y)-drop;
+        c.fillStyle='#3a4a3055';c.fillRect(x,Math.round(q.y),3,1);c.fillStyle='#e8d6ad';c.fillRect(x,y-7,1,8);c.fillStyle='#ff7a1f';c.fillRect(x,y-8,1,2);c.fillRect(x+1,y-7+(Math.floor(T*5+p.x)%2),3,2)}
+    }
+
+    // ---------- Who goes where ----------
+    // Stops are [time, distance along the hole, offset] or [time, {x,y}].
+    const place=(st)=>typeof st[1]==='object'?st[1]:along(st[1],st[2]||0);
+    function spot(stops,t){
+      if(t<stops[0][0]||t>stops.at(-1)[0])return null;
+      let n=1;while(n<stops.length-1&&stops[n][0]<t)n++;const a=stops[n-1],b=stops[n],k=clamp((t-a[0])/(b[0]-a[0]||1),0,1);
+      if(typeof a[1]==='number'&&typeof b[1]==='number')return along(a[1]+(b[1]-a[1])*k,(a[2]||0)+((b[2]||0)-(a[2]||0))*k);
+      const p=place(a),q=place(b);return {x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k};
+    }
+    const dig=Math.max(1.6,L-1.2),side=dry(...Object.values(along(dig,2.35)).slice(0,2))?1:-1,bay=clamp(L-3.1,.4,L);
+    const fleet=[
+      {kind:'dozer',load:[T0,T1],stops:[[1.1,teeGate],[T0,0],[T1,mid-.75],[8.1,mid-.75],[11.9,Math.min(1,L*.1),-1.05],[13,teeGate]]},
+      {kind:'dozer',load:[T0+.3,T1],stops:[[1.5,pinGate],[T0+.3,L],[T1,mid+.75],[8.1,mid+.75],[11.4,L-.6,-side*1.2],[12.6,pinGate]]},
+      {kind:'digger',stops:[[3.4,pinGate],[4.9,dig,2.3*side],[12.2,dig,2.3*side],[13.6,pinGate]]},
+      {kind:'truck',stops:[[4.6,pinGate],[6,bay,1.75*side],[10.6,bay,1.75*side],[12,pinGate]]},
+      {kind:'roller',stops:[[8.7,teeGate],[9.7,0],[13.6,L],[14.7,pinGate]]},
+      {kind:'seeder',stops:[[12,teeGate],[13,0],[16.7,L],[17.9,pinGate]]}];
+    const crew=[],hire=(o)=>{const p=o.p;if(!dry(p.x,p.y)||crew.some(q=>Math.hypot(q.p.x-p.x,q.p.y-p.y)<.55))return;crew.push({v:(crew.length*3+1)%7,...o})};
+    const look=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x);
+    for(const [d,off] of [[-.15,1.15],[.55,-1.25]]){const p=along(Math.max(0,d),off);hire({p,h:look(p,hole.tee),act:'dig',on:2.9,off:12.6})}
+    for(const a of [2.2,4.1,5.3]){const base=along(L,0).dir,p={x:hole.pin.x+Math.cos(base+a)*1.35,y:hole.pin.y+Math.sin(base+a)*1.35};hire({p,h:look(p,hole.pin),act:'dig',on:3.6+a*.2,off:16.4,step:1})}
+    const hands=clamp(Math.floor(L/3.2),1,6);
+    for(let n=0;n<hands;n++){const d=L*(n+1)/(hands+1),off=(n%2?-1:1)*1.75,p=along(d,off);hire({p,h:look(p,along(d,0)),act:n===1||(hands===1)?'lean':'dig',on:first(d)+.8,off:19.4,cheer:1})}
+    const boss=along(L,-side*1.7);hire({p:boss,h:look(boss,hole.pin),act:'stand',on:1.2,off:19.6,boss:1,cheer:1});
+    // Trees in the way tip over as the blade reaches them.
+    const now=new Set(A.props(s).map(p=>p.kind+p.x+','+p.y)),trees=prior.objects.filter(p=>!now.has(p.kind+p.x+','+p.y)&&!A.amenities[p.kind]).map(p=>{const [g,d]=near(p.x,p.y,line);return {...p,at:first(d)-.12+Math.min(.4,g*.15),dir:hash(p.x*9,p.y*7,3)>.5?1:-1}});
+    const heaps=[{p:along(dig-.1,1.15*side),grow:5,peak:7.6,gone:11.8,r:1},{p:along(Math.min(1.2,mid),1.5),grow:4,peak:7,gone:12.4,r:.8}].filter(h=>dry(h.p.x,h.p.y));
+
+    function items(list,depth){
+      const add=(p,paint,lift=0)=>list.push({x:p.x,y:p.y,kind:'site',depth:depth(p.x,p.y)+lift,paint});
+      const facing=a=>a+turn*Math.PI/2;
+      for(const t of trees){const k=(T-t.at)/.55;if(k>=1.5)continue;
+        add(t,(c,q)=>{
+          if(k<=0){window.FairArt.draw(c,t.kind,q.x,q.y,t.scale||1,t.variant||0,0);return}
+          if(k<1){c.save();c.translate(Math.round(q.x),Math.round(q.y));c.rotate(t.dir*1.45*k*k);window.FairArt.draw(c,t.kind,0,0,t.scale||1,t.variant||0,0);c.restore()}
+          for(let n=0;n<9;n++){const a=n*.7+t.x,r=Math.max(0,k-.5)*(8+n%3*4);if(k<.6)break;c.globalAlpha=clamp(1.5-k,0,1);c.fillStyle=n%3?'#6f9a48':'#8a6040';c.fillRect(Math.round(q.x+t.dir*12+Math.cos(a)*r),Math.round(q.y-2-Math.abs(Math.sin(a))*r*.6),2,2)}c.globalAlpha=1;
+        });}
+      for(const h of heaps){const k=T<h.grow||T>h.gone?0:T<h.peak?smooth((T-h.grow)/(h.peak-h.grow)):1-smooth((T-h.peak)/(h.gone-h.peak));if(k<.06)continue;const n=Math.ceil(k*6);
+        add(h.p,(c,q)=>art.stamp(c,art.sprite('heap'+n+h.r,SIZE,0,(m,K)=>{const r=n/6*h.r;m.shadow(8*r,3.6*r);m.jacket([0,0,0],[7.4*r,6*r],0,[0,0,4*r],[4.2*r,3.2*r],0,'8a6040');m.jacket([0,0,4*r],[4.2*r,3.2*r],0,[.4,0,6.6*r],[1.1*r,.9*r],0,'97694a');m.jacket([4*r,3*r,0],[3*r,2.6*r],0,[4*r,3*r,2.4*r],[1*r,.9*r],0,'a57651')}),q.x,q.y))}
+      for(const v of fleet){
+        const p=spot(v.stops,T);if(!p)continue;const a=v.stops[0][0],z=v.stops.at(-1)[0],q=spot(v.stops,Math.min(z,T+.12))||p,r=spot(v.stops,Math.max(a,T-.12))||p,mx=q.x-r.x,my=q.y-r.y,moving=Math.hypot(mx,my)>.02;
+        if(moving)v.h=Math.atan2(my,mx);const fade=clamp(Math.min(T-a,z-T)/.35,0,1),frame=moving?Math.floor(T*14)%6/6:0,bob=moving?Math.floor(T*11)%2*.5:0;
+        let img,h=facing(v.h||0);
+        if(v.kind==='dozer'){const load=T>v.load[0]&&T<v.load[1];img=art.sprite('dozer'+frame+load,SIZE,h,m=>dozer(m,frame/7*1,load))}
+        else if(v.kind==='digger'){
+          // Point the arm at the green, swing to the truck, tip, and swing back.
+          const work=T>4.9&&T<12.2,cyc=work?((T-4.9)/1.85)%1:0,toPin=look(p,hole.pin),bed=along(bay,1.75*side),toBed=look(p,bed),home=v.set??=(v.h||0);
+          let dz=toBed-toPin;dz=Math.atan2(Math.sin(dz),Math.cos(dz));
+          const sw=cyc<.3?0:cyc<.52?smooth((cyc-.3)/.22):cyc<.7?1:1-smooth((cyc-.7)/.25),reach=cyc<.12?1-smooth(cyc/.12):cyc<.24?0:cyc<.42?smooth((cyc-.24)/.18):1;
+          if(!work)v.set=v.h||0;const yaw=work?Math.round((toPin+dz*sw-home)*8)/8:0,rr=work?Math.round(reach*4)/4:1,full=cyc>.2&&cyc<.6;
+          h=facing(work?home:v.h||0);img=art.sprite('dig'+rr+'/'+yaw.toFixed(2)+full,BIG,h,(m,K)=>digger(m,K,K,rr,yaw,full));
+          if(work&&cyc>.56&&cyc<.74&&T<10.6){const f=(cyc-.56)/.18;add(bed,(c,q)=>{for(let n=0;n<8;n++){c.fillStyle=n%2?'#97694a':'#75502f';c.fillRect(Math.round(q.x-3+n%4*2),Math.round(q.y-20+((f*1.4+n*.13)%1)*9),2,2)}},.6)}
+        }else if(v.kind==='truck'){const load=T<6.8?0:Math.min(3,Math.floor((T-6.8)/1.2)+1)/3;img=art.sprite('truck'+frame+load.toFixed(1),SIZE,h,(m,K)=>truck(m,K,frame/2,load))}
+        else img=art.sprite(v.kind+frame,SIZE,h,(m,K)=>(v.kind==='roller'?roller:seeder)(m,K,v.kind==='roller'?frame/3:frame/2));
+        add(p,(c,q)=>{c.globalAlpha=fade;art.stamp(c,img,q.x,q.y-bob);c.globalAlpha=1},.1);
+        const wet=moving&&A.material(s,p.x,p.y)==='water';
+        if(moving&&(wet||v.kind!=='seeder'))for(let n=0;n<6;n++){const k=(T*1.5+n/6)%1,o=spot(v.stops,T-k*.65);if(!o)continue;const w=2+Math.round(k*3);
+          add({x:o.x+(hash(n,Math.floor(T*1.5+n/6),4)-.5)*.6,y:o.y+(hash(n,Math.floor(T*1.5+n/6),5)-.5)*.6},(c,q)=>{c.globalAlpha=(1-k)*.55*fade;c.fillStyle=wet?'#d9f1ec':T<9.7?'#c4a27c':'#d6bd98';c.fillRect(Math.round(q.x-w/2),Math.round(q.y-2-k*7),w,w-1);c.globalAlpha=1},-.2)}
+        if(v.kind==='seeder'&&T>12.9&&T<16.9)add({x:p.x-Math.cos(v.h)*.75,y:p.y-Math.sin(v.h)*.75},(c,q)=>{const b=K.ground(p.x-Math.cos(v.h)*2,p.y-Math.sin(v.h)*2),dx=b.x-q.x,dy=b.y-q.y;
+          for(let n=0;n<34;n++){const k=(T*1.9+n*.137)%1,sp=(hash(n,3,9)-.5)*2;c.fillStyle=n%4===0?'#dff0b0':n%2?'#6fae52':'#8ec565';c.fillRect(Math.round(q.x+dx*k+sp*k*Math.abs(dy)*1.3+sp*k*7),Math.round(q.y-15*(1-k*k)-5*Math.sin(k*3.1)+dy*k-sp*k*5),k>.7?2:1,k>.7?1:2)}},.4);
+      }
+      for(const w of crew){
+        if(T<w.on||T>w.off)continue;const fade=clamp(Math.min(T-w.on,w.off-T)/.3,0,1);let act=w.act,t=0,p=w.p,h=w.h;
+        // The green crew steps back when the seeder comes through; everyone cheers at the end.
+        if(w.step&&T>15.2){const k=smooth((T-15.2)/.7),a=look(hole.pin,w.p);p={x:w.p.x+Math.cos(a)*1.1*k,y:w.p.y+Math.sin(a)*1.1*k};act=k<1?'walk':'stand';h=k<1?a:w.h;t=T*1.4}
+        else if(w.boss&&T>16.2&&T<18.2){const k=smooth((T-16.2)/.8),b={x:hole.pin.x+(w.p.x-hole.pin.x)*.32,y:hole.pin.y+(w.p.y-hole.pin.y)*.32};p={x:w.p.x+(b.x-w.p.x)*k,y:w.p.y+(b.y-w.p.y)*k};act=k<1?'walk':'plant';t=T*1.4}
+        else if(w.cheer&&T>18.2){act='cheer';t=T*2+w.v*.2;if(w.boss)p={x:hole.pin.x+(w.p.x-hole.pin.x)*.6,y:hole.pin.y+(w.p.y-hole.pin.y)*.6}}
+        else if(act==='dig'){t=T*.72+w.v*.29;if(T>12.8&&!w.step)act='lean'}
+        const n=act==='dig'?14:act==='walk'?10:act==='cheer'?6:1,f=Math.floor((t%1)*n)/n,hop=act==='cheer'?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
+        const img=art.sprite('man'+act+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,K)=>worker(m,K,act,f,w.v),w.boss?BOSS:SUIT);
+        add(p,(c,q)=>{c.globalAlpha=fade;art.stamp(c,img,q.x,q.y-hop);
+          if(act==='dig'&&f>.66&&f<.96){const k=(f-.66)/.3,a=K.ground(p.x+Math.cos(h+1.5)*1.1,p.y+Math.sin(h+1.5)*1.1);for(let j=0;j<4;j++){c.fillStyle=j%2?'#97694a':'#75502f';c.fillRect(Math.round(q.x+(a.x-q.x)*k+j*2-3),Math.round(q.y+(a.y-q.y)*k-9*(1-k)-7*Math.sin(k*3.1)-j%2),2,1)}}
+          c.globalAlpha=1},.05);
+      }
+      // The flag drops in at the end, tee markers with it. On a reroute the old ones stay until the blade arrives.
+      if(old&&T<2.4){add(old.tee,(c,q)=>window.FairArt.draw(c,'tee',q.x,q.y,.86,old.id));add(old.pin,(c,q)=>window.FairArt.draw(c,'flag',q.x,q.y,1.05,old.id,Math.floor(T*5)),.1)}
+      if(T>seedAt(0)+1.4)add(hole.tee,(c,q)=>window.FairArt.draw(c,'tee',q.x,q.y,.86,hole.id));
+      if(T>flagAt-.25){const k=clamp((T-flagAt+.25)/.25,0,1);add(hole.pin,(c,q)=>{window.FairArt.draw(c,'flag',q.x,q.y-Math.round(16*(1-k*k)),1.05,hole.id,Math.floor(T*5));
+        if(T>flagAt&&T<flagAt+.9){const g=(T-flagAt)/.9;for(let n=0;n<14;n++){const a=n*.449;c.fillStyle=['#ffd45c','#ff7a1f','#fff6d8','#8ec565'][n%4];c.fillRect(Math.round(q.x+Math.cos(a)*g*22),Math.round(q.y-9+Math.sin(a)*g*13+g*g*9),2,2)}}},.1)}
+    }
+    const lines=QUIPS.map((q,n)=>q[Math.floor(hash(hole.id,s.day+n,Math.round(hole.pin.x*10))*q.length)]);
+    function quote(){
+      const n=T>6.4&&T<9.8?0:T>11&&T<14.6?1:-1;if(n<0)return null;
+      const slow=crew.find(w=>w.act==='lean'),w=n?crew.find(w=>w.boss)||crew[0]:slow||crew.at(-2)||crew[0];
+      if(!w||T<w.on+.3||T>w.off)return null;
+      return {p:K.ground(w.p.x,w.p.y),text:!n&&slow===w&&hash(hole.id,s.day,8)>.5?'I’m supervising.':lines[n]};
+    }
+    const pad=3,region={minX:Math.min(...line.map(p=>p[0]))-pad,maxX:Math.max(...line.map(p=>p[0]))+pad,minY:Math.min(...line.map(p=>p[1]))-pad,maxY:Math.max(...line.map(p=>p[1]))+pad};
+    return {id:hole.id,ground,items,quote,get time(){return T},set time(v){T=v;painted=-1},total:TIME,get over(){return T>=TIME},
+      phase(){let out=PHASES[0][1];for(const [t,n] of PHASES)if(T>=t)out=n;return out},
+      touches:r=>!!r&&!(r.maxX<region.minX||r.minX>region.maxX||r.maxY<region.minY||r.minY>region.maxY),
+      hides:h=>h.id===hole.id};
+  }
+  window.FairSite={before,create,TIME};
+})();

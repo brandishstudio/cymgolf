@@ -49,7 +49,7 @@
       for(let index=start;index<=end;index++)if(!closed(s.holes[index]?.id))return index;
       return -1;
     };
-    const closed=id=>!!book.active?.closures.includes(id);
+    const closed=id=>!!book.active?.closures.includes(id)||(id!=null&&api.building?.()===id);
     const intensity=incident=>incident?Math.ceil(incident.tiles.length*(incident.repair?.daysLeft??1)/(incident.repair?.days??1)):0;
     const tiles=()=>book.active?.tiles.slice(0,intensity(book.active))||[];
     function at(point){
