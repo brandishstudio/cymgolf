@@ -770,7 +770,7 @@
   }
   function crewToday(){
     const priv=S.charter?.mode==='private';
-    const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+window.FairBoard.html(String(v),String(v).startsWith('$'))+'</dd></div>';
+    const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+window.FairBoard.html(String(v),false)+'</dd></div>';
     const fee=priv?'<button class="primary navy full" data-dialog="operations">Manage membership</button>':
       '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'"><button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
     const entry=(id,t,d)=>'<button class="cc-entry" data-dialog="'+id+'"><b>'+t+'</b><small>'+d+'</small><i aria-hidden="true">›</i></button>';
