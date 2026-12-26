@@ -297,7 +297,7 @@
   // ---------- The ribbon cutting ----------
   // After the crew finishes a club's first hole: Gus cuts a ribbon at the new tee and a golfer hits the
   // first ball. It takes over from the build as view.site, so it has the same shape.
-  const GUS={shirt:'3e7a3a',pants:'b39b6a',cap:'2f5a2c'},SHOW=11.2,SNIP=4.4,HIT=6.9;
+  const GUS={shirt:'3a444a',pants:'b39b6a',cap:'a99a7e'},SHOW=11.2,SNIP=4.4,HIT=6.9;
   const SPEECH=['I’d like to thank the trees. They were very brave.','I had a speech. The geese ate it.','Three weeks of permits for this one ribbon.'];
   const SHOTS=['First ball on the new hole. Nobody touch my divot.','Straight down the middle. Frame that one.','That’s the course record.'];
   function gus(m,k,open,up){

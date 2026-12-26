@@ -301,5 +301,5 @@
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }
-  window.FairClubScene = Object.freeze({ mount, size: { width: VW, height: VH } });
+  window.FairClubScene = Object.freeze({ mount, kit: { K, ZK, P, hash, poly, box, onY, onX, line, glow, pot }, size: { width: VW, height: VH } });
 })();

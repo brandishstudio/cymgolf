@@ -837,12 +837,19 @@
   function casinoDialog(note=''){
     casinoHtml=window.FairCasinoPanel.panel(G);
     modal('club','Clubhouse','club',clubTabs('casino')+'<div id="casino-content">'+casinoHtml+'</div><p id="casino-response" role="status" tabindex="-1">'+safe(note)+'</p>');
-    dlg.dataset.page='casino';window.FairCasinoPanel.paint(dlg);
+    dlg.dataset.page='casino';window.FairCasinoPanel.paint(dlg);casinoFloor(dlg);
+  }
+  // The animated casino floor. It reads the casino's state every frame, so a redrawn panel keeps the same canvas.
+  function casinoFloor(root){
+    const cv=root.querySelector('[data-cz-floor]');if(!cv||!window.FairCasinoScene)return;
+    const plant=A.toolAllowed(S.terrain,'oak')?'oak':kitArt('plant');
+    window.FairCasinoScene.mount(cv,()=>{const c=G.casino.book;return {priv:G.casino.private(),dark:!!c.dark,stakes:c.stakes,guests:c.nights?.[0]?.guests||90,plant}});
   }
   function refreshCasino(){
     const html=window.FairCasinoPanel.panel(G),box=dlg.querySelector('#casino-content');if(!box||html===casinoHtml)return;
     const act=document.activeElement?.dataset?.casino,sold=box.querySelector('details')?.open;
-    casinoHtml=html;box.innerHTML=html;window.FairCasinoPanel.paint(box);
+    const floor=box.querySelector('[data-cz-floor]');casinoHtml=html;box.innerHTML=html;window.FairCasinoPanel.paint(box);
+    const slot=box.querySelector('[data-cz-floor]');if(slot&&floor){floor.setAttribute('aria-label',slot.getAttribute('aria-label'));slot.replaceWith(floor)}else casinoFloor(box);
     if(sold&&box.querySelector('details'))box.querySelector('details').open=true;
     if(act)box.querySelector('[data-casino="'+act+'"]')?.focus({preventScroll:true});
   }

@@ -103,6 +103,8 @@
   // Caddies on the links wear all-white jumpsuits and caps.
   let outfit=null;const CADDIE={shirt:'f7f6ef',pants:'eeede4',cap:'f7f6ef'};
   // The helicopter's passenger: a dark suit and silver hair.
+  // Casino staff: white shirt, black vest colors, no hat.
+  const DEALER={shirt:'2a2630',pants:'1f1d26',hat:'none'};
   const SUIT={shirt:'2d3646',pants:'232a36',cap:'d8d3c6'};
   const shoe='f4ebd4',sole='4e635c',metal='c4d0ca',steel='657974',leather='3c504c',glove='f6ebd4';
   function head(m,p,yaw,v,tilt=0){
@@ -114,7 +116,7 @@
     m.dot(at(1.24,0,.37),.5,skin);m.dot(at(-.23,1.24,.24),.38,skin);m.dot(at(-.23,-1.24,.24),.38,skin);
     m.dot(at(1.12,.79,.69),.24,'635344');m.dot(at(1.12,-.79,.69),.24,'635344');
     m.box(at(-1.04,0,.22),.95,2.22,1.25,yaw,'715846');
-    const hat=outfit?(outfit.hard?'hard':'cap'):look.hat,hair=hairs[(v*3+1)%hairs.length];
+    const hat=outfit?outfit.hat||(outfit.hard?'hard':'cap'):look.hat,hair=hairs[(v*3+1)%hairs.length];
     if(hat==='cap'){
       m.solid(layer(-.1,1.28,1.64,1.52),layer(-.2,2.35,1.16,1.24),cap);
       m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.57,1.71,1.50),cap);
@@ -358,7 +360,7 @@
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
       depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,BUILDS[build][0]);
       look=STYLES[style];girth=BUILDS[build][1];skinIndex=tone;carrying=carry;
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:kind==='vip'?SUIT:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:kind==='vip'?SUIT:kind==='dealer'?DEALER:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
       look=STYLES[0];girth=1;carrying=true;
       atlas.ctx.putImageData(image,sx,sy);
     }

@@ -676,3 +676,6 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 @media(max-width:700px){.cz-head{align-items:flex-start;gap:12px}.cz-art{width:70px;height:84px}.cz-cols,.cz-stakes{grid-template-columns:1fr}.cz-costs dt{width:112px}.cz-foot small{display:block;margin:6px 0 0}}
 .casino-alert .cz-later .secondary{color:#1d2a20!important;background:#f4eeda;border:2px solid #b3a57e}.casino-alert .cz-later .primary{background:#f4eeda;color:#1d2a20;border:2px solid #b3741f}
 .cz-head .primary,.cz-two .primary,#casino-content section>.primary{background:var(--cr-navy);color:#fff}
+
+/* Inside the casino, on its Clubhouse tab. */
+.cz-floor{display:block;width:100%;image-rendering:pixelated;border:3px solid var(--cr-navy);background:#26343f;margin:0 0 12px;box-sizing:border-box}.cz-open h3{margin:0 0 6px}
