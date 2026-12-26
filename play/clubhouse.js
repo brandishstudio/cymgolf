@@ -5,7 +5,7 @@
     const s=G.s,B=G.club,book=B.book,cash=G.money;
     let format='invitational',fee=B.formats.invitational.prices[1],planning=false,resultId=null;
     const text=(root,id,value)=>{const el=root.querySelector('#'+id);if(el&&el.textContent!==String(value))el.textContent=value};
-    const span=(id,value)=>'<b id="'+id+'">'+safe(value)+'</b>';
+    const span=(id,value)=>/^club-(cash|income|upkeep)$/.test(id)?'<b id="'+id+'" class="tiles money" data-tiles="'+safe(value)+'">'+[...String(value)].map(c=>'<i'+(/[.,]/.test(c)?' class="thin"':'')+'>'+c+'</i>').join('')+'</b>':'<b id="'+id+'">'+safe(value)+'</b>';
     function facility(id){
       const cfg=B.outlets[id],o=book.outlets[id],name=B.outletName?B.outletName(id):cfg.name,desc=B.outletDescription?B.outletDescription(id):cfg.description;
       if(!B.unlocked())return '<article class="facility"><h3>'+name+'</h3><p>'+desc+'</p><b>Opens at nine holes · '+s.holes.length+'/9</b></article>';
@@ -112,7 +112,7 @@
     let lastJournal=null;
     function updateOperations(root){
       window.FairOpsCharts.update(G,root);
-      text(root,'club-day',s.day);text(root,'club-visits',s.visits);text(root,'club-cash',cash(s.cash));text(root,'club-income',cash(s.income));text(root,'club-upkeep',cash(G.upkeep()));
+      text(root,'club-day',s.day);text(root,'club-visits',s.visits);for(const [id,v] of [['club-cash',s.cash],['club-income',s.income],['club-upkeep',G.upkeep()]]){const el=root.querySelector('#'+id);if(el)window.FairBoard.set(el,cash(v))}
       const assessment=root.querySelector('#assessment-panel');
       if(assessment){
         const html=assessmentPanel();

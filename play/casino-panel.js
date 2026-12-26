@@ -72,8 +72,8 @@
     if(list.length<2)return '';
     const n=list.slice().reverse(),W=560,H=120,max=Math.max(1000,...n.map(r=>r.net)),min=Math.min(0,...n.map(r=>r.net)),y=v=>8+(max-v)/(max-min)*(H-30),step=W/14,z=y(0);
     return '<figure class="cz-chart"><figcaption>The last '+n.length+' nights, after running costs</figcaption><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Casino results by night, from '+signed(Math.min(...n.map(r=>r.net)),money)+' to '+signed(Math.max(...n.map(r=>r.net)),money)+'">'+
-      n.map((r,i)=>{const a=y(Math.max(0,r.net)),h=Math.max(2,Math.abs(y(r.net)-z)),x=i*step+4;return '<g><title>Day '+r.day+': '+signed(r.net,money)+'</title><rect x="'+x+'" y="0" width="'+(step-8)+'" height="'+(H-18)+'" fill="transparent"/><rect x="'+x+'" y="'+a.toFixed(1)+'" width="'+(step-8)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(r.net<0?'#c2801a':'#3e7a3a')+'"/><text x="'+(x+step/2-4)+'" y="'+(H-4)+'" text-anchor="middle">'+r.day+'</text></g>'}).join('')+
-      '<line x1="0" x2="'+W+'" y1="'+z.toFixed(1)+'" y2="'+z.toFixed(1)+'" stroke="#6d745f"/></svg></figure>';
+      n.map((r,i)=>{const a=y(Math.max(0,r.net)),h=Math.max(2,Math.abs(y(r.net)-z)),x=i*step+4;return '<g><title>Day '+r.day+': '+signed(r.net,money)+'</title><rect x="'+x+'" y="0" width="'+(step-8)+'" height="'+(H-18)+'" fill="transparent"/><rect x="'+x+'" y="'+a.toFixed(1)+'" width="'+(step-8)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(r.net<0?'#e5732f':'#3aa68c')+'"/><text x="'+(x+step/2-4)+'" y="'+(H-4)+'" text-anchor="middle">'+r.day+'</text></g>'}).join('')+
+      '<line x1="0" x2="'+W+'" y1="'+z.toFixed(1)+'" y2="'+z.toFixed(1)+'" stroke="#ffffff66"/></svg></figure>';
   }
 
   // Full-screen decisions. They hold the clock, so each one has a way out.

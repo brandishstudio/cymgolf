@@ -1,10 +1,10 @@
 /* Charts for the Club operations screen. Plain SVG, no libraries.
-   Colors: money in / profit #3e7a3a, money out / loss #c2801a (checked for
+   Colors: money in / profit #3aa68c, money out / loss #e5732f (checked for
    colorblind separation and contrast on the dialog background). Every mark has
    a hover tooltip, and each chart has a readable summary for screen readers. */
 (() => {
   'use strict';
-  const IN='#3e7a3a',OUT='#c2801a',GRID='#d8dcc2',AXIS='#8d9e7a';
+  const IN='#3aa68c',OUT='#e5732f',GRID='#ffffff26',AXIS='#ffffff66';
   const W=300,PAD={l:40,r:8,t:8,b:22};
   const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const short=n=>{const a=Math.abs(n),sign=n<0?'-':'';return a>=10000?sign+'$'+Math.round(a/1000)+'k':a>=1000?sign+'$'+(a/1000).toFixed(1).replace(/\.0$/,'')+'k':sign+'$'+Math.round(a)};
@@ -50,7 +50,7 @@
     for(const v of t)out+='<line x1="'+PAD.l+'" x2="'+(W-PAD.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===lo?AXIS:GRID)+'" stroke-width="1"/><text x="'+(PAD.l-5)+'" y="'+(y(v)+3.5)+'" text-anchor="end" class="ops-tick">'+short(v)+'</text>';
     out+='<polyline fill="none" stroke="'+IN+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+points.map((p,i)=>x(i)+','+y(p.value)).join(' ')+'"/>';
     points.forEach((p,i)=>{
-      out+='<circle cx="'+x(i)+'" cy="'+y(p.value)+'" r="4" fill="'+IN+'" stroke="#f8f6e6" stroke-width="2"/>'+
+      out+='<circle cx="'+x(i)+'" cy="'+y(p.value)+'" r="4" fill="'+IN+'" stroke="#083a28" stroke-width="2"/>'+
         '<rect x="'+(x(i)-iw/points.length/2)+'" y="'+PAD.t+'" width="'+(iw/points.length)+'" height="'+ih+'" fill="transparent" data-tip="'+esc(p.tip)+'" style="pointer-events:all"/>'+
         '<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle" class="ops-tick">'+esc(p.label)+'</text>';
     });

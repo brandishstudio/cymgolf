@@ -317,16 +317,16 @@
     $('#noticeboard').textContent=req.offer?'New request · '+G.offers[req.offer].name:req.booking?'Booked · '+G.offers[req.booking.id].name:req.active?'Today · '+G.offers[req.active].name:'Club noticeboard';
     $('#open-label').textContent=req.active==='school'?'School outing · private':req.active==='wildlife'&&S.minutes<720?'Opens at noon':incident?.closures.length?'Hole '+incident.hole+' closed':'Course open';
     if(activeDialog==='notices'&&Number(dlg.dataset.noticeDay)!==S.day)notices();
-    $('#cash').textContent=cash(S.cash);$('#guests').textContent=S.guests.length;
+    window.FairBoard.set($('#cash'),cash(S.cash));window.FairBoard.set($('#guests'),S.guests.length);
     const score=currentCourseScore();
-    $('#course-rating').textContent=score.locked?'At 9 holes':score.total+'/100';
+    if(score.locked){const r=$('#course-rating');delete r.dataset.tiles;r.classList.remove('tiles');r.textContent='At 9 holes'}else window.FairBoard.set($('#course-rating'),score.total);
     $('#manage-funds').setAttribute('aria-label','Manage club funds, '+cash(S.cash));
     const event=G.club.book.active||G.club.book.history[0],badge=$('#event-board');
     badge.hidden=!event||(!G.club.book.active&&event.endDay!==S.day);
     if(!badge.hidden)badge.querySelector('span').textContent=(event.endDay?'Results · ':'Leaderboard · ')+G.club.formats[event.kind].name;
     $('#read-course-score').setAttribute('aria-label',score.locked?'Course rating opens at nine holes. Open details':(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
     $('#hole-total').textContent=S.holes.length+' holes';$('#par-total').textContent='Par '+S.holes.reduce((v,h)=>v+h.par,0);
-    $('#day').textContent='Day '+S.day;$('#clock-time').textContent=G.formatTime();
+    $('#day').textContent='Day '+S.day;window.FairBoard.set($('#clock-time'),G.formatTime(),{flip:false});
     $('#pause .ico').dataset.icon=S.paused?'play':'pause';$('#pause').classList.toggle('active',S.paused);$('#pause').setAttribute('aria-label',S.paused?'Resume simulation':'Pause simulation');$('#pause').title=S.paused?'Resume simulation':'Pause simulation';
     for(const b of document.querySelectorAll('[data-speed]')){const sel=!S.paused&&Number(b.dataset.speed)===S.speed;b.classList.toggle('active',sel);b.setAttribute('aria-pressed',sel)}
     $('#undo').disabled=!!S.round||!S.undo.length||editor.hole;
@@ -770,7 +770,7 @@
   }
   function crewToday(){
     const priv=S.charter?.mode==='private';
-    const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+v+'</dd></div>';
+    const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+window.FairBoard.html(String(v),String(v).startsWith('$'))+'</dd></div>';
     const fee=priv?'<button class="primary navy full" data-dialog="operations">Manage membership</button>':
       '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'"><button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
     const entry=(id,t,d)=>'<button class="cc-entry" data-dialog="'+id+'"><b>'+t+'</b><small>'+d+'</small><i aria-hidden="true">›</i></button>';
