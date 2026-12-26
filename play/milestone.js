@@ -48,6 +48,10 @@
       ask:'Your second eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes.slice(18)).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+19)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
         '<p class="ms-text">Thirty-six holes, two tee sheets and nowhere left to build but up.</p>',
       actions:'<button class="secondary" data-milestone="play">Play the second 18</button><button class="primary" data-milestone="close">Back to the course</button>'},
+    casino:{tag:'Opening night',label:'Your casino on opening night',head:(G,d)=>'The '+(d.title==='Casino'?'casino is open':'card room is open')+'!',
+      intro:d=>'<p class="ms-lead"><b data-count="'+(d.guests||0)+'">0</b> people through the door · $<b data-count="'+Math.max(0,d.net||0)+'">0</b> for the house</p>',
+      ask:'Gus says',body:()=>'<blockquote class="ms-quote">“I mowed greens here when this was three holes and a bench. Now there’s a man in a tuxedo asking me where to park.”</blockquote><p class="ms-text">It opens every night after the course closes, and you’ll hear how it went each morning. You set the stakes from the Clubhouse, under Casino.</p>',
+      actions:'<button class="secondary" data-milestone="casino">Open the casino office</button><button class="primary" data-milestone="close">Back to the course</button>'},
     rating100:{tag:'100 / 100',label:'Your perfect course',head:()=>'A perfect 100!',
       intro:d=>'<p class="ms-lead ms-score"><b data-count="100">0</b><small>/ 100</small></p>',
       ask:'Gus says',body:(G,d)=>'<blockquote class="ms-quote">“You did it. This is the course I always knew this place could be.”</blockquote>'+
@@ -106,7 +110,11 @@
         c.save();c.translate(Math.round(cx),Math.round(cy));c.scale(2,2);trophy(0,-1,t);c.restore();
         if(t%70===20)burst(cx+(Math.random()-.5)*120,cy-10+(Math.random()-.5)*30,18,['#f5d06b','#fff3c4','#e8b93f']);
       }
-      if(data.id==='eighteen'||data.id==='thirtysix'){
+      if(data.id==='casino')for(const [side,sp] of [[-1,.021],[1,.017],[.35,.026]]){
+        // Searchlights over the roof.
+        c.save();c.translate(W/2+side*26,H*.62);c.rotate(Math.sin(t*sp+side*2)*.6);c.fillStyle='rgba(255,244,200,.13)';c.beginPath();c.moveTo(-1,0);c.lineTo(-13,-90);c.lineTo(13,-90);c.lineTo(1,0);c.closePath();c.fill();c.restore();
+      }
+      if(data.id==='eighteen'||data.id==='thirtysix'||data.id==='casino'){
         if(t%22===0)rockets.push({x:20+Math.random()*(W-40),y:H+2,vy:-(1.5+Math.random()*.5),fuse:26+Math.random()*14,c:colors[Math.floor(Math.random()*colors.length)]});
         for(const r of rockets){r.y+=r.vy;r.vy+=.02;r.fuse--;px(r.x,r.y,'#fff3c4',2);px(r.x,r.y+2,'#e8c37c',1);px(r.x+.5,r.y+4,'rgba(232,195,124,.5)',1);if(r.fuse<=0){burst(r.x,r.y,36,[r.c,'#fff3c4',r.c]);r.dead=true}}
         for(let i=rockets.length-1;i>=0;i--)if(rockets[i].dead)rockets.splice(i,1);

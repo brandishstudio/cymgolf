@@ -645,3 +645,34 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.crew .crew-plate .cp-id b{max-width:110px}body.crew .crew-top #see-golfers{display:none}
 }
 @media(min-width:701px){body.crew.plan-view .play-cta,body.crew.routing .play-cta,body.crew.in-round .play-cta,.crew-dock:has(.route-kit,.shot-strip) .play-cta{display:none!important}}
+
+/* The casino (casino-panel.js) */
+.cz-head{display:flex;gap:18px;align-items:center;margin:6px 0 14px}.cz-head>div{flex:1;min-width:0}.cz-head h3{margin:0 0 6px}
+.cz-art{width:116px;height:140px;flex:none;image-rendering:pixelated}
+#casino-content h4{margin:14px 0 8px}#casino-content h4 small{font:400 13px var(--ui);color:#5d6957;margin-left:6px}
+.cz-needs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.cz-needs li{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #b3a57e;background:#fff8ea}
+.cz-needs span{width:20px;height:20px;border:2px solid #8f8565;display:grid;place-items:center;font-weight:700;font-size:13px}
+.cz-needs .on span{background:#3e7a3a;border-color:#3e7a3a;color:#fff}.cz-needs small{margin-left:auto;font-size:13px}
+.cz-costs{display:grid;gap:4px;margin:0 0 6px}.cz-costs div{display:flex;gap:10px;border-top:1px solid #d5cba8;padding:7px 0}.cz-costs dt{width:150px;flex:none;font-weight:700}.cz-costs dd{margin:0}
+.cz-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.cz-two .facility h4{margin:0 0 4px!important}.cz-two .facility button{margin-top:auto}
+.cz-price{font:22px var(--pixel);margin:0 0 4px}
+.cz-bar{position:relative;height:30px;border:2px solid var(--cr-navy);background:#ead9c0;margin:10px 0 4px}
+.cz-bar i{position:absolute;inset:0 auto 0 0;background:#8fb86a;transition:width .35s}.cz-bar span{position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;background:var(--cr-navy)}
+.cz-bar b{position:absolute;left:10px;top:0;line-height:26px;font-size:14px;color:#1d2a20}.cz-bank{height:16px;max-width:420px}.cz-bank i{background:#e8b93f}
+.cz-cols{display:grid;grid-template-columns:1.35fr 1fr;gap:22px}.cz-promises{display:grid;gap:7px}
+.cz-promise{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border:2px solid #b3a57e;background:#fff8ea;color:var(--cr-navy);font:14px var(--ui);cursor:pointer;height:auto}
+.cz-promise:hover:not(:disabled){border-color:var(--cr-orange)}.cz-promise span{flex:1}.cz-promise b,.cz-promise small{display:block}.cz-promise small{font-size:12.5px;color:#55604c;line-height:1.35}
+.cz-promise i{width:18px;height:18px;flex:none;border:2px solid currentColor;display:grid;place-items:center;font:700 12px var(--ui)}.cz-promise em{font:700 15px var(--ui);color:#2f6a2c}
+.cz-promise.on{border-color:#3e7a3a;background:#eaf1d8}.cz-promise.on i{background:#3e7a3a;color:#fff;border-color:#3e7a3a}.cz-promise:disabled{cursor:default;opacity:.75}
+.cz-why{list-style:none;margin:0;padding:0}.cz-why li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #d5cba8;font-size:14px}.cz-why .good b{color:#2f6a2c}.cz-why .bad b{color:#a1480f}
+.cz-foot{margin-top:18px}.cz-foot small{margin-left:8px}
+.cz-stakes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cz-stakes button{text-align:left;padding:9px 11px;border:2px solid #b3a57e;background:#fff8ea;color:var(--cr-navy);font:14px var(--ui);cursor:pointer;height:auto}
+.cz-stakes button.on{border-color:var(--cr-orange);background:var(--cr-orange-soft)}.cz-stakes button:disabled{opacity:.6;cursor:default}.cz-stakes b,.cz-stakes small{display:block}.cz-stakes small{font-size:12.5px;line-height:1.35}
+.cz-kept ul{margin:0;padding-left:18px}.cz-kept li{margin:4px 0}.cz-up{color:#2f6a2c}.cz-down{color:#a1480f}
+.cz-chart{margin:12px 0}.cz-chart figcaption{font-size:13px;color:#5d6957;margin-bottom:4px}.cz-chart svg{display:block;width:100%;max-width:620px}.cz-chart text{font:11px var(--ui);fill:#5d6957}
+.casino-alert .cz-later{margin-top:14px}.re-noise{color:#a1480f}
+.cz-note{cursor:pointer}.moment-toast.cz-note canvas{background:#24305c}
+@media(max-width:700px){.cz-head{align-items:flex-start;gap:12px}.cz-art{width:70px;height:84px}.cz-cols,.cz-stakes{grid-template-columns:1fr}.cz-costs dt{width:112px}.cz-foot small{display:block;margin:6px 0 0}}
+.casino-alert .cz-later .secondary{color:#1d2a20!important;background:#f4eeda;border:2px solid #b3a57e}.casino-alert .cz-later .primary{background:#f4eeda;color:#1d2a20;border:2px solid #b3741f}
+.cz-head .primary,.cz-two .primary,#casino-content section>.primary{background:var(--cr-navy);color:#fff}

@@ -5,7 +5,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -920,7 +920,7 @@
   }
   // The casino: a grand hall with a domed tower and a bulb-lit sign. v 1 is under construction and v 2 is a
   // private club's card room, in green. Drawn on a 5 x 5 plot.
-  const TINY={A:'757557',C:'744447',I:'722227',N:'755555',O:'755557',S:'744717',R:'757665',D:'655556',M:'577555',' ':'000000'};
+  const TINY={A:'755755',C:'744447',I:'722227',N:'755555',O:'755557',S:'744717',R:'757665',D:'655556',M:'577555',' ':'000000'};
   function faceText(p,text,u,v,z,col){
     const [x0,y0]=q(u,v,z);let x=0;
     for(const ch of text){const g=TINY[ch]||TINY[' '];for(let r=0;r<6;r++)for(let i=0;i<3;i++)if(Number(g[r])>>(2-i)&1)p.box(x0+x+i,y0+r+Math.floor((x+i)/2),1,1,col);x+=ch===' '?2:4}
@@ -956,7 +956,7 @@
     // The tower and its gold dome.
     block(p,-1.55,-1.55,-.25,-.25,20,'#8d7a63',wall,side,33);
     for(let i=0;i<2;i++){p.poly([q(-1.35+i*.55,-.25,38),q(-1.02+i*.55,-.25,38),q(-1.02+i*.55,-.25,48),q(-1.35+i*.55,-.25,48)],glass[(i+f)%2]);p.poly([q(-.25,-.45-i*.55,38),q(-.25,-.78-i*.55,38),q(-.25,-.78-i*.55,48),q(-.25,-.45-i*.55,48)],glass[(i+f+1)%2])}
-    {const [x,y]=q(-.9,-.9,53);p.oval(x,y,15,7,goldD);p.oval(x,y-2,14,7,gold);p.oval(x,y-7,12,9,gold);p.oval(x-2,y-9,8,6,goldL);p.oval(x+4,y-5,5,5,goldD);p.oval(x-1,y-10,5,3,'#fff3c4');
+    {const [x,y]=q(-.9,-.9,53);p.oval(x,y,15,7,goldD);p.oval(x,y-2,14,7,gold);p.oval(x,y-7,12,9,goldD);p.oval(x-1,y-7,11,9,gold);p.oval(x-3,y-9,7,6,goldL);p.oval(x-4,y-11,4,3,'#fff3c4');
       p.box(x-1,y-22,3,7,goldD);p.line(x,y-31,x,y-22,'#e9eef0');p.poly([[x+1,y-31],[x+9,y-29+f%2],[x+1,y-26]],trim)}
     // Entrance canopy with chasing bulbs, doors and the sign above.
     p.poly([q(-.72,1.3,2),q(.12,1.3,2),q(.12,1.3,15),q(-.72,1.3,15)],'#4b3527');p.poly([q(-.64,1.3,3),q(.04,1.3,3),q(.04,1.3,14),q(-.64,1.3,14)],glass[f%2]);p.line(...q(-.3,1.3,3),...q(-.3,1.3,14),'#4b3527');
