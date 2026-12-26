@@ -73,6 +73,21 @@
   document.addEventListener('click', e => { if (!menu.hidden && !plate.contains(e.target)) setMenu(false) }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); btn.focus() } });
   // Dialogs sit in the top layer; keep the plate usable above them by moving it into an open dialog.
+  // Wider screens: status along the top in one row, camera tools down the right edge, and Play a round
+  // in the dock beside the other things you can do. The measurements keep the pieces off each other.
+  function placeWide() {
+    if (phone.matches) { body.classList.remove('play-dock'); return }
+    const d = dock.getBoundingClientRect(), p = plate.getBoundingClientRect();
+    if (plate.parentElement === body && p.width) body.style.setProperty('--gus-left', Math.round(p.right + 8) + 'px');
+    const t = top.getBoundingClientRect(), left = parseInt(body.style.getPropertyValue('--gus-left')) || 250, room = Math.round(t.left - left - 12);
+    if (t.width) { body.style.setProperty('--gus-room', Math.max(46, room) + 'px'); body.classList.toggle('gus-tight', room < 330); body.classList.toggle('gus-face', room < 170) }
+    body.style.setProperty('--cam-bottom', (innerWidth - d.right >= 62 ? 14 : Math.round(innerHeight - d.top) + 12) + 'px');
+    const cats = panel?.querySelector('.kit-cats'), last = cats?.lastElementChild;
+    const fits = !!last && !body.classList.contains('in-round') && panel.getBoundingClientRect().right - last.getBoundingClientRect().right > 160;
+    body.classList.toggle('play-dock', fits);
+    const want = fits ? dock : top;
+    if (startBtn && startBtn.parentElement !== want) want.append(startBtn);
+  }
   const home = () => { const want = body.classList.contains('m-layout') ? document.querySelector('.m-head') : body; if (want && plate.parentElement !== want) { if (want === body) body.append(plate); else want.prepend(plate) } };
 
   function sync() {
@@ -84,10 +99,12 @@
     menu.querySelectorAll('.cm-dest').forEach(b => { const on = b.dataset.go === here; b.setAttribute('aria-checked', String(on)); b.classList.toggle('current', on) });
     const wasRound = body.classList.contains('in-round');
     body.classList.toggle('in-round', !!S.round);
+    body.classList.toggle('no-rating', S.holes.length < 9);
     body.classList.toggle('plan-view', !!window.FairUI?.overview?.());
     body.classList.toggle('routing', !!panel?.querySelector('.route-kit'));
     const dh = Math.round(dock.getBoundingClientRect().height) + 8;
     body.style.setProperty('--dock-space', dh + 'px');
+    placeWide();
     const cur = parseInt(body.style.getPropertyValue('--dock-h')) || 0;
     if (S.round && (!wasRound || Math.abs(cur - dh) > 40)) { body.style.setProperty('--dock-h', dh + 'px'); setTimeout(() => window.FairUI?.center(), 80) }
     body.classList.toggle('kit-collapsed', panel?.querySelector('.kit')?.dataset.sheet === 'closed' || !!panel?.querySelector('.route-kit,.shot-strip'));
@@ -117,7 +134,7 @@
       if (top.parentElement !== mhead) mhead.insertBefore(top, spacer);
       if (startBtn && startBtn.parentElement !== mhead) mhead.insertBefore(startBtn, gusBtn);
     } else {
-      if (startBtn && startBtn.parentElement !== top) top.append(startBtn);
+      if (startBtn && startBtn.parentElement === mhead) top.append(startBtn);
       if (plate.parentElement === mhead) body.append(plate);
       if (top.parentElement === mhead) body.append(top);
       setCam(false);

@@ -365,8 +365,8 @@
   }
   const view=new window.CourseView(el,{editor:()=>editor,planInsets:()=>{
     if(!crew())return null;
-    const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,r('.map-top')?.bottom||0),dock=r('.crew-dock');
-    return {top:top+12,bottom:dock?Math.max(0,innerHeight-dock.top)+12:40,left:16,right:16};
+    const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,document.body.classList.contains('m-layout')?r('.map-top')?.bottom||0:0),dock=r('.crew-dock');
+    return {top:top+12,bottom:dock?Math.max(0,innerHeight-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
   },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
     sound(shot.holed?'award':shot.penalty?'error':'putt');notify(shot.message);update();
   }});

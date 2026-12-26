@@ -583,3 +583,65 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 .course-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .course-pick{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px;text-align:left;height:auto}
 .course-pick b{font-size:17px}.course-pick small{font-size:13px;color:#5e6c80}
+
+/* One calm row on top (wider than a phone): who you are and your goal on the left, how the club is doing on
+   the right. Camera tools stand down the right edge, and Play a round sits in the dock with the other actions. */
+@media(min-width:701px){
+  body.crew .crew-plate{left:12px;top:12px;height:42px;padding:0 10px 0 5px;gap:8px;box-sizing:border-box}
+  body.crew .crew-plate .cp-crest,body.crew .crew-plate .cp-crest canvas,body.crew .crew-plate .cp-crest img{width:30px;height:30px}
+  body.crew .crew-plate .cp-crest{padding-right:0;border-right:0;overflow:hidden}
+  body.crew .crew-plate .cp-crest #club-logo{width:30px!important;height:30px!important;margin:0}
+  body.crew .crew-plate .cp-id{padding-right:18px}
+  body.crew .crew-plate .cp-id b{font-size:17px;max-width:clamp(90px,17vw,230px)}
+  body.crew .crew-plate .cp-id span{display:none}
+  body.crew .crew-plate .cp-menu{position:absolute;inset:-2px;margin:0;min-height:0;padding:0;font-size:0;background:none;border:2px solid transparent;justify-content:flex-end}
+  body.crew .crew-plate .cp-menu i{font:700 13px/1 var(--ui);color:var(--cr-orange);margin-right:9px}
+  body.crew .crew-plate .cp-menu:hover,body.crew .crew-plate .cp-menu:focus-visible,body.crew .crew-plate .cp-menu[aria-expanded="true"]{border-color:var(--cr-orange);background:none}
+  body.crew .gus-bar{left:var(--gus-left,250px);top:12px;width:auto;max-width:min(420px,var(--gus-room,320px))}
+  body.crew .gus-bar .gb-line{height:42px;box-sizing:border-box;width:auto;max-width:100%}
+  body.crew .gus-bar .gb-reward{display:none}
+  body.crew .gus-bar .gb-track{flex:0 0 54px}
+  body.crew.gus-tight .gus-bar .gb-track{display:none}
+  body.crew.gus-face .gus-bar .gb-goal{display:none}
+  body.crew .gus-bar .gb-bubble,body.crew .gus-bar .gb-panel{width:min(320px,40vw);box-sizing:border-box}
+  body.crew .crew-top{right:12px;top:12px;height:42px;gap:0;box-sizing:border-box;background:var(--cr-paper);border:2px solid var(--cr-navy);box-shadow:3px 3px 0 #1f365940}
+  body.crew .crew-top .metrics,body.crew .crew-top .transport{background:none;border:0;box-shadow:none}
+  body.crew .crew-top .metrics{padding:0}
+  body.crew .crew-top .metric{padding:0 11px;gap:6px}
+  body.crew .crew-top .metric .rating-label>span:first-child{display:none}
+  body.crew .crew-top .metric strong{font-size:16px}
+  body.crew .crew-top .metric-icon{--size:20px}
+  body.crew.no-rating .crew-top #read-course-score{display:none}
+  body.crew .crew-top .transport{padding:0 4px 0 11px;gap:8px;border-left:1px solid var(--cr-line)}
+  body.crew .crew-top .transport .clock-dot{display:none}
+  body.crew .crew-top .transport .speed:not(.active){display:none}
+  body.crew .crew-top .transport:not(:has(.speed.active)) .speed[data-speed="1"]{display:inline-grid}
+  body.crew .crew-top .play-cta{border-width:0 0 0 2px;box-shadow:none}
+  body.crew .crew-dock .play-cta{position:absolute;right:12px;top:10px;z-index:2;display:flex;align-items:center;gap:7px;min-height:34px;padding:3px 14px;font:700 14px var(--ui);box-shadow:none;cursor:pointer}
+  body.crew .crew-dock .play-cta .ico{--size:18px}
+  body.crew .crew-dock .play-cta:hover:not(:disabled){background:var(--cr-navy2)}
+  body.crew .map-top{position:fixed;left:auto;right:12px;top:auto;bottom:var(--cam-bottom,14px);flex-direction:column;align-items:flex-end;gap:8px;z-index:6}
+  body.crew .map-switch{width:40px;height:40px;padding:0;box-sizing:border-box}
+  body.crew .map-switch .ico{--size:20px}
+  body.crew .map-switch span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  body.crew .map-switch[aria-pressed="true"]{width:auto;padding:0 12px}
+  body.crew .map-switch[aria-pressed="true"] span{position:static;width:auto;height:auto;clip:auto}
+  body.crew .camera-bar{flex-direction:column;height:auto;width:40px;padding:0;box-sizing:border-box}
+  body.crew .camera-bar .camera-button,body.crew .camera-bar #zoom-label{width:36px;height:30px;padding:0}
+  body.crew .camera-bar #camera-angle{display:none}
+  body.crew .camera-bar #zoom-label{font-size:11px;height:22px}
+  body.crew .camera-bar #zoom-in{order:1}body.crew .camera-bar #zoom-label{order:2}body.crew .camera-bar #zoom-out{order:3}
+  body.crew .camera-bar #fit{order:4;margin:0;border-left:0;border-top:1px solid var(--cr-line)}
+  body.crew .camera-bar #rotate-left{order:5;border-top:1px solid var(--cr-line)}body.crew .camera-bar #rotate-right{order:6}
+  body.crew .map-foot .tool-chip{display:none}
+  body.crew #message-preview{top:64px}
+}
+@media(min-width:701px) and (max-width:860px){body.crew .crew-top #day,body.crew .crew-top .transport .clock .ico{display:none}body.crew .crew-top .metric{padding:0 7px}}
+@media(min-width:701px) and (max-height:560px){
+  body.crew .camera-bar #rotate-left,body.crew .camera-bar #rotate-right,body.crew .camera-bar #zoom-label{display:none}
+}
+@media(min-width:701px) and (max-width:860px){
+  body.crew .crew-top .play-cta{padding:0 10px}body.crew .crew-top .play-cta span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  body.crew .crew-plate .cp-id b{max-width:110px}body.crew .crew-top #see-golfers{display:none}
+}
+@media(min-width:701px){body.crew.plan-view .play-cta{display:none!important}}
