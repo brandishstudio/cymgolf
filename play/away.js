@@ -182,7 +182,7 @@
     return '<div class="da-banner aw-banner"><span class="da-flash aw-flash">While you were gone</span> '+many(v.days)+'</div>'+
       '<canvas class="da-scene" role="img" aria-label="Your course as it looks now"></canvas><div class="da-body">'+
       '<h2 id="aw-heading">'+v.headline+'</h2>'+
-      '<div class="aw-gus"><canvas width="24" height="24" aria-hidden="true"></canvas><p>“You were gone '+many(v.days)+'. '+v.gus+'”</p></div>'+
+      '<div class="aw-gus"><canvas width="48" height="48" aria-hidden="true"></canvas><p>“You were gone '+many(v.days)+'. '+v.gus+'”</p></div>'+
       '<dl class="aw-ledger"><div class="in"><dt>Club earnings</dt><dd>'+(v.earned?'+':'')+m(v.earned)+'</dd></div>'+
         v.items.map(([k,c])=>'<div><dt>'+k+'</dt><dd>−'+m(c)+'</dd></div>').join('')+
         (v.cost?'<div class="sum"><dt>If you fix it all</dt><dd>'+(v.earned-v.cost>=0?'+':'')+m(v.earned-v.cost)+'</dd></div>':'')+'</dl>'+

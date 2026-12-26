@@ -5,7 +5,7 @@
   const cache={};
   function make(name){
     if(cache[name])return cache[name];
-    const c=document.createElement('canvas');const size=name==='keeper'||name==='logo'?32:name==='trophy'?24:18;
+    const c=document.createElement('canvas');const size=name==='keeper'?48:name==='logo'?32:name==='trophy'?24:18;
     c.width=c.height=size;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
     const rect=(x,y,w,h,col=dark)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
     const line=(x0,y0,x1,y1,col=dark,weight=1)=>{const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<80;i++){rect(x0,y0,weight,weight,col);if(x0===x1&&y0===y1)break;const e2=e*2;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}};
@@ -23,18 +23,8 @@
       rows([[13,4,5,2],[18,5,4,2],[22,6,3,1]],'#ffc16a');rect(12,2,2,2,'#ffe9b8');
       rows([[20,18,4,6],[19,19,6,4]],'#ffefbf');rect(22,22,3,1,'#b3bc80');rect(18,24,6,1,'#73874e');
     }else if(name==='keeper'){
-      rect(0,0,32,32,'#d9dfad');rect(0,24,32,8,'#bdcc91');
-      rows([[0,25,4,2],[2,21,3,3],[26,22,4,2],[25,24,7,2],[27,19,2,4],[3,18,2,2]],'#a4bc81');
-      rows([[6,26,19,6],[4,29,24,3],[10,23,12,6]],deep);
-      rows([[7,27,18,5],[5,30,22,2]],'#638a65');
-      rect(14,22,7,5,'#9a6945');rows([[10,11,13,11],[11,17,13,6],[13,22,9,2]],'#765742');
-      rows([[11,11,13,9],[13,18,12,4],[15,21,7,2],[9,15,4,4],[23,15,4,3]],'#e2ac78');
-      rows([[13,12,10,4],[18,16,8,3],[11,15,3,2]],'#f4c694');
-      rect(12,14,3,1,'#6f533d');rect(20,13,3,1,'#6f533d');rect(14,15,2,2,deep);rect(21,15,2,2,deep);
-      rect(17,17,4,2,'#cc976a');rect(17,19,7,1,'#675641');rect(15,20,4,1,'#675641');rect(21,20,3,1,'#795b46');
-      rows([[7,9,15,5],[8,6,15,6],[10,4,10,5],[5,11,20,3],[21,11,7,2]],deep);
-      rows([[9,7,13,3],[11,5,9,4],[8,10,15,2]],'#5d8d59');rect(12,6,5,2,'#88a866');rect(13,10,12,1,'#9db279');
-      rect(9,13,3,3,'#64513a');rows([[11,25,4,2],[12,27,4,2],[20,25,3,2],[19,27,3,2]],'#e8d9a6');rect(15,28,4,4,deep);rect(17,29,1,1,'#edc785');
+      // Gus himself (story.js), close up.
+      rect(0,0,48,48,'#cfe0a4');window.FairStory?.portrait(g,true);
     }else if(name==='funds'){
       for(const [x,y] of [[6,3],[2,8],[7,9]]){
         rows([[x+1,y,7,1],[x,y+1,9,5],[x+1,y+6,7,1]],'#936a32');
