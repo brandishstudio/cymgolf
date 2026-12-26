@@ -644,4 +644,4 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.crew .crew-top .play-cta{padding:0 10px}body.crew .crew-top .play-cta span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   body.crew .crew-plate .cp-id b{max-width:110px}body.crew .crew-top #see-golfers{display:none}
 }
-@media(min-width:701px){body.crew.plan-view .play-cta{display:none!important}}
+@media(min-width:701px){body.crew.plan-view .play-cta,body.crew.routing .play-cta,body.crew.in-round .play-cta,.crew-dock:has(.route-kit,.shot-strip) .play-cta{display:none!important}}
