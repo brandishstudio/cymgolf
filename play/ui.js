@@ -135,8 +135,9 @@
       '<div class="ss-more"><select id="swing-mode" aria-label="Swing difficulty" '+disabled+'><option value="two" '+(!hard?'selected':'')+'>Two-click</option><option value="three" '+(hard?'selected':'')+'>Three-click</option></select><button class="plain-link" data-act="leave-round">Leave round</button></div></div>';
   }
   function header(title,icon){return '<div class="panel-title">'+ico(icon)+'<h2>'+title+'</h2><span class="grip" aria-hidden="true"></span></div>'}
+  const landFull=()=>S.landSize<G.MAX_HOLES&&S.holes.length>=S.landSize;
   function addHoleButton(){
-    return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=G.MAX_HOLES?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+cash(G.HOLE_COST)+'</small></button>';
+    return '<button class="add-hole" data-act="new-hole" '+(S.holes.length>=G.MAX_HOLES?'disabled':'')+'>'+ico('flag')+'<span>Add a hole</span><small>'+(landFull()?'Needs land':cash(G.HOLE_COST))+'</small></button>';
   }
   function landButton(){
     const next=G.nextLand();
@@ -387,11 +388,15 @@
     editor.pan=false;view.setOverview(true);sound('award');
     setTip('The '+next.width+' × '+next.height+' property is open, with room for '+next.size+' holes. Choose a meadow to zoom in, or use “Add a hole” to route straight from this plan.');
     notify(next.label+' open. Purchase price: '+cash(next.cost)+'.');update();
+    if(landForHole){landForHole=false;newHole()}
   }
-  function landOffer(){
+  // From Add a hole on a full property, the offer says why it's showing, and buying goes straight to placing the hole.
+  let landForHole=false;
+  function landOffer(forHole=false){
+    landForHole=forHole;
     const next=G.nextLand();if(!next)return;
     const reserved=G.projectFunds('land'),short=next.cost-S.cash;
-    modal('land',next.name,'map','<h3>'+next.width+' × '+next.height+' grounds · '+next.size+'-hole capacity</h3><p>Purchase price <b>'+cash(next.cost)+'</b>. Club funds <b>'+cash(S.cash)+'</b>.</p>'+(reserved?'<p>Members raised <b>'+cash(reserved)+'</b> toward land. It\'s already in club funds.</p>':'')+'<p>'+(short>0?'Save another '+cash(short)+' to buy this parcel.':'After purchase, the club will have '+cash(-short)+' left. Hole construction is billed separately.')+'</p><div class="actions"><button class="secondary" data-dialog="close">Back to course</button><button class="primary yellow" data-dialog="purchase-land" '+(short>0?'disabled':'')+'>Buy for '+cash(next.cost)+'</button></div>');
+    modal('land',forHole?'Your land is full':next.name,'map',(forHole?'<p>All '+S.holes.length+' holes your land can hold are built, so there’s no room for hole '+(S.holes.length+1)+' yet. Buy the next parcel and you can place it right away.</p>':'')+'<h3>'+next.width+' × '+next.height+' grounds · '+next.size+'-hole capacity</h3><p>Purchase price <b>'+cash(next.cost)+'</b>. Club funds <b>'+cash(S.cash)+'</b>.</p>'+(reserved?'<p>Members raised <b>'+cash(reserved)+'</b> toward land. It\'s already in club funds.</p>':'')+'<p>'+(short>0?'Save another '+cash(short)+' to buy this parcel.':'After purchase, the club will have '+cash(-short)+' left. Hole construction is billed separately.')+'</p><div class="actions"><button class="secondary" data-dialog="close">Back to course</button><button class="primary yellow" data-dialog="purchase-land" '+(short>0?'disabled':'')+'>Buy for '+cash(next.cost)+'</button></div>');
   }
   function notices(){
     const req=G.requests,f=G.offers[req.offer],scheduled=req.booking;
@@ -546,7 +551,7 @@
       closeDialog();resetBuild();editor.hole=true;editor.redo=index;editor.sheet='closed';view.setOverview(true);
       setTip('Choose a replacement tee and pin. Cancel any time before placing the pin.');update();return;
     }
-    if(S.landSize<G.MAX_HOLES&&S.holes.length>=S.landSize){landOffer();return}
+    if(landFull()){landOffer(true);return}
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
@@ -1384,7 +1389,8 @@
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
       if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
-      else if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!dlg.open&&!G.logoPending()&&!S.round)openControversy();
+      // On its own, never an else of the toast check: a story holds the clock, so it always has to open.
+      if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.logoPending()&&!S.round)openControversy();
       siteSync();
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
