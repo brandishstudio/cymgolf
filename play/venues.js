@@ -74,7 +74,7 @@
       if(s.day>h.day){v.heliDay=h.day;v.heli=null;return}
       if(s.day!==h.day)return;
       const t=s.minutes-h.start;
-      if(t===R.fly)api.note('Helipad',h.vip+' has landed.');
+      if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip}}
       if(t>=R.fly+R.stay&&!h.paid){
         h.paid=true;const tip=Math.round(h.tip*quality()/50)*50;pay('helipad',tip);
         api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip and one note: “'+h.gripe+'”','operations');
@@ -89,8 +89,9 @@
       return {pad,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,talking:t>R.fly+8&&t<R.fly+22,gripe:h.gripe,name:h.vip};
     }
     // What each building took yesterday and has taken today, for Club operations.
+    const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;
     const report=()=>Object.keys(RULES).filter(has).map(kind=>({kind,name:A.amenities[kind].name,today:v.today?.[kind]||0,yesterday:v.last?.[kind]||0}));
-    return {tick,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,report,has,book:v,nextTv};
+    return {tick,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,book:v,nextTv};
   }
   window.FairVenues=Object.freeze({create,RULES,GRIPES,TALK});
 })();

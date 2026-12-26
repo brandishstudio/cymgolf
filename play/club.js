@@ -15,7 +15,7 @@
     grill:{name:'Clubhouse grill',icon:'grill',setup:850,wages:12,supply:5,prices:[10,16,23],unit:'Meal',costName:'ingredients',description:'Serve a hot meal after the last putt. Longer rounds and hungry golfers bring more diners.'}
   };
   const entrants=['Robin Lane','Ari Kim','Drew Brooks','Piper Cole','Jo Avery','Mika Tan','Casey Banks','Nico Vale','Sage Diaz','Toby Reed','Mara West','Dev Tran','Inez Ochoa','Finn Gray','Tess Long','Remy Dale','Wes Park','Jules Young','Rory Nash','Lena Moss'];
-  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',caddie:'Caddie fees',atm:'ATM fees',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
+  const receiptNames={assessments:'Member assessments',rental:'Cart rentals',caddie:'Caddie fees',atm:'ATM fees',lessons:'Lessons',sponsors:'Tee sponsorships',drone:'Drone deliveries',amenities:'Course amenities',casino:'Casino',green:'Green fees',dues:'Member dues',snacks:'Snack huts',cart:'Beverage cart',shop:'Pro shop',grill:'Clubhouse grill',events:'Tournament entries',other:'Other income'};
   function ledger(){return Object.fromEntries(Object.keys(receiptNames).map(key=>[key,0]))}
   function outletState(cfg){return {owned:false,trading:false,price:cfg.prices[1]??cfg.prices[0],units:0,sales:0,wagesPaid:0,staffDay:0,todayUnits:0}}
   function create(s,api,openingFees){

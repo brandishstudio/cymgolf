@@ -744,7 +744,9 @@
     simulator:{name:'Indoor simulator',cost:20000,holes:18,width:3,height:3,upkeep:140,rate:25,capacity:30,venue:true,most:'$750',description:'Earns in the evening after the course closes, and 50% more while a hole is closed for repairs.'},
     par3:{name:'Par-3 course',cost:30000,holes:18,days:10,width:7,height:5,upkeep:200,rate:14,capacity:80,venue:true,most:'$1,120',description:'Families play it all day, and groups your first tee has no room for play here instead of leaving.'},
     grandstand:{name:'Championship grandstand',cost:40000,holes:18,days:10,width:5,height:3,upkeep:180,rate:0,capacity:0,venue:true,most:'a big TV payday each season',description:'Host the televised open once every 14 days for a broadcast fee of $12,000 or more. Sells tickets at your other tournaments too.'},
-    helipad:{name:'Helipad',cost:50000,holes:18,days:10,width:3,height:3,upkeep:250,rate:0,capacity:0,venue:true,most:'$4,000 a visit',description:'Every two or three days a VIP drops in, tips $1,500 to $4,000 and complains about something.'}
+    helipad:{name:'Helipad',cost:50000,holes:18,days:10,width:3,height:3,upkeep:250,rate:0,capacity:0,venue:true,most:'$4,000 a visit',description:'Every two or three days a VIP drops in, tips $1,500 to $4,000 and complains about something.'},
+    // The stretch goal. It has to be won and paid for first (casino.js), so placing it charges nothing.
+    casino:{name:'Casino',cost:150000,width:5,height:5,upkeep:0,rate:0,capacity:0,venue:true,campaign:true,most:'its own bankroll, win or lose',description:'The stretch goal. Win a vote, settle the money and open the doors.'}
   };
   function amenityCells(kind,x,y){
     const a=amenities[kind],cells=[],left=Math.floor(x)-Math.floor(a.width/2),top=Math.floor(y)-Math.floor(a.height/2);
@@ -759,7 +761,7 @@
   }
   for(const [kind,a] of Object.entries(amenities)){
     tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,rating:ratingPoints[kind],
-      hint:a.holes?a.description+' Opens '+(a.days?'once 18 holes have been open for '+a.days+' days':'with 18 holes')+'. Costs $'+a.cost.toLocaleString('en-US')+'. Needs '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. One per club.':
+      hint:a.campaign?a.description+' Needs 27 holes and a course rating of 85 to start. One per club.':a.holes?a.description+' Opens '+(a.days?'once 18 holes have been open for '+a.days+' days':'with 18 holes')+'. Costs $'+a.cost.toLocaleString('en-US')+'. Needs '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. One per club.':
         a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
   }
   function elevation(s,x,y){

@@ -85,7 +85,8 @@
       const own=placed.get(kind)||[],facility=!!A.amenities[kind];
       items.push({kind,name:A.toolName(s.terrain,kind),points:t.rating,cost:t.cost,facility,built:own.length>0,counts:own.length>0&&(facility||own.some(nearHole))});
     }
-    return {items,points:items.reduce((n,i)=>n+(i.counts?i.points:0),0),possible:items.reduce((n,i)=>n+i.points,0)};
+    const noise=game.casino?.noise()||0;
+    return {items,noise,points:items.reduce((n,i)=>n+(i.counts?i.points:0),0)-noise,possible:items.reduce((n,i)=>n+i.points,0)};
   }
   function calculate(game){
     const {s,feedback}=game,report=feedback.report(),m=measure(game),reviews=m.reviews,plans=m.plans;
@@ -318,7 +319,7 @@
       const note=i.counts?'Counts':i.built?'Too far from a hole':st&&!st.unlocked?st.next:'$'+i.cost.toLocaleString('en-US');
       return '<li class="'+(i.counts?'on':i.built?'far':'')+'"><span class="re-pts">'+(i.counts?'✓ ':'')+'+'+i.points+'</span><span><b>'+i.name+'</b><small>'+note+'</small></span></li>';
     };
-    return '<section class="rating-extras"><h3>Landmarks and facilities <span>+'+x.points+' of '+x.possible+'</span></h3><p>Each one adds points on top of your score, once per kind. Landmarks need to be within '+window.FairWorld.sceneryRange.landmark+' tiles of a hole.</p>'+
+    return '<section class="rating-extras"><h3>Landmarks and facilities <span>'+(x.points<0?'':'+')+x.points+' of '+x.possible+'</span></h3><p>Each one adds points on top of your score, once per kind. Landmarks need to be within '+window.FairWorld.sceneryRange.landmark+' tiles of a hole.</p>'+(x.noise?'<p class="re-noise"><b>−'+x.noise+'</b> Casino noise beside the clubhouse</p>':'')+
       '<h4>Landmarks</h4><ul>'+x.items.filter(i=>!i.facility).map(row).join('')+'</ul><h4>Facilities</h4><ul>'+x.items.filter(i=>i.facility).map(row).join('')+'</ul></section>';
   }
   function build(score){

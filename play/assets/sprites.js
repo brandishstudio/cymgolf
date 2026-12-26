@@ -918,14 +918,66 @@
     if(v){const w=[30,20,8,20][f];p.line(-w,-25+(f===1?1:0),w,-25-(f===1?1:0),'#3b4658');p.line(-w,-26+(f===1?1:0),w,-26-(f===1?1:0),'#8b979d');p.line(34,-28+f,34,-20-f,'#59646b')}
     else{p.oval(0,-25,32,2.6,f%2?'#dfe8ea70':'#c4d2d666');p.line(-30+f*4,-25,28-f*3,-25,'#7b888f');p.oval(34,-24,2,5,'#c4d2d688')}
   }
-  const painters={pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // The casino: a grand hall with a domed tower and a bulb-lit sign. v 1 is under construction and v 2 is a
+  // private club's card room, in green. Drawn on a 5 x 5 plot.
+  const TINY={A:'757557',C:'744447',I:'722227',N:'755555',O:'755557',S:'744717',R:'757665',D:'655556',M:'577555',' ':'000000'};
+  function faceText(p,text,u,v,z,col){
+    const [x0,y0]=q(u,v,z);let x=0;
+    for(const ch of text){const g=TINY[ch]||TINY[' '];for(let r=0;r<6;r++)for(let i=0;i<3;i++)if(Number(g[r])>>(2-i)&1)p.box(x0+x+i,y0+r+Math.floor((x+i)/2),1,1,col);x+=ch===' '?2:4}
+  }
+  function casino(p,v,f){
+    const club=v===2,site=v===1;
+    slab(p,2.5,2.5,site?'#c9ad7c':'#e6dcc3','#b3a583','#968a6b');
+    if(site){
+      // Concrete frame, scaffolding, a crane and a pallet of slot machines that arrived early.
+      block(p,-1.9,-1.9,1.5,1.3,9,'#c3c1b6','#a9a79c','#8f8d83',2);
+      for(const u of [-1.8,-.7,.4,1.4])for(const w of [-1.8,-.3,1.2])block(p,u,w,u+.14,w+.14,18,'#d2d0c5','#b2b0a5','#98968b',11);
+      quad(p,-1.9,-1.9,.5,1.36,'#b9b7ac',29);p.poly([q(-1.9,1.36,29),q(.5,1.36,29),q(.5,1.36,26),q(-1.9,1.36,26)],'#8f8d83');
+      const L=(u,z)=>q(u,1.5,z);for(let i=0;i<5;i++)p.line(...L(-1.9+i*.85,2),...L(-1.9+i*.85,30),'#d98e4a');for(const z of [10,19,28])p.line(...L(-1.9,z),...L(1.5,z),'#d98e4a');
+      const [x,y]=q(1.9,-1.5,2);p.box(x-1,y-70,3,70,'#e8b93f');for(let i=0;i<14;i++)p.line(x-1,y-5*i,x+1,y-5*i-4,'#b98a22');
+      p.line(x-44,y-66,x+16,y-66,'#e8b93f');p.line(x-44,y-65,x+16,y-65,'#b98a22');p.line(x,y-76,x-40,y-67,'#8a7355');p.box(x+9,y-66,7,6,'#77736a');p.box(x-4,y-68,6,5,'#f4efe0');
+      const hook=[18,20,22,20][f];p.line(x-34,y-65,x-34,y-65+hook,'#5a5a52');p.box(x-38,y-65+hook,9,3,'#b9b7ac');
+      for(const [u,w,c] of [[.1,2,'#e2705a'],[.5,2.05,'#f1c14f'],[.9,2,'#5d9bb8']]){const [a,b]=q(u,w,2);p.box(a-3,b-10,6,10,c);p.box(a-2,b-9,4,3,'#dff6fb');p.box(a+3,b-9,1,4,'#8a7355')}
+      person(p,-1.4,1.95,'#f28a2e');person(p,-.6,2.15,'#f28a2e');person(p,2.1,.6,'#f28a2e');return;
+    }
+    const wall=club?'#e9e3cf':'#f1e2c0',side=club?'#c8c1a8':'#d2bd92',trim=club?'#2c5a4b':'#a83a35',deep=club?'#1c4034':'#7d2828',gold='#e8b93f',goldL='#fbe39a',goldD='#b98a22',glass=['#ffdf98','#ffe9ae'];
+    // Red carpet, forecourt and a round fountain.
+    p.poly([q(-.62,1.3,2),q(.02,1.3,2),q(.02,2.5,2),q(-.62,2.5,2)],trim);edge(p,[-.62,1.3,2],[-.62,2.5,2],gold);edge(p,[.02,1.3,2],[.02,2.5,2],gold);
+    {const [x,y]=q(1.5,1.85,2);p.oval(x,y,12,6,'#c9bb96');p.oval(x,y-1,10,4.6,'#58bccd');p.oval(x,y-1,6,2.6,'#8fd8e2');const h=[9,11,10,12][f];p.line(x,y-1,x,y-h,'#f3fdfc');p.dot(x-2,y-h+2,'#dff6fb');p.dot(x+2,y-h+2,'#dff6fb');p.dot(x-4,y-h+5,'#dff6fb');p.dot(x+4,y-h+5,'#dff6fb')}
+    // The hall, its roof and two rows of lit windows.
+    block(p,-1.9,-1.9,1.5,1.3,30,'#8d7a63',wall,side,2);
+    quad(p,-2,-2,1.6,1.4,trim,33);quad(p,-1.8,-1.8,1.4,1.2,'#93806a',33);
+    p.poly([q(-2,1.4,33),q(1.6,1.4,33),q(1.6,1.4,28),q(-2,1.4,28)],deep);p.poly([q(1.6,1.4,33),q(1.6,-2,33),q(1.6,-2,28),q(1.6,1.4,28)],deep);
+    edge(p,[-2,1.4,33],[1.6,1.4,33],goldL);edge(p,[1.6,1.4,33],[1.6,-2,33],gold);edge(p,[-2,1.4,28],[1.6,1.4,28],gold);edge(p,[1.6,1.4,28],[1.6,-2,28],goldD);
+    for(let i=0;i<4;i++){const w=1-i*.76;for(const z of [6,17]){p.poly([q(1.5,w,z),q(1.5,w-.4,z),q(1.5,w-.4,z+8),q(1.5,w,z+8)],'#6b5136');p.poly([q(1.5,w-.06,z+1),q(1.5,w-.34,z+1),q(1.5,w-.34,z+7),q(1.5,w-.06,z+7)],glass[(i+f+(z>9?1:0))%2])}}
+    for(const u of [-1.72,.42,.96])for(const z of [6]){p.poly([q(u,1.3,z),q(u+.4,1.3,z),q(u+.4,1.3,z+9),q(u,1.3,z+9)],'#6b5136');p.poly([q(u+.06,1.3,z+1),q(u+.34,1.3,z+1),q(u+.34,1.3,z+8),q(u+.06,1.3,z+8)],glass[(f+Math.round(u))&1])}
+    // Skylights and rooftop vents.
+    for(let i=0;i<3;i++)block(p,.35,-1.5+i*.75,1.05,-1.05+i*.75,3,'#ffe9ae','#8d7a63','#766550',33);
+    // The tower and its gold dome.
+    block(p,-1.55,-1.55,-.25,-.25,20,'#8d7a63',wall,side,33);
+    for(let i=0;i<2;i++){p.poly([q(-1.35+i*.55,-.25,38),q(-1.02+i*.55,-.25,38),q(-1.02+i*.55,-.25,48),q(-1.35+i*.55,-.25,48)],glass[(i+f)%2]);p.poly([q(-.25,-.45-i*.55,38),q(-.25,-.78-i*.55,38),q(-.25,-.78-i*.55,48),q(-.25,-.45-i*.55,48)],glass[(i+f+1)%2])}
+    {const [x,y]=q(-.9,-.9,53);p.oval(x,y,15,7,goldD);p.oval(x,y-2,14,7,gold);p.oval(x,y-7,12,9,gold);p.oval(x-2,y-9,8,6,goldL);p.oval(x+4,y-5,5,5,goldD);p.oval(x-1,y-10,5,3,'#fff3c4');
+      p.box(x-1,y-22,3,7,goldD);p.line(x,y-31,x,y-22,'#e9eef0');p.poly([[x+1,y-31],[x+9,y-29+f%2],[x+1,y-26]],trim)}
+    // Entrance canopy with chasing bulbs, doors and the sign above.
+    p.poly([q(-.72,1.3,2),q(.12,1.3,2),q(.12,1.3,15),q(-.72,1.3,15)],'#4b3527');p.poly([q(-.64,1.3,3),q(.04,1.3,3),q(.04,1.3,14),q(-.64,1.3,14)],glass[f%2]);p.line(...q(-.3,1.3,3),...q(-.3,1.3,14),'#4b3527');
+    block(p,-1,1.3,.4,1.85,4,trim,deep,deep,15);for(const u of [-.95,.35])p.line(...q(u,1.8,2),...q(u,1.8,15),gold);
+    for(let i=0;i<9;i++){const [x,y]=q(-1+i*.17,1.85,17);p.box(x,y,2,2,(i+f)%3?'#8a5a2a':'#fff3c4')}
+    p.poly([q(-1.72,1.42,30),q(1.32,1.42,30),q(1.32,1.42,18),q(-1.72,1.42,18)],deep);
+    p.poly([q(-1.64,1.42,29),q(1.24,1.42,29),q(1.24,1.42,19),q(-1.64,1.42,19)],club?'#24503f':'#5c1c22');
+    faceText(p,club?'CARD ROOM':'CASINO',club?-1.42:-1.24,1.43,28,'#fff3c4');
+    for(let i=0;i<18;i++){const u=-1.7+i*.177,on=(i+f)%3===0;for(const z of [30,18.6]){const [x,y]=q(u,1.43,z);p.box(x,y,1,1,on?'#fff7d6':gold)}}
+    // Palms in pots either side of the carpet, and people arriving.
+    for(const u of [-1.05,.45]){block(p,u-.12,2,u+.14,2.26,4,'#6a9b4a',goldD,'#8f6a1a',2);const [x,y]=q(u,2.13,6);p.line(x,y,x,y-9,'#8a6844');for(const [dx,dy] of [[-6,-7],[-4,-12],[4,-12],[6,-7],[0,-14]])p.line(x,y-9,x+dx,y+dy,'#5b8f45')}
+    person(p,-.45,2.05,'#2d3646');person(p,-.15,2.3,'#c2513b');person(p,-2.1,2.05,'#f1c14f');person(p,2.15,.4,'#5d9bb8');person(p,2.2,-.3,'#f4efe0');
+  }
+  const painters={casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
-    pool:[74,56,37,34],courts:[96,72,48,46],simulator:[74,66,37,44],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
+    casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],simulator:[74,66,37,44],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
     bar:[86,82,43,57],drivingRange:[112,86,56,59],ballroom:[86,86,43,60],spa:[86,78,43,53],lodge:[86,88,43,62],
     flamingo:[36,36,17,30],saucer:[39,29,19,24],gumball:[26,39,12,34],beacon:[27,45,12,40],
     atm:[24,31,11,27],piggy:[48,39,21,33],waterfall:[38,36,18,29],duckling:[36,28,16,23],windmill:[36,40,17,34],
@@ -941,7 +993,7 @@
     if(!painters[kind])return null;
     const limit=varying[kind]||1;
     const v=((Math.floor(Number(variant)||0)%limit)+limit)%limit;
-    const f=['pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
+    const f=['casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
     const key=kind+':'+v+':'+f;
     if(sprites.has(key))return sprites.get(key);
     const [w,h,x,y]=bounds[kind], p=new Raster(w,h,x,y);
