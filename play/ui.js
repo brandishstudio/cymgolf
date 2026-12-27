@@ -102,25 +102,32 @@
     const step=(id,label,done)=>'<span class="rs-step'+(done?' done':cur===id?' cur':'')+'">'+(done?'<i aria-hidden="true">✓</i>':'')+label+'</span>';
     const yd=check?check.yards:0,par=yd<226?3:yd<440?4:5;
     const id=editor.redo<0?S.holes.length+1:S.holes[editor.redo].id,cost=editor.redo<0?G.HOLE_COST:350;
-    let hint,warn=false;
+    let hint,warn=false,heads=false;
     if(editor.routeMsg){hint=editor.routeMsg;warn=true}
     else if(cur==='tee')hint='Choose a grassy tile for the tee.';
     else if(cur==='bend')hint='Tap where the fairway turns, at least 100 yd from the tee.';
     else if(!pin)hint=editor.bend?'Place the flag at least 60 yd past the bend.':'Place the flag at least '+G.MIN_HOLE_YD+' yd from the tee.';
-    else if(valid)hint=yd+' yd · Par '+par+'. Tap to move the flag, or confirm the route.';
+    else if(valid){
+      const notes=G.routeNotes(editor.draft,editor.pin,editor.redo,editor.bend).notes;heads=notes.length>0;
+      hint=yd+' yd · Par '+par+'. '+(heads?notes.map(n=>n.text).join(' ')+' You can still build it.':'Tap to move the flag, or confirm the route.');
+    }
     else{hint=yd+' yd · '+check.fix;warn=true}
     const showDogleg=editor.dogleg||valid||(!guidedBuild&&S.guideDone!==false);
     return '<div class="route-kit'+(valid?' valid':'')+'"><div class="rs-row"><button class="kit-handle rs-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button><span class="rs-title">Hole '+id+' <small>'+cash(cost)+'</small></span><span class="rs-steps">'+step('tee','Tee',tee)+(editor.dogleg?step('bend','Bend',!!editor.bend):'')+step('green','Green',valid)+'</span>'+
-      '<p class="rs-hint'+(warn?' warn':'')+(valid?' ok':'')+'" role="status" aria-live="polite">'+safe(hint)+'</p>'+
+      '<p class="rs-hint'+(warn?' warn':'')+(heads?' heads':valid?' ok':'')+'" role="status" aria-live="polite">'+safe(hint)+'</p>'+
       (showDogleg?'<button class="kit-icon rs-shape" data-act="'+(editor.dogleg?'hole-straight':'hole-dogleg')+'" aria-pressed="'+editor.dogleg+'">'+(editor.dogleg?'Dogleg on':'Dogleg')+'</button>':'')+
       '<button class="kit-icon" data-act="route-undo" aria-label="Undo the last step" '+(tee?'':'disabled')+'>'+ico('undo')+'</button><button class="kit-icon" data-act="cancel-hole">Cancel</button>'+
       '<button class="primary navy rs-confirm'+(valid?' ready':'')+'" data-act="route-confirm" '+(valid?'':'disabled aria-disabled="true"')+'>Confirm route</button></div></div>';
+  }
+  // Points the way the wind pushes the ball on screen, so it follows the camera's rotation.
+  function windArrow(wind){
+    return '<svg class="wind-arrow" viewBox="0 0 11 11" role="img" aria-label="toward the '+wind.direction+'" style="transform:rotate('+Math.round(view.screenAngle(wind.x,wind.y))+'deg)"><path d="M0 4h6V1h1v1h1v1h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6V7H0z"/></svg>';
   }
   function crewShot(){
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
     const dist=far(A.distance(ball,h.pin),G.lieAt(ball)==='green'),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power,wind=A.windAt(S);
-    const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+(wind?' · '+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph':'')+'</small></div>';
+    const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+(wind?' · <span class="ss-wind" title="Blowing toward the '+wind.direction+'">'+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph'+windArrow(wind)+'</span>':'')+'</small></div>';
     if(G.requests.active==='school')return '<div class="shot-strip">'+head+'<p class="ss-note">School fundraiser today. Your round resumes tomorrow.</p></div>';
     if(r.status==='holed'&&!flight)return '<div class="shot-strip done">'+head+'<p class="ss-note"><b>'+safe(G.scoreName(r.strokes,h.par))+'</b> '+safe(r.message)+'</p><button class="primary navy ss-go" data-act="advance">'+(r.hole===r.end?'Finish round':'Next hole')+'</button><button class="plain-link ss-leave" data-act="leave-round">Leave round</button></div>';
     const busy=meterStart!==null||!!flight,disabled=busy?'disabled':'',hard=S.swingMode==='three',powerSweep=hard&&(!busy||impactStart===null);
@@ -1475,6 +1482,7 @@
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize>18?S.landSize+'-hole':S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
+  else if(S.holes.length<9)setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
   update();
   if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();

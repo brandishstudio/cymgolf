@@ -30,7 +30,7 @@
   function openingHtml(G,d){
     const n=Math.min(9,Math.max(G.s.holes.length,d.hole||4));
     return '<span class="mc-tag">Grand opening</span><h2 id="op-heading">Hole '+(d.hole||4)+' is open!</h2>'+
-      '<p>'+(d.yards?'<b data-count="'+d.yards+'">0</b> yards · par '+(d.par||4)+'. ':'')+'Golfers can play it now.</p>'+
+      '<p>'+(d.yards?'<b>'+d.yards.toLocaleString('en-US')+'</b> yards · par '+(d.par||4)+'. ':'')+'Golfers can play it now.</p>'+
       '<div class="ms-pips" role="img" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
       '<p>At nine holes you unlock businesses, tournaments, sponsors and your course rating.</p>'+
       '<div class="op-actions"><button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button></div>';
@@ -39,12 +39,12 @@
   const esc=t=>String(t??'').replace(/[&<>"]/g,'');
   const SCREENS={
     eighteen:{tag:'Full 18',label:'Your full 18-hole course',head:(G,d)=>(G.s.name?esc(G.s.name)+' is':'You’re')+' a full 18-hole course!',
-      intro:d=>'<p class="ms-lead"><b data-count="'+(d.yards||0)+'">0</b> yards · par <b data-count="'+(d.par||72)+'">0</b>. Ribbon cut, gates open.</p>',
+      intro:d=>'<p class="ms-lead"><b>'+(d.yards||0).toLocaleString('en-US')+'</b> yards · par <b>'+(d.par||72)+'</b>. Ribbon cut, gates open.</p>',
       ask:'Your eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes).slice(0,18).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+1)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
         '<p class="ms-text">Bigger fields, longer rounds and a scorecard worth framing. Keep polishing it toward a perfect rating.</p>',
       actions:'<button class="secondary" data-milestone="play">Play all 18</button><button class="primary" data-milestone="close">Back to the course</button>'},
     thirtysix:{tag:'36 holes',label:'Your 36-hole club',head:(G,d)=>(G.s.name?esc(G.s.name)+' has':'You have')+' two full courses!',
-      intro:d=>'<p class="ms-lead">The second 18 plays <b data-count="'+(d.yards||0)+'">0</b> yards · par <b data-count="'+(d.par||72)+'">0</b>.</p>',
+      intro:d=>'<p class="ms-lead">The second 18 plays <b>'+(d.yards||0).toLocaleString('en-US')+'</b> yards · par <b>'+(d.par||72)+'</b>.</p>',
       ask:'Your second eighteen',body:(G,d)=>'<ol class="ms-card">'+(d.holes||G.s.holes.slice(18)).map((h,i)=>'<li style="--i:'+i+'"><b>'+(i+19)+'</b><span>Par '+h.par+'</span></li>').join('')+'</ol>'+
         '<p class="ms-text">Thirty-six holes, two tee sheets and nowhere left to build but up.</p>',
       actions:'<button class="secondary" data-milestone="play">Play the second 18</button><button class="primary" data-milestone="close">Back to the course</button>'},

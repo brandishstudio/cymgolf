@@ -793,6 +793,26 @@
     return A.distance(ball,line[seg])>1?line[seg]:h.pin;
   }
   function lineYards(line){let d=0;for(let i=1;i<line.length;i++)d+=A.distance(line[i-1],line[i]);return d*A.YARDS}
+  // Things worth knowing about a legal route before it's built. They never block it: the same crossings and
+  // walks count in the rating's layout score later, so the player hears about them while the flag still moves.
+  const LONG_HOLE_YD=650,LONG_WALK=6;
+  function routeNotes(tee,pin,index=-1,bend=null){
+    const line=bend?[tee,bend,pin]:[tee,pin],yards=Math.round(lineYards(line)),at=index<0?s.holes.length:index;
+    const notes=[],crosses=[],points=[],lineOf=h=>h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin];
+    s.holes.forEach((h,j)=>{
+      if(j===at)return;const o=lineOf(h);let hit=null;
+      for(let i=1;i<line.length;i++)for(let k=1;k<o.length;k++)hit=hit||window.FairSurvey.crossing(line[i-1],line[i],o[k-1],o[k]);
+      if(hit){crosses.push(h.id);points.push(hit)}
+    });
+    if(yards>LONG_HOLE_YD)notes.push({kind:'long',text:'Very long. Most par 5s stop around 600 yd.'});
+    if(crosses.length)notes.push({kind:'cross',text:'Crosses hole'+(crosses.length===1?' ':'s ')+(crosses.length>1?crosses.slice(0,-1).join(', ')+' and ':'')+crosses.at(-1)+'.'});
+    const before=s.holes[at-1],after=index>=0?s.holes[at+1]:null,own=splitCourses()&&at===COURSE;
+    const walk=(a,b)=>A.distance(a,b)>LONG_WALK?Math.round(A.distance(a,b)*A.YARDS):0;
+    const here=before&&!own?walk(before.pin,tee):0,on=after&&!(splitCourses()&&at+1===COURSE)?walk(pin,after.tee):0;
+    if(here)notes.push({kind:'walk',text:here+' yd walk from hole '+before.id+'’s green.'});
+    if(on)notes.push({kind:'walk',text:on+' yd walk on to hole '+after.id+'.'});
+    return {yards,notes,crosses,points};
+  }
   function turnOf(tee,bend,pin){
     const a=Math.atan2(bend.y-tee.y,bend.x-tee.x),b=Math.atan2(pin.y-bend.y,pin.x-bend.x);
     let turn=(b-a)*180/Math.PI;while(turn>180)turn-=360;while(turn<-180)turn+=360;return turn;
@@ -1557,5 +1577,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    venues,casino,casinoPending,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    venues,casino,casinoPending,routeNotes,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

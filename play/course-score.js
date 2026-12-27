@@ -338,7 +338,8 @@
     const next=score.next?'<section class="rating-next"><h3>Next move</h3><p>'+score.next.text+'</p>'+
       (score.challenge?'<p class="rating-challenge"><b>Challenge:</b> '+score.challenge.text+'. <span>'+(score.challenge.streak||0)+' of '+score.challenge.need+' days</span> · Club award $'+(score.challenge.reward||500)+'</p>':'')+'</section>':'';
     return '<section class="rating-brief"><div class="rating-number">'+window.FairBoard.html(String(score.total))+'<small>/ 100</small></div><div><h3>'+lead+'</h3><p>'+
-      (score.provisional?'Some inputs are still estimated. It firms up as golfers finish holes and days close.':'Based on golfer reviews, play, your books and what golfers notice.')+'</p></div></section>'+
+      (score.provisional?'Some inputs are still estimated. It firms up as golfers finish holes and days close.':'Based on golfer reviews, play, your books and what golfers notice.')+'</p>'+
+      (score.capped?'<p class="rating-limit">Your scores below average '+Math.round(score.raw)+'. New courses are capped, and today’s cap is '+score.cap+(score.extras.points>0?' (plus '+score.extras.points+' for landmarks and facilities)':'')+'. It goes up 2 points a day and 4 for each new hole.</p>':'')+'</div></section>'+
       changes+next+extrasHtml(score)+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }

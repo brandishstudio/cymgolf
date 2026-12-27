@@ -282,5 +282,5 @@
     }
     return {invalidate,holes,pathLink,pathAt,landmarkAt,coverageTiles,existingCoverage,snackReach,snackAt,snackSite,treeAt,treeOnShot,shotScene};
   }
-  window.FairSurvey=Object.freeze({create});
+  window.FairSurvey=Object.freeze({create,crossing});
 })();

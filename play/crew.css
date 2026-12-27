@@ -783,3 +783,8 @@ input[type=text],#club-name-input{background:#fff!important;color:#14201a!import
 body.m-layout .m-head .tiles.long{font-size:12px!important}
 @media(max-width:380px){body.m-layout .m-head .tiles.long{font-size:11px!important}}
 #dialog#dialog .sc-bar button[aria-pressed=true],#dialog#dialog .sc-bar [aria-checked=true],#dialog#dialog .sc-bar button.active,#dialog#dialog .sc-bar label:has(input:checked){background:var(--wd)!important;color:#ffe88a!important;box-shadow:var(--down)!important}
+
+/* Quick fixes from the December 26 playtest */
+.route-kit .rs-hint.heads{color:#ffe08a;font-weight:700}
+.ss-wind{white-space:nowrap}.wind-arrow{width:13px;height:13px;margin-left:5px;vertical-align:-2px;fill:#ffb13d}
+.rating-brief .rating-limit{margin-top:6px;color:#ffe88a}

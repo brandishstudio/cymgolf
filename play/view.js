@@ -604,6 +604,12 @@
     }
     c.restore();
   }
+  // The marker over the player's own golfer.
+  const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function youMark(c,x,y){
+    for(const [col,g] of [['#3b1c02',1],['#ffb13d',0]]){c.fillStyle=col;[[3,2],[2,2],[1,1],[0,1]].reduce((t,[half,tall])=>{c.fillRect(x-half-g,y+t-g,half*2+1+g*2,tall+g*2);return t+tall},0)}
+    c.fillStyle='#ffe2ad';c.fillRect(x-3,y,7,1);
+  }
   function bubble(c,p,icon){
     const x=Math.round(p.x+3),y=Math.round(p.y-28);
     c.fillStyle='#45614c';c.fillRect(x+2,y,11,10);c.fillRect(x,y+2,15,6);c.fillRect(x+3,y+9,3,3);
@@ -782,6 +788,8 @@
       c.textAlign='right';c.font='12px monospace';c.textBaseline='bottom';c.fillStyle='#f4f7ee';c.fillText(yards+' yd',rx,by-5);
       c.textAlign='start';c.textBaseline='alphabetic';
     }
+    // Screen direction of a step on the ground, in degrees clockwise from right.
+    screenAngle(dx,dy){const a=proj(20,20),b=proj(20+dx,20+dy);return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}
     worldStep(dx,dy){return [cos*dx+sin*dy,-sin*dx+cos*dy]}
     get angle(){return turn*90}
     rotate(delta){
@@ -1089,9 +1097,11 @@
         const q=ground(r.ball.x,r.ball.y);
         if(!this.flight&&r.status==='aim'){
           const aim=G.projected();if(aim.path){let prev=r.ball;for(const q of aim.path){this.dots(c,prev,q,'#fff5c6');prev=q}}else this.dots(c,r.ball,aim,'#fff5c6');if(aim.rollTo&&aim.roll>.05)this.dots(c,aim,aim.rollTo,'#ffe08a');this.target(c,aim.rollTo&&aim.roll>.05?aim.rollTo:aim,'#fff5c6');
-          this.ring(c,q.x,q.y,6.5,'#fff2af');
         }
         const pose=this.playerPose(r,now);
+        // Yours: an orange ring under the ball, wherever it is, and a bobbing marker over your golfer.
+        if(pose.ball&&r.status!=='holed'){const b=ground(pose.ball.x,pose.ball.y),k=calm?.matches?0:Math.sin(now/260)*.9;this.ring(c,b.x,b.y+1,7.5+k,'#5a2c05');this.ring(c,b.x,b.y,7.5+k,'#ffb13d')}
+        if(!this.snapshotting){const m=ground(pose.x,pose.y);items.push({x:pose.x,y:pose.y,kind:'you',px:m.x,py:m.y-28-(calm?.matches?0:Math.abs(Math.sin(now/340))*4),depth:1e6})}
         items.push({x:pose.x,y:pose.y,kind:'golfer',scale:M.playerScale,variant:4,anim:{...pose,heading:pose.heading+turn*Math.PI/2},depth:depth(pose.x,pose.y)+.06});
         addBall(pose.ball,1.05);
       }else{
@@ -1105,6 +1115,7 @@
         else if(item.kind==='wildlife')wildlife(c,p,item);
         else if(item.kind==='site')item.paint(c,p);
         else if(item.kind==='away')item.paint(c,p,this.worldTime);
+        else if(item.kind==='you')youMark(c,Math.round(item.px),Math.round(item.py));
         else if(item.kind==='vines')vines(c,p);
         else if(item.kind==='mower')mower(c,p,this.worldTime,item.flip);
         else if(item.kind==='airborne'){
@@ -1175,8 +1186,11 @@
         const v=this.forScreen(routeEnd),yd=Math.round(G.lineYards(ed.bend?[ed.draft,ed.bend,routeEnd]:[ed.draft,routeEnd]));
         const ck=ed.pin&&G.checkHole?G.checkHole(ed.draft,ed.pin,ed.redo,ed.bend):null,bad=ck&&!ck.ok&&ck.kind!=='cash';
         const label=bad&&ck.kind==='short'?yd+' yd · too short':yd+' yd';
+        const notes=ck?.ok?G.routeNotes(ed.draft,ed.pin,ed.redo,ed.bend):null;
+        // Where this route crosses another hole's line.
+        for(const x of notes?.points||[]){const m=this.forScreen(x);for(const [col,l] of [['#4a2205',6],['#ffc24d',3]]){c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.moveTo(m.x-7,m.y-5);c.lineTo(m.x+7,m.y+5);c.moveTo(m.x+7,m.y-5);c.lineTo(m.x-7,m.y+5);c.stroke()}}
         c.font='bold 13px monospace';const w=Math.ceil(c.measureText(label).width)+12;
-        c.fillStyle=bad?'#9b3a24':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
+        c.fillStyle=bad?'#9b3a24':notes?.notes.length?'#8a5410':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
       }
     }
     dots(c,from,to,color){
