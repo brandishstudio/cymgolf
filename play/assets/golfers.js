@@ -126,6 +126,10 @@
       m.solid(layer(.12,1.0,2.05,1.86),layer(.12,1.32,2.0,1.82),cap);
       m.solid(layer(-.06,1.3,1.66,1.58),layer(-.1,2.35,1.32,1.26),cap);m.solid(layer(-.1,2.3,1.32,1.26),layer(-.12,2.85,.7,.66),cap);
       m.box(at(-.05,0,1.5),2.3,.5,1.5,yaw,cap);
+    }else if(hat==='flat'){
+      // A tweed flat cap: soft crown pulled forward over a short peak.
+      m.solid(layer(-.1,1.22,1.62,1.54),layer(.2,1.95,1.6,1.5),cap);m.solid(layer(.2,1.9,1.6,1.5),layer(.1,2.3,1.05,1.05),cap);
+      m.solid(layer(1.0,1.12,1.5,1.3),layer(1.0,1.45,1.46,1.26),cap);
     }else if(hat==='visor'){
       m.solid(layer(-.12,1.25,1.5,1.42),layer(-.24,2.05,1.04,1.06),hair);
       m.solid(layer(-.1,1.28,1.66,1.54),layer(-.1,1.62,1.66,1.54),cap);
@@ -198,7 +202,7 @@
   }
   function body(m,waist,chest,hipYaw,chestYaw,v){
     const shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
-    const torso=!outfit&&look.vest?vests[v%vests.length]:shirt,G=girth,W=Math.pow(girth,.8),C=Math.pow(girth,.65);
+    const torso=outfit?outfit.vest||shirt:look.vest?vests[v%vests.length]:shirt,G=girth,W=Math.pow(girth,.8),C=Math.pow(girth,.65);
     m.jacket(offset(waist,0,0,-.65),[1.15*G,1.65*W],hipYaw,offset(waist,0,0,.55),[1.28*G,1.66*W],hipYaw,pants);
     m.jacket(offset(waist,0,0,.26),[1.33*G,1.68*W],hipYaw,offset(waist,0,0,.72),[1.33*G,1.72*W],hipYaw,'495b54');
     m.jacket(offset(waist,0,0,.67),[1.33*G*1.03,1.69*W],hipYaw,chest,[1.39*C,2.10*C],chestYaw,torso);

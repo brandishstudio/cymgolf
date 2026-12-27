@@ -79,15 +79,52 @@
   }
   // ---------- People ----------
   const SUIT={shirt:'f47b20',pants:'e56a15',cap:'f7cf3d',hard:1},BOSS={...SUIT,cap:'f7f3e6'};
+  // The Irish Links is built by hand: no machines, just men with scythes, spades, rakes and barrows, so
+  // the land keeps the shape it had. Flat caps and waistcoats instead of hard hats.
+  const OLD=[['efe6cf','6a5a45','5b5246','6b6251'],['c9d0cf','4d5a55','4a4d50','4f5a54'],['e3d3b0','7a5f43','564a3d','7d6b50'],['b9c4c9','5b5046','60564a','57504a']]
+    .map(([shirt,vest,pants,cap])=>({shirt,vest,pants,cap,hat:'flat'}));
+  const MASTER={shirt:'efe6cf',vest:'3f4a44',pants:'6b5c48',cap:'8a7a5c',hat:'flat'};
+  const HANDS=[[0,'Walking the ground'],[2.4,'Scything the fairway'],[5.2,'Cutting turf by hand'],[8.6,'Shaping the green'],[10,'Raking it smooth'],[12.8,'Sowing the seed'],[16.9,'Planting the flag'],[18.2,'Done. The dunes did most of it']];
+  const TALK=[['The wind did the design work.','We’re not moving that dune. It was here first.','My back’s drawing its own plans.','Is it lunch? It feels like lunch.','A sheep did the front half.'],
+    ['Leave the bumps. The bumps are the hole.','Bulldozer? What’s a bulldozer?','Flattest bit gets the flag. That’s the plan.','It was a golf hole already. We just told it.']];
+  // One man at a job. t runs 0 to 1 through the stroke, step is the stride (0 standing).
+  function hand(m,k,act,t,v,step,wear){
+    k.setSkin(v);const skin=k.skins[v%k.skins.length];m.shadow(4.4,1.6);
+    let lean=.3,yaw=0,hands=[[1.6,-2,7.6],[1.6,2,7.6]],tools=()=>{};
+    if(act==='scythe'){
+      // Swing low from right to left through the grass, then carry it back.
+      const cut=smooth(t/.42),a=t<.42?1-2*cut:-1+2*smooth((t-.42)/.58);yaw=a*.62;lean=.75;const w=a*.95+.1,z=t<.42?.5:.5+1.1*Math.sin((t-.42)/.58*Math.PI);
+      const top=k.turn([0,0,10.2],1.3,1.7,0,yaw),heel=k.turn([0,0,z],6.6,1.2,0,w);hands=[k.blend(top,heel,.42),k.blend(top,heel,.12)];
+      tools=()=>{m.tube(top,heel,.36,.36,'b98a55');m.tube(heel,k.turn([0,0,z],7.4,-1.6,0,w),.5,.4,'dfe7e2');m.tube(k.turn([0,0,z],7.4,-1.6,0,w),k.turn([0,0,z],6.6,-4.4,.1,w),.4,.15,'dfe7e2')};
+    }else if(act==='rake'){
+      const r=.5+.5*Math.cos(t*k.tau),f=k.mix(4.4,8.2,r);lean=.35+.45*r;const head=[f,0,.5],top=[k.mix(.2,1.4,r),.5,9.6];hands=[k.blend(top,head,.42),k.blend(top,head,.1)];
+      tools=()=>{m.tube(top,head,.32,.32,'c0925a');m.tube([f,-2.3,.6],[f,2.3,.6],.34,.34,'8a6a42');for(let i=-2;i<=2;i++)m.dot([f+.1,i,.15],.3,'6a5030')};
+    }else if(act==='barrow'){
+      lean=.45;hands=[[3,-1.7,6],[3,1.7,6]];
+      tools=()=>{for(const q of [-1.7,1.7]){m.tube([2.4,q,6],[11.4,q*.35,2],.36,.36,'9a7040');m.tube([5.6,q,4.6],[5.2,q,.4],.3,.3,'9a7040')}
+        const r=(f,z,l,w)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[f+a*l/2,b*w/2,z]);m.solid(r(8,3.6,4,3.2),r(8,6.4,6.2,5.2),'8a6238');k.wheel(m,12,0,1.7,t,0);
+        if(v>=100)m.jacket([8,0,6.2],[2.8,2.3],0,[8,0,8.2],[1.5,1.1],0,'6f9a48')};
+    }else if(act==='sow'){
+      const a=t<.4?k.mix(-.5,1.1,smooth(t/.4)):k.mix(1.1,-.5,smooth((t-.4)/.6));lean=.1;hands=[k.turn([0,0,8.8],3.7,0,0,-a),[1.7,1.4,7.4]];
+      tools=()=>{m.jacket([1.1,2.2,5.2],[1.5,1.3],0,[1.1,2.1,7.9],[1.3,1.1],0,'d2b98a');m.tube([.6,1.7,8],[0,-1.4,11.6],.3,.3,'a88a5c')};
+    }
+    const swing=Math.sin(t*k.tau)*step,waist=[0,0,6.2-.2*lean],chest=[1.4*lean,0,10.6-.9*lean];
+    if(act==='barrow'||act==='sow')lean+=0;
+    for(const q of [-1,1]){const f=step?q*(act==='scythe'?1.1:1.9)*swing:q*(act==='rake'?1.2:.5),up=step?Math.max(0,-q*Math.cos(t*k.tau))*.8*step:0;
+      k.limbs(m,[waist[0],q*1,6],[f*.6+.5,q*1.25,3.4+up*.5],[f,q*1.35,.04+up],wear.pants,-.12*q)}
+    k.body(m,waist,chest,0,yaw,v);
+    for(const [n,q] of [[0,-1],[1,1]]){const sh=k.turn(chest,0,q*1.7,0,yaw),h=hands[n];k.arm(m,sh,k.offset(k.blend(sh,h,.5),-.6,q*.7,-.7),h,wear.shirt,skin,false)}
+    tools();k.head(m,[chest[0]+.35+.4*lean,0,13.75-1.4*lean],yaw*.5,v,.4*lean);
+  }
   function band(m,k){m.jacket([0,0,7.6],[1.5,1.86],0,[0,0,8.25],[1.54,1.92],0,'f8f0a0')}
   function shovel(m,k,top,tip){
     m.tube(top,tip,.36,.36,'c0925a');m.tube(k.offset(top,0,-.7,0),k.offset(top,0,.7,0),.34,.34,DARK);
     const u=tip.map((v,i)=>v-top[i]),l=Math.hypot(...u),end=tip.map((v,i)=>v+u[i]/l*1.9);m.tube(tip,end,.95,.75,STEEL);
   }
-  function worker(m,k,act,t,v){
-    k.setSkin(v);const skin=k.skins[v%k.skins.length],shirt=SUIT.shirt;
+  function worker(m,k,act,t,v,wear=SUIT){
+    k.setSkin(v);const skin=k.skins[v%k.skins.length],shirt=wear.shirt;
     if(act==='walk'||act==='stand'){
-      k.golfer(m,v,'walk',t,'iron',act==='walk'?1:0,false);band(m,k);
+      k.golfer(m,v,'walk',t,'iron',act==='walk'?1:0,false);if(wear.hard)band(m,k);
       if(act==='walk')shovel(m,k,[2.6,1.5,8.2],[-4.6,1.9,13.6]);return;
     }
     m.shadow(4.4,1.6);
@@ -104,10 +141,10 @@
     const waist=[-.3*lean,0,6.15-.3*lean],chest=[1.5*lean,0,10.6-1.1*lean];
     for(const s of [-1,1]){
       const f=act==='dig'?(s<0?1.7:-1.3):0;
-      k.limbs(m,[waist[0],s*1,6],[f*.6+.35+lean*.5,s*1.25,3.4],[f,s*1.35,.04],SUIT.pants,-.12*s);
+      k.limbs(m,[waist[0],s*1,6],[f*.6+.35+lean*.5,s*1.25,3.4],[f,s*1.35,.04],wear.pants,-.12*s);
     }
     k.body(m,waist,chest,0,yaw*.6,v);
-    m.jacket([k.mix(waist[0],chest[0],.36),0,7.6-.3*lean],[1.5,1.86],0,[k.mix(waist[0],chest[0],.48),0,8.2-.35*lean],[1.54,1.92],0,'f8f0a0');
+    if(wear.hard)m.jacket([k.mix(waist[0],chest[0],.36),0,7.6-.3*lean],[1.5,1.86],0,[k.mix(waist[0],chest[0],.48),0,8.2-.35*lean],[1.54,1.92],0,'f8f0a0');
     for(const [n,s] of [[0,-1],[1,1]]){
       const sh=k.turn(chest,0,s*1.7,0,yaw*.6),h=hands[n],el=act==='cheer'?[.2,s*3.4,13.2]:k.offset(k.blend(sh,h,.5),-.7,s*.6,-.7);
       k.arm(m,sh,el,h,shirt,skin,true);
@@ -172,7 +209,7 @@
     // The working line as the machines drive it: along the hole, around water where a dry way exists.
     // Where there isn't one the line splits into banks, and each bank gets its own machines.
     const STEP=.1,track=[{d:0,s:0,x:line[0][0],y:line[0][1]}],banks=[[0,0]];
-    {const steps=Math.ceil(L/STEP),ok=[];for(let n=0;n<=steps;n++){const d=L*n/steps,p=along(d);ok.push(d<.7||d>L-.7?dry(p.x,p.y):clear(p.x,p.y))}
+    {const steps=Math.ceil(L/STEP),ok=[];for(let n=0;n<=steps;n++){const d=L*n/steps,p=along(d);ok.push(d<.7||d>L-.7?[-.06,-.03,0,.03,.06].every(e=>{const q=along(clamp(d+e,0,L));return dry(q.x,q.y)}):clear(p.x,p.y))}
       ok[0]=ok[steps]=true;let spare=L*.5+1.5,S=0;
       for(let n=1;n<=steps;n++){
         const d=L*n/steps,p=along(d),was=track.at(-1);
@@ -191,7 +228,7 @@
       const pts=[at(lo),...mine.filter(p=>p.s>lo&&p.s<hi),at(hi)];return from<=to?pts:pts.reverse()};
     // The two bulldozers meet halfway, or at the water if that splits the hole.
     const shore=banks.length>1?banks.slice(1).map(b=>b[0]).sort((a,b)=>Math.abs(a-Z/2)-Math.abs(b-Z/2))[0]:null;
-    const meet=clamp(shore??Z/2,.01,Z-.01),T0=2.4,T1=7.4;
+    const byHand=s.terrain==='links',meet=clamp(shore??Z/2,.01,Z-.01),T0=2.4,T1=byHand?9.6:7.4;
     const firstS=v=>v<=meet?T0+(T1-T0)*v/meet:T0+.3+(T1-T0-.3)*(Z-v)/(Z-meet),first=d=>firstS(run(d));
     const flatAt=d=>9.7+3.9*run(d)/Z,seedAt=d=>13+3.7*run(d)/Z,flagAt=17.4;
 
@@ -206,7 +243,7 @@
       const src=new Uint32Array(img.data.buffer);
       over=document.createElement('canvas');over.width=w;over.height=h;over.x=x0;over.y=y0;overCtx=over.getContext('2d');data=overCtx.createImageData(w,h);
       const out=new Uint32Array(data.data.buffer);px={i:[],d:[],g:[],n:[],dirt:[],tD:[],tF:[],tS:[],tE:[],src:[],out};
-      const links=s.terrain==='links',mats=new Map();
+      const mats=new Map();
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=y*w+x;if(!(src[i]>>>24))continue;
         const f=K.inv(x0+x+.5,y0+y+.5);if(near(f.x,f.y,line)[0]>5&&(!oldLine||near(f.x,f.y,oldLine)[0]>5))continue;
@@ -214,11 +251,15 @@
         const o=oldLine?Math.min(near(p.x,p.y,oldLine)[0],Math.hypot(p.x-old.pin.x,p.y-old.pin.y)-.6):9;
         if(g>2.5&&pinR>2.7&&o>2.5)continue;
         const cl=hash((x0+x)>>2,(y0+y)>>1,31),n=hash(x0+x,y0+y,33),wob=.24*Math.sin(p.x*2.1+p.y*1.3)+.2*Math.sin(p.y*2.7-p.x*1.1)+(cl-.5)*.26;
-        const pad=pinR<2.05+wob*.7||teeR<1.35+wob*.5;let dirt=pad||g<1.38+wob;
+        const pad=pinR<2.05+wob*.7||teeR<1.35+wob*.5;let dirt=pad||(!byHand&&g<1.38+wob);
         if(dirt){const mk=((x0+x)>>1)+','+((y0+y)>>1);let mt=mats.get(mk);if(!mt){mt=A.material(was,p.x,p.y);mats.set(mk,mt)}
-          dirt=mt==='rough'||mt==='fringe'||(links&&['fescue','heather'].includes(mt)&&g<1.4)||(pad&&!['water','path','outside'].includes(mt))}
+          dirt=mt==='rough'||mt==='fringe'||(pad&&!['water','path','outside'].includes(mt))}
         const edge=dirt&&!pad&&g>1.38+wob-.13;
         const side=Math.min(1,g/1.6),td=first(d)+.1+side*.35+n*.3+cl*.2,ts=seedAt(d)+side*.3+n*.25;
+        // By hand: the fairway is only cut, right behind the scythes. Turf comes up at the tee and green alone, from the middle out.
+        const r=byHand&&dirt?Math.min(pinR,teeR*1.4):0;
+        if(byHand){const go=dirt?13.3+r*.9+n*.6:first(d)+.15+side*.3+n*.35;
+          px.i.push(i);px.d.push(d);px.g.push(g);px.n.push(n);px.dirt.push(dirt?1:0);px.tD.push(3.2+r*1.7+cl*.8+n*.4);px.tF.push(9.4+r*.9+n*.5);px.tS.push(go);px.tE.push(go+.8+cl*.5+n*.3);px.src.push(src[i]);continue}
         px.i.push(i);px.d.push(d);px.g.push(g);px.n.push(n);px.dirt.push(dirt?(edge?2:1):0);px.tD.push(td);px.tF.push(flatAt(d)+.12+n*.12);px.tS.push(ts);px.tE.push(ts+.9+cl*.6+n*.35);px.src.push(src[i]);
       }
       painted=-1;
@@ -234,7 +275,7 @@
         else if(T<tF[k]){
           // Loose dirt, with clods and the tread marks the machines leave.
           v=soil[r>.86?2:r>.5?1:r<.1?3:0];const tr=Math.abs(Math.abs(g[k]-.02)-.33);
-          if(tr<.1&&(Math.floor(d[k]*9)&1)&&r>.2)v=dark;if(dirt[k]===2)v=dark;
+          if(!byHand&&tr<.1&&(Math.floor(d[k]*9)&1)&&r>.2)v=dark;if(dirt[k]===2)v=dark;
         }else if(T<tE[k]){
           v=flat[r>.93?1:r<.06?2:Math.floor(g[k]*5)&1];if(dirt[k]===2&&r>.4)v=soil[2];
           if(T>tS[k]&&r<(T-tS[k])*1.1)v=shoots[r*37%1>.6?1:r*53%1>.7?2:0];
@@ -254,7 +295,7 @@
     const pegs=[];for(let d=0;d<=L+.01;d+=L/Math.max(3,Math.round(L/2.2)))for(const off of [-1.95,1.95]){const p=along(d,off);if(dry(p.x,p.y))pegs.push({...p,on:.25+1.7*d/L+(off>0?.12:0),off:seedAt(d)-.2})}
     function stakes(c){
       for(const p of pegs){if(T<p.on||T>p.off)continue;const q=K.ground(p.x,p.y),x=Math.round(q.x),drop=Math.round(5*(1-smooth((T-p.on)/.18))),y=Math.round(q.y)-drop;
-        c.fillStyle='#3a4a3055';c.fillRect(x,Math.round(q.y),3,1);c.fillStyle='#e8d6ad';c.fillRect(x,y-7,1,8);c.fillStyle='#ff7a1f';c.fillRect(x,y-8,1,2);c.fillRect(x+1,y-7+(Math.floor(T*5+p.x)%2),3,2)}
+        c.fillStyle='#3a4a3055';c.fillRect(x,Math.round(q.y),3,1);c.fillStyle='#e8d6ad';c.fillRect(x,y-7,1,8);c.fillStyle=byHand?'#fbf3d8':'#ff7a1f';c.fillRect(x,y-8,1,2);c.fillRect(x+1,y-7+(Math.floor(T*5+p.x)%2),3,2)}
     }
 
     // ---------- Who goes where ----------
@@ -265,12 +306,40 @@
       let done=0;for(let i=1;i<pts.length;i++){const l=gap(pts[i-1],pts[i]);if(done+l>=k&&l){const f=(k-done)/l;return {x:pts[i-1].x+(pts[i].x-pts[i-1].x)*f,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*f}}done+=l}
       return {...pts.at(-1)};
     }
-    const PACE=4.2,ride=(a,b,p,q)=>{const way=route(p,q,Math.max(1,(b-a)*PACE+gap(p,q)*.2));return way&&length(way)>.05?[a,b,way]:null};
+    const k2=Math.PI*2,PACE=4.2,ride=(a,b,p,q)=>{const way=route(p,q,Math.max(1,(b-a)*PACE+gap(p,q)*.2));return way&&length(way)>.05?[a,b,way]:null};
     const fleet=[],send=(kind,legs,until,more={})=>{legs=legs.filter(Boolean);if(legs.length)fleet.push({kind,legs,until:until??legs.at(-1)[1],...more})};
     // In from whichever way in is dry, out the same; with neither, the machine just turns up on its own bank.
     const arrive=(a,b,to,gates)=>{for(const g of gates){const r=ride(a,b,g,to);if(r)return r}return null};
     const leave=(a,b,from,gates)=>{for(const g of gates){const r=ride(a,b,from,g);if(r)return r}return null};
-    for(const [n,bank] of banks.entries()){
+    // Men in a row: the same way ahead, moved sideways where the ground there is dry.
+    const beside=(pts,off)=>{
+      const fine=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.max(1,Math.ceil(gap(a,b)/.35)),l=gap(a,b)||1;for(let q=i>1?1:0;q<=n;q++)fine.push({x:a.x+(b.x-a.x)*q/n,y:a.y+(b.y-a.y)*q/n,nx:-(b.y-a.y)/l,ny:(b.x-a.x)/l})}
+      let f=fine.map(p=>clear(p.x+p.nx*off,p.y+p.ny*off)?1:0);for(let n=0;n<3;n++)f=f.map((v,i)=>Math.min(v,((f[i-1]??v)+v+(f[i+1]??v))/3));
+      const at=(p,v)=>({x:p.x+p.nx*off*v,y:p.y+p.ny*off*v});const hold=f.map((v,i)=>{while(v>.05&&!dry(at(fine[i],v).x,at(fine[i],v).y))v-=.2;return Math.max(0,v)}),spot=i=>at(fine[i],hold[i]);
+      // No cutting a corner over water: fall back to the shared way, which is dry all along.
+      const wet=(a,b)=>{const n=Math.ceil(gap(a,b)/.02)||1;for(let k=0;k<=n;k++)if(!dry(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n))return true;return false};
+      for(let again=true,n=0;again&&n<40;n++){again=false;for(let i=1;i<fine.length;i++)if((hold[i]||hold[i-1])&&wet(spot(i-1),spot(i))){hold[i]=hold[i-1]=0;again=true}}
+      return fine.map((p,i)=>spot(i));
+    };
+    const back=pts=>[...pts].reverse();
+    if(byHand)for(const [n,bank] of banks.entries()){
+      const [lo,hi]=bank;if(hi-lo<.4&&banks.length>1&&n&&n<banks.length-1)continue;
+      // Two rows of scythes work in from the ends and rest on their handles where they meet.
+      for(const from of [0,1]){
+        const a=from?Math.max(lo,meet):lo,b=from?hi:Math.min(hi,meet);if(b-a<.3)continue;
+        const stop=shore===null?Math.min(.95,(b-a)/2):.3,S0=from?b:a,S1=from?a+stop:b-stop,t0=firstS(S0),t1=firstS(from?a:b),work=slice(S0,S1);
+        for(const [i,off] of [[0,-1.05],[1,0],[2,1.05]])send('scythe',[[t0+i*.12,t1+i*.12,beside(work,off)]],12.6+i*.3,{man:true,v:i+from*3+n,row:i});
+      }
+      // Barrows carry the cut turf out along the fairway and come back empty.
+      for(const [end,at0] of [[hi===Z,hi],[lo===0,lo]]){if(!end)continue;const inn=at0===hi?hi-1.3:lo+1,out=at0===hi?Math.max(lo,hi-5.5):Math.min(hi,lo+4);if(Math.abs(inn-out)<.8)continue;
+        const go=beside(slice(inn,out),at0===hi?1.5:-1.5),t=at0===hi?4.8:4.3;send('barrow',[[t,t+2.1,go],[t+2.7,t+4.3,back(go)],[t+5,t+7.1,go]],t+7.5,{man:true,v:at0===hi?2:5})}
+    }
+    // Two men sow the tee and the green by hand, walking a ring around each.
+    if(byHand)for(const [c,r,a,b,v] of [[hole.pin,1.05,12.9,16.5,1],[hole.tee,.7,12.9,15.4,3]]){
+      const ring=[];for(let i=0;i<=20;i++){const q=i/20*k2;ring.push({x:c.x+Math.cos(q)*r,y:c.y+Math.sin(q)*r})}
+      if(ring.every(p=>dry(p.x,p.y)))send('sow',[[a,b,ring]],b+.3,{man:true,v});
+    }
+    if(!byHand)for(const [n,bank] of banks.entries()){
       const [lo,hi]=bank;if(hi-lo<.4&&banks.length>1&&n&&n<banks.length-1)continue;
       const gates=lo<Z/2?[teeGate,pinGate]:[pinGate,teeGate],far=[...gates].reverse();
       // Bulldozers push toward the meeting point, then back out the way they came.
@@ -290,14 +359,14 @@
     const pick=(list,ok=()=>true)=>{for(const [d,off] of list){const p=nearGreen(d,off);if(p&&ok(p))return p}return null};
     const pit=pick([[L-1.2,2.3*side],[L-1.2,-2.3*side],[L-.2,2.4*side],[L-.2,-2.4*side],[L-2,2.2*side],[L-2,-2.2*side]]);
     const bed=pit&&pick([[L-3.1,1.75*side],[L-3.1,-1.75*side],[L-2.6,1.9*side],[L-4,1.7*side],[L-2.6,-1.9*side],[L-.2,2.5*side],[L-.2,-2.5*side]],p=>gap(p,pit)>1.5&&gap(p,pit)<4.6);
-    if(pit)send('digger',[arrive(3.4,4.9,pit,[pinGate,teeGate])||[4.6,4.9,[pit,pit]],leave(12.2,13.6,pit,[pinGate,teeGate])],13.6);
-    if(bed)send('truck',[arrive(4.6,6,bed,[pinGate,teeGate])||[5.4,6,[bed,bed]],leave(10.6,12,bed,[pinGate,teeGate])],12);
+    if(pit&&!byHand)send('digger',[arrive(3.4,4.9,pit,[pinGate,teeGate])||[4.6,4.9,[pit,pit]],leave(12.2,13.6,pit,[pinGate,teeGate])],13.6);
+    if(bed&&!byHand)send('truck',[arrive(4.6,6,bed,[pinGate,teeGate])||[5.4,6,[bed,bed]],leave(10.6,12,bed,[pinGate,teeGate])],12);
     const crew=[],hire=(o)=>{const p=o.p;if(!dry(p.x,p.y)||crew.some(q=>Math.hypot(q.p.x-p.x,q.p.y-p.y)<.55))return;crew.push({v:(crew.length*3+1)%7,...o})};
     const look=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x);
     for(const [d,off] of [[-.15,1.15],[.55,-1.25]]){const p=along(Math.max(0,d),off);hire({p,h:look(p,hole.tee),act:'dig',on:2.9,off:12.6})}
     for(const a of [2.2,4.1,5.3]){const base=along(L,0).dir,p={x:hole.pin.x+Math.cos(base+a)*1.35,y:hole.pin.y+Math.sin(base+a)*1.35};hire({p,h:look(p,hole.pin),act:'dig',on:3.6+a*.2,off:16.4,step:1})}
-    const hands=clamp(Math.floor(L/3.2),1,6);
-    for(let n=0;n<hands;n++){const d=L*(n+1)/(hands+1),off=(n%2?-1:1)*1.75,p=along(d,off);hire({p,h:look(p,along(d,0)),act:n===1||(hands===1)?'lean':'dig',on:first(d)+.8,off:19.4,cheer:1})}
+    const hands=clamp(Math.floor(L/3.2),1,byHand?2:6);
+    for(let n=0;n<hands;n++){const d=L*(n+1)/(hands+1),off=(n%2?-1:1)*1.75,p=along(d,off);hire({p,h:look(p,along(d,0)),act:n===1||(hands===1)?'lean':byHand?'rake':'dig',on:first(d)+.8,off:19.4,cheer:1})}
     const boss=along(L,-side*1.7);hire({p:boss,h:look(boss,hole.pin),act:'stand',on:1.2,off:19.6,boss:1,cheer:1});
     // Trees in the way tip over as the blade reaches them.
     const now=new Set(A.props(s).map(p=>p.kind+p.x+','+p.y)),trees=prior.objects.filter(p=>!now.has(p.kind+p.x+','+p.y)&&!A.amenities[p.kind]).map(p=>{const [g,d]=near(p.x,p.y,line);return {...p,at:first(d)-.12+Math.min(.4,g*.15),dir:hash(p.x*9,p.y*7,3)>.5?1:-1}});
@@ -318,6 +387,18 @@
         const p=spot(v,T);if(!p)continue;const a=v.legs[0][0],z=v.until,q=spot(v,Math.min(z,T+.12))||p,r=spot(v,Math.max(a,T-.12))||p,mx=q.x-r.x,my=q.y-r.y,moving=Math.hypot(mx,my)>.02;
         if(moving)v.h=Math.atan2(my,mx);const fade=clamp(Math.min(T-a,z-T)/.35,0,1),frame=moving?Math.floor(T*14)%6/6:0,bob=moving?Math.floor(T*11)%2*.5:0;
         let img,h=facing(v.h||0);
+        if(v.man){
+          // A scythe stroke is one step; everyone else walks at an ordinary pace.
+          const speed=v.kind==='scythe'?1.05:1.5,ph=(T*speed+v.v*.17)%1,done=!moving&&v.kind==='scythe'&&T>a+.4,act=done?'lean':v.kind,f=done?0:Math.floor(ph*12)/12,wear=OLD[v.v%4],full=v.kind==='barrow'&&(T<v.legs[1][0]-.3||T>=v.legs[2][0]-.3)&&T<v.legs[2][1];
+          if(done&&v.rest===undefined)v.rest=v.h;
+          img=done?art.sprite('oldlean'+v.v%7,SIZE,h,(m,K)=>worker(m,K,'lean',0,v.v%7,wear),wear)
+            :art.sprite('old'+act+f.toFixed(2)+v.v%7+full+moving,SIZE,h,(m,K)=>hand(m,K,act,f,(v.v%7)+(full?100:0),moving?1:0,wear),wear);
+          add(p,(c,q)=>{c.globalAlpha=fade;art.stamp(c,img,q.x,q.y);
+            if(v.kind==='scythe'&&!done&&ph<.42)for(let n=0;n<5;n++){const e=K.ground(p.x+Math.cos(v.h+.9-ph*4)*.75,p.y+Math.sin(v.h+.9-ph*4)*.75);c.fillStyle=n%2?'#b9b465':'#8fae58';c.fillRect(Math.round(e.x+(hash(n,Math.floor(T*speed),6)-.5)*7),Math.round(e.y-1-hash(n,Math.floor(T*speed),7)*6*ph*2.4),n%3?1:2,1)}
+            if(v.kind==='sow')for(let n=0;n<9;n++){const u=(ph*1.4+n*.11)%1,e=K.ground(p.x+Math.cos(v.h+(n/9-.5)*1.8)*u*1.1,p.y+Math.sin(v.h+(n/9-.5)*1.8)*u*1.1);c.fillStyle=n%3?'#e9d9a0':'#c9b06c';c.fillRect(Math.round(e.x),Math.round(e.y-9*(1-u*u)),1,1)}
+            c.globalAlpha=1},.05);
+          continue;
+        }
         if(v.kind==='dozer'){const load=T>v.load[0]&&T<v.load[1];img=art.sprite('dozer'+frame+load,SIZE,h,m=>dozer(m,frame/7*1,load))}
         else if(v.kind==='digger'){
           // Point the arm at the green, swing to the truck, tip, and swing back.
@@ -341,9 +422,10 @@
         if(w.step&&T>15.2){const k=smooth((T-15.2)/.7),a=look(hole.pin,w.p),back=w.back??=dry(w.p.x+Math.cos(a)*1.4,w.p.y+Math.sin(a)*1.4)?1.1:0;p={x:w.p.x+Math.cos(a)*back*k,y:w.p.y+Math.sin(a)*back*k};act=k<1&&back?'walk':'stand';h=k<1?a:w.h;t=T*1.4}
         else if(w.boss&&T>16.2&&T<18.2){const k=smooth((T-16.2)/.8),b={x:hole.pin.x+(w.p.x-hole.pin.x)*.32,y:hole.pin.y+(w.p.y-hole.pin.y)*.32};p={x:w.p.x+(b.x-w.p.x)*k,y:w.p.y+(b.y-w.p.y)*k};act=k<1?'walk':'plant';t=T*1.4}
         else if(w.cheer&&T>18.2){act='cheer';t=T*2+w.v*.2;if(w.boss)p={x:hole.pin.x+(w.p.x-hole.pin.x)*.6,y:hole.pin.y+(w.p.y-hole.pin.y)*.6}}
-        else if(act==='dig'){t=T*.72+w.v*.29;if(T>12.8&&!w.step)act='lean'}
-        const n=act==='dig'?14:act==='walk'?10:act==='cheer'?6:1,f=Math.floor((t%1)*n)/n,hop=act==='cheer'?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
-        const img=art.sprite('man'+act+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,K)=>worker(m,K,act,f,w.v),w.boss?BOSS:SUIT);
+        else if(act==='dig'){t=T*.72+w.v*.29;if(byHand&&w.step&&T>9.4)act=T<13?'rake':'stand';else if(T>12.8&&!w.step)act='lean'}
+        else if(act==='rake'){t=T*.8+w.v*.23;if(T>13.4)act='lean'}
+        const wear=byHand?w.boss?MASTER:OLD[w.v%4]:w.boss?BOSS:SUIT,n=act==='dig'?14:act==='rake'?12:act==='walk'?10:act==='cheer'?6:1,f=Math.floor((t%1)*n)/n,hop=act==='cheer'?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
+        const img=art.sprite((byHand?'old':'man')+act+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,K)=>act==='rake'?hand(m,K,'rake',f,w.v,0,wear):worker(m,K,act,f,w.v,wear),wear);
         add(p,(c,q)=>{c.globalAlpha=fade;art.stamp(c,img,q.x,q.y-hop);
           if(act==='dig'&&f>.66&&f<.96){const k=(f-.66)/.3,a=K.ground(p.x+Math.cos(h+1.5)*1.1,p.y+Math.sin(h+1.5)*1.1);for(let j=0;j<4;j++){c.fillStyle=j%2?'#97694a':'#75502f';c.fillRect(Math.round(q.x+(a.x-q.x)*k+j*2-3),Math.round(q.y+(a.y-q.y)*k-9*(1-k)-7*Math.sin(k*3.1)-j%2),2,1)}}
           c.globalAlpha=1},.05);
@@ -354,7 +436,7 @@
       if(T>flagAt-.25){const k=clamp((T-flagAt+.25)/.25,0,1);add(hole.pin,(c,q)=>{window.FairArt.draw(c,'flag',q.x,q.y-Math.round(16*(1-k*k)),1.05,hole.id,Math.floor(T*5));
         if(T>flagAt&&T<flagAt+.9){const g=(T-flagAt)/.9;for(let n=0;n<14;n++){const a=n*.449;c.fillStyle=['#ffd45c','#ff7a1f','#fff6d8','#8ec565'][n%4];c.fillRect(Math.round(q.x+Math.cos(a)*g*22),Math.round(q.y-9+Math.sin(a)*g*13+g*g*9),2,2)}}},.1)}
     }
-    const lines=QUIPS.map((q,n)=>q[Math.floor(hash(hole.id,s.day+n,Math.round(hole.pin.x*10))*q.length)]);
+    const lines=(byHand?TALK:QUIPS).map((q,n)=>q[Math.floor(hash(hole.id,s.day+n,Math.round(hole.pin.x*10))*q.length)]);
     function quote(){
       const n=T>6.4&&T<9.8?0:T>11&&T<14.6?1:-1;if(n<0)return null;
       const slow=crew.find(w=>w.act==='lean'),w=n?crew.find(w=>w.boss)||crew[0]:slow||crew.at(-2)||crew[0];
@@ -363,7 +445,7 @@
     }
     const pad=3,region={minX:Math.min(...line.map(p=>p[0]))-pad,maxX:Math.max(...line.map(p=>p[0]))+pad,minY:Math.min(...line.map(p=>p[1]))-pad,maxY:Math.max(...line.map(p=>p[1]))+pad};
     return {id:hole.id,ground,items,quote,fleet,where:(v,t)=>spot(v,t),banks,get time(){return T},set time(v){T=v;painted=-1},total:TIME,get over(){return T>=TIME},
-      phase(){let out=PHASES[0][1];for(const [t,n] of PHASES)if(T>=t)out=n;return out},
+      phase(){const steps=byHand?HANDS:PHASES;let out=steps[0][1];for(const [t,n] of steps)if(T>=t)out=n;return out},
       touches:r=>!!r&&!(r.maxX<region.minX||r.minX>region.maxX||r.maxY<region.minY||r.minY>region.maxY),
       hides:h=>h.id===hole.id};
   }
@@ -420,7 +502,7 @@
       {const open=T<SNIP-.55?.35:T<SNIP-.1?1:T<SNIP+.15?0:.15,up=T>SNIP-.9&&T<SNIP+.5?1:.2,w=walk?Math.floor(T*1.5%1*10)/10:0,h=walk?Math.atan2(aside.y-at(.42,0).y,aside.x-at(.42,0).x):off>=1?Math.atan2(land.y-gp.y,land.x-gp.x):dir;
         const img=walk?art.sprite('guswalk'+w,SIZE,facing(h),(m,k)=>k.golfer(m,0,'walk',w,'iron',1,false),GUS):art.sprite('gus'+open+up,SIZE,facing(h),(m,k)=>gus(m,k,open,up),GUS);add(gp,(c,q)=>{c.globalAlpha=show;art.stamp(c,img,q.x,q.y);c.globalAlpha=1},.02)}
       for(const w of people){const cheer=(T>SNIP&&T<SNIP+1.5)||T>HIT+1.7,t=T*2+w.v*.21,f=cheer?Math.floor(t%1*6)/6:0,h=T>HIT?Math.atan2(land.y-w.p.y,land.x-w.p.x):Math.atan2(gp.y-w.p.y,gp.x-w.p.x);
-        const img=art.sprite('man'+(cheer?'cheer':'stand')+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,k)=>worker(m,k,cheer?'cheer':'stand',f,w.v),w.boss?BOSS:SUIT),hop=cheer?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
+        const old=s.terrain==='links',wear=old?w.boss?MASTER:OLD[w.v%4]:w.boss?BOSS:SUIT,img=art.sprite((old?'old':'man')+(cheer?'cheer':'stand')+f.toFixed(2)+w.v+(w.boss?'b':''),SIZE,facing(h),(m,k)=>worker(m,k,cheer?'cheer':'stand',f,w.v,wear),wear),hop=cheer?Math.round(Math.abs(Math.sin(t*Math.PI))*3):0;
         add(w.p,(c,q)=>{c.globalAlpha=show;art.stamp(c,img,q.x,q.y-hop);c.globalAlpha=1})}
       const ball={...hole.tee};
       if(T>5.2){const spot=M.stance(ball,dir,'driver',M.guestScale),t=T-HIT,p=t<-.95?0:t<-.25?.4*smooth((t+.95)/.7):t<0?.4+.16*(t+.25)/.25:Math.min(1,.56+.44*Math.min(1,t/.7)),k=smooth((T-5.2)/.6),from={x:back.x+(spot.x-back.x)*k,y:back.y+(spot.y-back.y)*k};
