@@ -207,7 +207,7 @@ Early game (live since December 27, 2026, merged from `preview/early-game`, Bren
 - **Step 3, not built:** pay smaller awards as they're earned, cut sponsor fees at nine holes (about $900 a tee), start new clubs with about $5,000 (Brent hasn't decided on the starting money).
 - Measured daily profit: 4 holes $286, 5 $307, 6 $429, 7 $414, 8 $531, 9 $1,049, before any business. Tests: `/tmp/early.py`, `early2.py`, `eg.py`.
 
-Route a hole tiles (December 27, 2026, on `preview/route-tiles`, Brent: match the other grounds kit tabs): `routeTiles()` in `ui.js` draws Add a hole, Reroute a hole, Expand land and Property map as `.kit-tile.route-tile` buttons (`data-act`, not `data-tool`). The pictures are `routeAdd`, `routeBend`, `landMore` and `planSheet` in `routeTile()` in `assets/sprites.js`, painted by `FairArt.icon`. Add a hole keeps `.add-hole` (guide ring, nudge, tests) and the orange. The classic layout and property map panel still use `addHoleButton()` and `landButton()`. Test: `/tmp/rt.py`, `rt2.py`.
+Route a hole tiles (live since December 27, 2026, merged from `preview/route-tiles`, Brent: match the other grounds kit tabs): `routeTiles()` in `ui.js` draws Add a hole, Reroute a hole, Expand land and Property map as `.kit-tile.route-tile` buttons (`data-act`, not `data-tool`). The pictures are `routeAdd`, `routeBend`, `landMore` and `planSheet` in `routeTile()` in `assets/sprites.js`, painted by `FairArt.icon`. Add a hole keeps `.add-hole` (guide ring, nudge, tests) and the orange. The classic layout and property map panel still use `addHoleButton()` and `landButton()`. Test: `/tmp/rt.py`, `rt2.py`.
 
 ## Next up
 
