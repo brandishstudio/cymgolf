@@ -50,7 +50,7 @@
     for(const v of t)out+='<line x1="'+PAD.l+'" x2="'+(W-PAD.r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===lo?AXIS:GRID)+'" stroke-width="1"/><text x="'+(PAD.l-5)+'" y="'+(y(v)+3.5)+'" text-anchor="end" class="ops-tick">'+short(v)+'</text>';
     out+='<polyline fill="none" stroke="'+IN+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+points.map((p,i)=>x(i)+','+y(p.value)).join(' ')+'"/>';
     points.forEach((p,i)=>{
-      out+='<circle cx="'+x(i)+'" cy="'+y(p.value)+'" r="4" fill="'+IN+'" stroke="#083a28" stroke-width="2"/>'+
+      out+='<circle cx="'+x(i)+'" cy="'+y(p.value)+'" r="4" fill="'+IN+'" stroke="#5b390c" stroke-width="2"/>'+
         '<rect x="'+(x(i)-iw/points.length/2)+'" y="'+PAD.t+'" width="'+(iw/points.length)+'" height="'+ih+'" fill="transparent" data-tip="'+esc(p.tip)+'" style="pointer-events:all"/>'+
         '<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle" class="ops-tick">'+esc(p.label)+'</text>';
     });

@@ -626,7 +626,7 @@
   }
   function artCanvas(kind,width,height){return '<canvas width="'+width+'" height="'+height+'" data-art="'+kind+'" aria-hidden="true"></canvas>'}
   function modal(which,title,icon,body){
-    delete dlg.dataset.page;activeDialog=which;nav(which==='club'?'club':which==='score'?'score':'course');
+    delete dlg.dataset.page;activeDialog=which;dlg.dataset.win=which;nav(which==='club'?'club':which==='score'?'score':'course');
     // Only the clubhouse and scorecard become full screens; every other dialog keeps the centered paper card.
     if(crew()&&(which==='club'||which==='score'))dlg.dataset.crew=which;else delete dlg.dataset.crew;
     if(crew()&&which==='club')body='<div class="cc-wrap"><div class="cc-scene"><canvas id="cc-art" width="312" height="228" aria-hidden="true"></canvas></div><div class="cc-ledger">'+body+'</div></div>';
