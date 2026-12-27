@@ -558,7 +558,7 @@
   }
   // Painted surfaces get rounded corners so square tiles read as natural shapes.
   const SMOOTH=new Set(['bunker','fairway','green','water','rough']);
-  // Bunkers keep their original tighter corners; turf and water use wider curves.
+  // Pot bunkers keep the original tighter corners; turf and water use wider curves. Other sand is in sandMaterial.
   const cornerRadius=(i,j,paint)=>(paint==='bunker'?.38:.47)+.025*Math.sin(i*1.7+j*2.3);
   function paintedMaterial(s,x,y){
     const i=Math.floor(x),j=Math.floor(y),paint=s.tiles[key(x,y)];
@@ -566,7 +566,7 @@
     if(!SMOOTH.has(paint))return paint;
     const u=x-i,v=y-j;
     // Painted turf runs right up to a slim path, which shows the same turf on its sides.
-    const sameSurfaceAt=(a,b)=>{const t=s.tiles[key(a,b)]||baseMaterial(a,b,s.holes);return t===paint||(t==='path'&&TURF.has(paint)&&s.tiles[key(a,b)]==='path')};
+    const sameSurfaceAt=(a,b)=>{const t=s.tiles[key(a,b)]||baseMaterial(a,b,s.holes);return t===paint||(TURF.has(paint)&&(t==='path'&&s.tiles[key(a,b)]==='path'||paintedSand(s,key(a,b))))};
     const left=sameSurfaceAt(i-.5,j+.5),right=sameSurfaceAt(i+1.5,j+.5);
     const top=sameSurfaceAt(i+.5,j-.5),bottom=sameSurfaceAt(i+.5,j+1.5);
     const underlying=s.bridges?.[key(x,y)]?'water':baseMaterial(x,y,s.holes);
@@ -593,10 +593,78 @@
     const r=cornerRadius(i,j,a);
     return dx<r&&dy<r&&Math.hypot(r-dx,r-dy)>r?a:null;
   }
+  // Painted sand. Tiles that touch become one trap: each tile's coverage is blurred into the ones
+  // around it, a slow noise makes the rim uneven like the original bunkers, and the edge is where
+  // the result crosses SAND_EDGE. Tile centers never change hands, so quotes and lies stay put.
+  const SAND_EDGE=.37,SAND_SOFT=.72,SAND_STEPS=48;
+  const normal=x=>{const t=1/(1+.3275911*Math.abs(x)),e=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x<0?-e:e};
+  const SAND_WEIGHTS=Array.from({length:SAND_STEPS},(_,n)=>{const u=(n+.5)/SAND_STEPS,w=SAND_SOFT*Math.SQRT2;return [-2,-1,0,1,2].map(o=>(normal((o+1-u)/w)-normal((o-u)/w))/2)});
+  let sandMap=null,sandTiles=null,sandRevision=null;
+  function sandNet(s){
+    const revision=window.FairGame?.revision??null;
+    if(sandMap&&sandTiles===s.tiles&&sandRevision===revision)return sandMap;
+    sandTiles=s.tiles;sandRevision=revision;sandMap=new Map();
+    for(const [k,paint] of Object.entries(s.tiles))if(paint==='bunker'&&!s.pots?.[k]){
+      const [i,j]=k.split(',').map(Number);
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=(i+di)+','+(j+dj);if(!sandMap.has(q))sandMap.set(q,null)}
+    }
+    return sandMap;
+  }
+  const paintedSand=(s,k)=>s.tiles[k]==='bunker'&&!s.pots?.[k];
+  const SAND_MID=[-2,-1,0,1,2].map(o=>(normal((o+.5)/(SAND_SOFT*Math.SQRT2))-normal((o-.5)/(SAND_SOFT*Math.SQRT2)))/2);
+  const sandNoise=(x,y)=>(smoothNoise(x/1.9,y/1.9,41)-.5)*.36+(smoothNoise(x/.8,y/.8,43)-.5)*.09;
+  function sandCell(s,x,y){
+    const k='c'+x+','+y;let v=sandMap.get(k);
+    if(v===undefined){const paint=s.tiles[x+','+y];v=paint?paintedSand(s,x+','+y)?1:0:baseMaterial(x+.5,y+.5,s.holes)==='bunker'?1:0;sandMap.set(k,v)}
+    return v;
+  }
+  // Small traps count for more, so one tile still makes a proper bunker.
+  function sandWeight(s,x,y){
+    if(!sandCell(s,x,y))return 0;
+    const k='w'+x+','+y;let v=sandMap.get(k);
+    if(v===undefined){let c=0;for(let b=0;b<5;b++)for(let a=0;a<5;a++)c+=SAND_MID[a]*SAND_MID[b]*sandCell(s,x+a-2,y+b-2);v=Math.max(1,.47/c);sandMap.set(k,v);sandMap.set('t'+x+','+y,clamp((.68-c)/.2,0,1))}
+    return v;
+  }
+  function sandAround(s,i,j,mine){
+    const near=new Float32Array(25),thin=new Float32Array(25);let mid=0,slim=0;
+    for(let b=0;b<5;b++)for(let a=0;a<5;a++){const w=near[b*5+a]=sandWeight(s,i+a-2,j+b-2);const m=w*SAND_MID[a]*SAND_MID[b];mid+=m;if(w){thin[b*5+a]=w*sandMap.get('t'+(i+a-2)+','+(j+b-2));slim+=m*(thin[b*5+a]/w)}}
+    mid+=sandNoise(i+.5,j+.5)*(1-.8*(mid?slim/mid:0));
+    // Only as much of a push at the center as the tile needs to keep its own ground.
+    return {near,thin,hold:mine?Math.max(0,SAND_EDGE+.09-mid):Math.min(0,SAND_EDGE-.09-mid)};
+  }
+  // 'bunker', the ground beside the trap inside a sand tile, or null where painted sand has no say.
+  function sandMaterial(s,x,y){
+    const i=Math.floor(x),j=Math.floor(y),k=i+','+j,mine=paintedSand(s,k);
+    const net=sandNet(s);
+    if(!net.has(k)){if(!mine)return null;net.set(k,null)}
+    const paint=s.tiles[k];
+    if(!mine){
+      if(paint&&!TURF.has(paint)&&paint!=='path')return null;
+      if(!paint&&!TURF.has(baseMaterial(x,y,s.holes)))return null;
+    }
+    let cell=net.get(k);if(!cell){cell=sandAround(s,i,j,mine);net.set(k,cell)}
+    const near=cell.near;
+    const u=x-i,v=y-j,wx=SAND_WEIGHTS[Math.floor(u*SAND_STEPS)],wy=SAND_WEIGHTS[Math.floor(v*SAND_STEPS)];
+    let sum=0,slim=0;for(let b=0;b<5;b++){let row=0,t=0;for(let a=0;a<5;a++){row+=near[b*5+a]*wx[a];t+=cell.thin[b*5+a]*wx[a]}sum+=row*wy[b];slim+=t*wy[b]}
+    const r=((u-.5)*(u-.5)+(v-.5)*(v-.5))*4,hold=r<1?(1-r)*(1-r):0;
+    // Thin sand keeps a steadier rim, or the wobble would cut it into pieces.
+    sum+=sandNoise(x,y)*(1-.8*(sum>1e-4?slim/sum:0))+hold*cell.hold;
+    if(sum>SAND_EDGE)return 'bunker';
+    if(!mine)return null;
+    // Outside the rim, carry on whatever is on the nearest side.
+    let turf=null,far=9;
+    for(const [dx,dy] of [...SIDES,...DIAGONALS]){
+      const q=(i+dx)+','+(j+dy),beside=s.tiles[q];if(paintedSand(s,q))continue;
+      const d=Math.hypot(dx>0?1-u:dx<0?u:0,dy>0?1-v:dy<0?v:0);
+      if(d<far){far=d;turf=TURF.has(beside)?beside:null}
+    }
+    return turf||baseMaterial(x,y,s.holes);
+  }
   function smoothedMaterial(s,x,y){
     const paint=paintedMaterial(s,x,y);
     // A path can cut across the corner of a tile it wasn't painted on: diagonal steps and joins.
     if(paint!=='path'&&pathAt(s,x,y)&&TURF.has(paint||baseMaterial(x,y,s.holes)))return 'path';
+    if(paint!=='path'){const sand=sandMaterial(s,x,y);if(sand)return sand}
     return filletMaterial(s,x,y,paint||baseMaterial(x,y,s.holes))||paint;
   }
   function material(s,x,y) {

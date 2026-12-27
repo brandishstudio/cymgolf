@@ -444,6 +444,8 @@
     touch(true);save();return true;
   }
   // A cart path is one smoothed line, so changing a tile can shift it a few tiles away.
+  // A trap's rim depends on tiles up to two away (sandMaterial in world.js).
+  function sandBeside(x,y){for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(s.tiles[A.key(x+i,y+j)]==='bunker')return true;return false}
   function tileRegion(x,y,reach=1){
     const i=Math.floor(x),j=Math.floor(y);return {minX:i-reach,minY:j-reach,maxX:i+1+reach,maxY:j+1+reach};
   }
@@ -606,7 +608,7 @@
       if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
     else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
-    spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:1));return {ok:true,refund};
+    spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:sandBeside(x,y)||group.entries[group.entries.length-1].tile==='bunker'?3:1));return {ok:true,refund};
   }
   function sculpt(kind,x,y,group,cost){
     if(s.cash<cost)return {error:'You need '+money(cost)+' to sculpt here.'};
