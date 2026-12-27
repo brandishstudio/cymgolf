@@ -799,3 +799,14 @@ body.building .gb-bubble{display:none!important}
 .moment-card .mc-choice:hover:not(:disabled){background-color:var(--w)}.mc-choice:disabled{opacity:.5;cursor:default}
 .moment-card .mc-body>button+button{margin-left:10px}
 .fair-fee,.cc-next{margin:4px 0;color:var(--wt)}.fair-fee{color:#ffe88a}
+
+/* Route a hole as picture tiles, the same size and spacing as the other tabs. Add a hole keeps the main-action orange. */
+.kit-tile.route-tile{margin:0;font:400 12px var(--ui)}
+.kit-tile.add-hole{background:var(--go)!important;box-shadow:inset 2px 2px 0 #ffdf98,inset -2px -2px 0 #a75c08!important}
+.kit-tile.add-hole strong,.kit-tile.add-hole small{color:#2b1500!important;margin:0}
+.kit-tile.add-hole small{font:500 11px var(--mono)}
+.kit-tile.add-hole:hover:not(:disabled){background:#ffb549!important}
+.kit-tile.route-tile:disabled{opacity:.6;cursor:default}
+.kit-tools:has(.route-tile){align-items:stretch!important}
+@media(min-width:701px){body.crew .kit-scroller{align-self:flex-start}}
+.kit-tile.route-tile strong{max-width:70px}

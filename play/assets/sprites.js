@@ -1097,9 +1097,67 @@
     swatches.set(kind,result);return result;
   }
 
+  // Pictures for the four Route a hole tiles, on the same block of turf as the other tools.
+  function routeTile(kind){
+    if(swatches.has(kind))return swatches.get(kind);
+    const p=new Raster(48,38);
+    const block=(cx,cy,rx,ry,d,pal)=>{const at=(u,v,z=0)=>[cx+(u-v)*rx/2,cy+(u+v)*ry/2-z],face=(a,c)=>p.poly(a.map(q=>at(...q)),c);
+      face([[-1,1,0],[1,1,0],[1,1,-d],[-1,1,-d]],pal[4]||'#9a7b53');face([[1,1,0],[1,-1,0],[1,-1,-d],[1,1,-d]],pal[5]||'#715e45');
+      face([[-1,-1],[1,-1],[1,1],[-1,1]],pal[0]);
+      for(let i=0;i<pal[6];i++){const [x,y]=at(hash(i,4,2)*1.7-.85,hash(i,9,4)*1.7-.85);p.dot(x,y,i%3?pal[1]:pal[2]);p.dot(x+1,y-1,i%4?pal[1]:pal[3])}
+      p.line(...at(-1,1,-.6),...at(1,1,-.6),pal[2]);p.line(...at(1,1,-.8),...at(1,-1,-.8),pal[2]);p.line(...at(-1,-1,.2),...at(-1,1,.2),pal[1]);
+      return {at,face};
+    };
+    const turf=['#71944b','#83a651','#608640','#a5b969',0,0,20];
+    const flag=(x,y,h,c,hi)=>{p.oval(x,y,1.6,.9,'#5f8547');p.line(x+1,y,x+1,y-h,'#677f5d');p.line(x,y-1,x,y-h,'#fff0c7');p.poly([[x+1,y-h-1],[x+7,y-h],[x+1,y-h+3]],c);p.line(x+1,y-h-1,x+3,y-h-1,hi)};
+    const strip=(at,pts,w,c)=>{for(let i=0;i<pts.length-1;i++)for(let k=0;k<=24;k++){const t=k/24,[x,y]=at(pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t);p.oval(x,y,w,w*.5,c)}};
+    if(kind==='routeAdd'){
+      // A finished hole: tee, fairway, green, and a plus.
+      const {at}=block(23.5,21,18.5,8.7,4.2,turf);
+      strip(at,[[-.62,.62],[.05,.1],[.5,-.45]],3.4,'#94bc62');
+      p.oval(...at(.5,-.5),6.4,3,'#7fa953');p.oval(...at(.5,-.5),5.4,2.4,'#b7d684');
+      p.poly([at(-.82,.62),at(-.62,.42),at(-.4,.64),at(-.6,.84)],'#b7d684');
+      const [fx,fy]=at(.5,-.5);flag(Math.round(fx),Math.round(fy),12,'#fff6dc','#ffffff');
+      p.box(5,3,11,11,'#14100c');p.box(6,4,9,9,'#ffe88a');p.box(10,5,1,7,'#2b1500');p.box(7,8,7,1,'#2b1500');p.box(9,5,1,7,'#2b1500');p.box(7,9,7,1,'#2b1500');
+    }else if(kind==='routeBend'){
+      // The old straight line fading out, the new bent one drawn in orange.
+      const {at}=block(23.5,21,18.5,8.7,4.2,turf);
+      const dash=(pts,c,gap,sh)=>{let n=0;for(let i=0;i<pts.length-1;i++){const a=at(...pts[i]),b=at(...pts[i+1]),l=Math.round(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])));for(let k=0;k<l;k++,n++){if(n%gap>=gap-2)continue;const x=a[0]+(b[0]-a[0])*k/l,y=a[1]+(b[1]-a[1])*k/l;if(sh)p.dot(x,y+2,'#4d6d33');p.dot(x,y,c);if(sh)p.dot(x,y+1,c)}}};
+      dash([[-.7,.7],[.62,-.62]],'#c9d9a0',4,false);
+      const curve=[];for(let i=0;i<=10;i++){const t=i/10,q=1-t;curve.push([q*q*-.7+2*q*t*1.25+t*t*.62,q*q*.7+2*q*t*1.05+t*t*-.62])}
+      dash(curve,'#ffb13d',99,true);
+      const [tx,ty]=at(-.7,.7);p.oval(tx,ty,2.4,1.4,'#14100c');p.oval(tx,ty,1.6,.9,'#fff6dc');
+      const [fx,fy]=at(.62,-.62);p.oval(fx,fy,5,2.3,'#b7d684');flag(Math.round(fx),Math.round(fy),13,'#f28a2e','#ffc07a');
+    }else if(kind==='landMore'){
+      // The land you have, and the staked piece next to it.
+      const more=block(31.4,23.4,12.4,5.9,3.6,['#b6a562','#cbbb73','#918749','#dace89',0,0,14]);
+      const mine=block(14.6,15.6,12.4,5.9,3.6,['#7ca951','#94bc62','#5f8f40','#aed077',0,0,10]);
+      p.oval(...mine.at(.05,-.05),5.2,2.4,'#b7d684');const [fx,fy]=mine.at(0,0);flag(Math.round(fx),Math.round(fy),10,'#f28a2e','#ffc07a');
+      const posts=[[-.9,-.9],[.9,-.9],[.9,.9],[-.9,.9]].map(q=>more.at(...q).map(Math.round));
+      const rope=(a,b)=>p.line(a[0],a[1]-5,b[0],b[1]-5,'#fff0c7'),post=q=>{p.box(q[0]-1,q[1]-7,2,8,'#7a4a2a');p.box(q[0]-1,q[1]-7,1,8,'#a86b40');p.box(q[0]-1,q[1]-8,2,2,'#ffb13d')};
+      rope(posts[0],posts[1]);rope(posts[0],posts[3]);post(posts[0]);rope(posts[1],posts[2]);rope(posts[3],posts[2]);post(posts[1]);post(posts[3]);post(posts[2]);
+    }else{
+      // The property map: an unrolled plan with two holes and a pond.
+      const cx=23.5,cy=20,at=(u,v,z=0)=>[cx+(u-v)*9.6,cy+(u+v)*4.9-z],face=(a,c)=>p.poly(a.map(q=>at(...q)),c);
+      p.oval(cx+1,cy+3,18,7,'#1c2a1633');
+      face([[-1,-1],[1,-1],[1,1],[-1,1]].map(q=>[...q,-1.6]),'#b99b62');
+      face([[-1,-1],[1,-1],[1,1],[-1,1]],'#f0deb0');face([[-.86,-.86],[.86,-.86],[.86,.86],[-.86,.86]],'#c5d48e');
+      p.oval(...at(-.42,-.3),4.6,2.1,'#6cb0b8');p.oval(...at(-.46,-.34),2.6,1,'#a6d6d2');
+      const trail=(a,b)=>{const m=at(...a),n=at(...b),l=Math.round(Math.abs(m[0]-n[0])+Math.abs(m[1]-n[1]));for(let k=0;k<=l;k++)if(k%4<2)p.dot(m[0]+(n[0]-m[0])*k/l,m[1]+(n[1]-m[1])*k/l,'#5b4426')};
+      trail([-.55,.62],[.25,.3]);trail([.25,.3],[.62,-.5]);
+      for(const q of [[-.55,.62],[.25,.3],[.62,-.5]]){const [x,y]=at(...q);p.oval(x,y,2.6,1.6,'#2c5a34');p.dot(x,y,'#fff6dc')}
+      // Curled ends, front left and back right.
+      const roll=(a,b)=>{const m=at(...a),n=at(...b);for(let k=0;k<=40;k++){const x=m[0]+(n[0]-m[0])*k/40,y=m[1]+(n[1]-m[1])*k/40;p.box(x-1,y-4,2,5,'#d9c08a')}
+        p.line(m[0],m[1]-4,n[0],n[1]-4,'#fff3cf');p.line(m[0],m[1],n[0],n[1],'#a98a52');const e=m[1]>n[1]?m:n;p.oval(e[0],e[1]-2,1.6,2.4,'#a98a52');p.dot(e[0],e[1]-2,'#f0deb0')};
+      roll([-1,-1],[1,-1]);roll([-1,1],[1,1]);
+    }
+    const result=p.canvas();swatches.set(kind,result);return result;
+  }
+
+  const routeTiles=new Set(['routeAdd','routeBend','landMore','planSheet']);
   function icon(ctx,kind,width=ctx.canvas.width,height=ctx.canvas.height) {
     if(!(width>0 && height>0))return;
-    const src=sprite(kind)?.canvas||toolTile(kind),s=Math.min(width/src.width,height/src.height);
+    const src=routeTiles.has(kind)?routeTile(kind):sprite(kind)?.canvas||toolTile(kind),s=Math.min(width/src.width,height/src.height);
     const w=Math.round(src.width*s),h=Math.round(src.height*s);
     const original=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;

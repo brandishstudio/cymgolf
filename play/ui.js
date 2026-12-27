@@ -61,6 +61,16 @@
     return Object.keys(A.tools).find(id=>kitOf(id)==='plant'&&A.toolAllowed(S.terrain,id))||'oak';
   }
   function brushButtons(){return '<div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div>'}
+  // Route a hole, as the same picture tiles as the other tabs.
+  function routeTiles(){
+    const next=G.nextLand(),built=S.holes.length;
+    const tile=(act,art,name,small,o={})=>'<button class="kit-tile route-tile'+(o.cls?' '+o.cls:'')+'" data-act="'+act+'"'+(o.off?' disabled':'')+' aria-label="'+name+', '+small+'" title="'+o.hint+'"><canvas width="80" height="50" data-art="'+art+'" aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+small+'</small></button>';
+    return '<div class="kit-scroller"><div class="kit-tools">'+
+      tile('new-hole','routeAdd','Add a hole',built>=G.MAX_HOLES?'All built':landFull()?'Needs land':cash(G.HOLE_COST),{cls:'add-hole',off:built>=G.MAX_HOLES,hint:'Place a tee and a flag. Your crew builds the hole.'})+
+      tile('choose-reroute','routeBend','Reroute a\u00a0hole','$350',{hint:'Move the tee and flag of a hole you already have.'})+
+      (next?tile('expand-land','landMore','Expand to '+next.size+'\u00a0holes',cash(next.cost),{hint:'Buy the land next door.'}):tile('expand-land','landMore','Expand land','All yours',{off:true,hint:'You own the whole property.'}))+
+      tile('property','planSheet','Property map',built+' of '+S.landSize+' holes',{hint:'See the whole property from above.'})+'</div></div>';
+  }
   function crewKit(){
     const counted=editor.kit==='shape'||editor.kit==='route'?new Set():new Set(window.FairCourseScore.attractions(G).items.filter(i=>i.counts).map(i=>i.kind));
     const kit=editor.kit||'shape',armed=editor.armed&&!editor.pan;
@@ -70,7 +80,7 @@
       // Pick which hole to reroute, with the property map open so the numbers match.
       body='<div class="kit-route kit-pick"><b>Which hole? <small>$350</small></b>'+S.holes.map((h,i)=>{const closed=G.disasters.book.active?.hole===h.id;return '<button class="secondary pick-hole" data-redo-pick="'+i+'" '+(closed?'disabled title="Repair this hole first"':'')+' aria-label="Reroute hole '+h.id+', '+safe(h.name)+'">'+h.id+'</button>'}).join('')+'<button class="secondary" data-act="cancel-pick">Cancel</button></div>';
     }else if(kit==='route'){
-      body='<div class="kit-route">'+addHoleButton()+'<button class="secondary" data-act="choose-reroute">'+ico('flag')+'<span>Reroute a hole</span><small>$350</small></button>'+landButton()+'<button class="secondary" data-act="property">'+ico('map')+'<span>Property map</span></button></div>';
+      body=routeTiles();
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
