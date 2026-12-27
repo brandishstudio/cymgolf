@@ -217,6 +217,8 @@ Links holes by hand (same branch, Brent: no equipment on the Irish Links, the na
 
 Casino in the rating list (same branch): `extrasHtml` in `course-score.js` adds a `.re-casino` row to Facilities with a description and the current step. It earns money, not points (beside the clubhouse costs 2), so its badge is a star, not a number, and "of 28" is unchanged.
 
+Tour card (December 27, 2026, on `preview/tour-card`, Brent: Back was unreadable): it had stayed cream after the tycoon change; now teal at the end of `crew.css`. `/tmp/tc.py` walks the tour, kit, menu, clubhouse and scorecard at both widths and lists any text under 3:1 contrast. Same branch: the land tile and property map button say Purchase more land (it read like a hole count to Brent); the hole room is in the hover text and the offer.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.

@@ -68,7 +68,7 @@
     return '<div class="kit-scroller"><div class="kit-tools">'+
       tile('new-hole','routeAdd','Add a hole',built>=G.MAX_HOLES?'All built':landFull()?'Needs land':cash(G.HOLE_COST),{cls:'add-hole',off:built>=G.MAX_HOLES,hint:'Place a tee and a flag. Your crew builds the hole.'})+
       tile('choose-reroute','routeBend','Reroute a\u00a0hole','$350',{hint:'Move the tee and flag of a hole you already have.'})+
-      (next?tile('expand-land','landMore','Expand to '+next.size+'\u00a0holes',cash(next.cost),{hint:'Buy the land next door.'}):tile('expand-land','landMore','Expand land','All yours',{off:true,hint:'You own the whole property.'}))+
+      (next?tile('expand-land','landMore','Purchase more\u00a0land',cash(next.cost),{hint:'Buy the land next door. It gives you room for up to '+next.size+' holes.'}):tile('expand-land','landMore','Purchase more\u00a0land','All yours',{off:true,hint:'You own the whole property.'}))+
       tile('property','planSheet','Property map',built+' of '+S.landSize+' holes',{hint:'See the whole property from above.'})+'</div></div>';
   }
   function crewKit(){
@@ -159,7 +159,7 @@
   function landButton(){
     const next=G.nextLand();
     if(!next)return '<div class="land-open">'+ico('map')+'<span>Full property open</span><small>'+A.estates[36].width+' × '+A.estates[36].height+' tiles</small></div>';
-    return '<button class="expand-land" data-act="expand-land">'+ico('map')+'<span>Expand land to '+next.size+' holes</span><small>'+cash(next.cost)+'</small></button>';
+    return '<button class="expand-land" data-act="expand-land">'+ico('map')+'<span>Purchase more land</span><small>'+cash(next.cost)+'</small></button>';
   }
   function propertyPanel(){
     const name=S.landSize>18?S.landSize+'-hole grounds':S.landSize===18?'Full 18-hole grounds':S.landSize===13?'13-hole grounds':'Front nine grounds';

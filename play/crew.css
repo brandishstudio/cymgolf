@@ -811,3 +811,10 @@ body.building .gb-bubble{display:none!important}
 @media(min-width:701px){body.crew .kit-scroller{align-self:flex-start}}
 .kit-tile.route-tile strong{max-width:70px}
 .rating-extras li.re-casino{grid-column:1/-1}.re-casino .re-step{color:#ffe88a}
+/* The tour card, in the club teal like the rest of the windows. */
+.tour-card{background:var(--w);color:#fff;border:1px solid #14100c;box-shadow:var(--up),4px 4px 0 #0006}
+.tour-card h2{color:#ffe88a}
+.tour-count{color:var(--wt)}
+.tour-skip{color:#fff}
+.tour-back{background:var(--wu);border:1px solid #14100c;box-shadow:var(--up);color:#fff;min-height:38px}
+.tour-back:active{box-shadow:var(--down)}
