@@ -18,7 +18,7 @@
     'Drag with the right mouse button to move across the property. On a touchscreen, slide two fingers together.',
     'Choose your power before you swing. Strike anywhere in the green zone for straight contact.',
     'Golfers eat at the clubhouse before they tee off, so nobody gets hungry until the back nine. One or two huts around the turn and later holes is plenty.',
-    'At nine holes, click club funds to open a pro shop or grill. The tournament desk shows how many entries you need to break even.',
+    'Your first business can open at five holes. Click club funds to set its price. At nine, the tournament desk shows how many entries you need to break even.',
     'A higher green fee earns more per visit, but fewer golfers will line up.',
     'Use the grid to line up a path. Click and drag to lay several tiles at once.',
     'The scorecard keeps your best score on every hole. Willow bend is waiting.',
@@ -425,6 +425,10 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
+  // What the new hole did for the green fee, on clubs whose fee grows with the course.
+  function feeLine(f){return !f||f.to===f.from?'':f.moved?' Your green fee goes up to '+cash(f.to)+'.':' Golfers would now pay about '+cash(f.to)+'. Your green fee is '+cash(f.fee)+'.'}
+  const MORE=()=>S.feeGrows?'Next up: keep building toward nine holes. Golfers pay a little more with each one.':'Next up: keep building toward nine holes.';
+  const goingRate=()=>G.growing()?'<p class="fair-fee">Golfers expect to pay about '+cash(G.fairFee())+' for '+S.holes.length+' holes. Each new hole up to nine raises that.</p>':'';
   // One hole, one charge: the classic flow commits on the flag tap, the grounds-crew flow on Confirm route.
   function commitHole(pt){
     const guided=guideActive();
@@ -432,12 +436,12 @@
     const redo=editor.redo>=0?S.holes[editor.redo]:null,prior=window.FairSite?.before(G);
     const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
     if(result.error){sound('error');if(crew()&&editor.hole){editor.routeMsg=result.error;update()}else notify(result.error);return false}
-    const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+(result.award?' Club award +'+cash(result.award)+'.':'');
+    const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+feeLine(result.fee)+(result.award?' Club award +'+cash(result.award)+'.':'');
       if(guided){S.guideDone=true;G.save();guideSync()}
       // The hole is already built and paid for; the crew plays over it, then the news comes out.
       buildSite(result.h,redo,prior,()=>{
       // The first hole's news is on its own card (openOpening), so it isn't announced twice.
-      if(G.celebrationNow()?.id==='hole4'){openingTip=(result.award?'Club award +'+cash(result.award)+'. ':'')+'Next up: keep building toward nine holes. Each new hole brings more golfers.';setTip('Hole '+result.h.id+' is ready.');update()}
+      if(G.celebrationNow()?.id==='hole4'){openingTip=(result.award?'Club award +'+cash(result.award)+'. ':'')+MORE();setTip('Hole '+result.h.id+' is ready.');update()}
       else if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
       });
@@ -501,7 +505,7 @@
     if(!on)guideLast='';
     // The goal stays on hole 4 until its opening card is answered, not just until the route is confirmed.
     const opening=S.holes.length===4&&G.celebrationNow()?.id==='hole4';
-    window.FairCrew?.gus?.goal?.(on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you unlock club businesses like the pro shop and grill.':null,opening);
+    window.FairCrew?.gus?.goal?.(on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you can host tournaments. Your first business can open at five.':null,opening);
   }
   function skipGuide(){S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
   function guideFinish(h){
@@ -509,7 +513,7 @@
     const card=document.createElement('div');card.className='guide-done';card.setAttribute('role','status');
     card.innerHTML='<b>Hole '+h.id+' is open!</b><span>'+h.yards+' yd, par '+h.par+(h.dogleg?', dogleg '+h.dogleg:'')+'.</span>';
     document.body.append(card);window.FairCrew?.gus?.hold?.(5000);
-    setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),400);setTip('Next up: keep building toward nine holes. Each new hole brings more golfers.')},5000);
+    setTimeout(()=>{card.classList.add('out');setTimeout(()=>card.remove(),400);setTip(MORE())},5000);
   }
   // Secondary controls get one line from Gus the first time a new owner uses them.
   function firstUse(key,text){if(S.guideDone===undefined)return;S.seen=S.seen||{};if(S.seen[key])return;S.seen[key]=1;G.save();setTip(text)}
@@ -781,10 +785,10 @@
     const priv=S.charter?.mode==='private';
     const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+window.FairBoard.html(String(v),false)+'</dd></div>';
     const fee=priv?'<button class="primary navy full" data-dialog="operations">Manage membership</button>':
-      '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'"><button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
+      '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'">'+goingRate()+'<button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
     const entry=(id,t,d)=>'<button class="cc-entry" data-dialog="'+id+'"><b>'+t+'</b><small>'+d+'</small><i aria-hidden="true">›</i></button>';
     const nine=S.holes.length>=9;
-    const soon=!nine&&window.FairMilestone?'<details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.unlocksFor(S.terrain).map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
+    const soon=!nine&&window.FairMilestone?'<p class="cc-next">'+(S.holes.length<5?'<b>At five holes:</b> your first business.':S.holes.length<6?'<b>At six holes:</b> your first tee sponsor.':S.holes.length<7?'<b>At seven holes:</b> a second business.':'<b>At nine holes:</b> tournaments, your course rating and more.')+'</p><details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.unlocksFor(S.terrain).map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
     modal('club','Clubhouse','club',clubTabs('today')+'<div class="cc-today"><h3>Today <small>Day '+S.day+'</small></h3><dl class="cc-rows">'+
       row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+row(priv?'Member dues':'Green fee',cash(priv?S.charter.dues:S.fee))+'</dl>'+fee+
       '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
@@ -1042,7 +1046,25 @@
   }
   const mcDlg=document.querySelector('#moment-card');let toastBusy=false;
   function openMomentCard(data,preview=false){
-    window.FairMoments.card(mcDlg,{...data,preview},()=>{if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();update()});
+    const extra={},B=G.club;
+    if(data.id==='firstBusiness'){
+      const o=(id,label,note)=>({id,label,price:cash(B.outlets[id].setup),off:S.cash<B.outlets[id].setup,note});
+      extra.both=S.holes.length>=7;
+      extra.choices=[o('shop','Pro shop','Balls and gloves at check-in. Cheaper to open.'),o('grill','Clubhouse grill','Breakfast now. At nine holes it can send lunch out by drone.')];
+    }
+    if(data.id==='firstSponsor'){
+      // The tee that pays best, asked now so the offer matches today's course.
+      const best=S.holes.filter(h=>!B.sponsorAt(h.id)).map(h=>({h,deal:B.sponsorOffer(h)})).sort((a,b)=>b.deal.fee-a.deal.fee)[0];
+      if(best)Object.assign(extra,{sponsor:best.deal.name,fee:cash(best.deal.fee),hole:best.h.id,accept:'Sign for '+cash(best.deal.fee)});
+    }
+    window.FairMoments.card(mcDlg,{...data,...extra,preview},pick=>{
+      if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();
+      if(pick&&!preview){
+        const r=data.id==='firstBusiness'?B.openOutlet(pick):B.signSponsor(extra.hole);
+        if(r.ok){sound('award');const m=data.id==='firstBusiness'?B.outletName(pick)+' is open for business. Set its price in Club operations.':extra.sponsor+' signed for hole '+extra.hole+'. '+extra.fee+' is in your club funds.';notify(m);setTip(m)}
+        else{sound('error');notify(r.error)}
+      }
+      update()});
   }
   let msData=null;
   function previewData(id){

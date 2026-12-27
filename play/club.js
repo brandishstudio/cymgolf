@@ -40,6 +40,14 @@
     let routeRevision=-1;
     const unlocked=()=>s.holes.length>=9;
     const lockMessage='Open nine holes to unlock club business.';
+    // Before nine holes a club can already open the pro shop or the grill: one of them at five holes, the
+    // other at seven. Everything else waits for nine. book.firstBusiness is the one picked first.
+    const EARLY=['shop','grill'],FIRST=5,SECOND=7,SPONSOR=6;
+    const outletOpen=id=>unlocked()||(EARLY.includes(id)&&s.holes.length>=FIRST&&(s.holes.length>=SECOND||!book.firstBusiness||book.firstBusiness===id));
+    const outletLock=id=>!EARLY.includes(id)?'Opens at nine holes':s.holes.length>=FIRST?'Opens at seven holes':'Opens at five holes';
+    // One tee sign at a time from six holes, for about a third of the nine-hole fee.
+    const sponsorsOpen=()=>unlocked()||s.holes.length>=SPONSOR;
+    const sponsorFree=()=>unlocked()||!s.holes.some(h=>sponsorAt(h.id));
     function persist(){api.touch();api.save()}
     function receipt(amount,source){book.today[source]+=amount}
     function outletBlock(id){
@@ -62,12 +70,13 @@
       return deal&&s.day<deal.until?deal:null;
     }
     function sponsorOffer(hole){
-      const traffic=api.holeTraffic(hole.id);
+      const traffic=api.holeTraffic(hole.id),full=400+Math.min(400,traffic*25)+Math.round(hole.yards/25)*10;
       return {name:sponsorNames[(hole.id+s.day)%sponsorNames.length],
-        fee:400+Math.min(400,traffic*25)+Math.round(hole.yards/25)*10,until:s.day+7};
+        fee:unlocked()?full:Math.round(full/30)*10,until:s.day+7};
     }
     function signSponsor(id){
-      if(!unlocked())return {error:lockMessage};
+      if(!sponsorsOpen())return {error:'Tee sponsors come calling at six holes.'};
+      if(!sponsorFree())return {error:'One sponsor at a time until you open nine holes.'};
       const hole=s.holes.find(h=>h.id===id);
       if(!hole||sponsorAt(id))return {error:'That tee is unavailable for sponsorship.'};
       const deal=sponsorOffer(hole);
@@ -77,32 +86,31 @@
       persist();return {ok:true};
     }
     function openOutlet(id){
-      if(!unlocked())return {error:lockMessage};
+      if(!outletOpen(id))return {error:outletLock(id)+'.'};
       const cfg=outlets[id],o=book.outlets[id];
       if(id==='rental'&&links())return {error:'The links is walked. Hire caddies instead.'};
       if(cfg.links&&!links())return {error:'Caddies are only offered on the Irish Links.'};
       const blocked=outletBlock(id);if(blocked)return {error:blocked};
       if(!Object.hasOwn(outlets,id)||o.owned)return {error:'This facility is already open or unavailable.'};
       if(s.cash<cfg.setup)return {error:'Opening the '+outletName(id).toLowerCase()+' costs '+api.money(cfg.setup)+'.'};
+      if(!unlocked()&&!book.firstBusiness)book.firstBusiness=id;
       api.spend(cfg.setup);o.owned=true;o.trading=true;o.staffDay=s.day;
       api.note('Clubhouse',outletName(id)+' opened for business.');persist();return {ok:true};
     }
     function setPrice(id,price){
-      const o=book.outlets[id];if(!unlocked()||!o?.owned||!outlets[id].prices.includes(price))return false;
+      const o=book.outlets[id];if(!outletOpen(id)||!o?.owned||!outlets[id].prices.includes(price))return false;
       o.price=price;persist();return true;
     }
     function setTrading(id,trading){
-      const o=book.outlets[id];if(!unlocked()||!o?.owned||o.trading===trading||(trading&&outletBlock(id)))return false;
+      const o=book.outlets[id];if(!outletOpen(id)||!o?.owned||o.trading===trading||(trading&&outletBlock(id)))return false;
       o.trading=trading;if(trading)o.staffDay=s.day;persist();return true;
     }
     function wages(){
-      if(!unlocked())return 0;
       let sum=0;
       for(const [id,o] of Object.entries(book.outlets))if(o.staffDay===s.day)sum+=outlets[id].wages;
       return sum;
     }
     function closeDay(){
-      if(!unlocked())return;
       for(const [id,o] of Object.entries(book.outlets))if(o.staffDay===s.day)o.wagesPaid+=outlets[id].wages;
     }
     function startDay(){
@@ -112,7 +120,7 @@
       for(const o of Object.values(book.outlets)){o.todayUnits=0;if(o.trading)o.staffDay=s.day}
     }
     function trySale(id,g,chance,seed){
-      const o=book.outlets[id],cfg=outlets[id];if(!unlocked()||!o.trading||outletBlock(id))return false;
+      const o=book.outlets[id],cfg=outlets[id];if(!outletOpen(id)||!o.trading||outletBlock(id))return false;
       const priceEffect=(o.price/(cfg.prices[1]??cfg.prices[0])-1)*(id==='shop'?.70:.82);
       // Golfers who took cash from the ATM today spend a little more freely.
       const cashBoost=id!=='atm'&&g.atmDay===s.day?.10:0;
@@ -126,6 +134,8 @@
       if(trySale('atm',g,[.24,.30,.20][api.profileIndex(g)],211))g.atmDay=s.day;
       const interest=[.43,.38,.61][api.profileIndex(g)];
       if(trySale('shop',g,interest+(g.eventId ? .10 : 0),47))g.shopBought=true;
+      // Breakfast before the round, while the course is too short to bring many golfers back for lunch.
+      if(!unlocked())trySale('grill',g,.44,61);
       if(links()){
         if(book.outlets.caddie.trading&&activeCaddies()<outlets.caddie.capacity&&trySale('caddie',g,[.42,.30,.58][api.profileIndex(g)]+(g.eventId?.12:0),223))g.caddie=true;
       }else if(book.outlets.rental.trading&&activeRentals()<outlets.rental.capacity){
@@ -297,7 +307,7 @@
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }
-    return {book,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
+    return {book,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

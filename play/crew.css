@@ -792,3 +792,10 @@ body.m-layout .m-head .tiles.long{font-size:12px!important}
 body.crew .site-chip{bottom:auto;top:62px;left:var(--gus-left,250px);transform:none}
 body.building .gb-bubble{display:none!important}
 @media(max-width:700px){body.crew .site-chip{top:66px;left:8px;right:8px;justify-content:space-between}.site-chip span{flex:1;min-width:0}body.crew.building #message-preview{top:116px}}
+/* First business and first sponsor cards */
+.mc-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.moment-card .mc-choice{min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
+.mc-choice b{font:400 17px/1.05 var(--pixel);color:#fff}.mc-choice span{color:#ffe88a;font-size:15px}.mc-choice small{font-size:12.5px;line-height:1.25;color:var(--wt)}
+.moment-card .mc-choice:hover:not(:disabled){background-color:var(--w)}.mc-choice:disabled{opacity:.5;cursor:default}
+.moment-card .mc-body>button+button{margin-left:10px}
+.fair-fee,.cc-next{margin:4px 0;color:var(--wt)}.fair-fee{color:#ffe88a}

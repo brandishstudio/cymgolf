@@ -13,7 +13,7 @@
     { el: '.crew-plate', title: 'This is your club', text: 'Tap your crest any time for the Clubhouse, your Scorecard and messages.' },
     { rect: mapRect, title: 'Your course', text: 'Drag to look around. Use + and − to zoom. Tap a golfer or a hole to see how it\u2019s going.' },
     { el: '.crew-dock #main-panel', title: 'The grounds kit', text: 'Shape land, plant and place facilities. Pick a tool, then tap or drag on the map. Done puts it away.' },
-    { el: '.kit-cat.route', title: 'Add holes here', text: 'Route a hole: tap a tee, then a green, then confirm. More holes bring more golfers.' },
+    { el: '.kit-cat.route', title: 'Add holes here', text: 'Route a hole: tap a tee, then a green, then confirm. Golfers pay more to play a longer course.' },
     { el: '.crew-top .metrics', title: 'Money and golfers', text: 'Golfers pay a green fee when they arrive. Keep an eye on your funds before big builds.' },
     { el: '.crew-top .transport', title: 'The clock', text: 'Days run from 8 AM to 6 PM. Pause or speed up any time.' },
     { el: '.play-cta', title: 'Play it yourself', text: 'Take a swing on your own course whenever you like.' },

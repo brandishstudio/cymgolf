@@ -114,7 +114,7 @@
   function businesses(G){
     const B=G.club,money=G.money,rows=Object.entries(B.outlets).filter(([id])=>B.book.outlets[id].owned)
       .map(([id,cfg])=>({label:B.outletName?B.outletName(id):cfg.name,value:Math.round(B.netToDate(id))})).sort((a,b)=>b.value-a.value);
-    if(!rows.length)return empty('Your businesses','Lifetime profit or loss',B.unlocked()?'Open a business below and its profit or loss will show up here.':'Businesses open at nine holes.');
+    if(!rows.length)return empty('Your businesses','Lifetime profit or loss',B.outletOpen('shop')?'Open a business below and its profit or loss will show up here.':'Your first business can open at five holes.');
     rows.forEach(r=>r.tip=r.label+' · '+(r.value>=0?'up ':'down ')+money(Math.abs(r.value))+' after fit-out, supplies and staffing');
     const paid=rows.filter(r=>r.value>=0).length;
     return frame('Your businesses','Lifetime profit or loss · '+paid+' of '+rows.length+' paid off',horizontal(rows,{diverging:true}),

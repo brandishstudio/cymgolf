@@ -8,7 +8,7 @@
     const span=(id,value)=>/^club-(cash|income|upkeep)$/.test(id)?'<b id="'+id+'" class="tiles money" data-tiles="'+safe(value)+'">'+[...String(value)].map(c=>'<i'+(/[.,]/.test(c)?' class="thin"':'')+'>'+c+'</i>').join('')+'</b>':'<b id="'+id+'">'+safe(value)+'</b>';
     function facility(id){
       const cfg=B.outlets[id],o=book.outlets[id],name=B.outletName?B.outletName(id):cfg.name,desc=B.outletDescription?B.outletDescription(id):cfg.description;
-      if(!B.unlocked())return '<article class="facility"><h3>'+name+'</h3><p>'+desc+'</p><b>Opens at nine holes · '+s.holes.length+'/9</b></article>';
+      if(!B.outletOpen(id))return '<article class="facility"><h3>'+name+'</h3><p>'+desc+'</p><b>'+B.outletLock(id)+' · '+s.holes.length+' open</b></article>';
       const blocked=B.outletBlock(id);
       if(blocked)return '<article class="facility"><h3>'+name+'</h3><p>'+desc+'</p><b>'+blocked+'</b></article>';
       const head='<header><span class="retail-icon">'+ico(cfg.icon)+'</span><div><h3>'+name+'</h3><small>'+(o.owned?(o.trading?'Open today':'Service paused'):'Available to open')+'</small></div></header>';
@@ -27,11 +27,12 @@
       return (last?'<p>Last day closed at '+cash(last.income-last.expenses)+' net.</p>':'')+(entries||'<p>Club updates appear here as the day progresses.</p>');
     }
     function sponsorRows(){
-      if(!B.unlocked())return '<p>Open nine holes to offer tee sponsorships.</p>';
+      if(!B.sponsorsOpen())return '<p>Your first tee sponsor comes calling at six holes.</p>';
+      const free=B.sponsorFree();
       return '<div class="facility-grid">'+s.holes.map(hole=>{
         const active=B.sponsorAt(hole.id),deal=active||B.sponsorOffer(hole);
         return '<article class="facility"><h4>Hole '+hole.id+' · '+safe(hole.name)+'</h4><p>'+safe(deal.name)+' · '+cash(deal.fee)+'</p>'+
-          (active?'<p>Active through day '+(deal.until-1)+'</p>':'<button class="secondary" data-sponsor="'+hole.id+'">Accept seven-day deal</button>')+'</article>';
+          (active?'<p>Active through day '+(deal.until-1)+'</p>':!free?'<p>One sponsor at a time until nine holes</p>':'<button class="secondary" data-sponsor="'+hole.id+'">Accept seven-day deal</button>')+'</article>';
       }).join('')+'</div>';
     }
     // The superintendent keeps the course in shape while the owner is away.
@@ -100,7 +101,7 @@
         if(a.campaign)return '<p><b>'+a.name+'</b> · '+(status.owned?'Built':'The stretch goal')+'<br>'+(status.owned?'See the Casino section of the Clubhouse':status.next)+'.</p>';
         return '<p><b>'+a.name+'</b> · '+(status.owned?'Built':status.unlocked?'Available in Scenery':'Locked')+'<br>'+status.progress+'<br>Build '+cash(a.cost)+' · Upkeep '+cash(a.upkeep)+'/day · '+(a.venue?(a.capacity?'Up to '+a.most+'/day':a.most):'Up to '+cash(a.capacity*a.rate)+'/day gross')+'</p>';
       }).join('')+'</div></section>';
-      const fees=s.charter?.mode==='private'?'<section class="green-fees"><h3>Private membership</h3><p><b>'+s.charter.members+'</b> members pay '+cash(s.charter.dues)+' each per game day. Collected today '+cash(book.today.dues)+'.</p><p>Foursomes tee off on a seven-minute schedule when there’s room. Membership adjusts daily with the club rating. Private service adds $120 to daily upkeep. Members expect better scenery and cart paths.</p></section>':'<section class="green-fees"><h3>Green fee</h3><p>Every seven minutes, up to four golfers can book a tee time. Higher green fees can mean fewer seats sold.</p><div class="fee-line"><label><span class="field-row"><span>Per golfer</span><span id="fee-value">'+cash(s.fee)+'</span></span><input id="fee" type="range" min="8" max="100" step="1" value="'+s.fee+'" aria-label="Green fee per golfer"></label><button class="secondary" data-dialog="fee">Set fee</button></div><p id="fee-response" aria-live="polite"></p></section>';
+      const fees=s.charter?.mode==='private'?'<section class="green-fees"><h3>Private membership</h3><p><b>'+s.charter.members+'</b> members pay '+cash(s.charter.dues)+' each per game day. Collected today '+cash(book.today.dues)+'.</p><p>Foursomes tee off on a seven-minute schedule when there’s room. Membership adjusts daily with the club rating. Private service adds $120 to daily upkeep. Members expect better scenery and cart paths.</p></section>':'<section class="green-fees"><h3>Green fee</h3><p>Every seven minutes, up to four golfers can book a tee time. Higher green fees can mean fewer seats sold.</p>'+(G.growing()?'<p class="fair-fee">Golfers expect to pay about '+cash(G.fairFee())+' for '+s.holes.length+' holes. Each new hole up to nine raises that.</p>':'')+'<div class="fee-line"><label><span class="field-row"><span>Per golfer</span><span id="fee-value">'+cash(s.fee)+'</span></span><input id="fee" type="range" min="8" max="100" step="1" value="'+s.fee+'" aria-label="Green fee per golfer"></label><button class="secondary" data-dialog="fee">Set fee</button></div><p id="fee-response" aria-live="polite"></p></section>';
       const ledger='<section class="receipts"><h3>Today’s takings</h3><dl>'+Object.entries(B.receiptNames).filter(([k])=>!(B.links()&&k==='rental'&&!book.outlets.rental.owned)).map(([k])=>'<div><dt>'+B.receiptLabel(k)+'</dt><dd id="receipt-'+k+'">'+cash(book.today[k])+'</dd></div>').join('')+'</dl><small>Other income includes awards, refunds and earlier unitemized receipts.</small><p>Disaster repairs today '+span('disaster-expenses',cash(s.disasterRepairExpenses||0))+'</p></section>';
       return '<div class="ops-heading"><h3>'+ (s.charter?.mode==='private'?'Private club':s.charter?.mode==='public'?'Public course':'Club operations')+'</h3><span>Day <b id="club-day">'+s.day+'</b> · <b id="club-visits">'+s.visits+'</b> visits today</span></div>'+
         '<div class="dialog-stats"><div class="dialog-stat"><small>Club funds</small>'+span('club-cash',cash(s.cash))+'</div><div class="dialog-stat"><small>Today’s income</small>'+span('club-income',cash(s.income))+'</div><div class="dialog-stat"><small>Daily upkeep</small>'+span('club-upkeep',cash(G.upkeep()))+'</div></div>'+repairs()+window.FairOpsCharts.render(G)+

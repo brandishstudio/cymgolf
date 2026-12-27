@@ -4,9 +4,9 @@
   'use strict';
   const UNLOCKS=[
     ['trophy','Public course or private club','Up next: keep welcoming paying visitors, or go private with member dues. You’ll choose right after this.'],
-    ['funds','Club businesses','Open a pro shop, clubhouse grill, beverage cart, cart rentals, resident pro, drone delivery or an ATM from Club operations.'],
+    ['funds','Club businesses','The beverage cart, cart rentals, resident pro, drone delivery and an ATM join the pro shop and grill in Club operations.'],
     ['trophy','Tournaments','Host events from the Clubhouse. The tournament desk shows how many entries you need to break even.'],
-    ['flag','Tee sponsorships','Local businesses can sponsor your tee boxes for steady income.'],
+    ['flag','Tee sponsorships','Every tee can have its own sponsor now, and each one pays more.'],
     ['guests','Course marshal','Hire a marshal to keep groups moving and pace of play healthy.'],
     ['rating','Your course rating','Your official rating starts now, at 50 or lower. It climbs as you add holes and stay open.'],
     ['keeper','Community requests','Invitations arrive by club text. The local school is first in line.'],
@@ -32,7 +32,7 @@
     return '<span class="mc-tag">Grand opening</span><h2 id="op-heading">Hole '+(d.hole||4)+' is open!</h2>'+
       '<p>'+(d.yards?'<b>'+d.yards.toLocaleString('en-US')+'</b> yards · par '+(d.par||4)+'. ':'')+'Want to see how it plays?</p>'+
       '<div class="ms-pips" role="img" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
-      '<p>At nine holes you unlock businesses, tournaments, sponsors and your course rating.</p>'+
+      '<p>'+(d.fee?'Your green fee goes up to '+G.money(d.fee)+'. ':'')+'Your first business can open at five holes.</p>'+
       '<div class="op-actions"><button class="primary" data-milestone="play">Play hole '+(d.hole||4)+'</button><button class="secondary" data-milestone="close">Keep building</button></div>';
   }
   // Other milestone screens share the nine-hole layout: the full 18 and a perfect rating.

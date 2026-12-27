@@ -5,6 +5,13 @@
   const yd = n => Math.round(n || 0).toLocaleString('en-US');
   const scoreWord = (strokes, par) => ({ '-3': 'Albatross', '-2': 'Eagle' })[strokes - par] || (strokes - par < -3 ? 'Condor' : 'Eagle');
   const DEFS = {
+    firstBusiness: { tag: 'Five holes open', title: () => 'Open your first business',
+      line: d => d.both ? 'Pick one to start with. The other can open any time, in Club operations.' : 'You have room for one now. The other can open at seven holes.', button: 'Decide later' },
+    firstSponsor: { tag: 'Six holes open', title: d => esc(d.sponsor || 'A local business') + ' wants a sign',
+      line: d => 'They’ll pay ' + esc(d.fee || '$300') + ' to put their name on hole ' + (d.hole || 1) + '’s tee for seven days.', button: 'Not now' },
+    secondBusiness: { title: () => 'Room for more business', line: d => d.both ? 'The pro shop and the grill can both open now, in Club operations.' : (d.first === 'grill' ? 'The pro shop' : 'The clubhouse grill') + ' can open now, in Club operations.' },
+    eightHoles: { tag: 'Eight holes open', title: () => 'One more hole to go',
+      line: () => 'Nine holes brings your course rating, tournaments, a sponsor for every tee and the choice between a public course and a private club.', button: 'Let’s finish it' },
     thirteen: { tag: 'Thirteen holes', title: () => 'Thirteen holes and growing',
       line: d => 'Your course now runs ' + yd(d.yards) + ' yards. Five more and you have a full 18.', button: 'Keep building' },
     twentyseven: { tag: 'Second course', title: () => 'Your second course is open!',
@@ -27,7 +34,7 @@
     firstRepair: { title: () => 'Back in business', line: d => 'Your first disaster is fully repaired' + (d.hole ? ' on hole ' + d.hole : '') + '. The crew earned a long lunch.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.
@@ -104,9 +111,12 @@
   function card(dialog, data, onClose) {
     const def = DEFS[data.id]; if (!def) return onClose();
     dialog.innerHTML = '<div class="mc-art"><canvas aria-hidden="true"></canvas></div><div class="mc-body"><div class="mc-tag">' + def.tag + (data.preview ? ' · Preview' : '') + '</div>' +
-      '<h2 id="mc-heading">' + def.title(data) + '</h2><p>' + def.line(data) + '</p><button class="primary" data-moment="close">' + def.button + '</button></div>';
+      '<h2 id="mc-heading">' + def.title(data) + '</h2><p>' + def.line(data) + '</p>' +
+      (data.choices ? '<div class="mc-choices">' + data.choices.map(o => '<button class="mc-choice" data-pick="' + o.id + '"' + (o.off ? ' disabled' : '') + '><b>' + esc(o.label) + '</b><span>' + esc(o.price) + '</span><small>' + esc(o.note) + '</small></button>').join('') + '</div>' : '') +
+      '<button class="' + (data.choices || data.accept ? 'secondary' : 'primary') + '" data-moment="close">' + def.button + '</button>' + (data.accept ? '<button class="primary" data-pick="yes">' + esc(data.accept) + '</button>' : '') + '</div>';
     const stop = run(dialog.querySelector('canvas'), ICON[data.id], 96, 48, data);
     dialog.querySelector('[data-moment="close"]').onclick = () => { stop(); dialog.close(); onClose() };
+    for (const b of dialog.querySelectorAll('[data-pick]')) b.onclick = () => { stop(); dialog.close(); onClose(b.dataset.pick) };
     dialog.oncancel = e => { e.preventDefault(); stop(); dialog.close(); onClose() };
     if (!dialog.open) dialog.showModal();
   }
@@ -127,5 +137,5 @@
     return close;
   }
   const showing = () => !!toastEl;
-  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, ace: 1 })[id] ? 'card' : 'toast' });
+  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, ace: 1 })[id] ? 'card' : 'toast' });
 })();
