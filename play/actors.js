@@ -392,8 +392,9 @@
   function guestBackswing(u,club){
     if(club==='putter')return impact*u;
     if(u<.55)return top*smooth(u/.55);
-    if(u<.82)return top+.02*(u-.55)/.27;
-    const k=(u-.82)/.18;return mix(top+.02,impact,k*k);
+    // Hold with the shaft level; the change of direction belongs to the downswing.
+    if(u<.82)return top+.006*(u-.55)/.27;
+    const k=(u-.82)/.18;return mix(top+.006,impact,k*k);
   }
   function backswing(elapsed,club){
     const t=clamp(elapsed/(club==='putter'?320:530));return top*t*t*(3-2*t);

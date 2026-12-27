@@ -8,6 +8,7 @@
   let image, pixels, allocated=0;
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>t*t*(3-2*t);
   const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
   const offset=(p,x,y,z)=>[p[0]+x,p[1]+y,p[2]+z];
   const turn=(p,f,s,z,yaw)=>[p[0]+f*Math.cos(yaw)-s*Math.sin(yaw),p[1]+f*Math.sin(yaw)+s*Math.cos(yaw),p[2]+z];
@@ -144,40 +145,56 @@
     m.jacket(toe,[1.27,.70],yaw,offset(toe,0,0,.42),[1.27,.71],yaw,sole);
     m.jacket(offset(toe,0,0,.40),[1.21,.70],yaw,turn(toe,-.28,0,.99,yaw),[.73,.52],yaw,shoe);
   }
-  // Keys specify the grip, shaft direction, chest turn, weight shift and trail heel.
-  // The impact key has the shaft vector exactly on the ball for each club.
+  // A tour swing, key by key. Model axes: f toward the target, s toward the ball, z up; a yaw of 1.57
+  // faces the ball. Turn and tilt follow published motion-capture numbers for a tour driver swing: at the
+  // top the shoulders have turned about 115 degrees and the hips about 42, with the shaft level and pointing
+  // at the target; through impact the hips lead, open about 50 degrees, and the upper body stays behind the ball.
+  // g grip, v shaft direction (null for the ones that meet the ball), le and te elbow bends (lead, trail).
   const fullSwing=[
-    [0,    .35,3.10,6.80,   0,.56,-.83,    1.54,0,0],
-    [.13,-1.06,3.30,7.18,  -.79,.39,-.48,  1.78,-.18,0],
-    [.27,-2.90,2.20,10.65, -.78,.04,.64,   2.20,-.44,0],
-    [.40,-3.30,.82,14.38,   .74,-.20,.65,  2.60,-.57,0],
-    [.46,-2.83,2.02,11.82, -.39,.12,.91,   2.12,-.16,.03],
-    [.505,-1.76,3.14,9.18, -.94,.29,.14,   1.68,.18,.13],
-    [.56, .35,3.10,6.80,    0,.56,-.83,    1.17,.46,.28],
-    [.64,2.31,3.36,8.10,    .90,.40,-.15,   .84,.65,.43],
-    [.74,3.40,2.48,11.73,   .70,.01,.72,    .55,.85,.73],
-    [.87,2.42,.10,14.76,   -.55,-.42,.72,   .27,.95,1],
-    [1,  1.98,-.70,14.26,  -.85,-.40,.32,   .17,.95,1]
+    {t:0,   g:null,             v:null,             hip:1.57,chest:1.54,shift:0,   lean:.30, dip:-.22,heel:0,  le:[.15,.40,-.19],te:[-.55,.35,-.50]},
+    {t:.10, g:[-1.15,3.45,7.05],v:[-.86,.33,-.38],  hip:1.70,chest:2.00,shift:-.16,lean:.30, dip:.10, heel:0,  le:[.12,.35,-.15],te:[-.60,.25,-.55]},
+    {t:.20, g:[-3.05,2.70,9.55],v:[-.42,-.06,.90],  hip:1.95,chest:2.70,shift:-.34,lean:.34, dip:.45, heel:0,  le:[.05,.25,-.05],te:[-.75,-.10,-.75]},
+    {t:.30, g:[-3.35,1.10,12.45],v:[.30,-.26,.91],  hip:2.18,chest:3.22,shift:-.42,lean:.36, dip:.72, heel:0,  le:[0,.15,.10],   te:[-.85,-.55,-.95]},
+    {t:.40, g:[-2.95,.10,14.10],v:[1,-.06,.03],      hip:2.30,chest:3.55,shift:-.38,lean:.36, dip:.85, heel:0,  le:[-.10,.15,.15],te:[-1.05,-.75,-1.05]},
+    {t:.45, g:[-3.05,.75,12.90],v:[.42,-.42,.80],   hip:1.90,chest:3.10,shift:.18, lean:.55, dip:.60, heel:.03,le:[0,.15,.10],   te:[-.85,-.60,-1.0]},
+    {t:.50, g:[-1.95,2.45,9.30],v:[-.76,-.06,.65],  hip:1.32,chest:2.25,shift:.58, lean:.88, dip:0,   heel:.12,le:[.05,.25,0],    te:[-.55,-.10,-.95]},
+    {t:.53, g:[-.75,3.10,7.55], v:[-.90,.36,-.20],  hip:1.02,chest:1.72,shift:.76, lean:1.05,dip:-.40,heel:.20,le:[.10,.30,0],    te:[-.45,.10,-.65]},
+    {t:.56, g:null,             v:null,             hip:.72, chest:1.18,shift:.90, lean:1.18,dip:-.62,heel:.28,le:[.15,.25,0],    te:[-.35,.25,-.35]},
+    {t:.61, g:[2.15,3.30,7.35], v:[.80,.48,-.36],   hip:.52, chest:.95, shift:.96, lean:1.15,dip:-.62,heel:.40,le:[.10,.25,-.15],te:[-.10,.30,-.20]},
+    {t:.67, g:[3.75,2.45,8.85], v:[.97,.10,.20],    hip:.34, chest:.68, shift:1.0, lean:.92, dip:-.50,heel:.58,le:[.10,-.20,-.35],te:[.10,.30,0]},
+    {t:.76, g:[3.15,.35,12.30], v:[.30,-.32,.90],   hip:.12, chest:.20, shift:1.05,lean:.42, dip:-.20,heel:.84,le:[.55,-.75,-.75],te:[.85,.25,-.10]},
+    {t:.87, g:[.55,-1.45,14.60],v:[-.60,.34,.72],   hip:-.04,chest:-.18,shift:1.08,lean:.05, dip:.05, heel:1,  le:[1.05,-1.0,-.80],te:[1.45,-.15,-.10]},
+    {t:1,   g:[-1.10,-1.60,14.55],v:[.56,.72,-.41], hip:-.10,chest:-.36,shift:1.10,lean:-.05,dip:.10, heel:1,  le:[1.20,-1.05,-.75],te:[1.70,-.25,-.10]}
   ];
+  // Every number runs through its keys on a smooth curve and eases out wherever it changes direction,
+  // so the club slows into the top and the finish instead of turning sharp corners.
+  const swingNumbers=k=>[...k.g,...k.v,k.hip,k.chest,k.shift,k.lean,k.dip,k.heel,...k.le,...k.te];
+  function swingAt(rows,t){
+    const n=fullSwing.length;let i=1;while(i<n-1&&fullSwing[i].t<t)i++;
+    const t0=fullSwing[i-1].t,t1=fullSwing[i].t,h=t1-t0,u=clamp((t-t0)/h,0,1),u2=u*u,u3=u2*u;
+    const slope=(j,c)=>{if(j===0||j===n-1)return 0;const a=(rows[j][c]-rows[j-1][c])/(fullSwing[j].t-fullSwing[j-1].t),b=(rows[j+1][c]-rows[j][c])/(fullSwing[j+1].t-fullSwing[j].t);return a*b<=0?0:2*a*b/(a+b)};
+    return rows[i].map((v,c)=>(2*u3-3*u2+1)*rows[i-1][c]+(u3-2*u2+u)*h*slope(i-1,c)+(3*u2-2*u3)*v+(u3-u2)*h*slope(i,c));
+  }
   function swingPose(club,t){
     const [lead,reach]=window.FairMotion.contact(club),grip=[lead+.20,3.05,6.75];
     const base=[-.20,reach-grip[1],.35-grip[2]],length=Math.hypot(...base),unit=base.map(v=>v/length);
     if(club==='putter'){
       let s;if(t<=.40)s=-Math.sin(t/.40*Math.PI/2);else if(t<=.56)s=-Math.cos((t-.40)/.16*Math.PI/2);else s=.95*Math.sin(clamp((t-.56)/.28,0,1)*Math.PI/2);
       const hands=offset(grip,.72*s,0,.08*Math.abs(s));
-      return {hands,tip:[lead+s*2.7,reach,.35+.26*s*s],yaw:1.58-.08*s,shift:.08*s,heel:0};
+      return {hands,tip:[lead+s*2.7,reach,.35+.26*s*s],yaw:1.58-.08*s,hip:1.57,shift:.08*s,lean:0,dip:0,heel:0,le:[.15,.40,-.19],te:[-.76,.40,-.45]};
     }
-    let i=1;while(i<fullSwing.length-1&&fullSwing[i][0]<t)i++;
-    const a=fullSwing[i-1],b=fullSwing[i],frac=clamp((t-a[0])/(b[0]-a[0]),0,1);
-    const resolve=k=>{
-      const address=k[0]===0||k[0]===.56;
-      return {g:address?grip:[k[1],k[2],k[3]],v:address?unit:k.slice(4,7)};
-    };
-    const ka=resolve(a),kb=resolve(b),amount=club==='wedge'?.64:club==='iron'?.90:1;
-    const hands=blend(grip,blend(ka.g,kb.g,frac),amount),v=blend(ka.v,kb.v,frac);
-    // A pitch has a shorter arm arc and keeps its shaft on the same contact line.
-    const vector=blend(unit,v,amount),l=Math.hypot(...vector)||1;
-    return {hands,tip:hands.map((p,i)=>p+vector[i]*length/l),yaw:mix(1.54,mix(a[7],b[7],frac),amount),shift:mix(a[8],b[8],frac)*amount,heel:mix(a[9],b[9],frac)*amount};
+    // The keys that touch the ball take their grip and shaft from this club, so contact is exact.
+    const rows=fullSwing.map(k=>swingNumbers(k.g?{...k,v:k.v.map(n=>n/Math.hypot(...k.v))}:{...k,g:grip,v:unit})),start=rows[0];
+    // A pitch travels the same path but turns back early, arms level and shaft up, and stops in front of the chest.
+    let now;
+    if(club!=='wedge')now=swingAt(rows,t);
+    else if(t<=.40)now=swingAt(rows,.215*t/.40);
+    else if(t<.56){const w=(t-.40)/.16,a=swingAt(rows,.215),b=swingAt(rows,mix(.485,.56,w));now=a.map((v,i)=>mix(v,b[i],smooth(clamp(w*1.7,0,1))))}
+    else now=swingAt(rows,.56+.17*smooth(clamp((t-.56)/.34,0,1)*.5+.5)*2-.17);
+    // Irons stop a touch short of the driver's turn, and a pitch keeps the body quieter.
+    const amount=club==='wedge'?.86:club==='iron'?.95:1,n=now.map((v,i)=>mix(start[i],v,amount));
+    const vector=n.slice(3,6),l=Math.hypot(...vector)||1,hands=n.slice(0,3);
+    return {hands,tip:hands.map((p,i)=>p+vector[i]*length/l),hip:n[6],yaw:n[7],shift:n[8],lean:n[9],dip:n[10],heel:n[11],le:n.slice(12,15),te:n.slice(15,18)};
   }
   function clubDraw(m,grip,tip,club,yaw=0){
     const gripEnd=blend(grip,tip,.24);
@@ -258,12 +275,12 @@
       const k=club==='putter'?0:setting?clamp(t/.45,0,1):1;
       bag(m,blend([-.97,-2,4.8],[-5.2,-2.6,.3],k),blend([-2.05,-1.41,10.48],[-6.7,-3.7,4.4],k),v);
     }
-    const shift=pose.shift,heel=pose.heel,hipYaw=mix(1.57,pose.yaw,.60),chestYaw=pose.yaw;
-    const waist=[shift,mix(0,-.55,set),mix(6.24,6.02,set)+.49*heel],chest=[shift*1.3,mix(.27,1.51,set)-1.17*heel,mix(10.66,10.16,set)+1.18*heel+.09*waggle];
-    const spread=(club==='putter'?1.55:club==='wedge'?1.77:2.16)*mix(.46,1,set);
+    const shift=pose.shift,heel=pose.heel,hipYaw=pose.hip,chestYaw=pose.yaw,lean=pose.lean*set;
+    const waist=[shift,mix(0,-.55,set),mix(6.24,6.02,set)+.49*heel],chest=[shift*1.3-lean,mix(.27,1.51,set)-1.17*heel,mix(10.66,10.16,set)+1.18*heel+.09*waggle];
+    const spread=(club==='putter'?1.55:club==='wedge'?1.77:club==='driver'?2.52:2.22)*mix(.46,1,set);
     for(const side of [-1,1]){
       const trail=side>0,sign=trail?-1:1,heelLift=trail?heel:0,stepUp=setting&&trail?.95*Math.sin(Math.PI*clamp(t/.6,0,1)):0;
-      const hip=turn(waist,0,side*1.03,-.28,hipYaw),knee=[sign*spread*.74+shift*.75,mix(0,.30,set)+heelLift*.48,mix(3.53,3.62,set)+heelLift*.55+stepUp*.6];
+      const hip=turn(waist,0,side*1.03,-.28,hipYaw),knee=[sign*spread*.74+shift*.75+(trail?heel*.85:Math.min(0,shift)*.6),mix(0,.30,set)+heelLift*.48,mix(3.53,3.62,set)+heelLift*.55+stepUp*.6];
       const foot=[sign*spread+(trail?heel*.43:0),mix(0,.04,set),heelLift*.82+stepUp];
       limbs(m,hip,knee,foot,pants,mix(0,1.57-sign*(trail?-.10:.37),set)-heelLift*.50);
     }
@@ -271,11 +288,11 @@
     const carryHands=[.3,1.1,7.2],carryTip=[1.4,2.8,.4];
     const hands=blend(carryHands,offset(pose.hands,0,0,.07*waggle),low),tip=blend(carryTip,offset(pose.tip,.17*waggle,0,Math.abs(waggle)*.21),low);
     for(const side of [-1,1]){
-      const shoulder=turn(chest,0,side*1.72*Math.pow(girth,.4),0,chestYaw),hand=offset(hands,-side*.26,-side*.16,side<0?.27:-.12);
-      const elbow=offset(blend(shoulder,hand,.53),side>0?-.76:.15,.40,side>0?-.45:-.19);
+      const shoulder=turn(chest,0,side*1.72*Math.pow(girth,.4),side*pose.dip*set,chestYaw),bend=side>0?pose.te:pose.le,hand=offset(hands,-side*.26,-side*.16,side<0?.27:-.12);
+      const elbow=offset(blend(shoulder,hand,.53),...bend);
       arm(m,shoulder,elbow,hand,shirt,skin,side<0);
     }
-    const headYaw=t>.62&&swinging?mix(1.51,.02,clamp((t-.62)/.30,0,1)):1.59;
+    const headYaw=t>.62&&swinging?mix(1.51,.02,smooth(clamp((t-.60)/.30,0,1))):1.59;
     head(m,[chest[0]+.12,chest[1]+mix(.18,.80,set),mix(13.75,12.94,set)+1.40*heel+.09*waggle],headYaw,v,.43*(1-heel)*set);
     clubDraw(m,hands,tip,club);
   }
