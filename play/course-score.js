@@ -319,8 +319,17 @@
       const note=i.counts?'Counts':i.built?'Too far from a hole':st&&!st.unlocked?st.next:'$'+i.cost.toLocaleString('en-US');
       return '<li class="'+(i.counts?'on':i.built?'far':'')+'"><span class="re-pts">'+(i.counts?'✓ ':'')+'+'+i.points+'</span><span><b>'+i.name+'</b><small>'+note+'</small></span></li>';
     };
+    // The casino earns money, not points, so its row says what it is and how to get there.
+    const K=window.FairGame.casino,c=K?.book,R=window.FairCasino?.RULES;let den='';
+    if(K){
+      const G=window.FairGame,priv=G.s.charter.mode==='private',holes=G.s.holes.length,phase=c.phase,name=priv?'Members\u2019 card room':'Casino';
+      const steps=phase==='locked'?'Opens at '+R.holes+' holes and a course rating of '+R.rating+'. '+(holes<R.holes?holes+' of '+R.holes+' holes so far':'Your rating is '+(score.total??0))
+        :phase==='open'?(c.dark?'The doors are closed until you refill the bankroll':'Open every night')
+        :phase==='campaign'?'The vote is on day '+c.voteDay:phase==='failed'?'The vote failed. You can try again from the Casino tab':phase==='ready'?'You can start the campaign now, from the Casino tab':'You won the vote. The next step is in the Casino tab';
+      den='<li class="re-casino'+(phase==='open'?' on':'')+'"><span class="re-pts">'+(x.noise?'\u2212'+x.noise:phase==='open'?'\u2713':'\u2605')+'</span><span><b>'+name+'</b><small>The last big thing a club can build. '+(priv?'Win a members\u2019 vote':'Win a town vote')+', then run the house while golfers gamble. Earns money every night, not rating points.</small><small class="re-step">'+steps+'</small></span></li>';
+    }
     return '<section class="rating-extras"><h3>Landmarks and facilities <span>'+(x.points<0?'':'+')+x.points+' of '+x.possible+'</span></h3><p>Each one adds points on top of your score, once per kind. Landmarks need to be within '+window.FairWorld.sceneryRange.landmark+' tiles of a hole.</p>'+(x.noise?'<p class="re-noise"><b>−'+x.noise+'</b> Casino noise beside the clubhouse</p>':'')+
-      '<h4>Landmarks</h4><ul>'+x.items.filter(i=>!i.facility).map(row).join('')+'</ul><h4>Facilities</h4><ul>'+x.items.filter(i=>i.facility).map(row).join('')+'</ul></section>';
+      '<h4>Landmarks</h4><ul>'+x.items.filter(i=>!i.facility).map(row).join('')+'</ul><h4>Facilities</h4><ul>'+x.items.filter(i=>i.facility).map(row).join('')+den+'</ul></section>';
   }
   function build(score){
     const factors=score.factors.map(factor=>{

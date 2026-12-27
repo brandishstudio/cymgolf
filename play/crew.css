@@ -810,3 +810,4 @@ body.building .gb-bubble{display:none!important}
 .kit-tools:has(.route-tile){align-items:stretch!important}
 @media(min-width:701px){body.crew .kit-scroller{align-self:flex-start}}
 .kit-tile.route-tile strong{max-width:70px}
+.rating-extras li.re-casino{grid-column:1/-1}.re-casino .re-step{color:#ffe88a}

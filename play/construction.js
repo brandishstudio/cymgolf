@@ -136,8 +136,64 @@
         if(ok&&near(p.x+Math.cos(a)*4,p.y+Math.sin(a)*4,line)[0]>2.4)return {x:p.x+Math.cos(a)*4.4,y:p.y+Math.sin(a)*4.4}}
       return {x:p.x,y:p.y}};
     const teeGate=gate(hole.tee),pinGate=gate(hole.pin);
-    const mid=L/2,T0=2.4,T1=7.4,first=d=>d<mid?T0+(T1-T0)*d/mid:T0+.3+(T1-T0-.3)*(L-d)/mid;
-    const flatAt=d=>9.7+3.9*d/L,seedAt=d=>13+3.7*d/L,flagAt=17.4;
+    // ---------- Staying out of the water ----------
+    // Machines never drive through a lake, river or the ocean. A bridge counts as ground.
+    const wetness=new Map();
+    const firm=(x,y)=>dry(x,y)&&!A.amenityAt(s,x,y);
+    const clear=(x,y)=>firm(x,y)&&(A.material(was,x,y)==='path'||[[.42,0],[-.42,0],[0,.42],[0,-.42]].every(([a,b])=>firm(x+a,y+b)));
+    const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),length=p=>p.reduce((n,q,i)=>i?n+gap(p[i-1],q):0,0);
+    const open=(a,b)=>{const n=Math.ceil(gap(a,b)/.2);for(let i=0;i<=n;i++)if(!clear(a.x+(b.x-a.x)*i/(n||1),a.y+(b.y-a.y)*i/(n||1)))return false;return true};
+    // 0 is no way through; more is ground better left alone (shorelines, other holes' greens and tees).
+    const cost=(i,j)=>{const k=i+','+j;let v=wetness.get(k);if(v===undefined){const x=i/2,y=j/2;v=!clear(x,y)?0:1;if(v){const m=A.material(was,x,y);if(m==='green'||m==='tee')v+=5;if(![[.9,0],[-.9,0],[0,.9],[0,-.9]].every(([a,b])=>dry(x+a,y+b)))v+=1}wetness.set(k,v)}return v};
+    // A dry way from a to b no longer than max tiles, or null.
+    function route(a,b,max){
+      if(gap(a,b)>max)return null;if(open(a,b))return [a,b];
+      const snap=p=>{let best=null,far=9;const reach=q=>{const n=Math.ceil(gap(p,q)/.1)||1;for(let i=0;i<=n;i++)if(!dry(p.x+(q.x-p.x)*i/n,p.y+(q.y-p.y)*i/n))return false;return true};for(let j=Math.round(p.y*2)-2;j<=Math.round(p.y*2)+2;j++)for(let i=Math.round(p.x*2)-2;i<=Math.round(p.x*2)+2;i++){const d=gap(p,{x:i/2,y:j/2});if(d<far&&cost(i,j)&&reach({x:i/2,y:j/2})){far=d;best=[i,j]}}return best};
+      const from=snap(a),to=snap(b);if(!from||!to)return null;
+      const goal=to.join(),seen=new Map([[from.join(),{g:0,len:0,prev:null,i:from[0],j:from[1]}]]),queue=[[0,from.join()]];let found=null;
+      const push=q=>{let n=queue.push(q)-1;while(n){const u=(n-1)>>1;if(queue[u][0]<=q[0])break;queue[n]=queue[u];n=u}queue[n]=q};
+      const pop=()=>{const top=queue[0],q=queue.pop();if(queue.length){let n=0;for(;;){let c=2*n+1;if(c>=queue.length)break;if(c+1<queue.length&&queue[c+1][0]<queue[c][0])c++;if(queue[c][0]>=q[0])break;queue[n]=queue[c];n=c}queue[n]=q}return top};
+      while(queue.length){
+        const [,k]=pop(),n=seen.get(k);if(n.done)continue;n.done=true;if(k===goal){found=n;break}
+        for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+          if(!di&&!dj)continue;const i=n.i+di,j=n.j+dj,c=cost(i,j);if(!c||(di&&dj&&(!cost(n.i+di,n.j)||!cost(n.i,n.j+dj))))continue;
+          const step=Math.hypot(di,dj)/2,len=n.len+step;if(len+Math.hypot(to[0]-i,to[1]-j)/2>max)continue;
+          const q=i+','+j,g=n.g+step*c,o=seen.get(q);if(o&&o.g<=g)continue;
+          seen.set(q,{g,len,prev:n,i,j});push([g+Math.hypot(to[0]-i,to[1]-j)/2,q]);
+        }
+      }
+      if(!found)return null;
+      let pts=[b];for(let n=found;n;n=n.prev)pts.unshift({x:n.i/2,y:n.j/2});pts.unshift(a);
+      // Pull the grid steps straight, then round the corners where the ground allows.
+      const taut=[pts[0]];for(let i=0;i<pts.length-1;){let j=pts.length-1;while(j>i+1&&!open(pts[i],pts[j]))j--;taut.push(pts[j]);i=j}
+      let out=taut;for(let n=0;n<2;n++){const soft=[out[0]];for(let i=0;i<out.length-1;i++){const p=out[i],q=out[i+1],at=t=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});if(i)soft.push(at(.25));if(i<out.length-2)soft.push(at(.75))}soft.push(out.at(-1));if(soft.some((p,i)=>i&&(()=>{const q=soft[i-1],n=Math.ceil(gap(p,q)/.1)||1;for(let k=0;k<=n;k++)if(!dry(q.x+(p.x-q.x)*k/n,q.y+(p.y-q.y)*k/n))return true;return false})()))break;out=soft}
+      return out;
+    }
+    // The working line as the machines drive it: along the hole, around water where a dry way exists.
+    // Where there isn't one the line splits into banks, and each bank gets its own machines.
+    const STEP=.1,track=[{d:0,s:0,x:line[0][0],y:line[0][1]}],banks=[[0,0]];
+    {const steps=Math.ceil(L/STEP),ok=[];for(let n=0;n<=steps;n++){const d=L*n/steps,p=along(d);ok.push(d<.7||d>L-.7?dry(p.x,p.y):clear(p.x,p.y))}
+      ok[0]=ok[steps]=true;let spare=L*.5+1.5,S=0;
+      for(let n=1;n<=steps;n++){
+        const d=L*n/steps,p=along(d),was=track.at(-1);
+        if(ok[n]&&ok[n-1]){S+=L/steps;track.push({d,s:S,x:p.x,y:p.y});continue}
+        if(!ok[n])continue;
+        const way=route(was,p,gap(was,p)+spare);
+        if(way){spare-=Math.max(0,length(way)-gap(was,p));const all=length(way);let run=0;for(let i=1;i<way.length;i++){run+=gap(way[i-1],way[i]);track.push({d:was.d+(d-was.d)*run/all,s:S+run,x:way[i].x,y:way[i].y,off:i<way.length-1})}S+=all}
+        else{banks.at(-1)[1]=S;banks.push([S,S]);track.push({d,s:S,x:p.x,y:p.y,bank:true})}
+      }
+      banks.at(-1)[1]=S}
+    const Z=track.at(-1).s||1;
+    // How far a machine has driven by the time it's level with d.
+    const run=d=>{let a=0,b=track.length-1;while(b-a>1){const m=(a+b)>>1;if(track[m].d<=d)a=m;else b=m}const p=track[a],q=track[b];return p.s+(q.s-p.s)*clamp((d-p.d)/(q.d-p.d||1),0,1)};
+    const slice=(from,to)=>{const lo=Math.min(from,to),hi=Math.max(from,to),bank=banks.find(b=>lo>=b[0]-1e-6&&hi<=b[1]+1e-6)||banks[0],n=banks.indexOf(bank);let id=0;const mine=track.filter(p=>{if(p.bank)id++;return id===n});
+      const at=v=>{let i=1;while(i<mine.length-1&&mine[i].s<v)i++;const p=mine[i-1],q=mine[i]||p,k=clamp((v-p.s)/(q.s-p.s||1),0,1);return {x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k}};
+      const pts=[at(lo),...mine.filter(p=>p.s>lo&&p.s<hi),at(hi)];return from<=to?pts:pts.reverse()};
+    // The two bulldozers meet halfway, or at the water if that splits the hole.
+    const shore=banks.length>1?banks.slice(1).map(b=>b[0]).sort((a,b)=>Math.abs(a-Z/2)-Math.abs(b-Z/2))[0]:null;
+    const meet=clamp(shore??Z/2,.01,Z-.01),T0=2.4,T1=7.4;
+    const firstS=v=>v<=meet?T0+(T1-T0)*v/meet:T0+.3+(T1-T0-.3)*(Z-v)/(Z-meet),first=d=>firstS(run(d));
+    const flatAt=d=>9.7+3.9*run(d)/Z,seedAt=d=>13+3.7*run(d)/Z,flagAt=17.4;
 
     // ---------- Ground ----------
     function prepare(){
@@ -202,22 +258,40 @@
     }
 
     // ---------- Who goes where ----------
-    // Stops are [time, distance along the hole, offset] or [time, {x,y}].
-    const place=(st)=>typeof st[1]==='object'?st[1]:along(st[1],st[2]||0);
-    function spot(stops,t){
-      if(t<stops[0][0]||t>stops.at(-1)[0])return null;
-      let n=1;while(n<stops.length-1&&stops[n][0]<t)n++;const a=stops[n-1],b=stops[n],k=clamp((t-a[0])/(b[0]-a[0]||1),0,1);
-      if(typeof a[1]==='number'&&typeof b[1]==='number')return along(a[1]+(b[1]-a[1])*k,(a[2]||0)+((b[2]||0)-(a[2]||0))*k);
-      const p=place(a),q=place(b);return {x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k};
+    // Each machine has legs: [start, end, points]. Between legs it stands where it stopped.
+    function spot(v,t){
+      const legs=v.legs;if(t<legs[0][0]||t>v.until)return null;
+      let n=0;while(n<legs.length-1&&legs[n+1][0]<=t)n++;const [a,b,pts]=legs[n],all=length(pts),k=clamp((t-a)/(b-a||1),0,1)*all;
+      let done=0;for(let i=1;i<pts.length;i++){const l=gap(pts[i-1],pts[i]);if(done+l>=k&&l){const f=(k-done)/l;return {x:pts[i-1].x+(pts[i].x-pts[i-1].x)*f,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*f}}done+=l}
+      return {...pts.at(-1)};
     }
-    const dig=Math.max(1.6,L-1.2),side=dry(...Object.values(along(dig,2.35)).slice(0,2))?1:-1,bay=clamp(L-3.1,.4,L);
-    const fleet=[
-      {kind:'dozer',load:[T0,T1],stops:[[1.1,teeGate],[T0,0],[T1,mid-.75],[8.1,mid-.75],[11.9,Math.min(1,L*.1),-1.05],[13,teeGate]]},
-      {kind:'dozer',load:[T0+.3,T1],stops:[[1.5,pinGate],[T0+.3,L],[T1,mid+.75],[8.1,mid+.75],[11.4,L-.6,-side*1.2],[12.6,pinGate]]},
-      {kind:'digger',stops:[[3.4,pinGate],[4.9,dig,2.3*side],[12.2,dig,2.3*side],[13.6,pinGate]]},
-      {kind:'truck',stops:[[4.6,pinGate],[6,bay,1.75*side],[10.6,bay,1.75*side],[12,pinGate]]},
-      {kind:'roller',stops:[[8.7,teeGate],[9.7,0],[13.6,L],[14.7,pinGate]]},
-      {kind:'seeder',stops:[[12,teeGate],[13,0],[16.7,L],[17.9,pinGate]]}];
+    const PACE=4.2,ride=(a,b,p,q)=>{const way=route(p,q,Math.max(1,(b-a)*PACE+gap(p,q)*.2));return way&&length(way)>.05?[a,b,way]:null};
+    const fleet=[],send=(kind,legs,until,more={})=>{legs=legs.filter(Boolean);if(legs.length)fleet.push({kind,legs,until:until??legs.at(-1)[1],...more})};
+    // In from whichever way in is dry, out the same; with neither, the machine just turns up on its own bank.
+    const arrive=(a,b,to,gates)=>{for(const g of gates){const r=ride(a,b,g,to);if(r)return r}return null};
+    const leave=(a,b,from,gates)=>{for(const g of gates){const r=ride(a,b,from,g);if(r)return r}return null};
+    for(const [n,bank] of banks.entries()){
+      const [lo,hi]=bank;if(hi-lo<.4&&banks.length>1&&n&&n<banks.length-1)continue;
+      const gates=lo<Z/2?[teeGate,pinGate]:[pinGate,teeGate],far=[...gates].reverse();
+      // Bulldozers push toward the meeting point, then back out the way they came.
+      for(const from of [0,1]){
+        const a=from?Math.max(lo,meet):lo,b=from?hi:Math.min(hi,meet);if(b-a<.3)continue;
+        const stop=shore===null?Math.min(.75,(b-a)/2):.25,S0=from?b:a,S1=from?a+stop:b-stop,t0=firstS(S0),work=slice(S0,S1),end=work.at(-1),t1=firstS(from?a:b);
+        const begin=work[0],back=slice(S1,S0);
+        send('dozer',[arrive(Math.max(.8,t0-1.3),t0,begin,gates),[t0,t1,work],[8.1,11.8,back],leave(11.8,13,begin,gates)],null,{load:[t0,t1]});
+      }
+      const roll=v=>9.7+3.9*v/Z,seed=v=>13+3.7*v/Z,whole=slice(lo,hi),head=whole[0],tail=whole.at(-1);
+      send('roller',[arrive(roll(lo)-1,roll(lo),head,gates),[roll(lo),roll(hi),whole],leave(roll(hi),roll(hi)+1.1,tail,far)],roll(hi)+1.1);
+      send('seeder',[arrive(seed(lo)-1,seed(lo),head,gates),[seed(lo),seed(hi),whole],leave(seed(hi),seed(hi)+1.2,tail,far)],seed(hi)+1.2);
+    }
+    // The digger and its truck stand on dry ground by the green, on the green's side of any water.
+    const side=dry(...Object.values(along(Math.max(1.6,L-1.2),2.35)).slice(0,2))?1:-1;
+    const nearGreen=(d,off)=>{const p=along(clamp(d,.3,L),off);return clear(p.x,p.y)&&route(p,hole.pin,6)?p:null};
+    const pick=(list,ok=()=>true)=>{for(const [d,off] of list){const p=nearGreen(d,off);if(p&&ok(p))return p}return null};
+    const pit=pick([[L-1.2,2.3*side],[L-1.2,-2.3*side],[L-.2,2.4*side],[L-.2,-2.4*side],[L-2,2.2*side],[L-2,-2.2*side]]);
+    const bed=pit&&pick([[L-3.1,1.75*side],[L-3.1,-1.75*side],[L-2.6,1.9*side],[L-4,1.7*side],[L-2.6,-1.9*side],[L-.2,2.5*side],[L-.2,-2.5*side]],p=>gap(p,pit)>1.5&&gap(p,pit)<4.6);
+    if(pit)send('digger',[arrive(3.4,4.9,pit,[pinGate,teeGate])||[4.6,4.9,[pit,pit]],leave(12.2,13.6,pit,[pinGate,teeGate])],13.6);
+    if(bed)send('truck',[arrive(4.6,6,bed,[pinGate,teeGate])||[5.4,6,[bed,bed]],leave(10.6,12,bed,[pinGate,teeGate])],12);
     const crew=[],hire=(o)=>{const p=o.p;if(!dry(p.x,p.y)||crew.some(q=>Math.hypot(q.p.x-p.x,q.p.y-p.y)<.55))return;crew.push({v:(crew.length*3+1)%7,...o})};
     const look=(p,q)=>Math.atan2(q.y-p.y,q.x-p.x);
     for(const [d,off] of [[-.15,1.15],[.55,-1.25]]){const p=along(Math.max(0,d),off);hire({p,h:look(p,hole.tee),act:'dig',on:2.9,off:12.6})}
@@ -227,7 +301,7 @@
     const boss=along(L,-side*1.7);hire({p:boss,h:look(boss,hole.pin),act:'stand',on:1.2,off:19.6,boss:1,cheer:1});
     // Trees in the way tip over as the blade reaches them.
     const now=new Set(A.props(s).map(p=>p.kind+p.x+','+p.y)),trees=prior.objects.filter(p=>!now.has(p.kind+p.x+','+p.y)&&!A.amenities[p.kind]).map(p=>{const [g,d]=near(p.x,p.y,line);return {...p,at:first(d)-.12+Math.min(.4,g*.15),dir:hash(p.x*9,p.y*7,3)>.5?1:-1}});
-    const heaps=[{p:along(dig-.1,1.15*side),grow:5,peak:7.6,gone:11.8,r:1},{p:along(Math.min(1.2,mid),1.5),grow:4,peak:7,gone:12.4,r:.8}].filter(h=>dry(h.p.x,h.p.y));
+    const heaps=[{p:along(Math.max(1.6,L-1.2)-.1,1.15*side),grow:5,peak:7.6,gone:11.8,r:1},{p:along(Math.min(1.2,L/2),1.5),grow:4,peak:7,gone:12.4,r:.8}].filter(h=>dry(h.p.x,h.p.y));
 
     function items(list,depth){
       const add=(p,paint,lift=0)=>list.push({x:p.x,y:p.y,kind:'site',depth:depth(p.x,p.y)+lift,paint});
@@ -241,31 +315,30 @@
       for(const h of heaps){const k=T<h.grow||T>h.gone?0:T<h.peak?smooth((T-h.grow)/(h.peak-h.grow)):1-smooth((T-h.peak)/(h.gone-h.peak));if(k<.06)continue;const n=Math.ceil(k*6);
         add(h.p,(c,q)=>art.stamp(c,art.sprite('heap'+n+h.r,SIZE,0,(m,K)=>{const r=n/6*h.r;m.shadow(8*r,3.6*r);m.jacket([0,0,0],[7.4*r,6*r],0,[0,0,4*r],[4.2*r,3.2*r],0,'8a6040');m.jacket([0,0,4*r],[4.2*r,3.2*r],0,[.4,0,6.6*r],[1.1*r,.9*r],0,'97694a');m.jacket([4*r,3*r,0],[3*r,2.6*r],0,[4*r,3*r,2.4*r],[1*r,.9*r],0,'a57651')}),q.x,q.y))}
       for(const v of fleet){
-        const p=spot(v.stops,T);if(!p)continue;const a=v.stops[0][0],z=v.stops.at(-1)[0],q=spot(v.stops,Math.min(z,T+.12))||p,r=spot(v.stops,Math.max(a,T-.12))||p,mx=q.x-r.x,my=q.y-r.y,moving=Math.hypot(mx,my)>.02;
+        const p=spot(v,T);if(!p)continue;const a=v.legs[0][0],z=v.until,q=spot(v,Math.min(z,T+.12))||p,r=spot(v,Math.max(a,T-.12))||p,mx=q.x-r.x,my=q.y-r.y,moving=Math.hypot(mx,my)>.02;
         if(moving)v.h=Math.atan2(my,mx);const fade=clamp(Math.min(T-a,z-T)/.35,0,1),frame=moving?Math.floor(T*14)%6/6:0,bob=moving?Math.floor(T*11)%2*.5:0;
         let img,h=facing(v.h||0);
         if(v.kind==='dozer'){const load=T>v.load[0]&&T<v.load[1];img=art.sprite('dozer'+frame+load,SIZE,h,m=>dozer(m,frame/7*1,load))}
         else if(v.kind==='digger'){
           // Point the arm at the green, swing to the truck, tip, and swing back.
-          const work=T>4.9&&T<12.2,cyc=work?((T-4.9)/1.85)%1:0,toPin=look(p,hole.pin),bed=along(bay,1.75*side),toBed=look(p,bed),home=v.set??=(v.h||0);
+          const work=T>4.9&&T<12.2,cyc=work?((T-4.9)/1.85)%1:0,toPin=look(p,hole.pin),tip=bed||hole.pin,toBed=bed?look(p,bed):toPin+1.6,home=v.set??=(v.h||0);
           let dz=toBed-toPin;dz=Math.atan2(Math.sin(dz),Math.cos(dz));
           const sw=cyc<.3?0:cyc<.52?smooth((cyc-.3)/.22):cyc<.7?1:1-smooth((cyc-.7)/.25),reach=cyc<.12?1-smooth(cyc/.12):cyc<.24?0:cyc<.42?smooth((cyc-.24)/.18):1;
           if(!work)v.set=v.h||0;const yaw=work?Math.round((toPin+dz*sw-home)*8)/8:0,rr=work?Math.round(reach*4)/4:1,full=cyc>.2&&cyc<.6;
           h=facing(work?home:v.h||0);img=art.sprite('dig'+rr+'/'+yaw.toFixed(2)+full,BIG,h,(m,K)=>digger(m,K,K,rr,yaw,full));
-          if(work&&cyc>.56&&cyc<.74&&T<10.6){const f=(cyc-.56)/.18;add(bed,(c,q)=>{for(let n=0;n<8;n++){c.fillStyle=n%2?'#97694a':'#75502f';c.fillRect(Math.round(q.x-3+n%4*2),Math.round(q.y-20+((f*1.4+n*.13)%1)*9),2,2)}},.6)}
+          if(bed&&work&&cyc>.56&&cyc<.74&&T<10.6){const f=(cyc-.56)/.18;add(tip,(c,q)=>{for(let n=0;n<8;n++){c.fillStyle=n%2?'#97694a':'#75502f';c.fillRect(Math.round(q.x-3+n%4*2),Math.round(q.y-20+((f*1.4+n*.13)%1)*9),2,2)}},.6)}
         }else if(v.kind==='truck'){const load=T<6.8?0:Math.min(3,Math.floor((T-6.8)/1.2)+1)/3;img=art.sprite('truck'+frame+load.toFixed(1),SIZE,h,(m,K)=>truck(m,K,frame/2,load))}
         else img=art.sprite(v.kind+frame,SIZE,h,(m,K)=>(v.kind==='roller'?roller:seeder)(m,K,v.kind==='roller'?frame/3:frame/2));
         add(p,(c,q)=>{c.globalAlpha=fade;art.stamp(c,img,q.x,q.y-bob);c.globalAlpha=1},.1);
-        const wet=moving&&A.material(s,p.x,p.y)==='water';
-        if(moving&&(wet||v.kind!=='seeder'))for(let n=0;n<6;n++){const k=(T*1.5+n/6)%1,o=spot(v.stops,T-k*.65);if(!o)continue;const w=2+Math.round(k*3);
-          add({x:o.x+(hash(n,Math.floor(T*1.5+n/6),4)-.5)*.6,y:o.y+(hash(n,Math.floor(T*1.5+n/6),5)-.5)*.6},(c,q)=>{c.globalAlpha=(1-k)*.55*fade;c.fillStyle=wet?'#d9f1ec':T<9.7?'#c4a27c':'#d6bd98';c.fillRect(Math.round(q.x-w/2),Math.round(q.y-2-k*7),w,w-1);c.globalAlpha=1},-.2)}
-        if(v.kind==='seeder'&&T>12.9&&T<16.9)add({x:p.x-Math.cos(v.h)*.75,y:p.y-Math.sin(v.h)*.75},(c,q)=>{const b=K.ground(p.x-Math.cos(v.h)*2,p.y-Math.sin(v.h)*2),dx=b.x-q.x,dy=b.y-q.y;
+        if(moving&&v.kind!=='seeder')for(let n=0;n<6;n++){const k=(T*1.5+n/6)%1,o=spot(v,T-k*.65);if(!o)continue;const w=2+Math.round(k*3);
+          add({x:o.x+(hash(n,Math.floor(T*1.5+n/6),4)-.5)*.6,y:o.y+(hash(n,Math.floor(T*1.5+n/6),5)-.5)*.6},(c,q)=>{c.globalAlpha=(1-k)*.55*fade;c.fillStyle=T<9.7?'#c4a27c':'#d6bd98';c.fillRect(Math.round(q.x-w/2),Math.round(q.y-2-k*7),w,w-1);c.globalAlpha=1},-.2)}
+        if(v.kind==='seeder'&&T>12.9&&T<16.9&&near(p.x,p.y,line)[0]<.6)add({x:p.x-Math.cos(v.h)*.75,y:p.y-Math.sin(v.h)*.75},(c,q)=>{const b=K.ground(p.x-Math.cos(v.h)*2,p.y-Math.sin(v.h)*2),dx=b.x-q.x,dy=b.y-q.y;
           for(let n=0;n<34;n++){const k=(T*1.9+n*.137)%1,sp=(hash(n,3,9)-.5)*2;c.fillStyle=n%4===0?'#dff0b0':n%2?'#6fae52':'#8ec565';c.fillRect(Math.round(q.x+dx*k+sp*k*Math.abs(dy)*1.3+sp*k*7),Math.round(q.y-15*(1-k*k)-5*Math.sin(k*3.1)+dy*k-sp*k*5),k>.7?2:1,k>.7?1:2)}},.4);
       }
       for(const w of crew){
         if(T<w.on||T>w.off)continue;const fade=clamp(Math.min(T-w.on,w.off-T)/.3,0,1);let act=w.act,t=0,p=w.p,h=w.h;
         // The green crew steps back when the seeder comes through; everyone cheers at the end.
-        if(w.step&&T>15.2){const k=smooth((T-15.2)/.7),a=look(hole.pin,w.p);p={x:w.p.x+Math.cos(a)*1.1*k,y:w.p.y+Math.sin(a)*1.1*k};act=k<1?'walk':'stand';h=k<1?a:w.h;t=T*1.4}
+        if(w.step&&T>15.2){const k=smooth((T-15.2)/.7),a=look(hole.pin,w.p),back=w.back??=dry(w.p.x+Math.cos(a)*1.4,w.p.y+Math.sin(a)*1.4)?1.1:0;p={x:w.p.x+Math.cos(a)*back*k,y:w.p.y+Math.sin(a)*back*k};act=k<1&&back?'walk':'stand';h=k<1?a:w.h;t=T*1.4}
         else if(w.boss&&T>16.2&&T<18.2){const k=smooth((T-16.2)/.8),b={x:hole.pin.x+(w.p.x-hole.pin.x)*.32,y:hole.pin.y+(w.p.y-hole.pin.y)*.32};p={x:w.p.x+(b.x-w.p.x)*k,y:w.p.y+(b.y-w.p.y)*k};act=k<1?'walk':'plant';t=T*1.4}
         else if(w.cheer&&T>18.2){act='cheer';t=T*2+w.v*.2;if(w.boss)p={x:hole.pin.x+(w.p.x-hole.pin.x)*.6,y:hole.pin.y+(w.p.y-hole.pin.y)*.6}}
         else if(act==='dig'){t=T*.72+w.v*.29;if(T>12.8&&!w.step)act='lean'}
@@ -289,7 +362,7 @@
       return {p:K.ground(w.p.x,w.p.y),text:!n&&slow===w&&hash(hole.id,s.day,8)>.5?'I’m supervising.':lines[n]};
     }
     const pad=3,region={minX:Math.min(...line.map(p=>p[0]))-pad,maxX:Math.max(...line.map(p=>p[0]))+pad,minY:Math.min(...line.map(p=>p[1]))-pad,maxY:Math.max(...line.map(p=>p[1]))+pad};
-    return {id:hole.id,ground,items,quote,get time(){return T},set time(v){T=v;painted=-1},total:TIME,get over(){return T>=TIME},
+    return {id:hole.id,ground,items,quote,fleet,where:(v,t)=>spot(v,t),banks,get time(){return T},set time(v){T=v;painted=-1},total:TIME,get over(){return T>=TIME},
       phase(){let out=PHASES[0][1];for(const [t,n] of PHASES)if(T>=t)out=n;return out},
       touches:r=>!!r&&!(r.maxX<region.minX||r.minX>region.maxX||r.maxY<region.minY||r.minY>region.maxY),
       hides:h=>h.id===hole.id};
