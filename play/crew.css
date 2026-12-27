@@ -788,3 +788,7 @@ body.m-layout .m-head .tiles.long{font-size:12px!important}
 .route-kit .rs-hint.heads{color:#ffe08a;font-weight:700}
 .ss-wind{white-space:nowrap}.wind-arrow{width:13px;height:13px;margin-left:5px;vertical-align:-2px;fill:#ffb13d}
 .rating-brief .rating-limit{margin-top:6px;color:#ffe88a}
+/* The crew's progress hangs under Gus's goal, clear of the grounds kit, with its Skip attached. */
+body.crew .site-chip{bottom:auto;top:62px;left:var(--gus-left,250px);transform:none}
+body.building .gb-bubble{display:none!important}
+@media(max-width:700px){body.crew .site-chip{top:66px;left:8px;right:8px;justify-content:space-between}.site-chip span{flex:1;min-width:0}body.crew.building #message-preview{top:116px}}

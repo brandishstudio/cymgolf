@@ -30,10 +30,10 @@
   function openingHtml(G,d){
     const n=Math.min(9,Math.max(G.s.holes.length,d.hole||4));
     return '<span class="mc-tag">Grand opening</span><h2 id="op-heading">Hole '+(d.hole||4)+' is open!</h2>'+
-      '<p>'+(d.yards?'<b>'+d.yards.toLocaleString('en-US')+'</b> yards · par '+(d.par||4)+'. ':'')+'Golfers can play it now.</p>'+
+      '<p>'+(d.yards?'<b>'+d.yards.toLocaleString('en-US')+'</b> yards · par '+(d.par||4)+'. ':'')+'Want to see how it plays?</p>'+
       '<div class="ms-pips" role="img" aria-label="'+n+' of 9 holes built">'+Array.from({length:9},(_,i)=>'<span class="'+(i<n?'on':'')+'" style="--i:'+i+'">'+(i+1)+'</span>').join('')+'</div>'+
       '<p>At nine holes you unlock businesses, tournaments, sponsors and your course rating.</p>'+
-      '<div class="op-actions"><button class="secondary" data-milestone="play">Play it now</button><button class="primary" data-milestone="close">Keep building</button></div>';
+      '<div class="op-actions"><button class="primary" data-milestone="play">Play hole '+(d.hole||4)+'</button><button class="secondary" data-milestone="close">Keep building</button></div>';
   }
   // Other milestone screens share the nine-hole layout: the full 18 and a perfect rating.
   const esc=t=>String(t??'').replace(/[&<>"]/g,'');

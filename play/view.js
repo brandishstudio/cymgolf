@@ -773,6 +773,8 @@
           c.save();c.strokeStyle='#ae653c';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(bendAt.x,bendAt.y);c.stroke();c.restore();
           c.fillStyle='#fff3cc';c.beginPath();c.arc(bendAt.x,bendAt.y,4.5,0,Math.PI*2);c.fill();c.fillStyle='#ae653c';c.beginPath();c.arc(bendAt.x,bendAt.y,3,0,Math.PI*2);c.fill();
         }
+        const lim=this.routeLimit(),o=place(lim.at);
+        c.save();c.setLineDash([6,5]);for(const [dy,col] of [[1,'#1f3a2399'],[0,'#fff2a8']]){c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(o.x,o.y+dy,lim.r*f.scale,0,Math.PI*2);c.stroke()}c.restore();
         const end=ed.pin||this.hover;
         if(end&&A.valid(end.x,end.y)){
           const from=bendAt||a,to=place(end);c.save();c.strokeStyle=ed.pin?'#f08a3c':'#ae653c';c.lineWidth=2;c.setLineDash([5,3]);c.beginPath();c.moveTo(from.x,from.y);c.lineTo(to.x,to.y);c.stroke();c.restore();
@@ -787,6 +789,19 @@
       c.strokeStyle='#dcefc6';c.lineWidth=1.5;c.beginPath();c.moveTo(rx-bar,by-4);c.lineTo(rx-bar,by);c.lineTo(rx,by);c.lineTo(rx,by-4);c.stroke();
       c.textAlign='right';c.font='12px monospace';c.textBaseline='bottom';c.fillStyle='#f4f7ee';c.fillText(yards+' yd',rx,by-5);
       c.textAlign='start';c.textBaseline='alphabetic';
+    }
+    // How far out the next route tap has to be: the bend, the flag past a bend, or a straight hole's flag.
+    // The same numbers checkHole uses (it rounds to whole yards), so the line, the label and Confirm agree.
+    routeLimit(){
+      const ed=this.opts.editor();if(!ed.hole||!ed.draft)return null;
+      return ed.bend?{at:ed.bend,r:59.5/A.YARDS,yd:60}:ed.dogleg?{at:ed.draft,r:100/A.YARDS,yd:100}:{at:ed.draft,r:(G.MIN_HOLE_YD-.5)/A.YARDS,yd:G.MIN_HOLE_YD};
+    }
+    routeRing(c){
+      const m=this.routeLimit();if(!m)return;
+      const N=72,pts=Array.from({length:N+1},(_,i)=>{const t=i/N*Math.PI*2,x=m.at.x+Math.cos(t)*m.r,y=m.at.y+Math.sin(t)*m.r;return A.valid(x,y)?ground(x,y):null});
+      c.save();c.lineWidth=2;
+      for(const [dy,col] of [[1,'#1f3a2399'],[0,'#fff2a8']]){c.strokeStyle=col;c.beginPath();for(let i=0;i<N;i+=2){const a=pts[i],b=pts[i+1];if(a&&b){c.moveTo(a.x,a.y+dy);c.lineTo(b.x,b.y+dy)}}c.stroke()}
+      c.restore();
     }
     // Screen direction of a step on the ground, in degrees clockwise from right.
     screenAngle(dx,dy){const a=proj(20,20),b=proj(20+dx,20+dy);return Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI}
@@ -1081,6 +1096,7 @@
       }
       if(ed.draft){
         const t=ground(ed.draft.x,ed.draft.y);
+        this.routeRing(c);
         art.draw(c,'tee',t.x,t.y,1,0);
         if(ed.bend){
           this.dots(c,ed.draft,ed.bend,'#fbec9e');
@@ -1185,12 +1201,13 @@
       if(routeEnd&&ed.hole&&!r&&A.valid(routeEnd.x,routeEnd.y)&&ed.draft){
         const v=this.forScreen(routeEnd),yd=Math.round(G.lineYards(ed.bend?[ed.draft,ed.bend,routeEnd]:[ed.draft,routeEnd]));
         const ck=ed.pin&&G.checkHole?G.checkHole(ed.draft,ed.pin,ed.redo,ed.bend):null,bad=ck&&!ck.ok&&ck.kind!=='cash';
-        const label=bad&&ck.kind==='short'?yd+' yd · too short':yd+' yd';
+        const lim=this.routeLimit(),near=!ed.pin&&A.distance(lim.at,routeEnd)<lim.r;
+        const label=bad&&ck.kind==='short'||near?yd+' yd · too short':yd+' yd';
         const notes=ck?.ok?G.routeNotes(ed.draft,ed.pin,ed.redo,ed.bend):null;
         // Where this route crosses another hole's line.
         for(const x of notes?.points||[]){const m=this.forScreen(x);for(const [col,l] of [['#4a2205',6],['#ffc24d',3]]){c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.moveTo(m.x-7,m.y-5);c.lineTo(m.x+7,m.y+5);c.moveTo(m.x+7,m.y-5);c.lineTo(m.x-7,m.y+5);c.stroke()}}
         c.font='bold 13px monospace';const w=Math.ceil(c.measureText(label).width)+12;
-        c.fillStyle=bad?'#9b3a24':notes?.notes.length?'#8a5410':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
+        c.fillStyle=bad||near?'#9b3a24':notes?.notes.length?'#8a5410':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
       }
     }
     dots(c,from,to,color){

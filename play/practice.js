@@ -12,6 +12,8 @@
   const PROPS=[['oak',-1.6,-1.2,1],['pine',.6,-1.9,2],['birch',2.7,-1.1,1],['oak',5.2,-3.6,3],['pine',3.6,-4.4,0],['pine',7.4,-4.3,2],['oak',9.6,-3.9,0],['birch',11.9,-1.4,2],['pine',13.4,-3.4,1],['pine',14.6,-4.6,3],['oak',14.9,1.1,2],['birch',15.3,4,1],
     ['pine',-3.4,.6,3],['oak',-4.7,3.2,0],['pine',-3.1,4.6,1],['birch',-1.4,5.2,2],['oak',.2,7.1,1],['pine',-4.6,8.2,2],['oak',-2.4,9.8,3],['pine',1.2,10.6,0],['birch',8.6,10.2,1],['oak',10.6,9.7,2],['pine',12.4,8,3],['pine',12.8,10.4,1],['oak',13.9,6.4,0],['birch',15.6,8.6,2],['pine',17.3,7,2],['oak',17.7,2.4,3],['pine',18.6,-.8,0],['oak',17.4,-3.9,1],['pine',-5.6,-3.4,1],['oak',-2.9,-5,2],['birch',.4,-5.4,0],['pine',10.8,-5.6,2],
     ['hawthorn',3.4,.1,1],['bush',12.9,4.9,1],['bush',6.6,-.6,2],['bush',2.4,5.3,0],['rock',-2,2.2,1],['rock',13.7,-.6,2],['flowers',-.6,.4,0],['flowers',8.7,5.9,1],['flowers',9.7,6.2,2],['flowers',4.7,-1.3,1],['flowers',14.1,3,0],['reeds',3.1,7.1,1],['reeds',7,8.7,2],['reeds',2.6,9.2,0]];
+  // Shrubs in the rough where the first ball finishes. Painting a tile clears its shrub, so the closing line is true.
+  const SHRUBS=[['bush',5.6,2.1,1],['bush',6.5,4.4,2],['bush',7.5,3.4,0],['bush',8.4,1.6,2],['bush',6.4,2.7,0],['bush',8.6,4.2,1]];
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ease=t=>t*t*(3-2*t);
   function hash(x,y){let h=(x*374761393+y*668265263)^0x5bd1e995;h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0)/4294967296}
@@ -95,8 +97,8 @@
       st.bubble={text:'Ugh, the rough.',until:performance.now()+2600};
       setTimeout(()=>{st.ball={...BALL0};st.swingAt=null},1400);
     }else{
-      st.step='done';st.bubble={text:'This course has promise.',until:Infinity};
-      setHint('Better holes, happier golfers.');showButton(true,'Build my course');btn.focus();
+      st.step='done';st.bubble={text:'Same swing. Considerably less shrubbery.',until:Infinity};
+      setHint('Your turn. Build the real one.');showButton(true,'Build my course');btn.focus();
       if(window.FairSound)window.FairSound('award');
     }
   }
@@ -198,6 +200,7 @@
     if(st.step==='paint'||st.step==='filling'||st.step==='swing2'&&!st.meter)pose=st.swingAt?pose:{action:'rest',heading:.6,phase:0,club:'iron'};
     if(st.step==='done')pose={action:'rest',heading:.2,phase:0,club:'iron'};
     for(const dy of [-.5,.5])more.push({x:TEE.x+.35,y:TEE.y+dy,draw:p=>{PX(ctx,{x:p.x-1,y:p.y-1},'#4f6e42',4,2);PX(ctx,{x:p.x-1,y:p.y-3},'#f4efdc',3,2)}});
+    for(const [kind,x,y,v] of SHRUBS)if(!st.painted.has(Math.floor(x)+','+Math.floor(y)))more.push({x,y,draw:p=>art&&art.draw(ctx,kind,p.x,p.y,1,v)});
     more.push({x:g.x,y:g.y,draw:p=>art&&art.draw(ctx,'golfer',p.x,p.y,1.12,4,pose)});
     updateBall(now);
     const lift=st.ball.z*9;

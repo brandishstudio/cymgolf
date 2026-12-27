@@ -163,7 +163,7 @@
   body.append(gus);
   window.FairIcons?.paint?.(gus);
   const line = gus.querySelector('.gb-line'), bubble = gus.querySelector('.gb-bubble'), gpanel = gus.querySelector('.gb-panel');
-  let bubbleTimer = 0, lastTip = '', goalOverride = null, holdUntil = 0;
+  let bubbleTimer = 0, lastTip = '', goalOverride = null, goalBare = false, holdUntil = 0;
   const tipText = () => ($('#tip')?.textContent || '').trim();
   function setOpen(open) {
     gpanel.hidden = !open; line.setAttribute('aria-expanded', String(open)); gus.classList.toggle('open', open);
@@ -179,16 +179,17 @@
   }
   function readGoal() {
     const o = $('#objective'); if (!o || performance.now() < holdUntil) return;
-    const title = goalOverride || o.querySelector('h3')?.textContent || '', bar = o.querySelector('.progress-track>span');
+    const small = s => goalBare ? '' : o.querySelector(s)?.textContent || '';
+    const title = goalOverride || o.querySelector('h3')?.textContent || '', bar = goalBare ? null : o.querySelector('.progress-track>span');
     gus.querySelector('.gb-title').textContent = title;
     gus.querySelector('.gb-track').hidden = !bar;
     if (bar) gus.querySelector('.gb-track>span').style.width = bar.style.width;
-    gus.querySelector('.gb-count').textContent = o.querySelector('.progress-row small')?.textContent || '';
-    gus.querySelector('.gb-reward').textContent = o.querySelector('.reward')?.textContent || '';
+    gus.querySelector('.gb-count').textContent = small('.progress-row small');
+    gus.querySelector('.gb-reward').textContent = small('.reward');
     gus.querySelector('.gb-all').hidden = !o.querySelector('[data-objectives]');
-    const cnt = o.querySelector('.progress-row small')?.textContent || '', rew = o.querySelector('.reward')?.textContent || '';
+    const cnt = small('.progress-row small'), rew = small('.reward');
     gus.querySelector('.gb-goalcopy').textContent = title ? 'Next goal: ' + title + (cnt ? ' (' + cnt + ')' : '') + (rew ? ', ' + rew : '') : '';
-    line.setAttribute('aria-label', 'Gus. Next goal: ' + title + '. ' + (o.querySelector('.progress-row small')?.textContent || ''));
+    line.setAttribute('aria-label', 'Gus. Next goal: ' + title + '. ' + cnt);
   }
   line.addEventListener('click', () => setOpen(gpanel.hidden));
   gusBtn.addEventListener('click', e => { e.stopPropagation(); setCam(false); setOpen(gpanel.hidden) });
@@ -212,9 +213,10 @@
     // Phones start a little closer in so the course reads at thumb size.
     if (window.matchMedia('(max-width:700px)').matches) setTimeout(() => { const z = $('#zoom-in'); if (z) { z.click(); z.click() } }, 400);
   });
-  const gusGoal = (title, more) => {
-    if (goalOverride === title && (gus.querySelector('.gb-more').textContent || null) === (more || null)) return;
-    goalOverride = title; const m = gus.querySelector('.gb-more'); m.textContent = more || ''; m.hidden = !more; readGoal();
+  // bare: the goal has no count of its own yet, so don't show the next goal's.
+  const gusGoal = (title, more, bare = false) => {
+    if (goalOverride === title && goalBare === bare && (gus.querySelector('.gb-more').textContent || null) === (more || null)) return;
+    goalOverride = title; goalBare = bare; const m = gus.querySelector('.gb-more'); m.textContent = more || ''; m.hidden = !more; readGoal();
   };
   const gusHold = ms => { holdUntil = performance.now() + ms; hideBubble(); setTimeout(readGoal, ms + 50) };
   window.FairCrew = Object.freeze({ sync, setMenu, gus: { open: setOpen, say: showBubble, goal: gusGoal, hold: gusHold } });

@@ -437,7 +437,7 @@
       // The hole is already built and paid for; the crew plays over it, then the news comes out.
       buildSite(result.h,redo,prior,()=>{
       // The first hole's news is on its own card (openOpening), so it isn't announced twice.
-      if(G.celebrationNow()?.id==='hole4'){setTip((result.award?'Club award +'+cash(result.award)+'. ':'')+'Next up: keep building toward nine holes. Each new hole brings more golfers.');update()}
+      if(G.celebrationNow()?.id==='hole4'){openingTip=(result.award?'Club award +'+cash(result.award)+'. ':'')+'Next up: keep building toward nine holes. Each new hole brings more golfers.';setTip('Hole '+result.h.id+' is ready.');update()}
       else if(guided){guideFinish(result.h);update()}else{notify(msg);setTip(msg);update()}
       if(finishedLesson)modal('built','Your new hole is open','flag','<h3>'+safe(result.h.name)+'</h3><p>'+result.h.yards+' yards · Par '+result.h.par+(result.h.dogleg?' · Dogleg '+result.h.dogleg:'')+'. Take a practice round to see how the hole plays, or return to the designer to add paths and scenery.</p><div class="actions"><button class="primary yellow" data-play="'+(result.h.id-1)+'">Play this hole</button><button class="secondary" data-dialog="close">Keep designing</button></div>');
       });
@@ -445,7 +445,7 @@
   }
   // The construction crew (construction.js): about 20 seconds of work drawn over the new hole. Skippable, and
   // it ends early if another hole starts or someone edits the same ground.
-  let siteDone=null;
+  let siteDone=null,openingTip='';
   function buildSite(h,old,prior,done){
     if(!prior||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
     if(!startSite(h,(old?'Rebuilding':'Building')+' hole '+h.id,done,()=>window.FairSite.create({G,view,hole:h,old,prior})))return;
@@ -499,7 +499,9 @@
     if(chip){chip.hidden=!on;if(on){const n={add:1,tee:2,flag:2,confirm:3}[step];const html='<span><b>Open hole 4</b> · Step '+n+' of 3</span><button type="button" data-guide="skip">Skip guide</button>';if(chip.dataset.k!==step){chip.innerHTML=html;chip.dataset.k=step}}}
     if(on&&step!==guideLast&&performance.now()>guideHoldUntil){guideLast=step;setTip(GUIDE_TIPS[step])}
     if(!on)guideLast='';
-    window.FairCrew?.gus?.goal?.(on?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you unlock club businesses like the pro shop and grill.':null);
+    // The goal stays on hole 4 until its opening card is answered, not just until the route is confirmed.
+    const opening=S.holes.length===4&&G.celebrationNow()?.id==='hole4';
+    window.FairCrew?.gus?.goal?.(on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you unlock club businesses like the pro shop and grill.':null,opening);
   }
   function skipGuide(){S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
   function guideFinish(h){
@@ -1057,7 +1059,8 @@
   opDlg.addEventListener('cancel',e=>{e.preventDefault();closeMilestone('close')});
   function openOpening(data,preview){
     msPreview=preview;msData=data;opDlg.innerHTML=window.FairMilestone.openingHtml(G,data);opDlg.showModal();
-    window.FairMilestone.countUp(opDlg);opDlg.querySelector('[data-milestone="close"]').focus({preventScroll:true});sound('award');
+    window.FairMilestone.countUp(opDlg);opDlg.querySelector('[data-milestone="play"]').focus({preventScroll:true});sound('award');
+    if(!preview)try{window.FairTrack?.hole4('opened')}catch{}
   }
   function openMilestone(preview=false){
     const data=preview?previewData(preview):G.celebrationNow();if(!data)return;
@@ -1081,6 +1084,7 @@
   function closeMilestone(next){
     stopConfetti?.();stopConfetti=null;msDlg.close();opDlg.close();
     const data=msData,wasPreview=msPreview;msData=null;
+    if(!wasPreview&&data?.id==='hole4')try{window.FairTrack?.hole4(next==='play'?'play_chosen':'build_chosen')}catch{}
     if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
     update();if(next==='operations')operationsDialog();if(next==='casino')casinoDialog();
     if(next==='play'&&!wasPreview&&data&&!G.celebrationPending()){
@@ -1467,6 +1471,7 @@
       // On its own, never an else of the toast check: a story holds the clock, so it always has to open.
       if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.logoPending()&&!S.round)openControversy();
       siteSync();
+      if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
       if(activeDialog!=='welcome'&&G.tick(delta))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
@@ -1482,6 +1487,10 @@
   G.save();
   if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize>18?S.landSize+'-hole':S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
+  else if(S.holes.length===4&&G.celebrationNow()?.id==='hole4'){
+    // Reloaded while the crew was working: the hole is built, so show it with its opening card.
+    setTip('Hole 4 is ready.');const h=S.holes[3];view.frameBetween(h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin],narrow()?96:124,narrow()?340:260);
+  }
   else if(S.holes.length<9)setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
   update();
   if(S.terrainPending)storyScreen();

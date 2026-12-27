@@ -7,6 +7,7 @@
    Events (all also carry game_version, landscape and, once chosen, course_mode):
      game_play_started        once per play session, on the first successful shot, course edit or new hole
      course_created           once per new course, when setup finishes (landscape chosen and club named)
+     hole4_opened, hole4_play_chosen, hole4_build_chosen, hole4_first_shot   once per course each
      first_hole_completed     once per course, when the player holes out (or picks up) on their own round
      hole_milestone_reached   once per course at 4, 9, 18, 27 and 36 holes (hole_count)
      course_resumed           once per session, on the first meaningful action on a course made in an earlier session
@@ -112,6 +113,16 @@ window.FairTrack = (() => {
       persist();
     } catch {}
   }
+  // Hole 4's opening card, what the player picked, and their first real shot on it. Each once per course, and
+  // the shot only counts for courses that saw the card, so shots divided by openings is a true share.
+  function hole4(what) {
+    try {
+      const a = marks(); if (!a) return;
+      const m = a.hole4 || (a.hole4 = {});
+      if (m[what] || (what !== 'opened' && !m.opened)) return;
+      m[what] = true; send('hole4_' + what); persist();
+    } catch {}
+  }
   // Displayed (ceiling-limited) rating. The first reading on an older save only records what's already reached.
   function rating(total) {
     try {
@@ -122,5 +133,5 @@ window.FairTrack = (() => {
       if (reached.length) persist();
     } catch {}
   }
-  return Object.freeze({ init, courseCreated, active, firstHole, holes, rating, live, qa, VERSION, session });
+  return Object.freeze({ init, courseCreated, active, firstHole, holes, hole4, rating, live, qa, VERSION, session });
 })();
