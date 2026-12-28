@@ -23,7 +23,7 @@
   menu.innerHTML = '<div class="cm-dests" role="menu" aria-label="Go to">' + dest('course', 'Course', 'course') + dest('club', 'Clubhouse', 'club') + dest('score', 'Scorecard', 'score') + '</div>' +
     '<button class="cm-tour" data-tour-start>Take the tour again</button>'+'<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
   const more = menu.querySelector('.cm-more');
-  ['#messages', '#noticeboard', '#course-incident', '#help', '#sound'].forEach(sel => { const el = $(sel); if (el) more.append(el) });
+  ['#messages', '#noticeboard', '#tell-gus', '#course-incident', '#help', '#sound'].forEach(sel => { const el = $(sel); if (el) more.append(el) });
   plate.append(menu);
   body.append(plate);
 

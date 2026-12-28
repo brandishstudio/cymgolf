@@ -31,10 +31,42 @@ async function chatter(request,env){
   }
 }
 
+// Tell Gus: saves a player's note, or their answer to the question after a first round, in D1 (binding FEEDBACK).
+// Nothing about who sent it is kept. Without the binding (preview copies) it checks the note and says it wasn't kept.
+const PICK={terrain:/^[a-z]{2,20}$/,mode:/^(public|private|undecided)$/,difficulty:/^(casual|club|tour)$/,device:/^(phone|tablet|computer)$/,version:/^[\w.-]{1,24}$/,about:/^round-(easy|right|hard)$/};
+const DAILY=1000;
+// Players are asked to leave these out; anything that still looks like an email or phone number is removed.
+const scrub=t=>t.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g,'[email removed]').replace(/\+?\(?\d[\d\s().-]{8,}\d/g,'[number removed]');
+async function suggest(request,env){
+  if(request.method!=='POST')return json({error:'POST only'},405);
+  if((request.headers.get('origin')||'')!==new URL(request.url).origin)return json({error:'forbidden'},403);
+  const raw=await request.text();
+  if(raw.length>4000)return json({error:'too large'},413);
+  let b;try{b=JSON.parse(raw)}catch{return json({error:'bad json'},400)}
+  if(!b||typeof b!=='object')return json({error:'bad json'},400);
+  const text=scrub(String(b.text??'').replace(/[\u0000-\u0009\u000b-\u001f]/g,' ').slice(0,500).trim());
+  const answer=/^(easy|right|hard)$/.test(b.answer)?b.answer:null;
+  if(b.kind==='idea'?text.length<3:b.kind!=='round'||!answer)return json({error:'empty'},400);
+  if(env.FEEDBACK_LIMIT){
+    const {success}=await env.FEEDBACK_LIMIT.limit({key:request.headers.get('cf-connecting-ip')||'unknown'});
+    if(!success)return json({error:'slow down'},429);
+  }
+  if(!env.FEEDBACK)return json({saved:false,preview:true});
+  const pick=k=>typeof b[k]==='string'&&PICK[k].test(b[k])?b[k]:null;
+  const num=(k,lo,hi)=>Number.isInteger(b[k])&&b[k]>=lo&&b[k]<=hi?b[k]:null;
+  try{
+    const out=await env.FEEDBACK.prepare(`INSERT INTO notes(kind,text,answer,about,version,terrain,mode,holes,day,difficulty,device,to_par,played)
+      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM notes WHERE at>datetime('now','-1 day'))<${DAILY}`)
+      .bind(b.kind,b.kind==='idea'?text:null,b.kind==='round'?answer:null,pick('about'),pick('version'),pick('terrain'),pick('mode'),num('holes',0,99),num('day',0,1e6),pick('difficulty'),pick('device'),num('toPar',-200,900),num('played',0,99)).run();
+    return out.meta.changes?json({saved:true}):json({error:'full'},429);
+  }catch(e){return json({saved:false,error:'storage'},500)}
+}
+
 export default{
   async fetch(request,env){
     const url=new URL(request.url);
     if(url.pathname==='/api/chatter')return chatter(request,env);
+    if(url.pathname==='/api/suggest')return suggest(request,env);
     return env.ASSETS.fetch(request);
   }
 };

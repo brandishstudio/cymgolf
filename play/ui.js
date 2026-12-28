@@ -435,6 +435,7 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
+  window.FairSuggest.setup({G,open:modal});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
   // What the new hole did for the green fee, on clubs whose fee grows with the course.
   function feeLine(f){return !f||f.to===f.from?'':f.moved?' Your green fee goes up to '+cash(f.to)+'.':' Golfers would now pay about '+cash(f.to)+'. Your green fee is '+cash(f.fee)+'.'}
   const MORE=()=>S.feeGrows?'Next up: keep building toward nine holes. Golfers pay a little more with each one.':'Next up: keep building toward nine holes.';
@@ -1210,7 +1211,7 @@
   }
   function resultsDialog(r){
     const rel=r.total-r.par,heading=rel<0?Math.abs(rel)+' under par':rel>0?rel+' over par':'Even par';
-    modal('result','Round complete','trophy','<h3>'+heading+'</h3><p>'+r.total+' strokes across '+r.scores.length+' '+(r.scores.length===1?'hole':'holes')+'.</p><table class="score-table"><thead><tr><th>Hole</th><th>Par</th><th>Strokes</th></tr></thead><tbody>'+r.scores.map(v=>'<tr><td>'+safe(S.holes[v.index].name)+'</td><td>'+v.par+'</td><td>'+v.strokes+'</td></tr>').join('')+'</tbody></table><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="secondary" data-dialog="score">View scorecard</button></div>');
+    modal('result','Round complete','trophy','<h3>'+heading+'</h3><p>'+r.total+' strokes across '+r.scores.length+' '+(r.scores.length===1?'hole':'holes')+'.</p>'+window.FairSuggest.roundHtml(r)+'<table class="score-table"><thead><tr><th>Hole</th><th>Par</th><th>Strokes</th></tr></thead><tbody>'+r.scores.map(v=>'<tr><td>'+safe(S.holes[v.index].name)+'</td><td>'+v.par+'</td><td>'+v.strokes+'</td></tr>').join('')+'</tbody></table><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="secondary" data-dialog="score">View scorecard</button></div>');window.FairSuggest.paint(dlg);
   }
   function leaveDialog(){
     modal('leave','Leave this round?','flag','<p>Your completed holes keep their best scores. The current round will end here.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep playing</button><button class="secondary" data-dialog="quit">Leave round</button></div>');
@@ -1218,6 +1219,7 @@
   dlg.addEventListener('click',e=>{
     if(e.target===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.suggest){if(!b.disabled)window.FairSuggest.click(b);return}
     if(b.dataset.casino){if(!b.disabled)casinoAction(b.dataset.casino,false);return}
     if(b.dataset.watchGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.watchGolfer);closeDialog();if(g){const pose=window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime);view.workAt(pose||g);setTip(g.name+(g.phase.startsWith('putt')?' is on the putting green.':g.phase.startsWith('range')?' is warming up on the range.':' is on hole '+(S.holes[g.hole]?.id??g.hole+1)+'.')+' Tap them for details.')}update();return}
     if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}

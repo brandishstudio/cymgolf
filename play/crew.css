@@ -818,3 +818,15 @@ body.building .gb-bubble{display:none!important}
 .tour-skip{color:#fff}
 .tour-back{background:var(--wu);border:1px solid #14100c;box-shadow:var(--up);color:#fff;min-height:38px}
 .tour-back:active{box-shadow:var(--down)}
+
+/* Tell Gus: the suggestion box and the question after a first round. */
+.tg-ask{display:flex;align-items:center;gap:12px;margin:0 0 12px}.tg-ask p{margin:0;font-size:18px;line-height:1.3;color:#fff}
+.tg-face{flex:none;width:56px;height:56px;image-rendering:pixelated;box-shadow:var(--down);border:1px solid #14100c}
+#tg-text{display:block;width:100%;box-sizing:border-box;min-height:120px;padding:10px;font:400 17px/1.35 Tiny,sans-serif;resize:vertical}
+#tg-text::placeholder{color:var(--wt);opacity:.75}
+.tg-under{min-height:18px;text-align:right;color:var(--wt)}
+.tg-status:empty{display:none}.dialog-body #tg-status{background:#d5e6f5;color:#14294a!important;padding:8px 10px;margin:4px 0 0}
+.tg-note{font-size:14px;line-height:1.35;color:var(--wt);margin:12px 0 0}
+#tell-gus{grid-column:1/-1}
+.tg-round{background:var(--wc);box-shadow:var(--down);padding:12px;margin:14px 0}
+.tg-feel{display:flex;flex-wrap:wrap;gap:8px}.tg-feel button{flex:1 1 90px;min-height:44px}
