@@ -1628,7 +1628,7 @@
     const r=s.round;if(!r||r.status!=='holed')return null;
     const next=disasters.openIndex(r.hole+1,r.end);
     const result=next<0?finishPlayerRound(r):null;
-    if(SIG)s.minutes+=9;
+    if(SIG)s.minutes+=8;
     if(next>=0)nextPlayerHole(r,next,next===r.hole+1?'A fresh tee. Pick your line.':'A closed hole was skipped. Pick your line.');
     touch();save();return result;
   }

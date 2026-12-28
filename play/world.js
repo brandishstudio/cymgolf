@@ -35,6 +35,7 @@
   function valid(x,y,b=grounds) {
     const i=Math.floor(x)-b.minX,j=Math.floor(y)-b.minY;
     if(i<0||j<0||i>=b.width||j>=b.height)return false;
+    if(own&&!own.inside(i+b.minX,j+b.minY))return false;
     const oppositeX=b.width-1-i,oppositeY=b.height-1-j;
     return i+j>=3&&oppositeX+j>=4&&i+oppositeY>=4&&oppositeX+oppositeY>=5;
   }
@@ -811,7 +812,7 @@
     ['creosote','Creosote bush',40,'terrain','The olive-green shrub that covers the open desert.'],
     ['gorse','Gorse',50,'terrain','A spiny, golden-flowered shrub. Lose a ball in here and it stays lost.'],
     ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.'],
-    ['sigstone','Standing stone',0,'scenery','Your prize from Mourneview Links, for shooting 40 or better. Put it anywhere you like.'],
+    ['sigstone','Standing stone',0,'scenery','Your prize from Mourneview Links, for shooting 80 or better. Put it anywhere you like.'],
     ['sigboat','Old rowing boat',0,'scenery','Your prize from Mourneview Links, for hitting the 4th green from the tee. Somebody has planted it up.']
   ];
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};

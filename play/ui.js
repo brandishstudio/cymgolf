@@ -457,7 +457,7 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
-  window.FairSuggest.setup({G,open:modal});window.FairSignature?.setup({G,open:modal,sound,tee(){closeDialog();sigSeen=true;startRound();sigNote()}});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
+  window.FairSuggest.setup({G,open:modal});window.FairSignature?.setup({G,open:modal,sound,tee(from,to){closeDialog();sigSeen=true;startRound(from);if(S.round){S.round.end=to;G.save();update()}sigNote()}});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
   // What the new hole did for the green fee, on clubs whose fee grows with the course.
   function feeLine(f){return !f||f.to===f.from?'':f.moved?' Your green fee goes up to '+cash(f.to)+'.':' Golfers would now pay about '+cash(f.to)+'. Your green fee is '+cash(f.fee)+'.'}
   const MORE=()=>S.feeGrows?'Next up: keep building toward nine holes. Golfers pay a little more with each one.':'Next up: keep building toward nine holes.';
