@@ -929,3 +929,14 @@ body.signature .crew-top,body.signature .crew-menu .cm-dests [data-go=course],bo
 @media(max-width:700px){.sg-card{grid-template-columns:1fr;gap:10px}.sg-map{width:140px;height:198px;margin:0 auto}.sg-facts div{padding:4px 6px}}
 .sg-tee{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;min-height:46px;padding:0 26px;font:400 20px/1 var(--pixel)}
 body.in-round .sg-tee,body.plan-view .sg-tee{display:none}
+/* The list of signature courses: one wide card each, stacked on phones. */
+.sg-lead{display:flex;justify-content:space-between;gap:16px;align-items:baseline;margin:0 0 10px}.sg-lead b{font:400 17px/1.2 var(--pixel);color:#ffe88a;white-space:nowrap}
+.sg-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#dialog .sg-pick{display:block;width:100%;height:100%;padding:8px;text-align:left;color:#fff;background:var(--wu);border:1px solid #14100c;box-shadow:var(--up);cursor:pointer;font:inherit}
+#dialog .sg-pick:hover,#dialog .sg-pick:focus-visible{background:var(--wh);background:#66983f}#dialog .sg-pick:active{box-shadow:var(--down)}#dialog .sg-pick.live{outline:2px solid #f5a12c;outline-offset:-1px}
+.sg-thumb{display:block;position:relative;background:#22400f;box-shadow:var(--down);border:1px solid #14100c}.sg-thumb>canvas:first-child{display:block;width:100%;aspect-ratio:264/300}
+.sg-thumb .sg-crest{position:absolute;left:6px;top:6px;width:64px;height:64px;image-rendering:pixelated}
+.sg-about{display:block;padding:8px 2px 2px}.sg-about>*{display:block}.sg-about small{font-size:14px;color:#ffe88a}.sg-about b{font:400 22px/1.15 var(--pixel)}.sg-about em{font-style:normal;color:#ffe88a}
+.sg-about .sg-pips{display:flex;gap:4px;margin-top:6px}.sg-pips canvas{width:48px;height:32px;background:var(--wc);box-shadow:var(--down);image-rendering:pixelated}.sg-pips canvas:not(.won){filter:grayscale(1) brightness(.45)}
+.sg-name{display:flex;align-items:center;gap:10px}.sg-name canvas{width:48px;height:48px;image-rendering:pixelated}
+@media(max-width:700px){.sg-lead{display:block}.sg-lead b{display:block;margin-top:4px}.sg-list{grid-template-columns:1fr;gap:8px}#dialog .sg-pick{display:grid;grid-template-columns:112px 1fr;gap:10px}.sg-thumb .sg-crest{left:4px;top:4px;width:40px;height:40px;image-rendering:auto}.sg-about{padding:0}.sg-about b{font-size:20px}}

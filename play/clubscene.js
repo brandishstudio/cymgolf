@@ -127,10 +127,12 @@
       f((a + b) / 2 - .03, (a + b) / 2 + .03, 15.5, 29.5, '#8a5a36');
     };
     win('y', 1.1, 2.4); win('x', 4.0, 5.3); win('y', 6.6, 7.3);
-    // framed course map
-    onY(c, .02, 3.6, 5.6, 16, 31, '#8a5a36'); onY(c, .02, 3.72, 5.48, 17.3, 29.7, '#f3e6c4');
-    poly(c, [P(3.9, .02, 20), P(4.6, .02, 25), P(5.2, .02, 22), P(5.3, .02, 27), P(4.5, .02, 28.5), P(3.9, .02, 24)], '#6fb05a');
-    onY(c, .02, 4.4, 4.8, 19, 21.5, '#5aa8c8');
+    // framed course map, which gives up its spot once there are plaques from the signature courses to hang
+    if (!o.plaque && !o.plaque2) {
+      onY(c, .02, 3.6, 5.6, 16, 31, '#8a5a36'); onY(c, .02, 3.72, 5.48, 17.3, 29.7, '#f3e6c4');
+      poly(c, [P(3.9, .02, 20), P(4.6, .02, 25), P(5.2, .02, 22), P(5.3, .02, 27), P(4.5, .02, 28.5), P(3.9, .02, 24)], '#6fb05a');
+      onY(c, .02, 4.4, 4.8, 19, 21.5, '#5aa8c8');
+    }
     // wall lamps
     [[P(3.1, .03, 32), 1], [P(6.0, .03, 32), 2], [P(.03, 3.6, 32), 3]].forEach(([p, k]) => {
       glow(c, { x: p.x, y: p.y + 2 }, 11, .2 + .05 * Math.sin(t / 420 + k), '#ffe3a0');
@@ -154,9 +156,14 @@
     }
     // The plaque from Mourneview Links, once it's been won (signature.js).
     if (o.plaque) {
-      onY(c, .56, 5.05, 6.15, 14.5, 27, '#7a4c2b'); onY(c, .565, 5.13, 6.07, 15.5, 26, '#f4ecd2'); onY(c, .57, 5.2, 6, 19, 25, '#a8cbd6');
-      const m = z => P(5.2, .575, z), pk = (x, z) => P(x, .575, z); poly(c, [m(20.6), pk(5.42, 23.8), pk(5.6, 21.8), pk(5.75, 23), pk(6, 20.6)], '#6d7f96');
-      onY(c, .58, 5.2, 6, 19.6, 20.8, '#7fa65f'); onY(c, .58, 5.2, 6, 19, 19.7, '#4f93a6'); onY(c, .58, 5.35, 5.85, 16.8, 17.5, '#8a6844');
+      onY(c, .03, 4.7, 5.8, 14.5, 27, '#7a4c2b'); onY(c, .035, 4.78, 5.72, 15.5, 26, '#f4ecd2'); onY(c, .04, 4.85, 5.65, 19, 25, '#a8cbd6');
+      const m = z => P(4.85, .045, z), pk = (x, z) => P(x - .35, .045, z); poly(c, [m(20.6), pk(5.42, 23.8), pk(5.6, 21.8), pk(5.75, 23), pk(6, 20.6)], '#6d7f96');
+      onY(c, .05, 4.85, 5.65, 19.6, 20.8, '#7fa65f'); onY(c, .05, 4.85, 5.65, 19, 19.7, '#4f93a6'); onY(c, .05, 5.0, 5.5, 16.8, 17.5, '#8a6844');
+    }
+    // And the one from Abandon Dunes beside it.
+    if (o.plaque2) {
+      onY(c, .03, 3.5, 4.6, 14.5, 27, '#4c4238'); onY(c, .035, 3.58, 4.52, 15.5, 26, '#f4ecd2'); onY(c, .04, 3.65, 4.45, 19, 25, '#f3c98a');
+      onY(c, .045, 3.65, 4.45, 19, 21.4, '#3f7f97'); onY(c, .05, 4.15, 4.27, 21.4, 23, '#fff3c4'); poly(c, [P(3.65, .05, 19), P(3.65, .05, 22.8), P(3.93, .05, 22.6), P(4.03, .05, 19)], '#7fa65f'); onY(c, .05, 3.8, 4.3, 16.8, 17.5, '#7d6a55');
     }
     // Roof trim along the top of both walls.
     const RZ = WALL, RH = 5;
@@ -278,7 +285,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy, plaque: !!opts.plaque };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy, plaque: !!opts.plaque, plaque2: !!opts.plaque2 };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;

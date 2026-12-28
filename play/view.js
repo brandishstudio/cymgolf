@@ -77,6 +77,7 @@
       let left=parcel.minX,right=parcel.maxX;
       while(left<right&&!contains(left,y,parcel))left++;
       while(right>left&&!contains(right-1,y,parcel))right--;
+      if(right===left)continue;
       east.push([right,y],[right,y+1]);
       west.push([left,y],[left,y+1]);
     }
@@ -91,16 +92,16 @@
     for(let j=b.minY;j<b.maxY;j++)for(let i=b.minX;i<b.maxX;i++){
       if(!A.valid(i,j)||A.oceanAt(i+.5,j+.5))continue;
       const dx=cos+sin,dy=cos-sin,frontX=i+(dx>0?1:0),frontY=j+(dy>0?1:0);
-      const lower=proj(frontX,frontY);
+      const lift=!!A.own(),edge=(x,y)=>{const p=proj(x,y);p.z=lift?A.elevation(G.s,x,y):0;p.y-=p.z;return p},lower=edge(frontX,frontY);
       for(const axis of [0,1]){
         if(axis===0?A.valid(i,j+dy):A.valid(i+dx,j))continue;
-        const top=axis===0?proj(frontX-dx,frontY):proj(frontX,frontY-dy);
+        const top=axis===0?edge(frontX-dx,frontY):edge(frontX,frontY-dy);
         const side=top.x<lower.x?0:1;
         const a=top.x<lower.x?top:lower,b=a===top?lower:top;
         const face=side===0?['#6a6946','#a08051','#ba9461','#c6a06c','#786443']:['#65744c','#b19565','#ccae76','#d6b982','#8b7f56'];
         const depth=12+Math.round(A.hash(i,j,2)*3),x0=Math.round(a.x),x1=Math.round(b.x);
         for(let x=x0;x<x1;x++){
-          const y=Math.round(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)),r=A.hash(x,i+j,12),d=depth+(r>.82?1:0);
+          const y=Math.round(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)),r=A.hash(x,i+j,12),d=depth+(r>.82?1:0)+Math.round(Math.max(0,a.z,b.z));
           c.fillStyle=face[4];c.fillRect(x,y,1,d);
           c.fillStyle=face[1];c.fillRect(x,y+2,1,d-5);
           c.fillStyle=face[2];c.fillRect(x,y+4,1,Math.max(1,d-9));
@@ -215,7 +216,7 @@
         if(x<b.minX-1||y<b.minY-1||x>b.maxX||y>b.maxY)continue;
         const p=proj(x,y);if(z>this.tall)this.tall=z;if(z<this.deep)this.deep=z;
         this.heights[(y-b.minY+1)*(b.width+2)+x-b.minX+1]=z;
-        for(let j=Math.floor((p.y-28)/chunkH);j<=Math.floor((p.y+28)/chunkH);j++)
+        for(let j=Math.floor((p.y-28-Math.max(0,z))/chunkH);j<=Math.floor((p.y+28-Math.min(0,z))/chunkH);j++)
           for(let i=Math.floor((p.x-26)/chunkW);i<=Math.floor((p.x+26)/chunkW);i++)this.raised.add(i+','+j);
       }
       for(const h of state.holes.filter((h,i)=>i>=3||h.rerouted)){
@@ -231,21 +232,25 @@
       this.needsLookup=false;
     }
     height(x,y){
-      const i=Math.floor(x),j=Math.floor(y),b=this.area;
-      if(i<b.minX||j<b.minY||i>=b.maxX||j>=b.maxY)return 0;
+      const b=this.area;
+      const i=Math.floor(x),j=Math.floor(y);
+      if(i<b.minX||j<b.minY||i>=b.maxX||j>=b.maxY){
+        // A signature course carries on level past its edge, and cliffs() follows the same line.
+        return A.own()?this.height(Math.max(b.minX,Math.min(b.maxX-.001,x)),Math.max(b.minY,Math.min(b.maxY-.001,y))):0;
+      }
       const u=x-i,v=y-j,w=b.width+2,k=(j-b.minY+1)*w+i-b.minX+1,z=this.heights;
       return (1-v)*((1-u)*z[k]+u*z[k+1])+v*((1-u)*z[k+w]+u*z[k+w+1]);
     }
     sample(left,top,key){
       if(this.samples.has(key))return this.samples.get(key);
       const base=new Uint8Array(stride*rows),cells=new Uint16Array(base.length);
-      const slopes=new Int8Array(base.length),raised=this.raised.has(key),height=(x,y)=>this.height(x,y);
+      const glare=A.own()?16:127,slopes=new Int8Array(base.length),raised=this.raised.has(key),height=(x,y)=>this.height(x,y);
       const samplePoint=raised?(x,y)=>groundPoint(x,y,height):inv;
       for(let y=0;y<rows;y++)for(let x=0;x<stride;x++){
         const p=samplePoint(left+x-padding+.5,top+y-padding+.5),i=Math.floor(p.x),j=Math.floor(p.y);
         if(!A.valid(i,j))continue;
         const k=y*stride+x,n=this.index(i,j);
-        if(raised)slopes[k]=Math.round((height(p.x+.5,p.y+.4)-height(p.x-.5,p.y-.4))*10);
+        if(raised)slopes[k]=Math.min(glare,Math.round((height(p.x+.5,p.y+.4)-height(p.x-.5,p.y-.4))*10));
         base[k]=this.meadow[n]||idx[A.baseMaterial(p.x,p.y,G.s.holes)];cells[k]=n;
       }
       const sample={base,cells,slopes,samplePoint};this.samples.set(key,sample);return sample;
@@ -1088,14 +1093,14 @@
     // slide back. The shape of the shore is measured once and kept until the land or the camera angle changes.
     drawSurf(c,cam,w,h){
       if(A.shoreX(0)==null)return;
-      const b=A.bounds,OUT=3.6,UP=.9,STEP=.15,ROW=.25,key=G.revision+':'+turn+':'+b.minY+':'+b.maxY+':'+G.s.landSize;
+      const b=A.bounds,E=A.own()?.side||1,OUT=3.6,UP=.9,STEP=.15,ROW=.25,key=G.revision+':'+turn+':'+b.minY+':'+b.maxY+':'+G.s.landSize;
       if(this.surf?.key!==key){
         const rows=[];
         for(let y=b.minY+.1;y<b.maxY;y+=ROW){
-          const sx=A.shoreX(y),pts=[];let wet=A.valid(sx+.3,y)&&A.material(G.s,sx+.3,y)==='water';
-          const beach=wet&&A.valid(sx-.4,y)&&!['green','tee','fairway','fringe','path','water'].includes(A.material(G.s,sx-.35,y));
-          if(wet)for(let d=-UP;d<=OUT+.01;d+=STEP){const p=ground(sx+d,y);pts.push(p.x,p.y)}
-          rows.push(wet?{pts,beach,sand:beach&&A.material(G.s,sx-.35,y)==='bunker',y,r:A.hash(Math.round(y*4),3,91),bend:Math.sin(y*.33+1.2)*.055+Math.sin(y*.12)*.09+Math.sin(y*.9)*.018}:null);
+          const sx=A.shoreX(y),pts=[];let wet=A.valid(sx+.3*E,y)&&A.material(G.s,sx+.3*E,y)==='water';
+          const beach=wet&&A.valid(sx-.4*E,y)&&!['green','tee','fairway','fringe','path','water'].includes(A.material(G.s,sx-.35*E,y));
+          if(wet)for(let d=-UP;d<=OUT+.01;d+=STEP){const p=ground(sx+d*E,y);pts.push(p.x,p.y)}
+          rows.push(wet?{pts,beach,sand:beach&&A.material(G.s,sx-.35*E,y)==='bunker',y,r:A.hash(Math.round(y*4),3,91),bend:Math.sin(y*.33+1.2)*.055+Math.sin(y*.12)*.09+Math.sin(y*.9)*.018}:null);
         }
         this.surf={key,rows};
       }

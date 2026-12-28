@@ -164,14 +164,37 @@
     }
     return px;
   }
+  // Hand-made crests for the signature courses (signature.js), each its own drawing on the same 64 x 64 grid.
+  const CRESTS={puffin(px){
+    const set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(px[y]&&x>=0&&x<SIZE)px[y][x]=c};
+    const each=(f,c)=>{for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(f(x+.5,y+.5))set(x,y,typeof c==='function'?c(x,y):c)};
+    const oval=(cx,cy,a,b)=>(x,y)=>((x-cx)/a)**2+((y-cy)/b)**2<=1,poly=pts=>(x,y)=>{let on=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++)if((pts[i][1]>y)!==(pts[j][1]>y)&&x<(pts[j][0]-pts[i][0])*(y-pts[i][1])/(pts[j][1]-pts[i][1])+pts[i][0])on=!on;return on};
+    const rim=(x,y)=>Math.hypot(x-32,y-32)<=27,and=(...f)=>(x,y)=>f.every(g=>g(x,y));
+    each(oval(32,32,31,31),'#12333c');each(oval(32,32,29.6,29.6),'#f5a12c');each(oval(32,32,28,28),'#12333c');
+    each(rim,(x,y)=>y<30?'#cfe6e4':y<38?'#b4d6d6':'#5b9fb0');
+    for(const [y,o] of [[41,0],[46,5],[51,2]])for(let x=4;x<60;x++)if(rim(x+.5,y+.5)&&(x+o)%10<6)set(x,y-((x+o)%10===2||(x+o)%10===3?1:0),'#dff0ec');
+    // Neck and shoulders, head, white face.
+    each(and(rim,poly([[13,64],[15,48],[19,38],[37,38],[39,47],[44,64]])),'#1d222a');each(and(rim,oval(38,58,7,12)),'#f7f1e0');
+    each(oval(27,28,13,13),'#1d222a');each(and(oval(27,28,13,13),oval(24,22,8,5)),'#343b47');
+    each(oval(32,28.5,8.6,8.4),'#f7f1e0');each(and(oval(32,28.5,8.6,8.4),oval(30,34.5,9,3)),'#dcd4bd');
+    // Blown-back tuft.
+    for(const [a,b,c,d,h] of [[27,20,10,19,'#f0cf63'],[27,21,8,23,'#e0b440'],[26,23,9,28,'#f0cf63'],[25,25,12,33,'#e0b440']]){const n=24;for(let i=0;i<=n;i++){const t=i/n,x=a+(c-a)*t,y=b+(d-b)*t-Math.sin(t*3.1)*3;set(x,y,h);if(t<.75)set(x,y+1,h)}}
+    // Beak, deep and banded, holding a golf ball instead of a fish.
+    const beak=poly([[38,19.5],[44,20],[51,25],[54.5,31],[52,33.5],[45,37],[38,38]]);
+    each(beak,x=>x<41?'#5d6975':x<43?'#f6d27a':x<47?'#f08a2a':x<48?'#f6d27a':'#ea6f22');each(and(beak,(x,y)=>y>31.4),x=>x<41?'#4a545f':x<43?'#dcb255':'#cf5f1a');
+    for(let x=39;x<53;x++)set(x,31,'#12333c');
+    each(oval(50.5,34.5,4.6,4.6),'#12333c');each(oval(50.5,34.5,3.7,3.7),'#ffffff');for(const [x,y] of [[49,33],[52,34],[50,36]])set(x,y,'#b9c4c4');
+    each(oval(32.5,26.5,3.2,3.2),'#e8812c');each(oval(32.5,26.5,2.1,2.1),'#14181d');set(33,25,'#ffffff');for(let i=0;i<4;i++)set(28-i,27+i*.6,'#9aa29e');
+  }};
+  const crest=id=>{const px=Array.from({length:SIZE},()=>Array(SIZE).fill(null));CRESTS[id](px);return px};
   function paint(canvas,s,opts={}){
     if(!canvas||!s?.logo)return;
-    const d=design(s.logo.seed,s.name,s.terrain),px=render(d);
+    const d=design(s.logo.seed,s.name,s.terrain),art=CRESTS[s.logo.art]?s.logo.art:null,px=art?crest(art):render(d);
     canvas.width=SIZE;canvas.height=SIZE;
     const c=canvas.getContext('2d');c.clearRect(0,0,SIZE,SIZE);
     for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(px[y][x]){c.fillStyle=px[y][x];c.fillRect(x,y,1,1)}
-    canvas.dataset.logo=d.emblem+':'+d.layout;
-    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+describe(d));
+    canvas.dataset.logo=art||d.emblem+':'+d.layout;
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+(art?'a '+art+' with a golf ball in its beak':describe(d)));
   }
   function describe(d){
     const names={flag:'a flag on a green',pine:'a pine tree',palm:'a palm tree',clubs:'crossed clubs',heron:'a heron',hare:'a hare',fox:'a fox',whale:'a whale',frog:'a frog',goose:'a goose',lighthouse:'a lighthouse',peak:'a peak and sun',deer:'a deer',owl:'an owl',ball:'a ball on a tee',cactus:'a cactus'};

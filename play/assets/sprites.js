@@ -993,11 +993,31 @@
     for(const [x,y,c] of [[-13,-12,'#f2c94c'],[-9,-12,'#f4f0e2'],[-6,-11,'#e58fae'],[-2,-12,'#f2c94c'],[1,-12,'#b18ad0'],[5,-11,'#f4f0e2'],[8,-12,'#e58fae'],[12,-13,'#f2c94c'],[-4,-13,'#b18ad0'],[10,-10,'#f2c94c']]){p.dot(x,y,c);p.dot(x+1,y,c);p.dot(x,y-1,c)}
     p.line(-6,-14,16,-19,'#b48a58');p.line(-6,-13,16,-18,'#8a6844');p.oval(17,-19,2,1,'#c79d69');
   }
-  const painters={sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // Prizes from Abandon Dunes: a puffin carved from driftwood, and an old bell buoy.
+  function sigpuffin(p){
+    shadow(p,3,1,11,4);
+    p.poly([[-8,-1],[-7,-9],[7,-9],[8,-1],[0,2]],'#8a6844');p.poly([[0,2],[0,-8],[7,-9],[8,-1]],'#6b4f33');p.oval(0,-9,7,2,'#b48a58');p.line(-6,-5,-1,-4,'#6b4f33');p.line(2,-4,6,-5,'#543d27');
+    p.poly([[-3,-9],[-3,-11],[-1,-11],[-1,-9]],'#e8812c');p.poly([[1,-9],[1,-11],[3,-11],[3,-9]],'#c9661c');
+    p.oval(0,-18,7,8,'#23272e');p.oval(-2,-19,5,7,'#363c46');p.oval(2,-16,4,6,'#f2ead6');p.oval(3,-15,3,5,'#d9cfb6');
+    p.oval(1,-29,6,6,'#23272e');p.oval(0,-31,4,3,'#363c46');p.oval(3,-29,4,4,'#f2ead6');
+    p.poly([[6,-33],[12,-30],[13,-27],[6,-25]],'#f08a2a');p.poly([[6,-28],[13,-27],[6,-25]],'#cf6a1a');p.line(8,-32,8,-26,'#f6d27a');p.line(6,-33,6,-25,'#59636e');
+    p.dot(4,-30,'#14181d');p.dot(4,-31,'#14181d');p.line(-1,-33,-7,-31,'#f0cf63');p.line(-2,-32,-8,-28,'#e0b440');p.line(-4,-31,-7,-26,'#f0cf63');
+  }
+  function sigbuoy(p){
+    shadow(p,3,1,13,4);
+    p.poly([[-11,-5],[-9,0],[0,3],[9,0],[11,-5],[0,-1]],'#c9661c');p.poly([[-11,-5],[-9,0],[0,3],[0,-1]],'#e8812c');
+    p.oval(0,-6,11,4,'#f39a45');p.oval(0,-7,8,3,'#e8812c');p.line(-10,-3,-1,0,'#f6d27a');
+    p.poly([[-6,-7],[-3,-25],[-1,-25],[-3,-6]],'#f1ead2');p.poly([[6,-7],[3,-25],[1,-25],[3,-6]],'#cfc6a8');p.line(0,-5,0,-25,'#b9ae90');
+    p.line(-5,-13,5,-13,'#e8812c');p.line(-4,-19,4,-19,'#e8812c');p.line(-5,-12,5,-12,'#b5581a');
+    p.oval(0,-16,3,3,'#d9b24a');p.oval(-1,-17,1,2,'#f7e08e');p.line(-3,-13,3,-13,'#a27c22');p.dot(0,-11,'#5b4a1c');
+    p.poly([[-4,-25],[4,-25],[4,-27],[-4,-27]],'#59636e');p.poly([[-2,-27],[2,-27],[2,-32],[-2,-32]],'#ffe88a');p.line(-1,-31,-1,-28,'#fffbe0');p.poly([[-3,-32],[3,-32],[0,-35]],'#3f4953');
+    p.dot(-9,-1,'#6d8a48');p.dot(-8,0,'#83a058');p.dot(6,0,'#6d8a48');p.dot(7,-1,'#83a058');
+  }
+  const painters={sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
-    sigstone:[30,40,13,34],sigboat:[48,32,22,24],
+    sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
@@ -1061,7 +1081,7 @@
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
     const p=new Raster(48,38);
-    const items={sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
+    const items={sigpuffin:[.68,0],sigbuoy:[.68,0],sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
     const obj=items[kind];
     const y=obj?24:18.6,rx=18.5,ry=8.7,cx=23.5;
     const project=(u,v,z=0)=>[cx+(u-v)*rx/2,y+(u+v)*ry/2-z];

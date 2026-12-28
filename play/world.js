@@ -198,7 +198,7 @@
   let landscape=null;
   function shoreX(y){if(own)return own.shoreX(y);return landscape?.shore==null?null:landscape.shore+Math.sin(y*.18+landscape.phase)*1.65}
   function oceanAt(x,y){
-    return (own||landscape?.shore!=null)&&x>shoreX(y);
+    return (own||landscape?.shore!=null)&&(x-shoreX(y))*(own?.side||1)>0;
   }
   function windAt(s){
     if(!s.terrain||!landscape?.profile)return null;
@@ -434,7 +434,7 @@
         }
         if(airborne){
           const pr=e/20;
-          if(own)return {x:46+Math.cos(pr*6.28+n*.2)*9,y:-16+Math.sin(pr*6.28+n*.2)*9,moving:true,dist:e*2};
+          if(own)return {x:own.wild.sky[0]+Math.cos(pr*6.28+n*.2)*9,y:own.wild.sky[1]+Math.sin(pr*6.28+n*.2)*9,moving:true,dist:e*2};
           return {x:(animal==='gull'?30:18)+Math.cos(pr*6.28+n*.2)*7,y:13+Math.sin(pr*6.28+n*.2)*7,moving:true,dist:e*2};
         }
         // Each deer in a herd starts a beat later than the one ahead of it.
@@ -813,10 +813,12 @@
     ['gorse','Gorse',50,'terrain','A spiny, golden-flowered shrub. Lose a ball in here and it stays lost.'],
     ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.'],
     ['sigstone','Standing stone',0,'scenery','Your prize from Mourneview Links, for shooting 80 or better. Put it anywhere you like.'],
-    ['sigboat','Old rowing boat',0,'scenery','Your prize from Mourneview Links, for hitting the 4th green from the tee. Somebody has planted it up.']
+    ['sigboat','Old rowing boat',0,'scenery','Your prize from Mourneview Links, for hitting the 4th green from the tee. Somebody has planted it up.'],
+    ['sigpuffin','Carved puffin',0,'scenery','Your prize from Abandon Dunes, for shooting 78 or better. Carved from a log that washed up.'],
+    ['sigbuoy','Old bell buoy',0,'scenery','Your prize from Abandon Dunes, for hitting the 6th green from the tee. The bell still works.']
   ];
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
-  for(const id of ['sigstone','sigboat'])tools[id].prize=true;
+  for(const id of ['sigstone','sigboat','sigpuffin','sigbuoy'])tools[id].prize=true;
   // Landmarks and club facilities add whole points to the course rating (course-score.js, attractions()).
   // A landmark has to stand near a hole; a facility counts wherever it's built.
   const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4,par3:1,grandstand:1,helipad:1};
