@@ -783,7 +783,7 @@
       // The grounds-crew layout floats panels over the map, so keep the plan clear of them.
       const ins=this.opts.planInsets?.()||{};
       const gutter=Math.max(w<490?11:23,ins.left||0,ins.right||0),head=Math.max(w<490?41:49,ins.top||0),foot=Math.max(w<490?31:40,ins.bottom||0);
-      const scale=Math.min((w-2*gutter)/b.width,(h-head-foot)/b.height);
+      const scale=Math.max(.5,Math.min((w-2*gutter)/b.width,(h-head-foot)/b.height));
       return {scale,left:(w-b.width*scale)*.5,top:head+(h-head-foot-b.height*scale)*.5};
     }
     planPoint(x,y){

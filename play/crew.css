@@ -941,3 +941,5 @@ body.in-round .sg-tee,body.plan-view .sg-tee{display:none}
 .sg-name{display:flex;align-items:center;gap:10px}.sg-name canvas{width:48px;height:48px;image-rendering:pixelated}
 @media(max-width:700px){.sg-lead{display:block}.sg-lead b{display:block;margin-top:4px}.sg-list{grid-template-columns:1fr;gap:8px}#dialog .sg-pick{display:grid;grid-template-columns:112px 1fr;gap:10px}.sg-thumb .sg-crest{left:4px;top:4px;width:40px;height:40px;image-rendering:auto}.sg-about{padding:0}.sg-about b{font-size:20px}}
 @media(min-width:760px){#dialog[data-win=signature]:has(.sg-list){width:min(800px,94vw);max-width:none}}
+/* The property map on a phone during a round: nothing to aim at up there. */
+body.m-layout.plan-view .map-foot .tool-chip{display:none}

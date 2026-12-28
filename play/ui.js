@@ -407,7 +407,8 @@
   const view=new window.CourseView(el,{editor:()=>editor,planInsets:()=>{
     if(!crew())return null;
     const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,document.body.classList.contains('m-layout')?r('.map-top')?.bottom||0:0),dock=r('.crew-dock');
-    return {top:top+12,bottom:dock?Math.max(0,innerHeight-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
+    // Only what the panel really covers: it's hidden before a round on a signature course, and on phones the map already ends above it in a round.
+    return {top:top+12,bottom:dock?.height?Math.max(28,el.getBoundingClientRect().bottom-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
   },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
     sound(shot.holed||shot.prize?'award':shot.penalty?'error':'putt');notify(shot.prize?'You won the '+shot.prize.prizeName.toLowerCase()+'! '+shot.message:shot.message);update();
   }});
