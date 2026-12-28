@@ -246,6 +246,10 @@ Out and in (live since December 28, 2026, merged from `preview/out-and-in`, Bren
 - **Measured** (18-hole test club, 10 days, grill open, same layout with the rule on and off): about 12 meals a day instead of 0 or 1, daily profit about $140 higher, no more waiting on hole 10.
 - Tests: `/tmp/oa.py`, `oa2.py`, `ui.py`, `rt9.py`.
 
+How to play in tabs (December 28, 2026, on `preview/how-to-play`, Brent: it was a wall of text with the keys crammed in at the bottom): `helpDialog(tab)` and `showHelp(id)` in `ui.js`, styles under `.hp-` at the end of `crew.css`. Tabs are Build, Run the club, Play golf (with difficulty) and Keys (only with a mouse and keyboard). It opens on Play golf during a round. Each row is a picture, a name and one sentence; keep it that way. All panels share one grid cell so the buttons below don't move. The Open the quick start button is gone (it repeated the same things), so `welcome()` is no longer reachable. Test: `/tmp/hw.py`.
+
+Click back to the course (same branch): the dialog click handler in `ui.js` also closes the clubhouse and scorecard overlays on clicks in their see-through parts (`.cc-wrap`, `.dialog-body`), above 700px. `pressed` makes sure the press started there too, so dragging a slider out of the panel doesn't close it. Test: `/tmp/cb.py`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.
