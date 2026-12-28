@@ -185,6 +185,26 @@
     for(let x=39;x<53;x++)set(x,31,'#12333c');
     each(oval(50.5,34.5,4.6,4.6),'#12333c');each(oval(50.5,34.5,3.7,3.7),'#ffffff');for(const [x,y] of [[49,33],[52,34],[50,36]])set(x,y,'#b9c4c4');
     each(oval(32.5,26.5,3.2,3.2),'#e8812c');each(oval(32.5,26.5,2.1,2.1),'#14181d');set(33,25,'#ffffff');for(let i=0;i<4;i++)set(28-i,27+i*.6,'#9aa29e');
+  },
+  mutt(px){
+    const set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(px[y]&&x>=0&&x<SIZE)px[y][x]=c};
+    const each=(f,c)=>{for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(f(x+.5,y+.5))set(x,y,typeof c==='function'?c(x,y):c)};
+    const oval=(cx,cy,a,b)=>(x,y)=>((x-cx)/a)**2+((y-cy)/b)**2<=1,poly=pts=>(x,y)=>{let on=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++)if((pts[i][1]>y)!==(pts[j][1]>y)&&x<(pts[j][0]-pts[i][0])*(y-pts[i][1])/(pts[j][1]-pts[i][1])+pts[i][0])on=!on;return on};
+    const rim=(x,y)=>Math.hypot(x-32,y-32)<=27,and=(...f)=>(x,y)=>f.every(g=>g(x,y));
+    each(oval(32,32,31,31),'#1c3b26');each(oval(32,32,29.6,29.6),'#ffe88a');each(oval(32,32,28,28),'#1c3b26');
+    each(rim,'#a9d3df');each(and(rim,poly([[2,40],[17,11],[34,40]])),'#8296a8');each(and(rim,poly([[11,23],[17,11],[24,23],[20,21],[17,25],[14,21]])),'#ffffff');each(and(rim,poly([[30,40],[49,15],[64,40]])),'#8296a8');each(and(rim,poly([[43,23],[49,15],[56,24],[52,22],[49,26],[46,22]])),'#ffffff');
+    each(and(rim,(x,y)=>y>37+Math.abs((x%6)-3)),'#3f7a4a');
+    // Shoulders, head, one ear up and one that never got the message.
+    each(and(rim,poly([[14,64],[18,50],[25,44],[39,44],[46,50],[50,64]])),'#23252b');each(and(rim,oval(32,58,6,9)),'#f3ead6');
+    each(poly([[19,26],[17,9],[29,18]]),'#23252b');each(poly([[21,23],[20,14],[26,19]]),'#8a5f56');
+    each(oval(32,29,14,13),'#2a2d34');each(oval(28,23,8,4),'#3d424c');
+    each(poly([[39,17],[46,15],[52,22],[51,32],[46,33],[44,24]]),'#17191d');each(poly([[45,18],[49,22],[49,28],[47,24]]),'#3d424c');
+    each(oval(32,37,8.5,7.5),'#f3ead6');each(poly([[30.5,17],[33.5,17],[34.5,32],[29.5,32]]),'#f3ead6');
+    for(const x of [25.5,38.5]){each(oval(x,28,2.6,2.8),'#f0a43a');each(oval(x,28,1.6,1.9),'#101114')}set(25,27,'#ffffff');set(38,27,'#ffffff');
+    each(oval(32,33.5,3.6,2.5),'#101114');set(31,32,'#5b606b');set(32,36,'#101114');set(31,36,'#101114');
+    // The flag he brought back.
+    for(let x=9;x<56;x++){set(x,40,'#fffbe6');set(x,41,'#b9ae96')}each(poly([[9,41],[9,53],[19,47]]),'#f5a12c');each(poly([[9,47],[9,53],[19,47]]),'#d9821a');
+    for(let x=25;x<40;x++)set(x,x>28&&x<36?43:42,'#101114');each(oval(36.5,45.5,2.3,3),'#e58f8a');set(36,45,'#c96f6c');
   }};
   const crest=id=>{const px=Array.from({length:SIZE},()=>Array(SIZE).fill(null));CRESTS[id](px);return px};
   function paint(canvas,s,opts={}){
@@ -194,7 +214,7 @@
     const c=canvas.getContext('2d');c.clearRect(0,0,SIZE,SIZE);
     for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(px[y][x]){c.fillStyle=px[y][x];c.fillRect(x,y,1,1)}
     canvas.dataset.logo=art||d.emblem+':'+d.layout;
-    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+(art?'a '+art+' with a golf ball in its beak':describe(d)));
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+(art?{puffin:'a puffin with a golf ball in its beak',mutt:'a black dog with a flagstick in his mouth'}[art]:describe(d)));
   }
   function describe(d){
     const names={flag:'a flag on a green',pine:'a pine tree',palm:'a palm tree',clubs:'crossed clubs',heron:'a heron',hare:'a hare',fox:'a fox',whale:'a whale',frog:'a frog',goose:'a goose',lighthouse:'a lighthouse',peak:'a peak and sun',deer:'a deer',owl:'an owl',ball:'a ball on a tee',cactus:'a cactus'};

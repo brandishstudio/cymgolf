@@ -5,7 +5,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {ponderosa:15,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -1013,11 +1013,39 @@
     p.poly([[-4,-25],[4,-25],[4,-27],[-4,-27]],'#59636e');p.poly([[-2,-27],[2,-27],[2,-32],[-2,-32]],'#ffe88a');p.line(-1,-31,-1,-28,'#fffbe0');p.poly([[-3,-32],[3,-32],[0,-35]],'#3f4953');
     p.dot(-9,-1,'#6d8a48');p.dot(-8,0,'#83a058');p.dot(6,0,'#6d8a48');p.dot(7,-1,'#83a058');
   }
-  const painters={sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // Ponderosa pine: a long orange trunk with the green up top.
+  function ponderosa(p,v){
+    const s=[1,1.1,.92,1.05,.97][v%5],pal=pineColors[(v>>1)%3],lean=v%3-1,h=Math.round(27*s);
+    shadow(p,5,0,8*s,2.6*s);
+    for(let y=0;y<h+8;y++){const x=Math.round(lean*y/h*1.2),w=y<7?3:2;p.line(x-1,-y,x-1+w-1,-y,y%5===v%5?'#7d4526':'#b3683a');p.dot(x-1,-y,y%7===2?'#e0a06a':'#cf8450');p.dot(x+w-2,-y,'#8a4d2b')}
+    p.line(0,-h*.62,5,-h*.62-3,'#8a4d2b');p.line(0,-h*.72,-5,-h*.72-3,'#a05c33');
+    pineTier(p,lean+5,-h*.62,3.6*s,5*s,pal,1+v);pineTier(p,lean-5,-h*.72,4*s,5.5*s,pal,2+v);
+    pineTier(p,lean+1,-h*.8,8.2*s,10*s,pal,3+v);pineTier(p,lean-1,-h*.98,7.6*s,10*s,pal,4+v);
+    pineTier(p,lean+1,-h*1.18,6.2*s,9.5*s,pal,5+v);pineTier(p,lean,-h*1.4,4.4*s,9*s,pal,6+v);
+  }
+  // Prizes from Black Mutt Ranch: a dog carved out of a pine log with a chainsaw, and an old hay wagon.
+  function sigdog(p){
+    shadow(p,3,1,12,4);
+    p.poly([[-9,-1],[-9,-7],[9,-7],[9,-1],[0,2]],'#a5683a');p.poly([[2,2],[2,-7],[9,-7],[9,-1]],'#7d4a28');p.oval(0,-7,9,3,'#e2b27a');p.oval(0,-7,6,2,'#cf9a5f');p.line(-7,-3,-2,-2,'#7d4a28');
+    p.poly([[-6,-7],[-7,-13],[-4,-20],[4,-21],[6,-13],[5,-7]],'#3a2a22');p.poly([[-6,-8],[-6,-13],[-4,-19],[-1,-19],[-2,-8]],'#5a4232');p.poly([[1,-8],[1,-16],[4,-17],[4,-8]],'#e2b27a');
+    p.line(-5,-7,-1,-7,'#5a4232');p.line(1,-7,6,-7,'#cf9a5f');p.line(-7,-9,-10,-13,'#3a2a22');p.line(-10,-13,-9,-16,'#5a4232');
+    p.oval(1,-25,6,5,'#3a2a22');p.oval(-1,-27,4,2,'#5a4232');p.poly([[4,-26],[10,-25],[10,-22],[4,-21]],'#5a4232');p.line(9,-25,10,-25,'#14100c');p.dot(10,-24,'#14100c');
+    p.poly([[-4,-29],[-7,-26],[-6,-20],[-3,-23]],'#241813');p.line(-6,-25,-5,-21,'#3a2a22');p.dot(3,-26,'#f6d27a');p.line(5,-22,9,-22,'#e2b27a');p.poly([[6,-21],[8,-21],[8,-19],[6,-19]],'#d9776a');
+    p.line(-4,-19,5,-19,'#f5a12c');p.dot(3,-18,'#ffe88a');
+  }
+  function sigwagon(p){
+    shadow(p,3,2,20,5);
+    p.poly([[-20,-9],[-4,-2],[20,-10],[4,-16]],'#8a5a34');p.poly([[-20,-9],[-4,-2],[-4,-6],[-20,-13]],'#b07a48');p.poly([[-4,-2],[20,-10],[20,-14],[-4,-6]],'#7a4d2b');p.line(-20,-11,-4,-4,'#7a4d2b');p.line(-4,-4,20,-12,'#5a3820');
+    p.poly([[-17,-14],[-12,-22],[2,-25],[16,-20],[17,-14],[-3,-7]],'#d9b24a');p.poly([[-17,-14],[-12,-22],[-3,-19],[-3,-7]],'#efd074');p.poly([[-12,-22],[2,-25],[16,-20],[-3,-18]],'#f6e09a');
+    for(const [x,y] of [[-13,-15],[-9,-12],[-6,-16],[2,-12],[7,-15],[12,-14],[-2,-21],[6,-22]]){p.line(x,y,x+3,y+1,'#b78f2f');p.dot(x+1,y-1,'#fff0b8')}
+    for(const [x,y] of [[-14,-3],[1,1],[15,-5]]){p.oval(x,y,5,5,'#4a2f1c');p.oval(x,y,3,3,'#a9744a');p.line(x-3,y,x+3,y,'#4a2f1c');p.line(x,y-3,x,y+3,'#4a2f1c');p.dot(x,y,'#f6d27a')}
+    p.line(-20,-8,-25,-4,'#7a4d2b');p.line(-20,-7,-25,-3,'#5a3820');
+  }
+  const painters={ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
-    sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
+    ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
@@ -1058,7 +1086,7 @@
 
   // The same sprite leaning in the wind: each row slides sideways, the top most and the base not at all.
   // lean is in sprite pixels at the top, in half steps, and each lean is painted once.
-  const SWAY=new Set(['oak','pine','birch','hawthorn','cypress','palm','bush','creosote','gorse','marram','reeds']),leans=new Map(),SLACK=4;
+  const SWAY=new Set(['oak','pine','ponderosa','birch','hawthorn','cypress','palm','bush','creosote','gorse','marram','reeds']),leans=new Map(),SLACK=4;
   function sway(ctx,kind,x,y,scale,variant,lean) {
     const step=Math.max(-SLACK*2,Math.min(SLACK*2,Math.round(lean*2)));
     if(!step){draw(ctx,kind,x,y,scale,variant);return}
@@ -1081,7 +1109,7 @@
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
     const p=new Raster(48,38);
-    const items={sigpuffin:[.68,0],sigbuoy:[.68,0],sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
+    const items={sigdog:[.72,0],sigwagon:[.72,0],sigpuffin:[.68,0],sigbuoy:[.68,0],sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
     const obj=items[kind];
     const y=obj?24:18.6,rx=18.5,ry=8.7,cx=23.5;
     const project=(u,v,z=0)=>[cx+(u-v)*rx/2,y+(u+v)*ry/2-z];

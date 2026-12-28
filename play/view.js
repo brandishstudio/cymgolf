@@ -132,7 +132,8 @@
   }
   // The mountains behind a signature course (signature.js), painted once in course pixels: broad rounded shoulders with
   // cloud sitting on the tops, dark forest on the lower slopes and the town along the foot. They stand off the west side.
-  let hills=null;
+  const TALL=new Set(['ponderosa','pine','birch']);
+  let hills=null,peaks=null;
   function mountainRange(){
     if(hills)return hills;
     const W=900,H=250,out=canvas(W,H),c=out.getContext('2d'),sm=(x,s)=>{const i=Math.floor(x),t=x-i,k=t*t*(3-2*t);return A.hash(i,3,s)*(1-k)+A.hash(i+1,3,s)*k};
@@ -165,10 +166,34 @@
     for(const [a,b] of [[0,130],[W,W-190]]){g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(Math.min(a,b),0,190,H)}
     return hills=out;
   }
+  // The peaks behind Black Mutt Ranch: three snowy volcanoes, a jagged one on its own and miles of dark forest under them.
+  function snowPeaks(){
+    if(peaks)return peaks;
+    const W=1000,H=290,out=canvas(W,H),c=out.getContext('2d'),sm=(x,s)=>{const i=Math.floor(x),t=x-i,k=t*t*(3-2*t);return A.hash(i,3,s)*(1-k)+A.hash(i+1,3,s)*k};
+    // [x, half width at the foot, height, ruggedness]
+    const cones=[[250,190,168,.7],[395,170,180,.8],[520,150,150,.7],[742,120,150,1.8]];
+    const rise=(x,[at,w,h,r])=>{const u=Math.abs(x-at)/w;const lop=x<at?1.62:1.28;return u>=1?-99:Math.min(h*.95+(sm(x/4,at+4)-.5)*7,h*Math.pow(1-u,lop))+(sm(x/26,at+5)-.5)*46*u*(1-u)*r*1.6+(sm(x/9,at)-.5)*9*r*(1-u)+(r>1&&u<.24?(sm(x/5,at+1)-.4)*26:0)};
+    for(let x=0;x<W;x++){
+      const low=52+(sm(x/70,61)-.5)*34+(sm(x/17,62)-.5)*8;
+      for(const k of cones){
+        const z=rise(x,k);if(z<20)continue;const s=rise(x-5,k)-rise(x+5,k),base=H-46;
+        for(let q=Math.round(base-z);q<H;q++){
+          const up=base-q,n=A.hash(x>>1,q>>1,k[0]),fold=sm((x*1.2+q*.8)/13,k[0]+2)-.5,sun=(s>0?-.3:.3)+fold*1.1+(n-.5)*.3,snow=up>k[2]*.42+(sm(x/8,k[0]+3)-.5)*46+fold*34;
+          c.fillStyle=snow?sun>.1?'#ffffff':sun>-.35?'#e3ecf2':'#bccfdc':sun>.25?'#93a3b2':sun>-.25?'#7a8b9c':'#657688';c.fillRect(x,q,1,1);
+        }
+      }
+      for(let q=Math.round(H-46-low);q<H;q++){const n=A.hash(x>>1,q>>1,71),d=(q-(H-46-low))/60+n*.5+(sm(x/14,72)-.5)*.5;c.fillStyle=d<.25?'#5b8478':d<.6?'#457061':d<.95?'#37604f':'#2b5142';c.fillRect(x,q,1,1)}
+      // Treetops along the near ridge.
+      const near=24+(sm(x/40,63)-.5)*20+Math.abs((x%7)-3)*-1.6+A.hash(Math.floor(x/7),4,64)*7;for(let q=Math.round(H-46-near);q<H;q++){c.fillStyle=A.hash(x>>1,q>>2,73)>.5?'#23483a':'#1d3e33';c.fillRect(x,q,1,1)}
+    }
+    c.globalCompositeOperation='destination-out';let g=c.createLinearGradient(0,H-40,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,H-40,W,40);
+    for(const [a,b] of [[0,120],[W,W-150]]){g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(Math.min(a,b),0,150,H)}
+    return peaks=out;
+  }
   function drawMountains(c){
     const b=A.bounds,q=proj(b.minX-3,b.minY+b.height*.62),mid=proj((b.minX+b.maxX)/2,(b.minY+b.maxY)/2);
     if(q.y>mid.y+40)return;
-    const m=mountainRange();c.drawImage(m,Math.round(q.x-m.width*.45),Math.round(q.y-m.height+46));
+    const m=A.own().peaks?snowPeaks():mountainRange();c.drawImage(m,Math.round(q.x-m.width*.45),Math.round(q.y-m.height+46));
   }
   class TerrainLayer {
     constructor(){this.reset()}
@@ -785,7 +810,7 @@
           const meadow=Math.sin(gx*.24+gy*.08)+Math.cos(gy*.32-gx*.13)+.47*Math.sin(gx*.42+gy*.33);
           const color=A.oceanAt(gx,gy)?'#589aab':planColors[type]||(meadow>1.2?'#b5c898':meadow>.52?'#c0cfa2':meadow<-.7?'#d3dbb1':'#cbd5a9');
           const col=rgb(color),k=((iy*tile+y)*out.width+ix*tile+x)*4;
-          const shade=this.terrain.height(gx,gy)*2;bytes[k]=col[0]+shade;bytes[k+1]=col[1]+shade;bytes[k+2]=col[2]+shade;bytes[k+3]=255;
+          const shade=Math.min(A.own()?22:255,this.terrain.height(gx,gy)*2);bytes[k]=col[0]+shade;bytes[k+1]=col[1]+shade;bytes[k+2]=col[2]+shade;bytes[k+3]=255;
         }
       }
       c.putImageData(data,0,0);
@@ -795,7 +820,7 @@
       c.save();c.globalCompositeOperation='source-atop';c.stroke();c.restore();
       for(const p of this.objects){
         const x=Math.round((p.x-b.minX)*tile),y=Math.round((p.y-b.minY)*tile);
-        if(['oak','pine','birch','bush','hawthorn','cypress','palm','cactus','creosote','gorse','marram'].includes(p.kind)){
+        if(['oak','pine','ponderosa','birch','bush','hawthorn','cypress','palm','cactus','creosote','gorse','marram'].includes(p.kind)){
           c.fillStyle={pine:'#739567',cypress:'#5f8a66',palm:'#6f9a58',gorse:'#b9a843',marram:'#c2b77c',creosote:'#9aa063',cactus:'#6f9d5e'}[p.kind]||'#88a475';c.fillRect(x-1,y-1,3,3);
           c.fillStyle='#9fb384';c.fillRect(x-2,y-1,2,2);
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
@@ -1166,7 +1191,7 @@
       c.fillStyle='rgba(93,136,103,.07)';
       for(let i=0;i<32;i++){const x=A.hash(i,5,2)*w,y=A.hash(i,6,3)*h;c.fillRect(x|0,y|0,3,1)}
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
-      if(A.own()?.mountains)drawMountains(c);
+      if(A.own()?.mountains||A.own()?.peaks)drawMountains(c);
       this.terrain.draw(c,cam,w,h,G.s.grid);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
@@ -1356,9 +1381,12 @@
         this.flight=null;this.approach=null;
       }
       items.sort((a,b)=>a.depth-b.depth);
+      // On a signature course, pines standing in front of the player, the ball or the flag fade so you can see past them.
+      const clear=A.own()&&r&&s.holes[r.hole]?[ground(r.ball.x,r.ball.y),ground(s.holes[r.hole].pin.x,s.holes[r.hole].pin.y)]:null;
       for(const item of items){
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
-        const veil=this.site?.veil?.(item,depth)??1;if(veil<1)c.globalAlpha=veil;
+        let veil=this.site?.veil?.(item,depth)??1;
+        if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
         else if(item.kind==='site')item.paint(c,p);

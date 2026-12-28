@@ -77,12 +77,45 @@ window.FairSignature = (() => {
         { id: 'shot', text: 'Hit the 6th green from the tee', prize: 'sigbuoy', prizeName: 'Old bell buoy', where: 'Place it from your Grounds kit.' }],
       // The last one is the gap in front of the 16th tee.
       mounds: [[-26.6, -36.5, 1.8, 3, 0, 5], [-19.8, -29, 1.6, 3, .1, 6], [-25.8, -28.5, 1.5, 2.4, 0, 5], [-9, -31.2, 4, 1.4, 0, 6], [2, -15, 3, 1.8, .3, 6], [-20, -1.5, 1.6, 3, .4, 5], [-28, 13, 1.7, 3.5, 0, 6], [-33.4, 7.6, 4.2, 2, .25, -12]],
+    },
+    mutt: {
+      id: 'mutt', name: 'Black Mutt Ranch', place: 'The Oregon mountains', terrain: 'mountain', seed: 5077, logo: { seed: 9, art: 'mutt' }, heights: 'the US Geological Survey',
+      blurb: 'Eighteen holes cut through tall ponderosa pines, with a wide wet meadow out one side and snowy peaks out the other. The 14th tee is the best seat on the ranch.',
+      parcel: { minX: -56, minY: -15, maxX: 23, maxY: 71, width: 79, height: 86 }, dry: true, forest: true,
+      edge: [[-50, -15], [23, -15], [23, 19.3], [11, 27.7], [-1.3, 32.2], [-4.1, 38.4], [-10.3, 46.7], [-19.8, 51.8], [-22.6, 57.9], [-24.3, 63.5], [-27.1, 67.4], [-31.5, 70.9], [-37.7, 70.9], [-46.1, 66], [-53.2, 59.5], [-54.6, 50.7], [-54.6, 37.2], [-55.6, 33.9], [-55.6, 11.5], [-54.5, -10.3]],
+      ground: { base: 19.8, rise: 2.2, steep: 4.2, dunes: 2.5, lift: 0 }, lip: 0, heather: 0, wind: { to: .5, lo: 3, hi: 7 }, wild: { x: -8, y: 8, sky: [-20, 25] }, peaks: true, yards: 6702,
+      par: [4, 4, 5, 3, 4, 4, 5, 3, 4, 5, 4, 4, 3, 4, 4, 5, 3, 4], target: 75, shotHole: 13,
+      names: ['Off the leash', 'Sit', 'Fetch', 'Up the stump', 'Stay', 'Squirrel', 'Long walk', 'Bark bark', 'Dinner bell',
+        'Wet paws', 'Good boy', 'Wet nose', 'Doghouse', 'King of the hill', 'Roll over', 'Zigzag', 'Big stick', 'Home, boy'],
+      notes: ['Sand on the left is the only thing in a hurry to meet you. Start easy.',
+        'Short and straight. Bunker’s on the right, so favor the left.',
+        'Three shots through the trees. Lay up short of the bunker on the left.',
+        'Uphill all the way. Take one more than the number says.',
+        'Trees on both sides now. The bunker you want to miss is on the right.',
+        'It opens up a little past the trees. Sand on the right side of the fairway.',
+        'Longest hole on the ranch. Go right around the corner and then it’s straight.',
+        'That’s a long par 3 with sand all around it. Nobody’s mad at a four.',
+        'Turns right and climbs to the green. The big bunker is sitting right in the corner.',
+        'Meadow’s on your left the whole way, and it’s wet. Work your way around to the right.',
+        'Ponds on the left, sand on the right. Straight would be nice.',
+        'Past the pond, then uphill. This green’s a tricky one.',
+        'Up the hill again. Short comes back to you.',
+        'Look at that. Now hit it down there, and stay out of the three on the left.',
+        'Short one, but there are three bunkers sitting right in front of the green.',
+        'Bends one way and then the other. Two smart ones beat one brave one.',
+        'Sand left, sand right. Hit the big stick at the middle.',
+        'Pond on the left by the green. The clubhouse has already seen you.'],
+      goals: [
+        { id: 'finish', text: 'Finish all 18', prize: 'plaque3', prizeName: 'Black Mutt plaque', where: 'It’s on your clubhouse wall.' },
+        { id: 'target', text: 'Shoot 75 or better', prize: 'sigdog', prizeName: 'Chainsaw-carved dog', where: 'Place it from your Grounds kit.' },
+        { id: 'shot', text: 'Hit the 13th green from the tee', prize: 'sigwagon', prizeName: 'Old hay wagon', where: 'Place it from your Grounds kit.' }],
+      mounds: [[-31.4, 66.6, 3, 3, 0, 5]],
     }
   };
   const ready = cid => LAND[cid] && (COURSES[cid].data = LAND[cid]);
   // Fetches a course's land for the list, with the same version tag as this file.
   const load = cid => ready(cid) ? Promise.resolve() : new Promise((ok, no) => { const t = document.createElement('script'), v = FROM.match(/\?.*$/)?.[0] || ''; t.src = new URL('signature/' + cid + '.js' + v, FROM || location.href).href; t.onload = () => ready(cid) ? ok() : no(); t.onerror = no; document.head.append(t) });
-  const CLASS = { fairway: 1, green: 2, bunker: 3, heath: 4, scrub: 5, wood: 6, beach: 7, path: 8, pond: 9 }, S = 16;
+  const CLASS = { fairway: 1, green: 2, bunker: 3, heath: 4, scrub: 5, wood: 6, beach: 7, path: 8, pond: 9, meadow: 10, open: 11, forest: 0 }, S = 16;
   const lerp = (a, b, t) => a + (b - a) * t, step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) };
   const noise = (x, y, seed) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(A.hash(i, j, seed), A.hash(i + 1, j, seed), a), lerp(A.hash(i, j + 1, seed), A.hash(i + 1, j + 1, seed), a), b) };
 
@@ -110,7 +143,7 @@ window.FairSignature = (() => {
         for (let i = 0; i + 1 < xs.length; i += 2) for (let q = Math.max(0, Math.ceil(xs[i] - .5)); q < Math.min(W, xs[i + 1] - .5); q++) cells[r * W + q] = v;
       }
     };
-    for (const k of ['heath', 'scrub', 'wood', 'beach', 'fairway', 'bunker', 'green', 'pond']) for (const p of D[k] || []) fill(p, CLASS[k]);
+    for (const k of ['meadow', 'open', 'forest', 'heath', 'scrub', 'wood', 'beach', 'fairway', 'bunker', 'green', 'pond']) for (const p of D[k] || []) fill(p, CLASS[k]);
     // Gravel paths through the dunes. Fairways, greens and sand keep their own ground where one crosses.
     for (const l of D.path || []) {
       let x = l[0] / 50, y = l[1] / 50;
@@ -120,16 +153,25 @@ window.FairSignature = (() => {
         x += dx; y += dy;
       }
     }
+    // Creeks through the meadow.
+    for (const l of D.creek || []) {
+      let x = l[0] / 50, y = l[1] / 50;
+      for (let i = 2; i < l.length; i += 2) {
+        const dx = l[i] / 50, dy = l[i + 1] / 50, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) * S * 2));
+        for (let k = 0; k <= n; k++) { const px = (x + dx * k / n - P.minX) * S + Math.sin((x + y + (dx + dy) * k / n) * 1.7) * 5, py = (y + dy * k / n - P.minY) * S; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { if (a * a + b * b > 22) continue; const q = Math.floor(px + a), r = Math.floor(py + b); if (q >= 0 && r >= 0 && q < W && r < H && ![1, 2, 3].includes(cells[r * W + q])) cells[r * W + q] = 9 } }
+        x += dx; y += dy;
+      }
+    }
     const at = (x, y) => { const q = Math.floor((x - P.minX) * S), r = Math.floor((y - P.minY) * S); return q < 0 || r < 0 || q >= W || r >= H ? 0 : cells[r * W + q] };
     // Where the water starts past the edge of the land, carry the shoreline on, so the map card has somewhere to go.
-    const sea0 = D.shore.findIndex(v => v < 99); const shore = D.shore.map((v, i) => v < 99 ? v : D.shore[sea0] + (sea0 - i) * 1.25);
+    const dry = !!c.dry, line = dry ? [0] : D.shore, sea0 = line.findIndex(v => v < 99); const shore = line.map((v, i) => v < 99 ? v : line[sea0] + (sea0 - i) * 1.25);
     const west = y => { const W = c.west; let i = 0; while (i < W.length - 2 && W[i + 1][0] < y) i++; const t = Math.max(0, Math.min(1, (y - W[i][0]) / (W[i + 1][0] - W[i][0]))); return lerp(W[i][1], W[i + 1][1], t) };
     const E = c.edge, within = (x, y) => { let on = false; for (let i = 0, k = E.length - 1; i < E.length; k = i++) if ((E[i][1] > y) !== (E[k][1] > y) && x < (E[k][0] - E[i][0]) * (y - E[i][1]) / (E[k][1] - E[i][1]) + E[i][0]) on = !on; return on };
     const side = c.side || 1;
     const inside = (i, j) => E ? within(i + .5, j + .5) : i + .5 >= west(j + .5);
-    const shoreX = y => { const f = Math.max(0, Math.min(P.height - 1.001, y - P.minY)), j = Math.floor(f); return lerp(shore[j], shore[j + 1] ?? shore[j], f - j) };
+    const shoreX = dry ? () => null : y => { const f = Math.max(0, Math.min(P.height - 1.001, y - P.minY)), j = Math.floor(f); return lerp(shore[j], shore[j + 1] ?? shore[j], f - j) };
     // How far out past the waterline a point is. Below zero is dry land.
-    const out = (x, y) => (x - shoreX(y)) * side;
+    const out = dry ? () => -99 : (x, y) => (x - shoreX(y)) * side;
     // Distance in tiles to the nearest cell that passes, on a quarter-tile grid.
     const field = test => {
       const n = 4, w = P.width * n, h = P.height * n, d = new Float32Array(w * h).fill(99);
@@ -146,8 +188,15 @@ window.FairSignature = (() => {
       if (!k && past > -(side > 0 && x >= P.maxX ? 9 : c.beach + (side < 0 ? Math.sin(y * .9) * .3 + Math.sin(y * .37) * .5 : 0))) return 'bunker';
       if (k === 2) return 'green'; if (k === 3 || k === 7) return 'bunker';
       // The bunkers have shaggy lips, so long grass hangs around every rim.
-      const lip = c.lip || .17; if (at(x + lip, y) === 3 || at(x - lip, y) === 3 || at(x, y + lip) === 3 || at(x, y - lip) === 3) return 'fescue';
+      const lip = c.lip ?? .17; if (lip) if (at(x + lip, y) === 3 || at(x - lip, y) === 3 || at(x, y + lip) === 3 || at(x, y - lip) === 3) return 'fescue';
       if (k === 1) return 'fairway';
+      // Woods and meadow. The floor of the woods is pine straw and thin grass, and the meadow is mostly long grass.
+      if (c.forest) {
+        const dx = x - 7.9, dy = y - 6.1; if (dx * dx / 8.4 + dy * dy / 3.4 < 1) return 'path';
+        const n = noise(x / 3.1, y / 3.1, c.seed + 5) * .7 + noise(x / 1.1, y / 1.1, c.seed + 6) * .3, d = play(x, y);
+        if (d < .3) return 'fringe';
+        return k === 10 ? n < .36 ? 'rough' : 'fescue' : k === 11 || d < 1.4 ? 'rough' : n > .6 ? 'fescue' : 'rough';
+      }
       if (k === 8) return 'path';
       const dx = x - 7.9, dy = y - 6.1; if (dx * dx / 8.4 + dy * dy / 3.4 < 1) return 'path';
       const d = play(x, y); if (d < .3) return 'fringe';
@@ -169,10 +218,10 @@ window.FairSignature = (() => {
     function rawHeight(x, y) {
       if (out(x, y) > .3) return g.sea;
       const shore = sea(x, y), inland = c.bluff ? step(c.beach - 1.4, c.beach + 1.4, shore) : step(0, 2.6, shore), a = (x - y) / 8, b = (x + y) / 3.1;
-      let z = (measured(x, y) - g.base) * g.rise * inland + g.foot * (1 - inland);
+      let z = (measured(x, y) - g.base) * g.rise * inland + (g.foot || 0) * (1 - inland);
       const wild = step(.8, 3, play(x, y)) * step(...(c.bluff ? [c.bluff - 2, c.bluff + 1.5] : [.3, 2.2]), shore), home = step(4, 9, Math.hypot(x - 7.6, y - 5.65));
       const ridge = 1 - Math.abs(noise(b, a, c.seed + 11) * 2 - 1);
-      z += wild * home * (1.5 + g.dunes * ridge * ridge * (.5 + noise(x / 5, y / 5, c.seed + 12)));
+      z += wild * home * ((g.lift ?? 1.5) + g.dunes * ridge * ridge * (.5 + noise(x / 5, y / 5, c.seed + 12)));
       for (const [mx, my, along, across, turn, h] of c.mounds) { const ux = x - mx, uy = y - my, ca = Math.cos(turn), sa = Math.sin(turn), p = (ux * ca - uy * sa) / along, q = (ux * sa + uy * ca) / across, r = p * p + q * q; if (r < 1) z += h * (1 - r) * (1 - r) * Math.max(.25, inland) }
       return z * step(3, 6.5, Math.hypot(x - 7.6, y - 5.65));
     }
@@ -194,6 +243,19 @@ window.FairSignature = (() => {
         const x = i + .2 + A.hash(i, j, c.seed + 1) * .6, y = j + .2 + A.hash(i, j, c.seed + 2) * .6, k = at(x, y), d = play(x, y), r = A.hash(i, j, c.seed + 3), v = i * 7 + j * 3 + 900;
         if (!A.valid(x, y) || out(x, y) > -.3 || k === 7 || k === 9 || k === 3 || k === 8 || d < .75 || Math.hypot(x - 7.6, y - 5.65) < 4 || material(x, y) === 'bunker') continue;
         if (c.data.lines.some(l => Math.hypot(l[0][0] - x, l[0][1] - y) < 1.6)) continue;
+        if (c.forest) {
+          // Pines everywhere the course and the meadow aren't, with aspens along the wet edges.
+          if (k === 9) continue;
+          // Nothing tall right in front of a fairway or green, or it would hide the hole.
+          let front = false; for (let q = .6; q < 3.4; q += .55) { const u = at(x - q, y - q); if (u === 1 || u === 2) front = true }
+          const wet = at(x + 1.4, y) === 9 || at(x - 1.4, y) === 9 || at(x, y + 1.4) === 9 || at(x, y - 1.4) === 9, big = .84 + A.hash(i, j, c.seed + 9) * .3;
+          if (wet) { if (r < .34) add(x, y, 'reeds', .9, v); else if (r > .9) add(x, y, 'birch', big, v) }
+          else if (k === 10) { if (r < .05) add(x, y, 'flowers', .9, v); else if (r > .985) add(x, y, 'birch', big, v) }
+          else if (k === 11) { if (d > 1.7 && !front && r < .05) add(x, y, 'ponderosa', big, v); else if (r > .985) add(x, y, 'rock', .8, v) }
+          else if (front) { if (r < .1) add(x, y, 'bush', .9, v); else if (r > .95) add(x, y, 'rock', .8, v) }
+          else if (d > 1.5) { const thick = noise(i / 5, j / 5, c.seed + 4); if (r < .3 + thick * .3) add(x, y, 'ponderosa', big, v); else if (r > .955) add(x, y, 'birch', big, v); else if (r > .92) add(x, y, r > .935 ? 'bush' : 'rock', .8, v) }
+          continue;
+        }
         const patch = noise(i / 4.5, j / 4.5, c.seed + 4), size = .72 + A.hash(i, j, c.seed + 9) * .4;
         if (k === 6) { if (r < .75) add(x, y, 'pine', size * .8, v) }
         else if (k === 5 && c.scrub === 'gorse') { if (r < .82) add(x, y, r < .1 ? 'bush' : 'gorse', size * 1.12, v) }
@@ -211,7 +273,7 @@ window.FairSignature = (() => {
       const mph = Math.round(c.wind.lo + A.hash(s.day, 2, 73) * c.wind.hi + A.hash(s.day, n, 74) * 4), names = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
       return { x: Math.cos(angle), y: Math.sin(angle), mph, gust: false, direction: names[(Math.round(angle / (Math.PI / 4)) + 16) % 8] };
     }
-    return { id: c.id, parcel: Object.freeze({ ...P }), lines: D.lines, inside, shoreX, material, elevations, scenery, wind, side, wild: c.wild, mountains: !!c.mountains, caddie: !!c.caddie };
+    return { id: c.id, parcel: Object.freeze({ ...P }), lines: D.lines, inside, shoreX, material, elevations, scenery, wind, side, wild: c.wild, mountains: !!c.mountains, peaks: !!c.peaks, caddie: !!c.caddie };
   }
 
   if (course) A.setOwn(shape(course));
@@ -279,7 +341,7 @@ window.FairSignature = (() => {
     const R = record(c.id);
     return '<div class="sg-card"><canvas class="sg-map" width="440" height="622" data-sig-map="' + c.id + '" role="img" aria-label="' + safe(c.name) + ' from above"></canvas><div class="sg-copy"><p class="sg-place">' + c.place + '</p><p>' + c.blurb + '</p><dl class="sg-facts"><div><dt>Holes</dt><dd>' + c.par.length + '</dd></div><div><dt>Par</dt><dd>' + parOf(c) + '</dd></div><div><dt>Yards</dt><dd>' + c.yards.toLocaleString('en-US') + '</dd></div><div><dt>Your best</dt><dd>' + (R.best ?? '–') + '</dd></div></dl>' + goalsHtml(c) + '</div></div>';
   }
-  const credit = (...cs) => '<p class="sg-credit">Course map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Ground heights from ' + cs.map(c => c.heights).join(' and ') + '.</p>';
+  const credit = (...cs) => '<p class="sg-credit">Course map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Ground heights from ' + [...new Set(cs.map(c => c.heights))].join(' and ') + '.</p>';
   function paint(root = document) {
     // Maps are worked out from the land, so each waits its turn and the window opens right away.
     const maps = [...root.querySelectorAll('canvas[data-sig-map]')];
@@ -290,6 +352,7 @@ window.FairSignature = (() => {
   function prizeArt(canvas, kind) {
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (kind === 'plaque') { plaque(ctx, 18, 8, 60, 46); return }
+    if (kind === 'plaque3') { plaque3(ctx, 18, 8, 60, 46); return }
     if (kind === 'plaque2') { plaque2(ctx, 18, 8, 60, 46); return }
     window.FairArt?.draw(ctx, kind, 48, 54, 2, 0, 0);
   }
@@ -298,6 +361,14 @@ window.FairSignature = (() => {
     r(0, 0, 1, 1, '#7a4c2b'); r(.05, .06, .9, .88, '#a06a3d'); r(.1, .12, .8, .76, '#f4ecd2'); r(.14, .17, .72, .3, '#a8cbd6');
     ctx.fillStyle = '#6d7f96'; ctx.beginPath(); ctx.moveTo(x + .14 * w, y + .47 * h); ctx.lineTo(x + .34 * w, y + .22 * h); ctx.lineTo(x + .5 * w, y + .38 * h); ctx.lineTo(x + .64 * w, y + .28 * h); ctx.lineTo(x + .86 * w, y + .47 * h); ctx.fill();
     r(.14, .46, .72, .12, '#7fa65f'); r(.14, .56, .72, .09, '#4f93a6'); r(.25, .72, .5, .06, '#8a6844'); r(.34, .81, .32, .03, '#b9ae96');
+  }
+  // Black Mutt Ranch: a snowy peak over the pines.
+  function plaque3(ctx, x, y, w, h) {
+    const r = (a, b, c, d, f) => { ctx.fillStyle = f; ctx.fillRect(x + a * w, y + b * h, c * w, d * h) }, t = (f, ...p) => { ctx.fillStyle = f; ctx.beginPath(); p.forEach(([a, b], i) => i ? ctx.lineTo(x + a * w, y + b * h) : ctx.moveTo(x + a * w, y + b * h)); ctx.fill() };
+    r(0, 0, 1, 1, '#5a3a22'); r(.05, .06, .9, .88, '#8f6238'); r(.1, .12, .8, .76, '#f4ecd2'); r(.14, .17, .72, .48, '#a9d3df');
+    t('#6f7f95', [.2, .55], [.46, .2], [.74, .55]); t('#fbfbf6', [.36, .34], [.46, .2], [.57, .34], [.5, .31], [.46, .37], [.42, .31]); r(.14, .52, .72, .13, '#7fa65f');
+    for (const [a, b] of [[.17, .3], [.27, .38], [.66, .36], [.76, .28]]) { r(a + .04, .5, .02, .1, '#b0673a'); t('#2f6b45', [a, .55], [a + .05, b], [a + .1, .55]) }
+    r(.25, .72, .5, .06, '#8f6238'); r(.34, .81, .32, .03, '#b9ae96');
   }
   // Abandon Dunes: the bluff, a low sun and the ocean.
   function plaque2(ctx, x, y, w, h) {
