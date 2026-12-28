@@ -74,6 +74,9 @@ window.FairLessons = (() => {
         choices: pick.map(i => ({ id: i.kind, label: esc(i.name), price: cash(i.cost), off: S().cash < i.cost, note: '+' + i.points + (i.points === 1 ? ' rating point.' : ' rating points.') + (i.kind === 'beacon' ? ' Its lamp sweeps the fairway.' : ' Give it a tap once it’s there.') })),
         buttons: [['x', 'Not now']], then: id => { if (id === 'x') { go('hole9'); return } L().job = { kind: id, name: items.find(i => i.kind === id).name, points: items.find(i => i.kind === id).points }; go('place'); show() } };
     },
+    // Hole 9: the turn. Said before it's routed, because afterwards it costs a reroute.
+    hole9: () => ({ tag: 'The turn', title: 'Bring the 9th home', text: 'Finish hole 9 inside the ring around the clubhouse and it’s worth 2 rating points. Golfers can grab lunch there too, once you open the grill.',
+      buttons: [['go', 'Add hole 9', true]], then: id => { L().seen = true; h.G.save(); if (id === 'go') h.addHole(); else h.sync() } }),
     official: () => {
       const score = h.score();
       return { tag: 'It’s official', title: 'Your first course rating', big: '<b>' + score.total + '</b> out of 100', text: 'New courses start capped at about 50. It climbs with every new hole and every day you’re open, and I’ll always have your next move in the rating panel.',
@@ -118,7 +121,7 @@ window.FairLessons = (() => {
   }
   function finish(c) {
     h.putAway(); h.sound('award'); count = 0; placed = -1;
-    card({ ...c, buttons: [['go', 'What’s next?', true]], then: id => { L().job = null; go(c.next); if (id === 'go' && c.next === 'hole9') h.addHole() } });
+    card({ ...c, buttons: [['go', 'What’s next?', true]], then: id => { L().job = null; go(c.next) } });
     h.sync();
   }
   // The tee sponsor's offer, shown by Gus after the books.
@@ -178,7 +181,7 @@ window.FairLessons = (() => {
   // True while one of Gus's cards goes ahead of a celebration for the same hole.
   const first = () => on() && !L().seen && (L().at === 'money' || L().at === 'landmark');
   // The next hole Gus is asking for, or 0.
-  const building = () => { const m = on() && /^hole([4-9])$/.exec(L().at); return m && S().holes.length === m[1] - 1 && (m[1] !== '8' || L().seen) ? +m[1] : 0 };
+  const building = () => { const m = on() && /^hole([4-9])$/.exec(L().at); return m && S().holes.length === m[1] - 1 && (m[1] < 8 || L().seen) ? +m[1] : 0 };
   // The first business card is one of Gus's while lessons are on.
   function business(choices, both, onPick) {
     card({ tag: 'Your first business', title: 'Let’s sell them something', text: 'Green fees only go so far. ' + (both ? 'Pick one to start with, and open the other any time.' : 'Pick one now, and the other can open at seven holes.'), choices,
@@ -189,7 +192,7 @@ window.FairLessons = (() => {
   const ROUTE = { add: 'Tap <b>Add a hole</b>', tee: 'Tap a grassy spot for the <b>tee</b>', flag: 'Now tap where the <b>flag</b> goes', confirm: 'Looks good. Tap <b>Confirm route</b>' };
   function strip(step, lost) {
     const n = S().holes.length;
-    if (step) return { text: lost ? 'Next job: open hole ' + (n + 1) : step === 'tee' && n > 3 && on() ? 'Tap a spot for the <b>tee</b>, close to hole ' + n + '’s green' : ROUTE[step], show: lost, key: step + lost + n };
+    if (step) return { text: lost ? 'Next job: open hole ' + (n + 1) : step === 'flag' && n === 8 ? 'Tap inside the <b>ring by the clubhouse</b> for the flag' : step === 'tee' && n > 3 && on() ? 'Tap a spot for the <b>tee</b>, close to hole ' + n + '’s green' : ROUTE[step], show: lost, key: step + lost + n };
     if (!on() || dlg.open || S().round) return null;
     const l = L(), j = l.job;
     if (watching) return { text: 'Watch the front desk. Someone’s about to check in', key: 'watch' };

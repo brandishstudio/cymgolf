@@ -153,6 +153,8 @@
       const hunger=.19+.29*appetite+Math.min(.20,g.legs*.035)+(api.profileIndex(g)===1?.10:0);
       trySale('grill',g,hunger,59);
     }
+    // A meal between nines, when the 9th comes back to the clubhouse. Returns true if they bought one.
+    function atTurn(g){return unlocked()&&trySale('grill',g,[.42,.52,.36][api.profileIndex(g)],67)}
     function driveCart(){
       if(!unlocked()||!book.outlets.cart.trading)return;
       const motion=window.FairMotion;
@@ -307,7 +309,7 @@
       }
       return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
     }
-    return {book,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
+    return {book,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,atTurn,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

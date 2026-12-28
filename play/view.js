@@ -841,6 +841,7 @@
       if(this.planLand&&!ed.draft)this.drawNewLandTags(c,f);
       const home=place(A.HOUSE);
       c.fillStyle='#835b42';c.fillRect(home.x-4,home.y-2,8,6);c.fillStyle='#e1a26c';c.beginPath();c.moveTo(home.x-6,home.y-2);c.lineTo(home.x,home.y-7);c.lineTo(home.x+6,home.y-2);c.fill();
+      this.homeRing(c,place,1);this.homeTag(c,{x:home.x,y:home.y+(A.HOME_YD/A.YARDS)*f.scale+15},w);
       if(ed.draft){
         const a=place(ed.draft);c.fillStyle='#b4683d';c.fillRect(a.x-3,a.y-3,7,7);
         const bendAt=ed.bend?place(ed.bend):null;
@@ -870,6 +871,25 @@
     routeLimit(){
       const ed=this.opts.editor();if(!ed.hole||!ed.draft)return null;
       return ed.bend?{at:ed.bend,r:59.5/A.YARDS,yd:60}:ed.dogleg?{at:ed.draft,r:100/A.YARDS,yd:100}:{at:ed.draft,r:(G.MIN_HOLE_YD-.5)/A.YARDS,yd:G.MIN_HOLE_YD};
+    }
+    // While the 9th or 18th (27th, 36th) is being routed: how close to the clubhouse counts as coming home.
+    homeRing(c,place,scale){
+      const s=G.s,ed=this.opts.editor(),id=ed.redo>=0?s.holes[ed.redo]?.id:s.holes.length+1;if(!ed.hole||!id||id%9)return;
+      const r=(A.HOME_YD+.5)/A.YARDS,N=120,pts=Array.from({length:N+1},(_,i)=>{const t=i/N*Math.PI*2,x=A.HOUSE.x+Math.cos(t)*r,y=A.HOUSE.y+Math.sin(t)*r;return A.valid(x,y)?place({x,y}):null});
+      const end=ed.pin||this.hover,inside=ed.draft&&end&&A.homeYards(end)<=A.HOME_YD;
+      c.save();c.lineWidth=3/scale;
+      if(inside){c.fillStyle='#ffffff26';c.beginPath();for(const p of pts)if(p)c.lineTo(p.x,p.y);c.fill()}
+      for(const [dy,col] of [[1.5/scale,'#12304acc'],[0,'#ffffff']]){c.strokeStyle=col;c.beginPath();for(let i=0;i<N;i++){if(i%4>2)continue;const a=pts[i],b=pts[i+1];if(a&&b){c.moveTo(a.x,a.y+dy);c.lineTo(b.x,b.y+dy)}}c.stroke()}
+      c.restore();
+    }
+    homeTag(c,at,w){
+      const s=G.s,ed=this.opts.editor(),id=ed.redo>=0?s.holes[ed.redo]?.id:s.holes.length+1;if(!ed.hole||!id||id%9||ed.pin)return;
+      let text=id%18?'Finish here for the turn':'Finish here, at the clubhouse';
+      // The clubhouse is out of view: point the way from the edge of the screen.
+      const k=this.opts.planInsets?.()||{},top=(k.top||0)+16,low=this.height-(k.bottom||0)-64;
+      if(at.x<0||at.x>w||at.y<top||at.y>low){const dx=at.x-w/2,dy=at.y-(top+low)/2,g=Math.min((w/2-60)/Math.abs(dx||1),(low-top)/2/Math.abs(dy||1));text='→↘↓↙←↖↑↗'[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8]+' Finish by the clubhouse';at={x:w/2+dx*g,y:(top+low)/2+dy*g}}
+      c.save();c.font='bold 12px monospace';c.textAlign='left';c.textBaseline='middle';const tw=Math.ceil(c.measureText(text).width)+12,x=A.clamp(Math.round(at.x-tw/2),4,w-tw-4),y=Math.round(at.y);
+      c.fillStyle='#1d4a6e';c.fillRect(x,y-10,tw,20);c.fillStyle='#eaf6ff';c.fillText(text,x+6,y+1);c.restore();
     }
     routeRing(c){
       const m=this.routeLimit();if(!m)return;
@@ -1237,6 +1257,7 @@
           items.push({x:Math.floor(this.hover.x)+.5,y:Math.floor(this.hover.y)+.5,kind:ed.tool,scale:1,variant:1,depth:Infinity,ghost:true})
         }
       }
+      if(!r)this.homeRing(c,p=>ground(p.x,p.y),cam.scale);
       if(ed.draft){
         const t=ground(ed.draft.x,ed.draft.y);
         this.routeRing(c);
@@ -1341,6 +1362,7 @@
         c.fillStyle=q.cost>s.cash?'#914b39':'#284b37';c.fillRect(x,y,width,24);
         c.fillStyle='#fff3cc';c.fillText(text,x+8,y+16);c.restore();
       }
+      if(ed.hole&&!r){const v=this.forScreen(A.HOUSE);this.homeTag(c,{x:v.x,y:v.y+46*cam.scale},w)}
       const routeEnd=ed.pin||this.hover;
       if(routeEnd&&ed.hole&&!r&&A.valid(routeEnd.x,routeEnd.y)&&ed.draft){
         const v=this.forScreen(routeEnd),yd=Math.round(G.lineYards(ed.bend?[ed.draft,ed.bend,routeEnd]:[ed.draft,routeEnd]));
@@ -1351,7 +1373,7 @@
         // Where this route crosses another hole's line.
         for(const x of notes?.points||[]){const m=this.forScreen(x);for(const [col,l] of [['#4a2205',6],['#ffc24d',3]]){c.strokeStyle=col;c.lineWidth=l;c.beginPath();c.moveTo(m.x-7,m.y-5);c.lineTo(m.x+7,m.y+5);c.moveTo(m.x+7,m.y-5);c.lineTo(m.x-7,m.y+5);c.stroke()}}
         c.font='bold 13px monospace';const w=Math.ceil(c.measureText(label).width)+12;
-        c.fillStyle=bad||near?'#9b3a24':notes?.notes.length?'#8a5410':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
+        c.fillStyle=bad||near?'#9b3a24':notes?.notes.length?'#8a5410':notes?.home?'#1d4a6e':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
       }
     }
     dots(c,from,to,color){

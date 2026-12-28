@@ -121,7 +121,21 @@
     // For a few days after the televised open (venues.js picks the line).
     ,{id:'tv',text:(t,s)=>hooksTv?.talk(Math.floor(t/30)),chance:.4,again:180,
       who:(group,t,s)=>hooksTv?.buzz()?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
+    // Out and in: the 9th green by the clubhouse, with and without lunch, and the walk up a last hole that
+    // finishes there. Once a stretch each, so they stay a treat.
+    ,{id:'turnmeal',text:t=>pickOf(AT_TURN.ate,t),chance:.5,again:200,
+      who:(group,t)=>group.filter(g=>g.turnTalk?.until>=t&&g.turnTalk.ate&&g.phase==='transfer')}
+    ,{id:'turnhome',text:t=>pickOf(AT_TURN.plain,t),chance:.4,again:320,
+      who:(group,t)=>group.filter(g=>g.turnTalk?.until>=t&&!g.turnTalk.ate&&['transfer','regroup'].includes(g.phase))}
+    ,{id:'finish',text:t=>pickOf(AT_TURN.finish,t),chance:.3,again:260,
+      who:(group,t,s)=>group.filter(g=>{const h=s.holes[g.hole],end=s.holes.length>=27&&g.hole<18?18:s.holes.length;return h?.id===end&&end>9&&A.comesHome(h)&&g.phase==='walk'&&g.swings>0&&!g.sunk})}
   ];
+  const AT_TURN={
+    ate:['I’ve been smelling that grill since the 7th green.','Hot dog at the turn. That’s worth two strokes.','I played the front nine for this sandwich.'],
+    plain:['New nine, new me.','Front nine never happened. We start fresh here.','Back at the clubhouse already? I was just warming up.'],
+    finish:['Everyone on the patio is watching. No pressure.','I can see the patio from here. Swing easy.','Loser buys, and the bar is right there.']
+  };
+  const pickOf=(list,t)=>list[Math.floor(t/60)%list.length];
   let hooksAway=null,hooksTv=null;
 
   function create(s,hooks){

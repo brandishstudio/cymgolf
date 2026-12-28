@@ -750,6 +750,9 @@
   add(17.5,16.05,'reeds',.83,2);
   add(18.3,15.4,'rock',.73,1);
   Object.assign(legacyProps,baseProps);
+  // Out and in: a 9th or 18th green this close to the clubhouse "comes home" (course-score.js, feedback.js).
+  const HOME_YD=180,homeYards=p=>Math.round(Math.hypot(p.x-HOUSE.x,p.y-HOUSE.y)*YARDS);
+  const comesHome=h=>!!h&&h.id%9===0&&homeYards(h.pin)<=HOME_YD;
   const sceneryRange={view:3.35,landmark:3.5,snack:2.65,restroom:4.5};
   const scenicHint=`Within ${sceneryRange.view} tiles of the hole’s route, this improves the scenery rating.`;
   const landmarkHint=` Raises your course rating when it stands within ${sceneryRange.landmark} tiles of a hole, and golfers who pass it will talk about it.`;
@@ -852,5 +855,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

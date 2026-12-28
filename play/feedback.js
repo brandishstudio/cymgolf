@@ -98,7 +98,7 @@
     }
     function serveSnack(g,source='cart'){
       const c=card(g,s.holes[g.hole]);
-      c.foodDue=true;c.bought=true;c.cartServed=source==='cart';c.droneServed=source==='drone';c.purchases++;g.sinceSnack=0;
+      c.foodDue=true;c.bought=true;c.cartServed=source==='cart';c.droneServed=source==='drone';c.turnServed=source==='turn';c.purchases++;g.sinceSnack=0;
     }
     function noticeScenery(g,c,position){
       const now=s.day*1440+s.minutes;
@@ -194,6 +194,9 @@
       if(kind==='hungry')return 'I could have used a snack. I never passed a hut when I wanted one.';
       if(kind==='drone')return 'My lunch flew here. That’s more carry than I got off the tee.';
       if(kind==='cart')return 'Maya caught us with cold drinks and snacks just when we needed them.';
+      if(kind==='turnmeal')return 'Lunch at the turn, ten steps from the green. That’s how it should work.';
+      if(kind==='turn')return 'Out and back to the clubhouse in nine. That’s a proper golf course.';
+      if(kind==='home')return 'I like a last hole that finishes at the clubhouse.';
       if(kind==='served')return 'The snack hut was right where I needed a break.';
       if(kind==='clips')return 'I caught a tree on the way in. That landing area could use a little air.';
       if(kind==='trees')return 'The trees crowd the line I wanted to play.';
@@ -219,6 +222,9 @@
       const challenge=challengeReason(difficulty,p,{forced}),share=c.transfer>.1?c.paved/c.transfer:null;
       let layout=arrival.layout;
       if(c.transfer>0)layout=limit(layout-Math.max(0,c.transfer-arrival.walk-2)*2);
+      // A 9th or last hole that brings them home is a small plus, never a minus when it doesn't.
+      const end=s.holes.length>=27&&h.id<=18?18:s.holes.length,home=A.comesHome(h)&&!c.damage?(h.id===end?'home':'turn'):'';
+      if(home)layout=limit(layout+6);
       const food=c.bought?limit(98-c.hungry*1.7,20,98):c.foodDue?limit(56-c.hungry*2.8,12,56):null;
       // A group that has not traveled between holes has no cart-path vote yet.
       const paths=share===null?null:limit(arrival.paths*.42+(c.transfer<3.5?72+share*23:36+share*60)*.58);
@@ -243,7 +249,7 @@
       if(Math.max(...rank)<13){
         const good=[4,0,3,5,1,2].filter(i=>scores[i]>=78);if(good.length)selected=good[(g.id+h.id)%good.length];
       }
-      const reasons=[arrival.crossed?'cross':arrival.parRun?'same':c.transfer>7?'long':c.transfer?'flow':'open',c.droneServed?'drone':c.cartServed?'cart':c.bought?'served':'hungry',
+      const reasons=[arrival.crossed?'cross':arrival.parRun?'same':c.transfer>7?'long':home?home:c.transfer?'flow':'open',c.turnServed?'turnmeal':c.droneServed?'drone':c.cartServed?'cart':c.bought?'served':'hungry',
         share!==null&&share>=.60?'pathgood':'pathgap',c.clips?'clips':(c.blocked||0)/c.shots>.12?'trees':(c.framed||0)/c.shots>.16?'framed':'open',
         challenge,(scores[5]??90)<72?'price':'value'];
       const review={serial:++book.serial,day:s.day,guest:g.id,member:!!g.member,name:g.name,group:profileIndex(g),hole:h.id,
@@ -296,6 +302,7 @@
       if(g.teeHold==='clearance')return {icon:'flag',text:'Waiting for the group ahead to get out of range.'};
       if(g.phase==='regroup')return {icon:'flag',text:'I’ll head to the next tee once everyone has finished.'};
       if(g.droneDeliveredUntil>=s.day*1440+s.minutes)return {icon:'heart',text:'My lunch flew here. That’s more carry than I got off the tee.'};
+      if(g.toGrill)return {icon:'heart',text:'Quick stop at the grill, then the back nine.'};
       if(g.droneOrder)return {icon:'heart',text:'I ordered lunch. The clubhouse drone is on its way.'};
       if(remark)return {icon:'heart',text:remark};
       const character=window.FairRegulars.thought(g);if(character)return character;

@@ -858,7 +858,9 @@
     const here=before&&!own?walk(before.pin,tee):0,on=after&&!(splitCourses()&&at+1===COURSE)?walk(pin,after.tee):0;
     if(here)notes.push({kind:'walk',text:here+' yd walk from hole '+before.id+'’s green.'});
     if(on)notes.push({kind:'walk',text:on+' yd walk on to hole '+after.id+'.'});
-    return {yards,notes,crosses,points};
+    // Every ninth hole can come home to the clubhouse. Good news, so it's kept apart from the warnings.
+    const id=at+1,home=id%9===0&&A.homeYards(pin)<=A.HOME_YD?{id,yards:A.homeYards(pin),points:id<=18?2:0}:null;
+    return {yards,notes,crosses,points,home};
   }
   function turnOf(tee,bend,pin){
     const a=Math.atan2(bend.y-tee.y,bend.x-tee.x),b=Math.atan2(pin.y-bend.y,pin.x-bend.x);
@@ -961,6 +963,13 @@
   }
   const splitCourses=()=>s.holes.length>=SECOND_COURSE_OPENS;
   const courseEnd=index=>splitCourses()&&index<COURSE?COURSE-1:s.holes.length-1;
+  // The 9th green by the clubhouse: golfers with holes still to play can grab lunch from the grill.
+  function turnStop(g,hole){
+    if(g.eventId||!A.comesHome(hole)||g.hole>=courseEnd(g.hole))return;
+    const ate=!g.fieldNotes?.bought&&club.atTurn(g);
+    if(ate){feedback.serveSnack(g,'turn');g.turnMeal=true}
+    g.turnTalk={until:gameMinute()+16,ate};
+  }
   function nextHole(g,next){
     if(next===null)return false;
     if(!g.eventId){
@@ -971,6 +980,10 @@
     if(next<0||next>=s.holes.length)return false;
     g.hole=next;regulars.nextHole(g);
     g.phase='transfer';g.swings=0;g.teeHold='';g.travel=null;delete g.clearanceMinutes;delete g.teeWaitingSince;
+    // Lunch at the turn is picked up at the clubhouse door, when the next tee isn't a long way back from there.
+    const door=feedback.survey.holes()[0]?.incoming,walk=feedback.survey.holes()[next]?.walk??0;
+    g.toGrill=!!g.turnMeal&&!!door&&A.distance(door,s.holes[next].tee)<=Math.max(walk+2,8)?{x:door.x+(g.id%2)*.26,y:door.y}:null;
+    if(!g.toGrill)delete g.toGrill;delete g.turnMeal;
     return true;
   }
   const PRACTICE_BAYS=4, PRACTICE_MINUTES=4;
@@ -1151,7 +1164,7 @@
       g.ball=g.to;g.phase='walk';
     }
     if(g.phase==='walk'||g.phase==='transfer'){
-      const target=g.phase==='transfer'?hole.tee:g.ball;
+      const target=g.phase==='transfer'?g.toGrill||hole.tee:g.ball;
       const dx=target.x-g.x,dy=target.y-g.y,d=Math.hypot(dx,dy);
       const transfer=g.phase==='transfer',ride=!walkingCourse&&(transfer&&(riding||g.id%3===1)||!!g.rentedCart&&d>2.4&&!g.sunk);
       if(!g.travel||g.travel.stage!==g.phase||g.travel.hole!==g.hole||g.travel.to.x!==target.x||g.travel.to.y!==target.y){
@@ -1165,16 +1178,17 @@
       const speed=normalSpeed*(hurry?1.65:g.marshalPaceUntil>gameMinute()?1.25:1);
       const span=A.distance(g.travel.from,g.travel.to);
       const start=span?A.clamp(1-d/span,0,1):0,end=span?Math.min(1,start+Math.min(speed,d)/span):1;
-      const sale=feedback.travel(g,hole,g.travel,start,end);
+      const sale=g.toGrill&&transfer?0:feedback.travel(g,hole,g.travel,start,end);
       if(sale&&club.unlocked()){earn(sale,'snacks');s.soldSnacks=(s.soldSnacks||0)+sale}
       g.odometer=(g.odometer||0)+Math.min(d,speed);
       if(d>speed){g.x+=dx/d*speed;g.y+=dy/d*speed;return true}
       g.x=target.x;g.y=target.y;
       g.lastHeading=g.travel.exit;
+      if(g.toGrill&&transfer){delete g.toGrill;g.travel=null;return true}
       if(g.sunk){
         regulars.finished(g,hole,gameMinute(),note);chatter.holeDone(g,hole);
         recordHoleScore(hole,g.swings+(g.fieldNotes?.penalties||0));
-        reviewAlert(feedback.finish(g,hole));g.legs++;g.sunk=false;g.pickedUp=false;
+        turnStop(g,hole);reviewAlert(feedback.finish(g,hole));g.legs++;g.sunk=false;g.pickedUp=false;
         const next=g.eventId?club.scoreHole(g,hole):g.hole+1;
         if(g.teeGroup!=null){
           g.phase='regroup';g.travel=null;
