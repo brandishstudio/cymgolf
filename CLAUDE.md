@@ -24,7 +24,7 @@ Homepage clips (December 24, 2026, on `preview/home-clips`): the hero, Design it
 
 `play/` is the game: plain JavaScript and CSS with no build step and nothing to install. Start with `engine.js` (simulation and saves), `ui.js` (dialogs and controls), `world.js` and `view.js` (terrain and rendering), `club.js` and `clubhouse.js` (club operations) and `regulars.js` (the recurring characters). The game saves to localStorage under `fairway-club.pine-hollow.v1`. Saves are tied to the browser and the exact domain.
 
-The CymGolf logo (flag on a green plus cream pixel wordmark, from Brent on December 20, 2026) is `assets/home/cymgolf-logo.png` on the homepage (`.logo-art`) and `play/assets/cymgolf-logo.png` in the game header (`.brand-art`). The flag icon alone is `favicon.ico`, `play/favicon.png`, `assets/home/logo.png` and `apple-touch-icon.png`.
+The CymGolf logo (flag on a green plus cream pixel wordmark, from Brent on December 20, 2026) is `assets/home/cymgolf-logo.png` on the homepage (`.logo-art`; in the header it scales smoothly, and at 700px and below the Play free button drops its arrow so the logo keeps its size) and `play/assets/cymgolf-logo.png` in the game header (`.brand-art`). The flag icon alone is `favicon.ico`, `play/favicon.png`, `assets/home/logo.png` and `apple-touch-icon.png`.
 
 ## Analytics
 
