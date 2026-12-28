@@ -19,7 +19,9 @@
   const holeNames=['Clover corner','Fox crossing','Cedar lane','Heron point','Caddie’s choice','Home stretch','The pines','Little ridge','Copper creek','Daisy chain','Brookside','Long meadow','The orchard','Westward','Deer trail','Last light','Second helping','West gate','Fence line','Hawk hill','The old barn','Windbreak','Stony brook','Far corner','The turnaround','High road','Quiet water','The long way','Lantern hill','North star','Two bridges','Homeward','The overlook','Final word'];
   const copy=value=>JSON.parse(JSON.stringify(value));
   const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
+  const SIG=window.FairSignature?.active?window.FairSignature:null;
   function read(){
+    if(SIG)return SIG.state();
     try {
       const s=JSON.parse(localStorage.getItem(SAVE));
       if(s?.version===1 && Array.isArray(s.holes) && s.holes.length && s.tiles && s.props && Array.isArray(s.guests) && Number.isFinite(s.cash))return s;
@@ -61,7 +63,7 @@
   // Links saves from before dunes keep their original ground.
   if(!saved)s.dunes=true;
   A.configureLandscape(s.mapSeed,s.terrain,{dunes:!!s.dunes});
-  if(!saved)s.elevation=A.generatedElevations();
+  if(!saved||SIG)s.elevation=A.generatedElevations();
   refreshPracticeGreen();
   s.bridges ||= {};
   for(const [k,type] of Object.entries(s.tiles)){
@@ -119,7 +121,7 @@
     message(f.from,f.name+'. '+f.terms,'notices');
   }
   function unlockBusiness(){
-    if(!club.unlocked()||inbox.unlocked)return;
+    if(SIG||!club.unlocked()||inbox.unlocked)return;
     inbox.unlocked=true;
     // A full-screen celebration (ui.js) waits for the player; the clock holds until it closes.
     s.nineCelebration={pending:true,day:s.day,award:0};
@@ -194,6 +196,7 @@
   const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
+    if(SIG&&id!=='ace')return false;
     if(s.celebrated[id]&&!repeat)return false;
     s.celebrated[id]=true;s.celebrations.push({id,tier:TIER[id]||'big',day:s.day,...data});touch();save();return true;
   }
@@ -431,6 +434,7 @@
   }
   function save(){
     if(resetting)return true;
+    if(SIG)return saveOk=SIG.save(s);
     if(s.away&&!checkingAway)s.away.seen=Date.now();
     try{localStorage.setItem(SAVE,JSON.stringify(s));saveOk=true}catch{saveOk=false}
     return saveOk;
@@ -533,6 +537,7 @@
     const next=honors.find(([id])=>!earned[id]);return next?honor(next):null;
   }
   function checkGoals(){
+    if(SIG)return 0;
     if(s.holes.length>=18&&!Number.isFinite(s.eighteenSince))s.eighteenSince=s.day;
     refreshAmenityUnlocks();
     if(s.holes.length>=9&&!Number.isFinite(s.ratingSince)){s.ratingSince=s.day;try{window.FairCourseScore?.snapshot?.(window.FairGame,{opening:true})}catch(e){console.error(e)}}
@@ -611,6 +616,7 @@
       if(reserved)group.projectRefunds[kind]=reserved;
       touch(true);return {ok:true};
     }
+    if(tool.prize&&Object.entries(s.props).some(([q,p])=>p?.kind===kind&&q!==k))return {error:'You only have one '+tool.name.toLowerCase()+'. Clear it first if you want to move it.'};
     if(group.seen.has(k))return {skip:true};
     if(['hill','valley','level'].includes(kind))return sculpt(kind,x,y,group,tool.cost);
     if(kind==='water'&&requests.active==='water')return {error:'The water district agreement bars new ponds today.'};
@@ -1353,6 +1359,7 @@
   function controversyPending(){return !!s.controversy?.pending}
   function casinoPending(){return !!casino.pending()}
   function tick(seconds){
+    if(SIG)return false;
     if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||(celebrationPending()&&!building)||controversyPending()||casinoPending()||away.pending||away.busy)return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
@@ -1592,7 +1599,7 @@
     if(gimme)msg='Inside 3 ft, that\'s a gimme. '+msg;
     if(faced&&!holed)msg='Caught the face of the pot bunker. '+msg;
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
-    r.message=msg;touch();save();try{window.FairTrack&&window.FairTrack.active('shot');if(r.hole===3)window.FairTrack&&window.FairTrack.hole4('first_shot')}catch{}return {from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,message:msg};
+    r.message=msg;const prize=SIG&&!penalty?SIG.shot(h.id,gimme?r.strokes-1:r.strokes,lieAt(landed),holed):null;touch();save();try{window.FairTrack&&window.FairTrack.active('shot');if(r.hole===3)window.FairTrack&&window.FairTrack.hole4('first_shot')}catch{}return {from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,prize,message:msg};
   }
   function scoreName(strokes,par){
     if(strokes===1)return 'Hole in one';const n=strokes-par;
@@ -1605,6 +1612,7 @@
     s.round=null;
     if(!r.scores.length)return null;
     const result={scores:r.scores,total:r.scores.reduce((n,v)=>n+v.strokes,0),par:r.scores.reduce((n,v)=>n+v.par,0),day:s.day,single:r.single};
+    if(SIG)return result;
     s.history.unshift(result);s.history=s.history.slice(0,15);if(!r.single)s.personalRounds=(s.personalRounds||0)+1;
     checkGoals();return result;
   }
@@ -1620,6 +1628,7 @@
     const r=s.round;if(!r||r.status!=='holed')return null;
     const next=disasters.openIndex(r.hole+1,r.end);
     const result=next<0?finishPlayerRound(r):null;
+    if(SIG)s.minutes+=9;
     if(next>=0)nextPlayerHole(r,next,next===r.hole+1?'A fresh tee. Pick your line.':'A closed hole was skipped. Pick your line.');
     touch();save();return result;
   }

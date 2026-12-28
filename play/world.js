@@ -13,7 +13,10 @@
   // The land past the first 18 is only generated once a club buys it.
   let extent=estates[18];
   let grounds=estates[9];
-  function openGrounds(size){grounds=estates[size]||estates[9];extent=size>18?estates[36]:estates[18]}
+  // A signature course (signature.js) brings its own land, ground and wind in place of a generated landscape.
+  let own=null;
+  function setOwn(o){own=o;grounds=extent=o.parcel}
+  function openGrounds(size){if(own)return;grounds=estates[size]||estates[9];extent=size>18?estates[36]:estates[18]}
   const key = (x,y) => Math.floor(x) + ',' + Math.floor(y);
   const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -125,6 +128,7 @@
     return outerWater(x,y);
   }
   function pinSurface(x,y,h) {
+    if(own)return Math.abs(x-h.tee.x)<.6&&Math.abs(y-h.tee.y)<.5?'tee':null;
     if(inOval(x,y,h.pin.x,h.pin.y,1.57,1.18,-.26,.09)) return 'green';
     if(Math.abs(x-h.tee.x)<.77 && Math.abs(y-h.tee.y)<.65) return 'tee';
     return null;
@@ -174,6 +178,7 @@
   });
   function toolAllowed(terrain,id){
     if(id==='pot')return terrain==='links';
+    if(tools[id]?.prize)return !!window.FairSignature?.has(id);
     const rules=flora[terrain];
     if(NATURAL.has(id))return rules?rules.natural.includes(id):LEGACY_NATURAL.includes(id);
     return !rules?.surfacesHidden?.includes(id);
@@ -190,12 +195,13 @@
     return ids.includes(choice)?choice:null;
   }
   let landscape=null;
-  function shoreX(y){return landscape?.shore==null?null:landscape.shore+Math.sin(y*.18+landscape.phase)*1.65}
+  function shoreX(y){if(own)return own.shoreX(y);return landscape?.shore==null?null:landscape.shore+Math.sin(y*.18+landscape.phase)*1.65}
   function oceanAt(x,y){
-    return landscape?.shore!=null&&x>shoreX(y);
+    return (own||landscape?.shore!=null)&&x>shoreX(y);
   }
   function windAt(s){
     if(!s.terrain||!landscape?.profile)return null;
+    if(own)return own.wind(s);
     const {profile,seed}=landscape, period=Math.floor(s.minutes/35);
     const strength=hash(s.day,period,seed+311);
     const gust=s.terrain==='links'&&strength>.70;
@@ -254,6 +260,7 @@
     return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1));
   }
   function baseMaterial(x,y,layouts){
+    if(own)return own.material(x,y);
     if(!landscape)return originalMaterial(x,y,layouts);
     if(oceanAt(x,y))return 'water';
     const old=originalMaterial(x,y,layouts);
@@ -304,6 +311,10 @@
       amplitude:profile?profile.height*(.76+r(2)*.48):3+r(2)*7,
       phase:r(3)*Math.PI*2,ponds:[],shore:profile?.shore,
       creek:(profile?profile.creek:r(4)>.45)?{x:profile?-4+r(5)*8:-8+r(5)*48,phase:r(6)*6,width:.35+r(7)*.6}:null};
+    if(own){
+      landscape.ponds=[];landscape.creek=null;for(const k of Object.keys(baseProps))delete baseProps[k];
+      own.scenery(add);return;
+    }
     if(options.dunes!==false)buildDunes();
     const pondCount=profile?.ponds??(3+Math.floor(r(8)*10));
     for(let n=0;n<pondCount;n++){
@@ -422,12 +433,13 @@
         }
         if(airborne){
           const pr=e/20;
+          if(own)return {x:46+Math.cos(pr*6.28+n*.2)*9,y:-16+Math.sin(pr*6.28+n*.2)*9,moving:true,dist:e*2};
           return {x:(animal==='gull'?30:18)+Math.cos(pr*6.28+n*.2)*7,y:13+Math.sin(pr*6.28+n*.2)*7,moving:true,dist:e*2};
         }
         // Each deer in a herd starts a beat later than the one ahead of it.
         const g=gaitAt(animal,Math.max(0,e-n*.35)),pr=g.share;
-        const x=3+pr*20-n*.85;
-        const y=animal==='deer'?11+shift+Math.sin(pr*4)*3+n*.55:animal==='fox'?14+shift+Math.sin(pr*3)*2:17+shift+Math.sin(pr*5)*2+n*.55;
+        const x=3+pr*20-n*.85+(own?own.wild.x:0);
+        const y=(own?own.wild.y:0)+(animal==='deer'?11+shift+Math.sin(pr*4)*3+n*.55:animal==='fox'?14+shift+Math.sin(pr*3)*2:17+shift+Math.sin(pr*5)*2+n*.55);
         return {x,y,moving:g.moving,graze:g.graze,dist:pr*20};
       };
       return Array.from({length:flock},(_,n)=>{
@@ -441,6 +453,7 @@
     });
   }
   function generatedElevations(){
+    if(own)return own.elevations();
     const result={},b=extent,{seed,phase,amplitude}=landscape;
     for(let y=b.minY-1;y<=b.maxY+1;y++)for(let x=b.minX-1;x<=b.maxX+1;x++){
       const home=clamp((Math.hypot(x-HOUSE.x,y-HOUSE.y)-3)/5,0,1);
@@ -797,9 +810,12 @@
     ['cactus','Cactus',65,'terrain','Columnar and barrel cactus. Spiny, slow growing and very desert.'],
     ['creosote','Creosote bush',40,'terrain','The olive-green shrub that covers the open desert.'],
     ['gorse','Gorse',50,'terrain','A spiny, golden-flowered shrub. Lose a ball in here and it stays lost.'],
-    ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.']
+    ['marram','Marram grass',30,'terrain','Tall dune grass whose roots hold the sand in place.'],
+    ['sigstone','Standing stone',0,'scenery','Your prize from Mourneview Links, for shooting 40 or better. Put it anywhere you like.'],
+    ['sigboat','Old rowing boat',0,'scenery','Your prize from Mourneview Links, for hitting the 4th green from the tee. Somebody has planted it up.']
   ];
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
+  for(const id of ['sigstone','sigboat'])tools[id].prize=true;
   // Landmarks and club facilities add whole points to the course rating (course-score.js, attractions()).
   // A landmark has to stand near a hole; a facility counts wherever it's built.
   const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4,par3:1,grandstand:1,helipad:1};
@@ -855,5 +871,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

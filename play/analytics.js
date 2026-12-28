@@ -133,5 +133,7 @@ window.FairTrack = (() => {
       if (reached.length) persist();
     } catch {}
   }
-  return Object.freeze({ init, courseCreated, active, firstHole, holes, hole4, rating, live, qa, VERSION, session });
+  // Signature courses: signature_course_opened, signature_round_started and signature_round_finished.
+  const signature = (name, extra) => { session(true); send(name, extra) };
+  return Object.freeze({ signature, init, courseCreated, active, firstHole, holes, hole4, rating, live, qa, VERSION, session });
 })();

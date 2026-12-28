@@ -970,10 +970,34 @@
     for(const u of [-1.05,.45]){block(p,u-.12,2,u+.14,2.26,4,'#6a9b4a',goldD,'#8f6a1a',2);const [x,y]=q(u,2.13,6);p.line(x,y,x,y-9,'#8a6844');for(const [dx,dy] of [[-6,-7],[-4,-12],[4,-12],[6,-7],[0,-14]])p.line(x,y-9,x+dx,y+dy,'#5b8f45')}
     person(p,-.45,2.05,'#2d3646');person(p,-.15,2.3,'#c2513b');person(p,-2.1,2.05,'#f1c14f');person(p,2.15,.4,'#5d9bb8');person(p,2.2,-.3,'#f4efe0');
   }
-  const painters={casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // Prizes from Mourneview Links (signature.js): a carved standing stone and an old rowing boat full of flowers.
+  function sigstone(p){
+    shadow(p,3,1,12,4);
+    p.oval(0,-1,10,3,'#6d8a48');p.oval(-1,-2,8,2,'#83a058');
+    p.poly([[-7,-1],[-8,-12],[-6,-24],[-2,-30],[3,-29],[6,-22],[7,-10],[6,0]],'#8d938f');
+    p.poly([[-7,-1],[-8,-12],[-6,-24],[-2,-30],[-1,-29],[-3,-20],[-3,-1]],'#adb3ab');
+    p.poly([[4,-26],[6,-22],[7,-10],[6,0],[3,0],[4,-12]],'#6f7673');
+    p.line(-6,-23,-2,-29,'#c9cdc2');
+    p.line(-2,-20,2,-20,'#5c6361');p.line(-3,-19,-3,-16,'#5c6361');p.line(3,-19,3,-15,'#5c6361');p.line(-2,-15,1,-15,'#5c6361');p.line(-1,-18,1,-18,'#5c6361');p.line(1,-17,1,-16,'#5c6361');
+    p.line(-2,-11,2,-11,'#5c6361');p.line(-2,-8,2,-8,'#5c6361');p.line(-2,-5,2,-5,'#5c6361');
+    p.dot(-6,-9,'#a8b56a');p.dot(-5,-8,'#a8b56a');p.dot(-6,-7,'#8fa056');p.dot(5,-18,'#a8b56a');p.dot(4,-17,'#8fa056');
+  }
+  function sigboat(p){
+    shadow(p,2,1,18,5);
+    p.poly([[-19,-9],[-14,-1],[9,2],[18,-6],[20,-12],[8,-6],[-11,-7]],'#2f6d8f');
+    p.poly([[-19,-9],[-14,-1],[-2,1],[-2,-6],[-11,-7]],'#3f86a8');
+    p.line(-17,-5,-13,-1,'#24566f');p.line(-13,-4,10,-1,'#275c78');p.line(10,-1,18,-7,'#275c78');
+    p.poly([[-19,-9],[-10,-12],[9,-12],[20,-12],[8,-6],[-11,-7]],'#5b4128');
+    p.line(-19,-10,-11,-7,'#f1ead2');p.line(-11,-7,8,-6,'#f1ead2');p.line(8,-6,20,-13,'#f1ead2');p.line(-19,-10,-10,-13,'#d8cfb2');p.line(-10,-13,9,-13,'#d8cfb2');p.line(9,-13,20,-13,'#d8cfb2');
+    for(const [x,y] of [[-12,-10],[-8,-10],[-4,-9],[0,-10],[4,-9],[8,-10],[12,-11]]){p.oval(x,y,3,2,'#5b8a42');p.oval(x,y-1,2,1,'#7dac57')}
+    for(const [x,y,c] of [[-13,-12,'#f2c94c'],[-9,-12,'#f4f0e2'],[-6,-11,'#e58fae'],[-2,-12,'#f2c94c'],[1,-12,'#b18ad0'],[5,-11,'#f4f0e2'],[8,-12,'#e58fae'],[12,-13,'#f2c94c'],[-4,-13,'#b18ad0'],[10,-10,'#f2c94c']]){p.dot(x,y,c);p.dot(x+1,y,c);p.dot(x,y-1,c)}
+    p.line(-6,-14,16,-19,'#b48a58');p.line(-6,-13,16,-18,'#8a6844');p.oval(17,-19,2,1,'#c79d69');
+  }
+  const painters={sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
+    sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
@@ -1037,7 +1061,7 @@
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
     const p=new Raster(48,38);
-    const items={flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
+    const items={sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
     const obj=items[kind];
     const y=obj?24:18.6,rx=18.5,ry=8.7,cx=23.5;
     const project=(u,v,z=0)=>[cx+(u-v)*rx/2,y+(u+v)*ry/2-z];

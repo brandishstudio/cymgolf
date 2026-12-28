@@ -152,6 +152,12 @@
       [24.2, 22.9].forEach(z => onY(c, .58, 7.9, 8.4, z, z + .55, '#b9ae96'));
       const seal = P(8.3, .58, 21.6); c.fillStyle = '#e2b44a'; c.fillRect(seal.x - 1.2, seal.y - 1.2, 2.4, 2.4); c.fillStyle = '#c0392b'; c.fillRect(seal.x - .4, seal.y + 1, .8, 1.6);
     }
+    // The plaque from Mourneview Links, once it's been won (signature.js).
+    if (o.plaque) {
+      onY(c, .56, 5.05, 6.15, 14.5, 27, '#7a4c2b'); onY(c, .565, 5.13, 6.07, 15.5, 26, '#f4ecd2'); onY(c, .57, 5.2, 6, 19, 25, '#a8cbd6');
+      const m = z => P(5.2, .575, z), pk = (x, z) => P(x, .575, z); poly(c, [m(20.6), pk(5.42, 23.8), pk(5.6, 21.8), pk(5.75, 23), pk(6, 20.6)], '#6d7f96');
+      onY(c, .58, 5.2, 6, 19.6, 20.8, '#7fa65f'); onY(c, .58, 5.2, 6, 19, 19.7, '#4f93a6'); onY(c, .58, 5.35, 5.85, 16.8, 17.5, '#8a6844');
+    }
     // Roof trim along the top of both walls.
     const RZ = WALL, RH = 5;
     poly(c, [P(-T, 0, RZ), P(W, 0, RZ), P(W, 0, RZ + RH), P(-T, 0, RZ + RH)], '#c9573c');
@@ -272,7 +278,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy, plaque: !!opts.plaque };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;

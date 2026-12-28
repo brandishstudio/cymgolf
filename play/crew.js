@@ -94,7 +94,7 @@
     const G = window.FairGame; if (!G || !G.s) return;
     const S = G.s, A = window.FairWorld;
     $('#cp-name').textContent = S.name || 'CymGolf';
-    $('#cp-sub').textContent = (A?.terrains?.[S.terrain]?.name || '') + ' · Day ' + S.day;
+    $('#cp-sub').textContent = S.signature ? 'Signature course · Par ' + S.holes.reduce((n, h) => n + h.par, 0) : (A?.terrains?.[S.terrain]?.name || '') + ' · Day ' + S.day;
     const here = window.FairUI ? window.FairUI.current() : 'course';
     menu.querySelectorAll('.cm-dest').forEach(b => { const on = b.dataset.go === here; b.setAttribute('aria-checked', String(on)); b.classList.toggle('current', on) });
     const wasRound = body.classList.contains('in-round');

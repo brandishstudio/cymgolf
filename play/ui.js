@@ -90,7 +90,7 @@
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
-        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':cash(t.cost))+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
+        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':t.prize?'Prize':cash(t.cost))+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
       if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       else if(armed){
         const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
@@ -409,7 +409,7 @@
     const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,document.body.classList.contains('m-layout')?r('.map-top')?.bottom||0:0),dock=r('.crew-dock');
     return {top:top+12,bottom:dock?Math.max(0,innerHeight-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
   },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
-    sound(shot.holed?'award':shot.penalty?'error':'putt');notify(shot.message);update();
+    sound(shot.holed||shot.prize?'award':shot.penalty?'error':'putt');notify(shot.prize?'You won the '+shot.prize.prizeName.toLowerCase()+'! '+shot.message:shot.message);update();
   }});
   window.FairEggs?.init({G,view,notify:t=>notify(t)});
   function centerHole(){
@@ -457,7 +457,7 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
-  window.FairSuggest.setup({G,open:modal});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
+  window.FairSuggest.setup({G,open:modal});window.FairSignature?.setup({G,open:modal,sound,tee(){closeDialog();sigSeen=true;startRound();sigNote()}});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
   // What the new hole did for the green fee, on clubs whose fee grows with the course.
   function feeLine(f){return !f||f.to===f.from?'':f.moved?' Your green fee goes up to '+cash(f.to)+'.':' Golfers would now pay about '+cash(f.to)+'. Your green fee is '+cash(f.fee)+'.'}
   const MORE=()=>S.feeGrows?'Next up: keep building toward nine holes. Golfers pay a little more with each one.':'Next up: keep building toward nine holes.';
@@ -554,13 +554,21 @@
   }
   // Secondary controls get one line from Gus the first time a new owner uses them.
   function firstUse(key,text){if(S.guideDone===undefined)return;S.seen=S.seen||{};if(S.seen[key])return;S.seen[key]=1;G.save();setTip(text)}
+  // Signature courses (signature.js): play only, so the page is a round, a card before it and a card after it.
+  const SIG=window.FairSignature?.active?window.FairSignature:null;
+  let sigSeen=false;
+  function sigNote(){if(SIG&&S.round&&!S.round.strokes)setTip(SIG.note(S.round.hole))}
   function resetBuild(){guidedBuild=false;editor.routeMsg='';editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   // With holes past 18, a round is one course or the other, so ask which.
   function playRound(){
-    if(S.holes.length<=18||S.round){startRound();return}
+    if(S.round||S.holes.length<9||SIG){startRound();return}
+    const away='<button class="secondary course-pick" data-sig="open"><b>Signature courses</b><small>Play a famous layout and win something for your club</small></button>';
+    if(S.holes.length<=18){
+      modal('course-pick','Where to?','flag','<div class="course-picks"><button class="secondary course-pick" data-play-course="0"><b>'+safe(S.name)+'</b><small>'+S.holes.length+' holes · Par '+S.holes.reduce((n,h)=>n+h.par,0)+' · '+S.holes.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US')+' yd</small></button>'+away+'</div>');return;
+    }
     const par=l=>l.reduce((n,h)=>n+h.par,0),yd=l=>l.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US'),one=S.holes.slice(0,18),two=S.holes.slice(18);
     const row=(at,name,l)=>'<button class="secondary course-pick" data-play-course="'+at+'"><b>'+name+'</b><small>Holes '+l[0].id+(l.length>1?' to '+l[l.length-1].id:'')+' · Par '+par(l)+' · '+yd(l)+' yd</small></button>';
-    modal('course-pick','Which course?','flag','<div class="course-picks">'+row(0,'First course',one)+row(18,'Second course',two)+'</div>');
+    modal('course-pick','Which course?','flag','<div class="course-picks">'+row(0,'First course',one)+row(18,'Second course',two)+away+'</div>');
   }
   function startRound(index=0,single=false){
     firstUse('round','Your scorecard is in the Menu. Open it any time to see how the round is going.');
@@ -591,6 +599,7 @@
   }
   function stepRound(){
     const result=G.advance();meterStart=null;view.approach=null;
+    if(SIG){if(result){view.fit();update();SIG.results(result)}else{centerHole();update();sigNote()}return}
     if(result){view.reset();setTip('Your scorecard keeps the best result for each hole. There’s always time for one more.');update();resultsDialog(result)}
     else{centerHole();update()}
   }
@@ -618,6 +627,7 @@
   }
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
+    if(SIG&&!S.round)return;
     if(view.overview&&!editor.hole){
       if(moving)return;
       if(!A.valid(p.x,p.y)){notify('Choose a spot inside the property outline.');return}
@@ -828,6 +838,7 @@
       play:['Play golf','<ol class="hp-rows hp-steps"><li><div><b>Aim</b><p>Tap the course where you want to hit it.</p></div></li><li><div><b>Pick a club and power</b><p>The dotted line shows where the ball should land and roll.</p></div></li><li><div><b>Swing</b><p>Start the swing, then strike when the marker is in the green.</p></div></li></ol>'+
         '<p class="hp-note">Water and out of bounds cost a stroke. Inside 3 feet is a gimme.</p>'+difficultyHtml()]
     };
+    if(SIG){delete panels.build;delete panels.run;if(helpTab!=='keys')helpTab='play'}
     if(keyed)panels.keys=['Keys','<div class="hp-keys"><section><h3>Playing a hole</h3><ul>'+key('← →','Aim')+key('↑ ↓','Power')+key('Shift','Bigger steps')+key('1 to 4','Pick a club')+key('P','Aim at the pin')+key('Space','Swing, strike')+key('Esc','Stay on this hole')+'</ul></section>'+
       '<section><h3>Anywhere else</h3><ul>'+key('Space','Pause')+key('M','Property map')+key('+ −','Zoom')+key('Q E','Turn the view')+key('H','Move around')+key('G','Grid')+key('Esc','Cancel')+'</ul></section></div>'];
     if(!panels[helpTab])helpTab='build';
@@ -847,7 +858,7 @@
     const all=[...dlg.querySelectorAll('[data-help-tab]')],to=all[(all.indexOf(b)+d+all.length)%all.length];e.preventDefault();showHelp(to.dataset.helpTab);to.focus();
   });
   function clubScene(canvas){
-    if(window.FairClubScene){const plant=kitArt('plant');window.FairClubScene.mount(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined})});return}
+    if(window.FairClubScene){const plant=kitArt('plant');window.FairClubScene.mount(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined})});return}
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,art=window.FairArt;c.imageSmoothingEnabled=false;
     c.fillStyle='#8fbf63';c.fillRect(0,0,W,H);
     for(let i=0;i<60;i++){c.fillStyle=i%2?'#86b75a':'#9ac86c';c.fillRect((i*53)%W,(i*37)%H,6,2)}
@@ -1401,7 +1412,7 @@
         $('#dues').disabled=b.disabled=true;$('#dues-response').textContent='Dues are now '+cash(r.dues)+', starting tomorrow morning. You can change them again on day '+r.next+'.';
         sound('build');update();break;
       }
-      case 'quit':G.stopRound();meterStart=null;view.flight=null;view.reset();closeDialog();update();break;
+      case 'quit':G.stopRound();meterStart=null;view.flight=null;closeDialog();if(SIG){sigSeen=false;view.fit()}else view.reset();update();break;
     }
   });
   dlg.addEventListener('change',e=>{
@@ -1611,7 +1622,11 @@
   function frame(now){
     if(!lastClock)lastClock=now;
     const delta=(now-lastClock)/1000;lastClock=now;
-    if(!document.hidden){
+    if(!document.hidden&&SIG){
+      // Nothing here but golf. The ace card is the one celebration that can open.
+      if(G.celebrationPending()&&!view.flight&&!mcDlg.open&&!dlg.open){const now=G.celebrationNow();if(now?.tier==='card')openMomentCard(now)}
+      else if(!sigSeen&&!S.round&&!view.flight&&!dlg.open&&!mcDlg.open){sigSeen=true;SIG.intro()}
+    }else if(!document.hidden){
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
       if(G.away.pending){if(!awDlg.open&&!dlg.open&&!G.logoPending())openAway()}
@@ -1633,6 +1648,8 @@
       lessons.frame(now,![dlg,msDlg,opDlg,mcDlg,alertDlg,awDlg,ctDlg,czDlg].some(d=>d.open)&&!view.site&&!S.round&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!window.FairTour.active()&&!G.charterPending()&&(!G.celebrationPending()||lessons.at==='business'||lessons.first));
       if(openingTip&&lessons.on)openingTip='';
       if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
+    }
+    if(!document.hidden){
       if(activeDialog!=='welcome'&&!lessons.open&&G.tick(delta*lessons.pace))update();
       onwardTick(delta);
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
@@ -1644,10 +1661,11 @@
   }
   $('#course-name').textContent=S.name;
   paintLogo();
-  $('#club-logo').onclick=()=>{if(S.logo&&!S.round)logoDialog()};
-  if(S.name)document.title='CymGolf | '+S.name;
+  $('#club-logo').onclick=()=>{if(S.logo&&!S.round&&!SIG)logoDialog()};
+  if(S.name&&!SIG)document.title='CymGolf | '+S.name;
   G.save();
-  if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
+  if(SIG){if(S.round){centerHole();sigNote()}else view.fit()}
+  else if(S.round){centerHole();setTip('Your round is saved. Pick your line and use the swing meter to continue.')}
   else if(S.landSize>9)setTip('The '+(S.landSize>18?S.landSize+'-hole':S.landSize===18?'full 18-hole':'13-hole')+' property is open. Use the property map to find a hole or scout the next one.');
   else if(S.holes.length===4&&G.celebrationNow()?.id==='hole4'){
     // Reloaded while the crew was working: the hole is built, so show it with its opening card.

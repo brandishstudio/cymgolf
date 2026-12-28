@@ -129,6 +129,31 @@
     b(-4,-13,4,6,'#3e7a3a');b(-4,-17,4,4,'#e0a878');b(-5,-18,6,2,'#2f5a2c');b(0,-11,3,1,'#e0a878');
     for(let n=0;n<7;n++){const k=(t/260+n/7)%1;c.globalAlpha=1-k;b(-9-Math.round(k*11),-3-Math.round(Math.sin(k*3.1)*(5+n%3*3)),1,1,n%2?'#a9c96e':'#6f9a48')}c.globalAlpha=1;
   }
+  // The hills behind a signature course (signature.js), painted once in course pixels: three ridges, the far ones paler,
+  // fading into haze at the foot. They stand off the west side and sit behind the land.
+  let hills=null;
+  function mountainRange(){
+    if(hills)return hills;
+    const W=760,H=250,out=canvas(W,H),c=out.getContext('2d'),sm=(x,s)=>{const i=Math.floor(x),t=x-i,k=t*t*(3-2*t);return A.hash(i,3,s)*(1-k)+A.hash(i+1,3,s)*k};
+    const peak=(x,at,w,h)=>h*Math.pow(Math.max(0,1-Math.abs(x-at)/w),1.25);
+    const ridges=[[[[150,190,120],[330,150,105],[520,170,80],[650,130,58]],58,'#9db7c1','#8ba9b6','#b4c9cf',41],[[[235,210,178],[430,170,112],[600,150,72]],36,'#7c98a4','#6a8796','#98b0b8',42],[[[90,150,92],[300,190,86],[500,190,64],[690,120,34]],16,'#6b8c7d','#5b7b70','#86a48c',43]];
+    for(const [tops,base,mid,dark,light,seed] of ridges){
+      const y=x=>Math.round(H-30-base-Math.max(...tops.map(t=>peak(x,...t)))-(sm(x/26,seed)-.5)*20-(sm(x/9,seed+1)-.5)*8);
+      for(let x=0;x<W;x++){
+        const t=y(x),slope=y(x+5)-y(x-5);
+        for(let q=t;q<H;q++){const n=A.hash(x>>1,q>>1,seed),down=(q-t)/110,lit=slope<-2?.45:slope>2?-.45:0,v=lit+(sm((x+q*.6)/13,seed+2)-.5)*1.1+(n-.5)*.35-down*.2;c.fillStyle=v>.32?light:v<-.32?dark:mid;c.fillRect(x,q,1,1)}
+      }
+    }
+    // Haze at the foot and the two ends, so the range has no hard edge.
+    c.globalCompositeOperation='destination-out';let g=c.createLinearGradient(0,H-110,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,H-110,W,110);
+    for(const [a,b] of [[0,120],[W,W-150]]){g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(Math.min(a,b),0,150,H)}
+    return hills=out;
+  }
+  function drawMountains(c){
+    const b=A.bounds,q=proj(b.minX-3,b.minY+b.height*.62),mid=proj((b.minX+b.maxX)/2,(b.minY+b.maxY)/2);
+    if(q.y>mid.y+40)return;
+    const m=mountainRange();c.drawImage(m,Math.round(q.x-m.width*.45),Math.round(q.y-m.height+46));
+  }
   class TerrainLayer {
     constructor(){this.reset()}
     reset(){
@@ -756,13 +781,14 @@
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }
       this.planOutline=surveyOutline(b,A.valid);
-      this.priorOutline=G.s.landSize===36?surveyOutline(A.estates[27],A.valid):G.s.landSize===27?surveyOutline(A.estates[18],A.valid):G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
+      this.priorOutline=A.own()?null:G.s.landSize===36?surveyOutline(A.estates[27],A.valid):G.s.landSize===27?surveyOutline(A.estates[18],A.valid):G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
       this.planLand=this.newLand();
       this.planCache=out;
     }
     // The parcel the club bought last, marked on the plan until a hole is built on it.
     // Worked out from the holes, so it's still marked after a reload and nothing is saved.
     newLand(){
+      if(A.own())return null;
       const s=G.s,had={13:9,18:13,27:18,36:27}[s.landSize];if(!had||s.holes.length>had)return null;
       const old=A.estates[had],b=A.bounds,isNew=(x,y)=>A.valid(x,y)&&!A.valid(x,y,old);
       if(s.holes.some(h=>[h.tee,h.pin,...(h.points||[]).map(([x,y])=>({x,y}))].some(p=>isNew(p.x,p.y))))return null;
@@ -810,7 +836,7 @@
       c.drawImage(this.planCache,f.left,f.top,b.width*f.scale,b.height*f.scale);
       c.save();c.translate(f.left-b.minX*f.scale,f.top-b.minY*f.scale);c.scale(f.scale,f.scale);
       c.strokeStyle='#dcefc6';c.lineWidth=1.25/f.scale;c.stroke(this.planOutline);
-      if(!this.planLand){c.strokeStyle='#957b55';c.lineWidth=1/f.scale;c.setLineDash([4/f.scale,4/f.scale]);c.stroke(this.priorOutline)}
+      if(!this.planLand&&this.priorOutline){c.strokeStyle='#957b55';c.lineWidth=1/f.scale;c.setLineDash([4/f.scale,4/f.scale]);c.stroke(this.priorOutline)}
       c.restore();
       if(this.planLand)this.drawNewLand(c,f);
       const place=(p)=>this.planScreen(p);
@@ -1100,6 +1126,7 @@
       c.fillStyle='rgba(93,136,103,.07)';
       for(let i=0;i<32;i++){const x=A.hash(i,5,2)*w,y=A.hash(i,6,3)*h;c.fillRect(x|0,y|0,3,1)}
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
+      if(A.own()?.mountains)drawMountains(c);
       this.terrain.draw(c,cam,w,h,G.s.grid);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
