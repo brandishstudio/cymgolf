@@ -95,5 +95,17 @@
   }
   // Gus on any square canvas, for other screens.
   function portrait(c,close=false){const k=c.canvas.width/48;c.save();c.scale(k,k);if(close){c.scale(4/3,4/3);c.translate(-6,-2)}drawGus(c);c.restore()}
-  window.FairStory=Object.freeze({portrait,open,skipTyping:finishTyping});
+  // Gus on any square canvas, talking for a moment and then just blinking. Returns a stop function.
+  function live(canvas,ms=1700){
+    const c=canvas.getContext('2d'),k=canvas.width/48,from=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;let on=true,last='';
+    c.imageSmoothingEnabled=false;
+    const step=now=>{
+      if(!on||!canvas.isConnected)return;
+      const blink=!still&&(now%3600)<140,talk=!still&&now-from<ms&&Math.floor(now/110)%2===0,key=blink+'|'+talk;
+      if(key!==last){last=key;c.save();c.scale(k,k);c.clearRect(0,0,48,48);drawGus(c,{blink,talk});c.restore()}
+      if(!still)requestAnimationFrame(step);
+    };
+    step(from);return ()=>{on=false};
+  }
+  window.FairStory=Object.freeze({live,portrait,open,skipTyping:finishTyping});
 })();

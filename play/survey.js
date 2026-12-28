@@ -29,6 +29,9 @@
         if(p.kind==='restroom')restrooms.push(p);
         if(A.amenities[p.kind]||['flowers','bench','piggy','waterfall','duckling','windmill','flamingo','saucer','gumball','beacon','rock','reeds'].includes(p.kind))flowers.set(A.key(p.x,p.y),p);
       }
+      // Anything the owner planted or placed for looks, on every landscape. Food, restrooms and buildings don't count.
+      const planted=new Map();
+      for(const p of props)if(state.props[A.key(p.x,p.y)]&&!A.amenities[p.kind]&&!['kiosk','restroom'].includes(p.kind))planted.set(A.key(p.x,p.y),p);
       const cells=new Set(A.basePathCells);
       for(const [k,surface] of Object.entries(state.tiles)){
         if(surface==='path')cells.add(k);else cells.delete(k);
@@ -54,7 +57,7 @@
         for(let i=0;i<queue.length;i++)for(const q of queue[i].neighbors)if(q.group<0){q.group=id;queue.push(q)}
         sizes.push(queue.length);
       }
-      landscape={trees,huts,restrooms,flowers,nodes,sizes,landmarks};return landscape;
+      landscape={trees,huts,restrooms,flowers,planted,nodes,sizes,landmarks};return landscape;
     }
     function nearby(map,p,r){
       const result=[];
@@ -164,7 +167,7 @@
       const incoming=!opens?state.holes[index-1].pin:{x:A.HOUSE.x+1.65,y:A.HOUSE.y+1.70};
       const link=pathLink(incoming,h.tee),walk=dist(incoming,h.tee);
       const n=Math.max(7,Math.min(34,Math.ceil(length*1.2))),map=land();
-      let leg=0,start=0,risk=0,choice=0,forced=0,blocked=0,framed=0,clean=0,sidePath=0,details=0;
+      let leg=0,start=0,risk=0,choice=0,forced=0,blocked=0,framed=0,clean=0,sidePath=0,details=0,dressed=0;
       let treeSpot=null,hardSpot=null;
       const stations=[],food=[];
       for(let i=0;i<n;i++){
@@ -185,6 +188,7 @@
         if(inside.length){blocked++;treeSpot??=inside[0]}
         if(edges.length)framed++;
         if(nearby(map.flowers,q,A.sceneryRange.view).length)details++;
+        if(nearby(map.planted,q,A.sceneryRange.view).length)dressed++;
         if(nearby(map.nodes,q,2.15).some(p=>map.sizes[p.group]>=4))sidePath++;
         risk+=danger/5;clean+=groomed/5;
         if(danger>.4&&clear>=2)choice++;
@@ -208,7 +212,7 @@
       const trees=limit(72+framed/n*23+Math.min(5,details/n*12)-blocked/n*91);
       const difficulty=limit(14+risk/n*67+choice/n*22+forced/n*40+blocked/n*39+bend*8+Math.min(14,h.yards/43),3,98);
       const mid=stations[Math.floor(n*.62)];
-      return {h,incoming,walk,link,share,sidePath:sidePath/n,layout,paths,trees,framed:framed/n,blocked:blocked/n,difficulty,forced:forced/n,
+      return {h,incoming,walk,link,share,sidePath:sidePath/n,layout,paths,trees,framed:framed/n,dressed:dressed/n,blocked:blocked/n,difficulty,forced:forced/n,
         choices:choice/n,crossings,crossPoint,parRun,stations,food,length,treeSpot,hardSpot,mid,foodPoint:mid};
     }
     function holes(){

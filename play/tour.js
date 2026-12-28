@@ -19,6 +19,13 @@
     { el: '.play-cta', title: 'Play it yourself', text: 'Take a swing on your own course whenever you like.' },
     { el: '.gus-bar', title: 'Gus and your next goal', text: 'Your next goal lives here. Gus pops up with tips now and then. Tap him any time for more.' }
   ];
+  // The three stops a new club gets from Gus. The full tour is in the Menu.
+  const SHORT = [
+    { rect: mapRect, title: 'This is your course', text: 'Three holes to start. Drag to look around, and tap any golfer to see what they think.' },
+    { el: '.crew-top .metrics', phone: '.m-head', title: 'This is your money', text: 'Everything you build comes out of it. Every golfer who plays puts some back.' },
+    { el: '.add-hole', title: 'This is your first job', text: 'Golfers pay more to play a longer course. Let\u2019s build hole 4.' }
+  ];
+  let short = false, stopFace = null;
   let layer, hole, card, steps = [], i = 0, done = null, wasPaused = false;
   function build() {
     layer = document.createElement('div');
@@ -26,7 +33,7 @@
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-labelledby', 'tour-title');
-    layer.innerHTML = '<div class="tour-hole"></div><div class="tour-card"><small class="tour-count"></small><h2 id="tour-title"></h2><p class="tour-text"></p>' +
+    layer.innerHTML = '<div class="tour-hole"></div><div class="tour-card"><canvas class="tour-face" width="96" height="96" aria-hidden="true" hidden></canvas><small class="tour-count"></small><h2 id="tour-title"></h2><p class="tour-text"></p>' +
       '<div class="tour-actions"><button class="tour-skip" data-tour="skip">Skip tour</button><span></span><button class="tour-back" data-tour="back">Back</button><button class="tour-next primary" data-tour="next">Next</button></div></div>';
     document.body.append(layer);
     hole = layer.querySelector('.tour-hole'); card = layer.querySelector('.tour-card');
@@ -63,31 +70,34 @@
   }
   function go(n) {
     if (n < 0) return;
-    if (n >= steps.length) { finish(); return }
+    if (n >= steps.length) { finish(true); return }
     i = n;
     const s = steps[i];
     card.querySelector('.tour-count').textContent = (i + 1) + ' of ' + steps.length;
     card.querySelector('#tour-title').textContent = s.title;
     card.querySelector('.tour-text').textContent = s.text;
     card.querySelector('.tour-back').hidden = i === 0;
-    card.querySelector('.tour-next').textContent = i === steps.length - 1 ? 'Let\u2019s build' : 'Next';
+    card.querySelector('.tour-next').textContent = i === steps.length - 1 ? (short ? 'Pick a spot' : 'Let\u2019s build') : 'Next';
     place(); requestAnimationFrame(place);
     card.querySelector('.tour-next').focus();
   }
-  function start(onDone) {
+  function start(onDone, brief = false) {
     if (!layer) build();
     done = onDone || null;
-    steps = STEPS.filter(s => s.rect || visible($(s.el)));
+    short = brief; const face = layer.querySelector('.tour-face'); face.hidden = !brief; layer.classList.toggle('brief', brief);
+    if (brief) { stopFace?.(); stopFace = window.FairStory?.live(face, 1200) }
+    steps = (brief ? SHORT : STEPS).filter(s => s.rect || visible($(s.el)));
     if (!steps.length) { finish(); return }
     const G = window.FairGame; wasPaused = !!G?.s?.paused; if (G?.s) G.s.paused = true;
     document.body.classList.add('touring');
     layer.classList.add('on'); go(0);
   }
-  function finish() {
+  function finish(completed = false) {
     if (!layer) return;
     layer.classList.remove('on'); document.body.classList.remove('touring');
     const G = window.FairGame; if (G?.s) { G.s.paused = wasPaused; G.s.tourDone = true; G.save?.() }
-    const cb = done; done = null; if (cb) cb();
+    stopFace?.(); stopFace = null;
+    const cb = done; done = null; if (cb) cb(completed === true);
   }
   window.FairTour = Object.freeze({ start, active: () => !!layer?.classList.contains('on') });
 })();

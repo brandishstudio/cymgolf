@@ -336,12 +336,12 @@
     if(activeDialog==='notices'&&Number(dlg.dataset.noticeDay)!==S.day)notices();
     window.FairBoard.set($('#cash'),cash(S.cash));window.FairBoard.set($('#guests'),S.guests.length);
     const score=currentCourseScore();
-    if(score.locked){const r=$('#course-rating');delete r.dataset.tiles;r.classList.remove('tiles');r.textContent='At 9 holes'}else window.FairBoard.set($('#course-rating'),score.total);
+    if(score.locked){const r=$('#course-rating');delete r.dataset.tiles;r.classList.remove('tiles');r.textContent=score.estimate!=null?'Est. '+score.estimate:'At 9 holes';window.FairLessons.estimate(score)}else window.FairBoard.set($('#course-rating'),score.total);
     $('#manage-funds').setAttribute('aria-label','Manage club funds, '+cash(S.cash));
     const event=G.club.book.active||G.club.book.history[0],badge=$('#event-board');
     badge.hidden=!event||(!G.club.book.active&&event.endDay!==S.day);
     if(!badge.hidden)badge.querySelector('span').textContent=(event.endDay?'Results · ':'Leaderboard · ')+G.club.formats[event.kind].name;
-    $('#read-course-score').setAttribute('aria-label',score.locked?'Course rating opens at nine holes. Open details':(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
+    $('#read-course-score').setAttribute('aria-label',score.estimate!=null?'Gus’s estimate of the course rating, '+score.estimate+' out of 100. Open details':score.locked?'Course rating opens at nine holes. Open details':(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
     $('#hole-total').textContent=S.holes.length+' holes';$('#par-total').textContent='Par '+S.holes.reduce((v,h)=>v+h.par,0);
     $('#day').textContent='Day '+S.day;window.FairBoard.set($('#clock-time'),G.formatTime(),{flip:false});
     $('#pause .ico').dataset.icon=S.paused?'play':'pause';$('#pause').classList.toggle('active',S.paused);$('#pause').setAttribute('aria-label',S.paused?'Resume simulation':'Pause simulation');$('#pause').title=S.paused?'Resume simulation':'Pause simulation';
@@ -442,7 +442,7 @@
   const goingRate=()=>G.growing()?'<p class="fair-fee">Golfers expect to pay about '+cash(G.fairFee())+' for '+S.holes.length+' holes. Each new hole up to nine raises that.</p>':'';
   // One hole, one charge: the classic flow commits on the flag tap, the grounds-crew flow on Confirm route.
   function commitHole(pt){
-    const guided=guideActive();
+    const guided=guideActive()&&S.holes.length===3;
     if(view.site)endSite();
     const redo=editor.redo>=0?S.holes[editor.redo]:null,prior=window.FairSite?.before(G);
     const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
@@ -502,7 +502,8 @@
   // the current state (no tee, no valid flag, ready), so cancelling or coming back to a draft lands on the
   // right step. S.guideDone is only ever false for clubs started after this shipped.
   let guideLast='',guideHoldUntil=0;
-  function guideActive(){return crew()&&S.guideDone===false&&S.holes.length===3&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!S.round}
+  const lessons=window.FairLessons;
+  function guideActive(){return crew()&&(S.guideDone===false&&S.holes.length===3&&lessons.at!=='hello'||lessons.at==='hole5'&&S.holes.length===4)&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!S.round}
   function guideStep(){if(!editor.hole||editor.redo>=0)return 'add';if(!editor.draft)return 'tee';if(editor.dogleg&&!editor.bend)return 'flag';return routeCheck()?.ok?'confirm':'flag'}
   const GUIDE_TIPS={add:'You’ve got three holes. Let’s build the fourth. Tap Add a hole.',tee:'Choose a grassy tile for the tee.',flag:'Place the flag at least 95 yd from the tee.',confirm:'That works. Confirm the route to open hole 4.'};
   function guideSync(){
@@ -510,15 +511,18 @@
     document.body.classList.toggle('guiding',on);
     for(const k of ['add','tee','flag','confirm'])document.body.classList.toggle('guide-'+k,step===k);
     let chip=document.getElementById('guide-chip');
-    if(on&&!chip){chip=document.createElement('div');chip.id='guide-chip';chip.className='guide-chip';chip.setAttribute('role','group');chip.setAttribute('aria-label','Guide');chip.addEventListener('click',e=>{if(e.target.closest('[data-guide="skip"]'))skipGuide()});document.body.append(chip)}
-    if(chip){chip.hidden=!on;if(on){const n={add:1,tee:2,flag:2,confirm:3}[step];const html='<span><b>Open hole 4</b> · Step '+n+' of 3</span><button type="button" data-guide="skip">Skip guide</button>';if(chip.dataset.k!==step){chip.innerHTML=html;chip.dataset.k=step}}}
-    if(on&&step!==guideLast&&performance.now()>guideHoldUntil){guideLast=step;setTip(GUIDE_TIPS[step])}
+    // The strip always says what to do now. Off the path (another tab, a closed sheet), it offers the way back.
+    const lost=step==='add'&&!(editor.kit==='route'&&editor.kitStep==='tools'&&editor.sheet==='open')&&!view.overview,line=lessons.strip(step,lost);
+    if(line&&!chip){chip=document.createElement('div');chip.id='guide-chip';chip.className='guide-chip';chip.setAttribute('role','group');chip.setAttribute('aria-label','Gus’s guide');chip.addEventListener('click',e=>{const b=e.target.closest('[data-guide]');if(b?.dataset.guide==='skip')skipGuide();if(b?.dataset.guide==='show'){sound('click');lessons.show()}});document.body.append(chip)}
+    if(chip){chip.hidden=!line||window.FairTour?.active?.();if(line&&chip.dataset.k!==line.key){chip.innerHTML='<canvas class="gc-face" width="48" height="48" aria-hidden="true"></canvas><span role="status">'+line.text+'</span>'+(line.show?'<button type="button" class="gc-show" data-guide="show">Show me</button>':'')+'<button type="button" class="gc-off" data-guide="skip" aria-label="Turn off Gus’s guide" title="Turn off Gus’s guide">×</button>';window.FairStory.portrait(chip.querySelector('canvas').getContext('2d'),true);chip.dataset.k=line.key}}
+    if(on&&step!==guideLast&&performance.now()>guideHoldUntil){guideLast=step;if(!lessons.on)setTip(GUIDE_TIPS[step])}
     if(!on)guideLast='';
     // The goal stays on hole 4 until its opening card is answered, not just until the route is confirmed.
     const opening=S.holes.length===4&&G.celebrationNow()?.id==='hole4';
-    window.FairCrew?.gus?.goal?.(on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you can host tournaments. Your first business can open at five.':null,opening);
+    window.FairCrew?.gus?.goal?.(on&&S.holes.length===4?'Open hole 5':on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you can host tournaments. Your first business can open at five.':null,opening||on&&S.holes.length===4);
+    document.body.classList.toggle('gus-strip',!!line);
   }
-  function skipGuide(){S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
+  function skipGuide(){if(lessons.on){lessons.ask();return}S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
   function guideFinish(h){
     S.guideDone=true;G.save();guideHoldUntil=performance.now()+5200;guideSync();
     const card=document.createElement('div');card.className='guide-done';card.setAttribute('role','status');
@@ -727,7 +731,7 @@
       };
       // First play in the grounds-crew layout gets a one-time spotlight tour before anything else.
       // New clubs get the guided build of hole 4 instead of the old spotlight tour.
-      if(crew()&&!S.tourDone){S.tourDone=true;S.guideDone=false;G.save();firstPraiseLater();editor.kit='route';editor.kitStep='tools';editor.sheet='open';update();guideSync()}else nextUp();
+      if(crew()&&!S.tourDone){S.tourDone=true;S.guideDone=false;lessons.begin();firstPraiseLater();editor.kit='route';editor.kitStep='tools';editor.sheet='open';update();guideSync()}else nextUp();
     }
     else closeDialog();
     update();
@@ -1068,14 +1072,16 @@
       const best=S.holes.filter(h=>!B.sponsorAt(h.id)).map(h=>({h,deal:B.sponsorOffer(h)})).sort((a,b)=>b.deal.fee-a.deal.fee)[0];
       if(best)Object.assign(extra,{sponsor:best.deal.name,fee:cash(best.deal.fee),hole:best.h.id,accept:'Sign for '+cash(best.deal.fee)});
     }
-    window.FairMoments.card(mcDlg,{...data,...extra,preview},pick=>{
+    const answer=pick=>{
       if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();
       if(pick&&!preview){
         const r=data.id==='firstBusiness'?B.openOutlet(pick):B.signSponsor(extra.hole);
         if(r.ok){sound('award');const m=data.id==='firstBusiness'?B.outletName(pick)+' is open for business. Set its price in Club operations.':extra.sponsor+' signed for hole '+extra.hole+'. '+extra.fee+' is in your club funds.';notify(m);setTip(m)}
         else{sound('error');notify(r.error)}
       }
-      update()});
+      update()};
+    if(data.id==='firstBusiness'&&!preview&&lessons.at==='business'){lessons.business(extra.choices,extra.both,answer);return}
+    window.FairMoments.card(mcDlg,{...data,...extra,preview},answer);
   }
   let msData=null;
   function previewData(id){
@@ -1483,6 +1489,10 @@
     sunset.style.setProperty('--sun-top',(7+progress*19)+'%');
     sunset.style.setProperty('--sun-left',(82+progress*8)+'%');
   }
+  lessons.setup({G,view,update,sync:guideSync,sound,tip:t=>setTip(t),score:()=>currentCourseScore(),ratingDialog:()=>courseScoreDialog(),
+    fullKit(){if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}},
+    editing:()=>editor.hole,addHole(){closeDialog();newHole();editor.sheet='closed';update()},
+    openRoute(){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='route';editor.kitStep='tools';editor.sheet='open';update()}});
   function frame(now){
     if(!lastClock)lastClock=now;
     const delta=(now-lastClock)/1000;lastClock=now;
@@ -1493,7 +1503,7 @@
       else if(G.away.busy);
       else if(view.site);
       else if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
-      else if(G.celebrationPending()&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
+      else if(G.celebrationPending()&&!lessons.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
@@ -1505,8 +1515,10 @@
       // On its own, never an else of the toast check: a story holds the clock, so it always has to open.
       if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.logoPending()&&!S.round)openControversy();
       siteSync();
+      lessons.frame(now,![dlg,msDlg,opDlg,mcDlg,alertDlg,awDlg,ctDlg,czDlg].some(d=>d.open)&&!view.site&&!S.round&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!window.FairTour.active()&&(!G.celebrationPending()||lessons.at==='business'));
+      if(openingTip&&lessons.on)openingTip='';
       if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
-      if(activeDialog!=='welcome'&&G.tick(delta))update();
+      if(activeDialog!=='welcome'&&!lessons.open&&G.tick(delta*lessons.pace))update();
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
       if(now-lastFrame>=interval||view.flight||lastPointer||meterStart!==null){view.draw(now);updateSunset();lastFrame=now}

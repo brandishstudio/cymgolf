@@ -99,7 +99,7 @@
     menu.querySelectorAll('.cm-dest').forEach(b => { const on = b.dataset.go === here; b.setAttribute('aria-checked', String(on)); b.classList.toggle('current', on) });
     const wasRound = body.classList.contains('in-round');
     body.classList.toggle('in-round', !!S.round);
-    body.classList.toggle('no-rating', S.holes.length < 9);
+    body.classList.toggle('no-rating', S.holes.length < 5);
     body.classList.toggle('plan-view', !!window.FairUI?.overview?.());
     body.classList.toggle('routing', !!panel?.querySelector('.route-kit'));
     const dh = Math.round(dock.getBoundingClientRect().height) + 8;

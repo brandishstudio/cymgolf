@@ -685,7 +685,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 @font-face{font-family:Tiny;font-weight:400 900;font-display:swap;size-adjust:130%;src:url('assets/type/jersey-10.woff2') format('woff2')}
 @font-face{font-family:Big;font-weight:400 900;font-display:swap;size-adjust:128%;src:url('assets/type/jersey-15.woff2') format('woff2')}
 /* Teal: the club and its people */
-:root,#dialog,.crew-plate,.gb-line,.map-switch,.camera-bar,.m-head{--w:#256d74;--wc:#17494f;--wu:#2f7f86;--wd:#0f353a;--wh:#7cc4c4;--wl:#103d43;--wt:#cdeaea}
+:root,#dialog,.gus-card,.crew-plate,.gb-line,.map-switch,.camera-bar,.m-head{--w:#256d74;--wc:#17494f;--wu:#2f7f86;--wd:#0f353a;--wh:#7cc4c4;--wl:#103d43;--wt:#cdeaea}
 /* Green: the land */
 .crew-dock,#main-panel,#dialog[data-crew=score],.practice,.story-screen,#dialog[data-win=terrain]{--w:#4a7630;--wc:#345a20;--wu:#578637;--wd:#22400f;--wh:#a5cc74;--wl:#274614;--wt:#dcefc6}
 /* Brown: money and the clock */
@@ -695,7 +695,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 /* Blue: something happened */
 .disaster-alert,.moment-card,.opening-card,#dialog[data-page=disaster],#dialog[data-win=messages]{--w:#2b4f86;--wc:#1b3560;--wu:#3a619c;--wd:#122446;--wh:#8fb2e2;--wl:#142a50;--wt:#d3e1f7}
 #dialog[data-crew] .crew-plate{--w:#256d74;--wc:#17494f;--wu:#2f7f86;--wd:#0f353a;--wh:#7cc4c4;--wl:#103d43;--wt:#cdeaea}
-:root,#dialog,.crew-plate,.gb-line,.map-switch,.camera-bar,.m-head,.crew-dock,#main-panel,.practice,.story-screen,.crew-top,.disaster-alert,.moment-card,.opening-card{
+:root,#dialog,.gus-card,.crew-plate,.gb-line,.map-switch,.camera-bar,.m-head,.crew-dock,#main-panel,.practice,.story-screen,.crew-top,.disaster-alert,.moment-card,.opening-card{
 --ink:#fff;--dark:#fff;--deep:var(--wd);--paper:var(--w);--panel:var(--wc);--rule:var(--wl);--muted:var(--wt);--soft:var(--wu);--gold:#ffd86b;--cr-paper:var(--w);--cr-paper2:var(--wu);--cr-navy:#fff;--cr-navy2:var(--wt);--cr-orange:#ffe88a;--cr-orange-soft:var(--wd);--cr-line:var(--wl);--sb-fill:var(--wd);
 --up:inset 2px 2px 0 var(--wh),inset -2px -2px 0 var(--wl);--down:inset 2px 2px 0 var(--wl),inset -2px -2px 0 var(--wh);color:#fff}
 :root{--ui:Tiny,'Arial Narrow',system-ui,sans-serif;--mono:Tiny,'Arial Narrow',system-ui,sans-serif;--pixel:Big,'Arial Narrow',sans-serif;--go:#f5a12c;--say:#d5e6f5;--sea:#14294a}
@@ -830,3 +830,30 @@ body.building .gb-bubble{display:none!important}
 #tell-gus{grid-column:1/-1}
 .tg-round{background:var(--wc);box-shadow:var(--down);padding:12px;margin:14px 0}
 .tg-feel{display:flex;flex-wrap:wrap;gap:8px}.tg-feel button{flex:1 1 90px;min-height:44px}
+
+/* Gus's lessons: the card, the strip above the grounds kit and the green fee that floats off the clubhouse. */
+dialog.gus-card{width:min(460px,calc(100vw - 24px));box-sizing:border-box;padding:18px 20px 20px;background:var(--w);color:#fff;border:1px solid #14100c;box-shadow:var(--up),6px 6px 0 #0007;font-family:var(--ui);animation:mcIn .35s cubic-bezier(.2,.9,.3,1.2) both}
+.gus-card::backdrop{background:#0b1a1a99}
+.gl-top{display:flex;align-items:center;gap:14px;padding-right:34px}
+.gl-face{flex:none;width:96px;height:96px;image-rendering:pixelated;border:1px solid #14100c;box-shadow:var(--down)}
+.gl-top small{display:block;color:var(--wt);font-size:15px}
+.gus-card h2{margin:4px 0 0;font:400 27px/1.1 var(--pixel);color:#ffe88a}
+.gl-say{margin:14px 0 16px;padding:12px 14px;background:var(--say);color:var(--sea);font-size:18px;line-height:1.35}
+.gl-big{margin:14px 0 0;color:#fff;font-size:20px}.gl-big b{font:400 46px/1 var(--pixel);color:#ffe88a;margin-right:4px}
+.gl-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.gl-actions button{min-height:46px;padding:0 18px;font-size:17px}
+.gl-x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;background:var(--wu);color:#fff;border:1px solid #14100c;box-shadow:var(--up);font:400 24px/1 var(--ui);cursor:pointer}
+.gl-x:active{box-shadow:var(--down)}
+.gus-card .mc-choice{min-width:0;display:flex;flex-direction:column;gap:4px;padding:12px 10px;text-align:left;font:inherit;color:#fff;background:var(--wu);border:1px solid #14100c;box-shadow:var(--up);cursor:pointer}
+.gus-card .mc-choice:hover:not(:disabled){background:var(--wc)}
+body.crew .guide-chip:not(.site-chip){padding:5px 6px;gap:10px;font-size:16px}
+.gc-face{width:34px;height:34px;image-rendering:pixelated;flex:none}
+.guide-chip button.gc-show{background:var(--go)!important;color:#2b1500!important;border:1px solid #14100c!important;font-size:15px;min-height:34px}
+.guide-chip button.gc-off{width:32px;min-height:34px;padding:0;font-size:19px;line-height:1}
+.fee-pop{position:fixed;z-index:35;transform:translate(-50%,-50%);font:400 40px/1 var(--pixel);color:#ffe88a;text-shadow:2px 2px 0 #14100c,-1px -1px 0 #14100c,2px -1px 0 #14100c,-1px 2px 0 #14100c;pointer-events:none;animation:fee-up 2.1s ease-out both}
+@keyframes fee-up{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-56px}}
+.tour-face{float:right;width:64px;height:64px;margin:0 0 6px 10px;image-rendering:pixelated;border:1px solid #14100c;box-shadow:var(--down)}.tour-face[hidden]{display:none}
+@media(max-width:700px){.gl-face{width:76px;height:76px}.gus-card h2{font-size:24px}.gl-actions button{flex:1 1 130px}body.crew .guide-chip:not(.site-chip){box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);white-space:normal;font-size:15px}.guide-chip button.gc-off{flex:none}.guide-chip button.gc-show{flex:none;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){dialog.gus-card,.fee-pop{animation:none}}
+/* The card and the strip do the talking, so the small bubble under the header stays quiet. */
+body.gus-strip .gb-bubble,body:has(#gus-card[open]) .gb-bubble,body.touring .gb-bubble{display:none!important}

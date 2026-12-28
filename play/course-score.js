@@ -43,7 +43,7 @@
     const {s}=game,plans=game.feedback.survey.holes(),reviews=freshReviews(game),at=id=>inRound(id,s.holes.length);
     const holes={};
     for(const p of plans)holes[p.h.id]={walk:round1(p.walk),share:round1(p.share||0),cross:p.crossings.filter(id=>id<p.h.id).length,parRun:!!p.parRun,forced:round1(p.forced),
-      blocked:round1(p.blocked),framed:round1(p.framed),choices:round1(p.choices),waits:[],complaints:{},missed:0,served:0};
+      blocked:round1(p.blocked),framed:round1(p.framed),dressed:p.dressed||0,choices:round1(p.choices),waits:[],complaints:{},missed:0,served:0};
     const patterns=new Map();
     for(const r of reviews){
       const h=holes[r.hole];if(!h)continue;
@@ -71,7 +71,7 @@
       return clamp(96-Math.min(40,walkCost)-Math.min(40,h.cross*22)-(h.parRun?11:0)-forcedCost+Math.min(6,h.choices*14));
     }))??70;
   }
-  function sceneryDesignOf(holeList){return weakWeighted(holeList.map(h=>clamp(58+h.framed*20-h.blocked*70)))??60}
+  function sceneryDesignOf(holeList){return weakWeighted(holeList.map(h=>clamp(58+h.framed*20+(h.dressed||0)*22-h.blocked*70)))??60}
   // Big scenery and club facilities add whole points on top of the five factors and the ceiling, so buying one
   // always shows. Each kind counts once. A landmark counts when it stands near a hole's route.
   function attractions(game){
@@ -166,7 +166,7 @@
       {key:'finance',name:'Financial health',weight:20,value:financeValue,
         detail:(days.length?game.money((income-costs)/days.length)+' operating result per day across '+count(days.length,'closed day')+'.':'Operating results start with the first day close.')+' Cash covers '+Math.round(reserveDays)+' days of running costs.'},
       {key:'scenery',name:'Scenery',weight:15,value:sceneryValue,
-        detail:'Framed fairways and views from the holes, trees in shot lines, and what golfers say about the view.'+(kinds?' Golfers have mentioned '+count(kinds,'different landmark')+'.':'')},
+        detail:'Trees framing each hole, what you\u2019ve planted or placed beside it, trees in shot lines and what golfers say about the view.'+(kinds?' Golfers have mentioned '+count(kinds,'different landmark')+'.':'')},
       {key:'service',name:'On-course service',weight:10,value:serviceValue,
         detail:(hungryHoles.length?(missed+served?count(missed,'missed snack stop')+' and '+count(served,'served stop')+' after hole 8. ':'Snack stops matter from hole 9. '):'Golfers eat at the clubhouse first, so snacks don\u2019t matter until hole 9. ')+'Paths count where the walk to a tee is long.'}
     ];
@@ -179,6 +179,10 @@
     const extras=attractions(game);
     const score={total:locked?null:Math.min(100,Math.min(raw,cap)+extras.points),raw,cap,extras,locked,capped:!locked&&raw>cap,
       provisional:confidence<1||!days.length,estimated,factors,patterns,backups,courseWait,m,incident};
+    // Five to eight holes: Gus's unofficial estimate. It grows with the course and stays under the first
+    // official rating, which starts with a ceiling of 50, so opening the ninth hole never drops the number.
+    const n=s.holes.length,exact=factors.reduce((sum,f)=>sum+f.value*f.weight/100,0);
+    score.estimate=n>=5&&n<9?Math.round(Math.min(49,exact*(.5+.06*(n-5)))+extras.points):null;
     score.changes=locked?[]:explain(game,score);
     score.next=locked?null:nextMove(game,score);
     score.challenge=s.ratingChallenge||null;
@@ -338,6 +342,8 @@
         '<meter min="0" max="100" value="'+value+'" aria-label="'+factor.name+'"></meter>'+
         '<p>'+factor.detail+' <span class="course-weight">'+factor.weight+'% of score</span></p></li>';
     }).join('');
+    if(score.estimate!=null)return '<section class="rating-brief"><div class="rating-number">'+window.FairBoard.html(String(score.estimate))+'<small>/ 100</small></div><div><h3>Gus\u2019s estimate</h3><p>'+
+      'Unofficial until you open nine holes. It goes up with each new hole, and with better scores in the list below.</p></div></section>'+'<ul class="course-factors">'+factors+'</ul>'+extrasHtml(score);
     if(score.locked)return '<section class="rating-brief"><div class="rating-number"><strong>9</strong><small>holes</small></div><div><h3>Course rating opens at nine holes</h3><p>'+
       'Open nine holes to get your first official rating. It\u2019s built from your real design and results. Here is how the course is shaping up so far.</p></div></section>'+extrasHtml(score)+'<ul class="course-factors">'+factors+'</ul>';
     const lead=score.provisional?'Provisional course rating':'Overall course rating';
