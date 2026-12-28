@@ -177,9 +177,9 @@
 
     // ---------- 2. The phantom foursome ----------
     function phantomActive() {
-      return s.charter.mode !== 'private' && s.holes.length >= 9 && api.unlocked();
+      return s.holes.length >= 9 && api.unlocked();
     }
-    // The standing booking starts once nine holes are open on a public course.
+    // The standing booking starts once nine holes are open, on public courses and private clubs.
     function bookingFor(slot, count, demand, space) {
       if (!phantomActive()) return { count };
       const ph = book.phantom ||= { start: null, days: 0 };

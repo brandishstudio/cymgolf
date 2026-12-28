@@ -24,6 +24,9 @@
       line: () => 'Only the details stand between you and a perfect 100. Gus is already polishing the flagsticks.', button: 'Almost there' },
     tournament: { tag: 'Tournament', title: () => 'Your first tournament is in the books',
       line: d => (d.winners?.length ? esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first' : ' took the trophy') : 'A winner is crowned') + ' at the ' + esc(d.name || 'tournament') + '. The scorecards are already framed in the clubhouse.', button: 'Great' },
+    vote: { tag: 'Member vote', title: d => 'The vote ' + (d.passed ? 'passed' : 'failed') + ', ' + d.yes + ' to ' + d.no,
+      line: d => (d.passed ? 'Your members put up $' + yd(d.amount) + ' for ' + esc(d.name) + '. The money’s in your club funds, ' + (d.short ? 'and you need $' + yd(d.short) + ' more to pay for it.' : 'so it’s time to spend it.')
+        : 'Your members turned down $' + yd(d.amount) + ' for ' + esc(d.name) + '. Happier members say yes more often.') + ' The next vote can open on day ' + d.next + '.', button: d => d.accept ? 'Later' : d.passed ? 'Great' : 'Got it' },
     ace: { tag: 'Hole in one', title: d => 'Hole in one on hole ' + d.hole + '!',
       line: d => (d.yards ? yd(d.yards) + ' yards, ' : '') + 'one swing, straight in the cup. Drinks are on you at the clubhouse.', button: 'Unbelievable' },
     firstHole: { title: () => 'First hole played', line: d => 'You holed out on hole ' + d.hole + ' in ' + d.strokes + '.' },
@@ -32,9 +35,12 @@
     visits100: { title: () => '100 golfers welcomed', line: () => 'Word is getting around. Keep the tee sheet moving.' },
     visits1000: { title: () => '1,000 golfers welcomed', line: () => 'A thousand rounds started at your club.' },
     firstRepair: { title: () => 'Back in business', line: d => 'Your first disaster is fully repaired' + (d.hole ? ' on hole ' + d.hole : '') + '. The crew earned a long lunch.' },
+    unlocked: { title: d => 'New: ' + esc(d.names), line: d => (d.many ? 'You can build them' : 'You can build it') + ' now, under Place facilities.' },
+    repaired: { title: d => 'Hole ' + d.hole + ' is repaired', line: d => (d.cost ? 'The bill came to $' + yd(d.cost) + '. ' : '') + 'It’s open for play again.' },
+    results: { title: d => esc(d.name) + ' is over', line: d => esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first. ' : ' won. ') + 'The club ' + (d.net >= 0 ? 'made' : 'lost') + ' $' + yd(Math.abs(d.net)) + '.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.
@@ -113,7 +119,7 @@
     dialog.innerHTML = '<div class="mc-art"><canvas aria-hidden="true"></canvas></div><div class="mc-body"><div class="mc-tag">' + def.tag + (data.preview ? ' · Preview' : '') + '</div>' +
       '<h2 id="mc-heading">' + def.title(data) + '</h2><p>' + def.line(data) + '</p>' +
       (data.choices ? '<div class="mc-choices">' + data.choices.map(o => '<button class="mc-choice" data-pick="' + o.id + '"' + (o.off ? ' disabled' : '') + '><b>' + esc(o.label) + '</b><span>' + esc(o.price) + '</span><small>' + esc(o.note) + '</small></button>').join('') + '</div>' : '') +
-      '<button class="' + (data.choices || data.accept ? 'secondary' : 'primary') + '" data-moment="close">' + def.button + '</button>' + (data.accept ? '<button class="primary" data-pick="yes">' + esc(data.accept) + '</button>' : '') + '</div>';
+      '<button class="' + (data.choices || data.accept ? 'secondary' : 'primary') + '" data-moment="close">' + (typeof def.button === 'function' ? def.button(data) : def.button) + '</button>' + (data.accept ? '<button class="primary" data-pick="yes">' + esc(data.accept) + '</button>' : '') + '</div>';
     const stop = run(dialog.querySelector('canvas'), ICON[data.id], 96, 48, data);
     dialog.querySelector('[data-moment="close"]').onclick = () => { stop(); dialog.close(); onClose() };
     for (const b of dialog.querySelectorAll('[data-pick]')) b.onclick = () => { stop(); dialog.close(); onClose(b.dataset.pick) };
@@ -137,5 +143,5 @@
     return close;
   }
   const showing = () => !!toastEl;
-  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, ace: 1 })[id] ? 'card' : 'toast' });
+  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, vote: 1, ace: 1 })[id] ? 'card' : 'toast' });
 })();

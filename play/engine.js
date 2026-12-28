@@ -193,7 +193,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -302,6 +302,8 @@
     const result=money(ballot.amount)+' assessment'+(project?' for '+project.name:'')+' '+(passed?'passed':'failed')+' with '+yes+' in favor and '+no+' opposed.';
     note('Membership committee',result);
     message('Membership committee',result,'operations',false);
+    const cost=project?.cost;
+    celebrate('vote',{passed,yes,no,amount:ballot.amount,name:!project?'the club':project.id==='land'?'more land':'the '+project.name.replace(/^The /,'').replace(/^./,x=>x.toLowerCase()),project:ballot.project||null,short:cost?Math.max(0,cost-s.cash):0,next:assessments.nextDay},{repeat:true});
   }
   function spendOnProject(id,cost){
     const reserved=Math.min(cost,projectFunds(id));
@@ -343,6 +345,7 @@
       unlocked.push(a.name);
     }
     if(unlocked.length)message('Club architect','Now available in Scenery: '+unlocked.join(', ')+'. Review costs and requirements in Clubhouse.','operations',false);
+    if(unlocked.length)celebrate('unlocked',{names:unlocked.length>2?unlocked.slice(0,2).join(', ')+' and more':unlocked.join(' and '),many:unlocked.length>1},{repeat:true});
   }
   function amenityIncome(){
     if(!club.unlocked())return;
@@ -1252,7 +1255,7 @@
       }
       count=Math.min(count,space);
     }
-    const plan=privateClub||second?{count}:contro.bookingFor(slot,count,demand,space);count=plan.count;
+    const plan=second?{count}:contro.bookingFor(slot,count,demand,space);count=plan.count;
     if(!count)return;
 
     s[book]={day:s.day,slot};
@@ -1349,7 +1352,15 @@
     profit:()=>{const d=(s.finished||[]).find(x=>x.income>x.expenses);return d&&{day:d.day,net:Math.round(d.income-d.expenses)}},
     tournament:()=>{const e=(s.business?.history||[]).find(x=>x.kind!=='charity');return e&&{name:club.formats?.[e.kind]?.name||'Tournament',winners:club.winners(e)}}
   };
-  function checkMoments(){for(const [id,test] of Object.entries(MOMENTS))if(!s.celebrated[id]){const d=test();if(d)celebrate(id,d)}}
+  // The first repair and first tournament get their own moments above. Every one after that slides in as a short alert.
+  const lastRepair=()=>{const h=s.disasters?.history?.[0];return h?h.day+'-'+h.completed:''},lastEvent=()=>{const e=(s.business?.history||[]).find(x=>x.kind!=='charity');return e?String(e.id??e.endDay):''};
+  s.celebrated.lastRepair??=lastRepair();s.celebrated.lastEvent??=lastEvent();
+  function checkMoments(){
+    const repaired=s.celebrated.firstRepair,played=s.celebrated.tournament;
+    for(const [id,test] of Object.entries(MOMENTS))if(!s.celebrated[id]){const d=test();if(d)celebrate(id,d)}
+    if(lastRepair()!==s.celebrated.lastRepair){s.celebrated.lastRepair=lastRepair();const h=s.disasters.history[0];if(repaired&&h)celebrate('repaired',{hole:h.hole,cost:h.expense},{repeat:true})}
+    if(lastEvent()!==s.celebrated.lastEvent){s.celebrated.lastEvent=lastEvent();const e=s.business.history.find(x=>x.kind!=='charity');if(played&&e)celebrate('results',{name:club.formats?.[e.kind]?.name||'The tournament',winners:club.winners(e),net:Math.round(club.eventNet(e))},{repeat:true})}
+  }
   for(const [id,test] of Object.entries(MOMENTS))if(s.celebrated[id]===undefined)s.celebrated[id]=!!test();
   s.celebrated.thirteen??=s.holes.length>=13;
   s.celebrated.twentyseven??=s.holes.length>=27;s.celebrated.thirtysix??=s.holes.length>=36;

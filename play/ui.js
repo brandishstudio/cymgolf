@@ -1146,9 +1146,12 @@
       const best=S.holes.filter(h=>!B.sponsorAt(h.id)).map(h=>({h,deal:B.sponsorOffer(h)})).sort((a,b)=>b.deal.fee-a.deal.fee)[0];
       if(best)Object.assign(extra,{sponsor:best.deal.name,fee:cash(best.deal.fee),hole:best.h.id,accept:'Sign for '+cash(best.deal.fee)});
     }
+    // A passed vote can go straight to picking a spot for the building.
+    if(data.id==='vote'&&data.passed&&!preview&&crew()&&A.amenities[data.project]&&S.cash>=A.tools[data.project].cost)extra.accept='Pick a spot';
     const answer=pick=>{
       if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();
-      if(pick&&!preview){
+      if(pick&&data.id==='vote'){if(view.overview)view.setOverview(false);resetBuild();editor.kit='facility';editor.tool=data.project;editor.tab=A.tools[data.project].tab;editor.armed=true;editor.sheet='closed';setTip(A.toolHint(S.terrain,data.project));sound('click')}
+      else if(pick&&!preview){
         const r=data.id==='firstBusiness'?B.openOutlet(pick):B.signSponsor(extra.hole);
         if(r.ok){sound('award');const m=data.id==='firstBusiness'?B.outletName(pick)+' is open for business. Set its price in Club operations.':extra.sponsor+' signed for hole '+extra.hole+'. '+extra.fee+' is in your club funds.';notify(m);setTip(m)}
         else{sound('error');notify(r.error)}
@@ -1680,7 +1683,7 @@
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
-      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:'Club Championship',count:100,members:50};
+      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:3500,short:0,next:57,names:'The turn bar',cost:480};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?away=<days> pretends the player was gone that long.
