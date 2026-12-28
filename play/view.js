@@ -726,7 +726,48 @@
       }
       this.planOutline=surveyOutline(b,A.valid);
       this.priorOutline=G.s.landSize===36?surveyOutline(A.estates[27],A.valid):G.s.landSize===27?surveyOutline(A.estates[18],A.valid):G.s.landSize===18?surveyOutline(A.estates[13],A.valid):G.s.landSize===13?surveyOutline(A.estates[9],A.valid):surveyOutline(A.starter,A.originalLand);
+      this.planLand=this.newLand();
       this.planCache=out;
+    }
+    // The parcel the club bought last, marked on the plan until a hole is built on it.
+    // Worked out from the holes, so it's still marked after a reload and nothing is saved.
+    newLand(){
+      const s=G.s,had={13:9,18:13,27:18,36:27}[s.landSize];if(!had||s.holes.length>had)return null;
+      const old=A.estates[had],b=A.bounds,isNew=(x,y)=>A.valid(x,y)&&!A.valid(x,y,old);
+      if(s.holes.some(h=>[h.tee,h.pin,...(h.points||[]).map(([x,y])=>({x,y}))].some(p=>isNew(p.x,p.y))))return null;
+      const area=new Path2D(),near=new Path2D();
+      for(let y=b.minY;y<b.maxY;y++)for(let x=b.minX;x<b.maxX;x++){
+        if(!isNew(x,y))continue;
+        let end=x;while(end<b.maxX&&isNew(end,y))end++;
+        area.rect(x,y,end-x,1);near.rect(x-.6,y-.6,end-x+1.2,2.2);x=end-1;
+      }
+      // One tag in the middle of each side that grew.
+      const midX=(old.minX+old.maxX)/2,midY=(old.minY+old.maxY)/2,sides=[
+        {x:midX,y:(b.minY+old.minY)/2,w:old.width,h:old.minY-b.minY},{x:midX,y:(old.maxY+b.maxY)/2,w:old.width,h:b.maxY-old.maxY},
+        {x:(b.minX+old.minX)/2,y:midY,w:old.minX-b.minX,h:old.height},{x:(old.maxX+b.maxX)/2,y:midY,w:b.maxX-old.maxX,h:old.height}].filter(t=>t.w>0&&t.h>0);
+      return {area,near,sides};
+    }
+    drawNewLand(c,f){
+      const land=this.planLand,b=A.bounds,since=performance.now()-(this.landBought??-1e9);
+      // It flashes three times right after the purchase, then stays lightly tinted.
+      const flash=!calm?.matches&&since<2400?(1-Math.cos(since/800*Math.PI*2))/2:0;
+      c.save();c.translate(f.left-b.minX*f.scale,f.top-b.minY*f.scale);c.scale(f.scale,f.scale);
+      c.fillStyle='rgba(255,226,92,'+(.2+.4*flash)+')';c.fill(land.area);
+      c.clip(land.near);c.lineJoin='round';
+      c.strokeStyle='#1f3a23';c.lineWidth=5/f.scale;c.stroke(this.priorOutline);
+      c.strokeStyle='#ffe45c';c.lineWidth=3/f.scale;c.setLineDash([9/f.scale,6/f.scale]);c.stroke(this.priorOutline);
+      c.restore();
+    }
+    drawNewLandTags(c,f){
+      c.save();c.font='15px Tiny, monospace';c.textAlign='center';c.textBaseline='middle';
+      const text='New land',tw=Math.ceil(c.measureText(text).width)+14,th=20;
+      for(const t of this.planLand.sides){
+        if(t.w*f.scale<tw+4||t.h*f.scale<th+2)continue;
+        const p=this.planScreen(t),x=Math.round(p.x-tw/2),y=Math.round(p.y-th/2);
+        c.fillStyle='#1f3a23';c.fillRect(x-2,y-2,tw+4,th+4);c.fillStyle='#ffe45c';c.fillRect(x,y,tw,th);
+        c.fillStyle='#1f3a23';c.fillText(text,Math.round(p.x),Math.round(p.y)+1);
+      }
+      c.restore();
     }
     drawPlan(c){
       const w=this.width,h=this.height,b=A.bounds,f=this.planFrame(),ed=this.opts.editor(),s=G.s;
@@ -738,7 +779,9 @@
       c.drawImage(this.planCache,f.left,f.top,b.width*f.scale,b.height*f.scale);
       c.save();c.translate(f.left-b.minX*f.scale,f.top-b.minY*f.scale);c.scale(f.scale,f.scale);
       c.strokeStyle='#dcefc6';c.lineWidth=1.25/f.scale;c.stroke(this.planOutline);
-      c.strokeStyle='#957b55';c.lineWidth=1/f.scale;c.setLineDash([4/f.scale,4/f.scale]);c.stroke(this.priorOutline);c.restore();
+      if(!this.planLand){c.strokeStyle='#957b55';c.lineWidth=1/f.scale;c.setLineDash([4/f.scale,4/f.scale]);c.stroke(this.priorOutline)}
+      c.restore();
+      if(this.planLand)this.drawNewLand(c,f);
       const place=(p)=>this.planScreen(p);
       for(const hole of s.holes){
         const points=hole.points?hole.points.map(([x,y])=>({x,y})):[hole.tee,hole.pin];
@@ -764,6 +807,7 @@
           const p=place(tile);c.fillRect(p.x-f.scale*.45,p.y-f.scale*.45,f.scale*.9,f.scale*.9);
         }
       }
+      if(this.planLand&&!ed.draft)this.drawNewLandTags(c,f);
       const home=place(A.HOUSE);
       c.fillStyle='#835b42';c.fillRect(home.x-4,home.y-2,8,6);c.fillStyle='#e1a26c';c.beginPath();c.moveTo(home.x-6,home.y-2);c.lineTo(home.x,home.y-7);c.lineTo(home.x+6,home.y-2);c.fill();
       if(ed.draft){

@@ -403,8 +403,8 @@
     if(!next)return;
     if(!G.expandLand()){notify('This land costs '+cash(next.cost)+'.');return}
     closeDialog();
-    editor.pan=false;view.setOverview(true);sound('award');
-    setTip('The '+next.width+' × '+next.height+' property is open, with room for '+next.size+' holes. Choose a meadow to zoom in, or use “Add a hole” to route straight from this plan.');
+    editor.pan=false;view.landBought=performance.now();view.setOverview(true);sound('award');
+    setTip('The '+next.width+' × '+next.height+' property is open, with room for '+next.size+' holes. The new land is the yellow part past the dashed line. Choose a spot to zoom in, or use “Add a hole” to route straight from this plan.');
     notify(next.label+' open. Purchase price: '+cash(next.cost)+'.');update();
     if(landForHole){landForHole=false;newHole()}
   }
