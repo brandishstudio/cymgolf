@@ -857,3 +857,7 @@ body.crew .guide-chip:not(.site-chip){padding:5px 6px;gap:10px;font-size:16px}
 @media(prefers-reduced-motion:reduce){dialog.gus-card,.fee-pop{animation:none}}
 /* The card and the strip do the talking, so the small bubble under the header stays quiet. */
 body.gus-strip .gb-bubble,body:has(#gus-card[open]) .gb-bubble,body.touring .gb-bubble{display:none!important}
+.gl-list{display:grid;gap:1px;margin:14px 0 0;background:var(--wl);border:1px solid #14100c}.gl-list div{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--wc)}.gl-list dt{color:var(--wt);font-size:17px}.gl-list dd{margin:0;color:#ffe88a;font:400 21px/1 var(--pixel)}
+.gl-quote{margin:14px 0 0;padding-left:12px;border-left:4px solid #ffe88a;color:#fff;font-size:19px;line-height:1.35}
+body.crew.gus-strip .notice{bottom:calc(var(--dock-space,120px) + 58px)}
+body.gus-strip .map-foot .tool-chip{display:none}

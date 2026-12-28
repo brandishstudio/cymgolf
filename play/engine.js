@@ -533,6 +533,12 @@
     if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award);if(s.nineCelebration?.pending)s.nineCelebration.award+=award}
     return award;
   }
+  // Hands over part of the award that's being held for nine holes (Gus's lessons).
+  function advanceAward(amount){
+    if(club.unlocked())return 0;
+    const paid=Math.min(amount,s.pendingAwards||0);if(!paid)return 0;
+    s.pendingAwards-=paid;earn(paid);note('Club committee','An early '+money(paid)+' from your nine-hole award.');touch();save();return paid;
+  }
   function entry(pos){
     const k=A.key(pos.x,pos.y);
     return {key:k,tile:s.tiles[k]??null,hasProp:Object.hasOwn(s.props,k),prop:s.props[k]??null,bridge:!!s.bridges[k],pot:!!s.pots?.[k]};
@@ -1598,5 +1604,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    venues,casino,casinoPending,FAIR_FEE,routeNotes,fairFee,growing,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    venues,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

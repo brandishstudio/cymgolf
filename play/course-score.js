@@ -182,7 +182,7 @@
     // Five to eight holes: Gus's unofficial estimate. It grows with the course and stays under the first
     // official rating, which starts with a ceiling of 50, so opening the ninth hole never drops the number.
     const n=s.holes.length,exact=factors.reduce((sum,f)=>sum+f.value*f.weight/100,0);
-    score.estimate=n>=5&&n<9?Math.round(Math.min(49,exact*(.5+.06*(n-5)))+extras.points):null;
+    score.estimate=n>=5&&n<9?Math.round(Math.min(49,exact*(.44+.05*(n-5)))+extras.points):null;
     score.changes=locked?[]:explain(game,score);
     score.next=locked?null:nextMove(game,score);
     score.challenge=s.ratingChallenge||null;

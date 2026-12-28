@@ -503,7 +503,7 @@
   // right step. S.guideDone is only ever false for clubs started after this shipped.
   let guideLast='',guideHoldUntil=0;
   const lessons=window.FairLessons;
-  function guideActive(){return crew()&&(S.guideDone===false&&S.holes.length===3&&lessons.at!=='hello'||lessons.at==='hole5'&&S.holes.length===4)&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!S.round}
+  function guideActive(){return crew()&&(S.guideDone===false&&S.holes.length===3&&lessons.at!=='hello'||lessons.building>4)&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!S.round}
   function guideStep(){if(!editor.hole||editor.redo>=0)return 'add';if(!editor.draft)return 'tee';if(editor.dogleg&&!editor.bend)return 'flag';return routeCheck()?.ok?'confirm':'flag'}
   const GUIDE_TIPS={add:'You’ve got three holes. Let’s build the fourth. Tap Add a hole.',tee:'Choose a grassy tile for the tee.',flag:'Place the flag at least 95 yd from the tee.',confirm:'That works. Confirm the route to open hole 4.'};
   function guideSync(){
@@ -519,7 +519,7 @@
     if(!on)guideLast='';
     // The goal stays on hole 4 until its opening card is answered, not just until the route is confirmed.
     const opening=S.holes.length===4&&G.celebrationNow()?.id==='hole4';
-    window.FairCrew?.gus?.goal?.(on&&S.holes.length===4?'Open hole 5':on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you can host tournaments. Your first business can open at five.':null,opening||on&&S.holes.length===4);
+    window.FairCrew?.gus?.goal?.(on&&S.holes.length>3?'Open hole '+(S.holes.length+1):on||opening?'Open hole 4':null,on?'At nine holes your club gets its 0 to 100 course rating, and you can host tournaments. Your first business can open at five.':null,opening||on&&S.holes.length>3);
     document.body.classList.toggle('gus-strip',!!line);
   }
   function skipGuide(){if(lessons.on){lessons.ask();return}S.guideDone=true;G.save();if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}guideSync();setTip('Guide skipped. Tap Add a hole whenever you’re ready. How to play is in the Menu.');update()}
@@ -1081,6 +1081,7 @@
       }
       update()};
     if(data.id==='firstBusiness'&&!preview&&lessons.at==='business'){lessons.business(extra.choices,extra.both,answer);return}
+    if(data.id==='firstSponsor'&&!preview&&lessons.at==='money'){lessons.sponsor(extra,answer);return}
     window.FairMoments.card(mcDlg,{...data,...extra,preview},answer);
   }
   let msData=null;
@@ -1489,9 +1490,22 @@
     sunset.style.setProperty('--sun-top',(7+progress*19)+'%');
     sunset.style.setProperty('--sun-left',(82+progress*8)+'%');
   }
-  lessons.setup({G,view,update,sync:guideSync,sound,tip:t=>setTip(t),score:()=>currentCourseScore(),ratingDialog:()=>courseScoreDialog(),
+  lessons.setup({G,view,update,sync:guideSync,sound,tip:t=>setTip(t),notify,score:()=>currentCourseScore(),ratingDialog:()=>courseScoreDialog(),
     fullKit(){if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}},
-    editing:()=>editor.hole,addHole(){closeDialog();newHole();editor.sheet='closed';update()},
+    // From hole 5 the camera starts at the last green, so the short walk is the easy choice.
+    editing:()=>editor.hole,addHole(){closeDialog();newHole();editor.sheet='closed';if(editor.hole&&S.holes.length>3)view.workAt(S.holes.at(-1).pin);update()},
+    attractions:()=>window.FairCourseScore.attractions(G),tool:()=>view.overview?{kit:'',armed:false}:{kit:editor.kitStep==='tools'||editor.armed?editor.kit:'',armed:editor.armed&&editor.tool},
+    putAway(){resetBuild();if(crew()){editor.kitStep='cats';editor.sheet='open'}update()},
+    openPlants(){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='plant';editor.kitStep='tools';editor.sheet='open';update()},
+    arm(kind){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='facility';editor.kitStep='tools';editor.tab=A.tools[kind].tab;editor.tool=kind;editor.armed=true;editor.brush=1;editor.sheet='closed';update()},
+    look(h,mark){const pts=h.points?h.points.map(([x,y])=>({x,y})):[h.tee,h.pin];view.frameBetween(pts,narrow()?96:124,narrow()?340:260);if(!mark)return;
+      // The ring goes on open ground beside the hole, where the job is, not on the fairway.
+      const st=G.feedback.survey.holes().find(p=>p.h.id===h.id).stations,props=A.props(S);let spot=null;
+      for(let k=0;k<st.length-1&&!spot;k++){
+        const i=Math.max(0,Math.min(st.length-2,Math.floor(st.length/2)+(k%2?-1:1)*Math.ceil(k/2))),a=st[i],b=st[i+1],L=Math.hypot(b.x-a.x,b.y-a.y)||1;
+        for(const d of [2.6,-2.6,3,-3]){const x=Math.floor(a.x-(b.y-a.y)/L*d)+.5,y=Math.floor(a.y+(b.x-a.x)/L*d)+.5;if(!spot&&A.valid(x,y)&&['rough','fescue','heather'].includes(A.material(S,x,y))&&!props.some(p=>Math.abs(p.x-x)<.6&&Math.abs(p.y-y)<.6))spot={x,y}}
+      }
+      if(spot)view.feedbackSpot={...spot,until:performance.now()+20000}},
     openRoute(){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='route';editor.kitStep='tools';editor.sheet='open';update()}});
   function frame(now){
     if(!lastClock)lastClock=now;
@@ -1503,11 +1517,11 @@
       else if(G.away.busy);
       else if(view.site);
       else if(G.disasterAlertPending()&&!alertDlg.open&&!G.logoPending())openDisasterAlert();
-      else if(G.celebrationPending()&&!lessons.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
+      else if(G.celebrationPending()&&!lessons.open&&!lessons.first&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
-      if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
+      if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t?.id==='secondBusiness'&&lessons.on)G.closeToast();else if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       if(G.casinoPending()&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.controversyPending()&&!G.logoPending()&&!S.round)openCasinoAlert();
       if(!toastBusy&&G.casino.book.morning&&!dlg.open&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!mcDlg.open&&!awDlg.open&&!S.round&&!view.overview&&!editor.hole){
         const r=G.casino.seen();if(r&&S.day-r.day<=1){toastBusy=true;window.FairCasinoPanel.morning(G,r,casinoDialog,()=>{toastBusy=false})}
@@ -1515,7 +1529,7 @@
       // On its own, never an else of the toast check: a story holds the clock, so it always has to open.
       if(G.controversyPending()&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.logoPending()&&!S.round)openControversy();
       siteSync();
-      lessons.frame(now,![dlg,msDlg,opDlg,mcDlg,alertDlg,awDlg,ctDlg,czDlg].some(d=>d.open)&&!view.site&&!S.round&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!window.FairTour.active()&&(!G.celebrationPending()||lessons.at==='business'));
+      lessons.frame(now,![dlg,msDlg,opDlg,mcDlg,alertDlg,awDlg,ctDlg,czDlg].some(d=>d.open)&&!view.site&&!S.round&&!S.terrainPending&&!G.namePending()&&!G.logoPending()&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!window.FairTour.active()&&!G.charterPending()&&(!G.celebrationPending()||lessons.at==='business'||lessons.first));
       if(openingTip&&lessons.on)openingTip='';
       if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
       if(activeDialog!=='welcome'&&!lessons.open&&G.tick(delta*lessons.pace))update();
