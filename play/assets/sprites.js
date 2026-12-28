@@ -1097,6 +1097,15 @@
       raised([[14,15],[25,8],[34,12],[23,19]],'#e28e74');
       raised([[14,15],[23,19],[23,22],[14,19]],'#d6cbb0');raised([[23,19],[28,16],[28,19],[23,22]],'#b4b49d');
       raised([[15,14],[19,12],[28,16],[23,19]],'#f1e4c2');
+    } else if(kind==='heather'){
+      // Flower spikes standing up off the block, back row first.
+      const spikes=[];for(let i=0;i<70;i++){const u=hash(i,4,2)*1.7-.85,v=hash(i,9,4)*1.7-.85;spikes.push([...project(u,v),i])}
+      face([[-.92,-.92,0],[.92,-.92,0],[.92,.92,0],[-.92,.92,0]],'#6b5666');
+      for(const [x,yy,i] of spikes.sort((a,b)=>a[1]-b[1])){
+        const X=Math.round(x),Y=Math.round(yy),h=4+Math.floor(hash(i,2,7)*4),c=hash(i,5,3)>.45?['#724a7d','#9a68a2','#ba85bd','#dcaedb']:['#7e557d','#ae7daa','#cd9cc6','#eac6e1'];
+        if(i%17===0){p.line(X,Y,X,Y-7,'#a3c763');continue}
+        p.dot(X,Y,'#4c5c36');p.box(X,Y-2,2,2,c[0]);p.box(X,Y-h+1,2,Math.max(1,h-3),c[1]);p.box(X,Y-h,1,2,c[2]);if(i%3)p.dot(X,Y-h-1,c[3]);
+      }
     } else {
       for(let i=0;i<(obj?16:24);i++){
         const u=hash(i,4,2)*1.75-.87,v=hash(i,9,4)*1.75-.87;

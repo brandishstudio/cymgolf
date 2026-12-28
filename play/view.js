@@ -28,7 +28,8 @@
   }
   const palette={
     fescue:['#aa9c51','#c2af64','#dacc85','#e3d298'],
-    heather:['#887b83','#a484a0','#b791ae','#cbabc5'],
+    // Under the heather: dark stems and shade, with the odd bit of green. The flowers are drawn over it.
+    heather:['#5b5a48','#6b5666','#7f6079','#56693f'],
     rough:['#71a94f','#7eb656','#83b95a','#8abd5c','#91c466','#6ca04a'],
     fairway:['#a6cc62','#a9cf65','#b6d774','#bbdc77','#a2c85f','#95c35a'],
     fringe:['#8cbc5b','#93c25d','#97c762','#a0c766'],
@@ -145,8 +146,9 @@
     invalidate(region){
       if(!region||this.area!==A.bounds){this.reset();return}
       this.needsLookup=true;this.grid=null;
-      const p=projectedBounds(region);
-      for(let cy=Math.floor((p.top-10)/chunkH);cy<=Math.floor((p.bottom+5)/chunkH);cy++){
+      // Raised ground is drawn above its flat position, so look that much further up (and down for hollows).
+      const p=projectedBounds(region),up=10+Math.max(0,this.tall||0),down=5-Math.min(0,this.deep||0);
+      for(let cy=Math.floor((p.top-up)/chunkH);cy<=Math.floor((p.bottom+down)/chunkH);cy++){
         for(let cx=Math.floor((p.left-5)/chunkW);cx<=Math.floor((p.right+5)/chunkW);cx++){this.ready.delete(cx+','+cy);this.samples.delete(cx+','+cy)}
       }
     }
@@ -167,11 +169,11 @@
         if(type==='path'||type==='bunker')for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(A.valid(i+di,j+dj))this.near[this.index(i+di,j+dj)]=1;
         if(A.SMOOTH.has(type))for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(A.valid(i+di,j+dj))this.near[this.index(i+di,j+dj)]=1;
       }
-      this.raised=new Set();this.heights=new Float32Array((b.width+2)*(b.height+2));
+      this.tall=this.deep=0;this.raised=new Set();this.heights=new Float32Array((b.width+2)*(b.height+2));
       for(const [key,z] of Object.entries(state.elevation)){
         const [x,y]=key.split(',').map(Number);
         if(x<b.minX-1||y<b.minY-1||x>b.maxX||y>b.maxY)continue;
-        const p=proj(x,y);
+        const p=proj(x,y);if(z>this.tall)this.tall=z;if(z<this.deep)this.deep=z;
         this.heights[(y-b.minY+1)*(b.width+2)+x-b.minX+1]=z;
         for(let j=Math.floor((p.y-28)/chunkH);j<=Math.floor((p.y+28)/chunkH);j++)
           for(let i=Math.floor((p.x-26)/chunkW);i<=Math.floor((p.x+26)/chunkW);i++)this.raised.add(i+','+j);
@@ -263,6 +265,9 @@
           const field=Math.sin(p.x*1.3+p.y*.35)*.55+Math.sin(p.y*1.1-p.x*.5)*.45+(cluster-.5)*.9;
           color=pal[field>.6?2:field>-.1?1:0];
           if(r>.96)color=pal[3];else if(r<.05)color='#8f8447';
+        }else if(name==='heather'){
+          const field=Math.sin(p.x*1.1+p.y*.6)*.5+Math.sin(p.y*1.3-p.x*.7)*.5+(cluster-.5);
+          color=pal[field>.35?2:field>-.3?1:0];if(r>.9)color=pal[3];
         }else{
           const mow=(Math.floor(p.x*.73+p.y*.64)&1);
           color=pal[mow?2:0];if(r>.966)color=pal[mow?3:1];
@@ -306,15 +311,14 @@
       // Tall fescue: blades and seed heads stand up out of the tile. Tiles just below this
       // chunk are included so blades crossing the chunk edge are drawn whole.
       const BLADE=['#857a3b','#a7964d','#c6b467','#e9dda0'];
-      const fc=[inv(left-3,top-3),inv(left+chunkW+3,top-3),inv(left-3,top+chunkH+12),inv(left+chunkW+3,top+chunkH+12)];
+      const reach=top+chunkH+12+this.tall,from=top-3+this.deep,fc=[inv(left-3,from),inv(left+chunkW+3,from),inv(left-3,reach),inv(left+chunkW+3,reach)];
       const fx0=Math.max(this.area.minX,Math.floor(Math.min(...fc.map(p=>p.x)))),fx1=Math.min(this.area.maxX,Math.ceil(Math.max(...fc.map(p=>p.x))));
       const fy0=Math.max(this.area.minY,Math.floor(Math.min(...fc.map(p=>p.y)))),fy1=Math.min(this.area.maxY,Math.ceil(Math.max(...fc.map(p=>p.y))));
       for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
         for(let n=0;n<7;n++){
           const x=i+.08+.84*A.hash(i,j,n+120),y=j+.08+.84*A.hash(i,j,n+140);
-          if(A.material(G.s,x,y)!=='fescue')continue;
-          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y)-top;
-          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9)continue;
+          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y))-top;
+          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9||A.material(G.s,x,y)!=='fescue')continue;
           const v=A.hash(i,j,n+160),h=4+Math.floor(v*4),lean=v>.62?1:v<.24?-1:0;
           c.fillStyle=BLADE[0];c.fillRect(bx,by-1,1,2);
           c.fillStyle=BLADE[1];c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)-1);
@@ -324,14 +328,41 @@
           if(n<2){c.fillStyle=BLADE[1];c.fillRect(bx-1,by-2,1,2);c.fillStyle=BLADE[2];c.fillRect(bx-1-(lean<0?1:0),by-3,1,1)}
         }
       }
+      // Heather: upright flower spikes on dark stems, packed close and drawn back to front, so each row stands in
+      // front of the one behind. It grows in mounds, some deep purple and some faded pink, with grass poking through.
+      const SPIKE=[['#724a7d','#9a68a2','#ba85bd','#dcaedb'],['#7e557d','#ae7daa','#cd9cc6','#eac6e1'],['#7f5b70','#ab8197','#c9a1b4','#e4c6cf']];
+      const heatherAt=(px,py)=>{
+        if(px>=-padding&&px<chunkW+padding&&py<chunkH+padding)return mat[(py+padding)*stride+px+padding]===idx.heather;
+        // Rows just below this chunk, whose tops reach up into it.
+        const q=samplePoint(left+px+.5,top+py+.5);return A.valid(Math.floor(q.x),Math.floor(q.y))&&A.material(G.s,q.x,q.y)==='heather';
+      };
+      const spikeY0=Math.floor(top/2),spikeX0=Math.floor((left-3)/3);
+      for(let gy=spikeY0;gy*2<top+chunkH+11;gy++)for(let gx=spikeX0;gx*3<left+chunkW+3;gx++){
+        const v=A.hash(gx,gy,301);if(v<.1)continue;
+        const bx=gx*3+(gy&1)+Math.floor(A.hash(gx,gy,302)*2)-left,by=gy*2-top;
+        if(!heatherAt(bx,by))continue;
+        const q=inv(bx+left,by+top),mound=Math.sin(q.x*1.25+q.y*.5)*.5+Math.sin(q.y*1.45-q.x*.6+1)*.5,tone=Math.sin(q.x*.42-q.y*.31+2)+A.hash(gx,gy,303)*.5-.25,low=mound<-.3;
+        const t=A.hash(gx,gy,304);
+        if(t>.978){
+          // A blade of grass that found some light.
+          c.fillStyle='#5f8a3c';c.fillRect(bx,by-4,1,5);c.fillStyle='#a3c763';c.fillRect(bx+(t>.989?1:-1),by-8,1,4);continue;
+        }
+        const h=Math.round(4+mound*2+v*2.2),lean=v>.8?1:v<.28?-1:0,pal=SPIKE[tone>.75?2:tone>-.1?1:0],bloom=Math.max(2,h-2);
+        c.fillStyle=t<.35?'#4c5c36':'#46414a';c.fillRect(bx,by-1,1,2);
+        c.fillStyle=pal[0];c.fillRect(bx,by-2,2,1);
+        c.fillStyle=pal[low&&t<.6?0:1];c.fillRect(bx,by-bloom,2,bloom-2);
+        c.fillStyle=pal[low?1:2];c.fillRect(bx+(h>5?lean:0),by-h,1,Math.max(1,bloom-2));
+        if(t>(low?.8:mound>.35?.2:.45)){c.fillStyle=pal[3];c.fillRect(bx+lean,by-h-(t>.7?1:0),1,t>.55?2:1)}
+      }
       // Uncut grass on a neglected course, taller the longer it's been.
       if(this.wear)for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
         const w=this.wear[this.index(i,j)]||0;if(w<.16)continue;
         for(let n=0;n<Math.ceil(w*8);n++){
-          const x=i+.06+.88*A.hash(i,j,n+220),y=j+.06+.88*A.hash(i,j,n+240),mt=A.material(G.s,x,y);
-          if(mt!=='fairway'&&mt!=='rough'&&mt!=='tee'&&mt!=='fringe'&&!(mt==='green'&&w>.4)&&!(mt==='bunker'&&w>.55&&n<2))continue;
-          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y)-top;
+          const x=i+.06+.88*A.hash(i,j,n+220),y=j+.06+.88*A.hash(i,j,n+240);
+          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y))-top;
           if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9)continue;
+          const mt=A.material(G.s,x,y);
+          if(mt!=='fairway'&&mt!=='rough'&&mt!=='tee'&&mt!=='fringe'&&!(mt==='green'&&w>.4)&&!(mt==='bunker'&&w>.55&&n<2))continue;
           const v=A.hash(i,j,n+260),h=Math.max(2,Math.round((mt==='green'?.6:1)*(1.5+w*5.5*(.55+v*.45)))),lean=v>.6?1:v<.25?-1:0;
           c.fillStyle='#55803f';c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)+1);
           c.fillStyle=v>.5?'#86ad55':'#779f4b';c.fillRect(bx+(h>3?lean:0),by-h+1,1,Math.max(1,h-Math.ceil(h/2)));
