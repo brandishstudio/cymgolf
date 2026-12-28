@@ -945,3 +945,11 @@ body.in-round .sg-tee,body.plan-view .sg-tee{display:none}
 @media(min-width:701px) and (max-width:1020px){.sg-list{grid-template-columns:1fr 1fr}#dialog .sg-pick{display:grid;grid-template-columns:120px 1fr;gap:10px}.sg-about{padding:0}.sg-thumb .sg-crest{width:44px;height:44px}}
 /* The property map on a phone during a round: nothing to aim at up there. */
 body.m-layout.plan-view .map-foot .tool-chip{display:none}
+/* Every digit in the header gets the same width, and each number keeps room for its usual length, so nothing shifts as the clock runs. */
+.crew-top .tiles .num{width:.6em;text-align:center}
+.crew-top .tiles{box-sizing:content-box;flex:none}
+.crew-top #clock-time.tiles{width:4.85em;justify-content:flex-end}
+.crew-top #cash.tiles{min-width:4.15em}
+.crew-top #guests.tiles,.crew-top #course-rating.tiles{min-width:1.24em}
+.crew-top #day{display:inline-block;min-width:3.1em;white-space:nowrap}
+@media(max-width:380px){body.m-layout .m-head .crew-top .tiles,body.m-layout .m-head .crew-top #clock-time.tiles,body.m-layout .m-head .crew-top strong.tiles{font-size:12px!important}.crew-top .tiles .num{width:.57em}.crew-top #clock-time.tiles{width:4.6em}.crew-top #cash.tiles{min-width:3.9em}}

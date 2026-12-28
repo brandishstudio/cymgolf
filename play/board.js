@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const tile = (ch, flip) => '<i class="' + (/[.,:]/.test(ch) ? 'thin' : ch === ' ' ? 'gap' : '') + (flip ? ' flip' : '') + '">' + esc(ch) + '</i>';
+  const tile = (ch, flip) => '<i class="' + (/[.,:]/.test(ch) ? 'thin' : ch === ' ' ? 'gap' : /[0-9AP]/.test(ch) ? 'num' : '') + (flip ? ' flip' : '') + '">' + esc(ch) + '</i>';
   const row = (text, old = null) => {
     // Digits line up from the right, so $9,990 to $10,010 flips what really changed.
     const shift = old == null ? 0 : old.length - text.length;
