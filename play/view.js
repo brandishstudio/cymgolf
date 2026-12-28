@@ -129,24 +129,39 @@
     b(-4,-13,4,6,'#3e7a3a');b(-4,-17,4,4,'#e0a878');b(-5,-18,6,2,'#2f5a2c');b(0,-11,3,1,'#e0a878');
     for(let n=0;n<7;n++){const k=(t/260+n/7)%1;c.globalAlpha=1-k;b(-9-Math.round(k*11),-3-Math.round(Math.sin(k*3.1)*(5+n%3*3)),1,1,n%2?'#a9c96e':'#6f9a48')}c.globalAlpha=1;
   }
-  // The hills behind a signature course (signature.js), painted once in course pixels: three ridges, the far ones paler,
-  // fading into haze at the foot. They stand off the west side and sit behind the land.
+  // The mountains behind a signature course (signature.js), painted once in course pixels: broad rounded shoulders with
+  // cloud sitting on the tops, dark forest on the lower slopes and the town along the foot. They stand off the west side.
   let hills=null;
   function mountainRange(){
     if(hills)return hills;
-    const W=760,H=250,out=canvas(W,H),c=out.getContext('2d'),sm=(x,s)=>{const i=Math.floor(x),t=x-i,k=t*t*(3-2*t);return A.hash(i,3,s)*(1-k)+A.hash(i+1,3,s)*k};
-    const peak=(x,at,w,h)=>h*Math.pow(Math.max(0,1-Math.abs(x-at)/w),1.25);
-    const ridges=[[[[150,190,120],[330,150,105],[520,170,80],[650,130,58]],58,'#9db7c1','#8ba9b6','#b4c9cf',41],[[[235,210,178],[430,170,112],[600,150,72]],36,'#7c98a4','#6a8796','#98b0b8',42],[[[90,150,92],[300,190,86],[500,190,64],[690,120,34]],16,'#6b8c7d','#5b7b70','#86a48c',43]];
-    for(const [tops,base,mid,dark,light,seed] of ridges){
-      const y=x=>Math.round(H-30-base-Math.max(...tops.map(t=>peak(x,...t)))-(sm(x/26,seed)-.5)*20-(sm(x/9,seed+1)-.5)*8);
-      for(let x=0;x<W;x++){
-        const t=y(x),slope=y(x+5)-y(x-5);
-        for(let q=t;q<H;q++){const n=A.hash(x>>1,q>>1,seed),down=(q-t)/110,lit=slope<-2?.45:slope>2?-.45:0,v=lit+(sm((x+q*.6)/13,seed+2)-.5)*1.1+(n-.5)*.35-down*.2;c.fillStyle=v>.32?light:v<-.32?dark:mid;c.fillRect(x,q,1,1)}
+    const W=900,H=250,out=canvas(W,H),c=out.getContext('2d'),sm=(x,s)=>{const i=Math.floor(x),t=x-i,k=t*t*(3-2*t);return A.hash(i,3,s)*(1-k)+A.hash(i+1,3,s)*k};
+    const px=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
+    const dome=(x,at,w,h)=>h*Math.exp(-Math.pow(Math.abs(x-at)/w,2.3));
+    const top=(x,tops,seed)=>H-58-Math.max(...tops.map(t=>dome(x,...t)))-tops.reduce((n,t)=>n+dome(x,...t),0)*.14-(sm(x/38,seed)-.5)*9-(sm(x/11,seed+1)-.5)*3;
+    const layers=[[[[250,150,128],[470,170,104],[690,150,84]],'#7391a0','#66848f','#86a2ad',41,0],[[[130,130,92],[355,160,118],[600,170,92],[790,120,52]],'#547680','#48686f','#668a8d',42,.5]];
+    for(const [tops,mid,dark,light,seed,forest] of layers)for(let x=0;x<W;x++){
+      const t=Math.round(top(x,tops,seed)),s=top(x+7,tops,seed)-top(x-7,tops,seed);
+      for(let q=t;q<H;q++){
+        const n=A.hash(x>>1,q>>1,seed),fold=sm((x*1.1+q*.55)/21,seed+2)-.5,v=(s<-1?.3:s>1?-.3:0)+fold*1.3+(n-.5)*.35;
+        let f=v>.33?light:v<-.33?dark:mid;
+        // The tree line wanders, and the forest thins out at its top edge.
+        const line=H-104+(sm(x/24,seed+4)-.5)*26;
+        if(forest&&q>line+n*7)f=v+n*.3>.3?'#3c6a57':v<-.2?'#264a40':'#305a4b';
+        c.fillStyle=f;c.fillRect(x,q,1,1);
       }
     }
+    // Cloud lying along the summits.
+    for(let n=0;n<46;n++){const x=60+A.hash(n,1,88)*720,y=62+A.hash(n,2,88)*24+Math.abs(x-400)*.07,w=46+A.hash(n,3,88)*90,h=5+A.hash(n,4,88)*8;for(let q=0;q<h;q++){const k=Math.sin((q+.7)/(h+.6)*Math.PI),l=Math.round(w*(.55+.45*k));c.globalAlpha=.34+.2*k;px(x-l/2,y+q,l,1,q<h*.45?'#eef5f2':'#d3e2e2')}}
+    c.globalAlpha=1;
+    // The town: small white houses with slate roofs, a few terraces and a spire.
+    for(let n=0;n<120;n++){
+      const x=90+A.hash(n,5,88)*700,y=H-56+A.hash(n,6,88)*20+(sm(x/40,90)-.5)*8,w=3+Math.floor(A.hash(n,7,88)*5),wall=['#f4f1e6','#e9e4d3','#f7f5ee','#dccdb4'][n%4];
+      px(x,y,w,3,wall);px(x,y-2,w,2,['#5b6872','#6d7780','#7d5f52'][n%3]);if(w>4)px(x+2,y+1,1,1,'#51626b');if(n%5===0)px(x-3,y-1,3,4,'#3a6350');
+    }
+    px(402,H-58,3,12,'#cfc8b8');for(let q=0;q<9;q++)px(403-(q>5?1:0),H-67+q,q>5?3:1,1,'#5b6872');
     // Haze at the foot and the two ends, so the range has no hard edge.
-    c.globalCompositeOperation='destination-out';let g=c.createLinearGradient(0,H-110,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,H-110,W,110);
-    for(const [a,b] of [[0,120],[W,W-150]]){g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(Math.min(a,b),0,150,H)}
+    c.globalCompositeOperation='destination-out';let g=c.createLinearGradient(0,H-44,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,H-44,W,44);
+    for(const [a,b] of [[0,130],[W,W-190]]){g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(Math.min(a,b),0,190,H)}
     return hills=out;
   }
   function drawMountains(c){
@@ -1010,6 +1025,26 @@
     }
     reset(){this.overview=false;this.hover=null;this.approach=null;this.zoom=.88;this.pan={x:0,y:0};this.draw(performance.now())}
     animateShot(shot,windup=0){this.approach=null;this.flight=M.launch(shot,performance.now(),windup)}
+    // The player's caddie on a signature course: follows a step behind, then waits off the player's back foot with the bag down.
+    // They walk to wherever they should be at their own pace, so nothing jumps between shots.
+    looper(pose,r,now){
+      const walking=pose.action==='walk',dir=pose.heading||0,putt=pose.club==='putter'||r.club==='putter';
+      const a=dir+(walking?2.75:2.5),d=walking?.95:putt?1.5:1.12,to={x:pose.x+Math.cos(a)*d,y:pose.y+Math.sin(a)*d};
+      let m=this.caddie;const far=m?A.distance(m,to):99;
+      if(!m||far>6)m=this.caddie={...to,look:dir,step:0,at:now,going:false};
+      const dt=Math.min(.12,Math.max(0,(now-m.at)/1000)),gap=A.distance(m,to);m.at=now;
+      // Small changes of aim don't send them shuffling about.
+      if(!m.going&&gap>(walking?.05:.45))m.going=true;
+      if(m.going){
+        const go=Math.min(gap,Math.max(1.5,gap*2.4)*dt);
+        if(gap>.02){m.look=Math.atan2(to.y-m.y,to.x-m.x);m.x+=(to.x-m.x)/gap*go;m.y+=(to.y-m.y)/gap*go;m.step+=go}
+        if(gap-go<.03&&!walking)m.going=false;
+      }
+      const look=m.going?m.look:Math.atan2(pose.y-m.y,pose.x-m.x),green=G.lieAt(m)==='green';
+      const anim=m.going?{action:'walk',amp:Math.min(1,.3+gap*1.5),heading:look+turn*Math.PI/2,phase:m.step/.7}
+        :putt||green?{action:'walk',amp:0,heading:look+turn*Math.PI/2,phase:0}:{action:'rest',bag:true,heading:look+turn*Math.PI/2,phase:0};
+      return {x:m.x,y:m.y,kind:'caddie',variant:9,scale:M.playerScale,depth:depth(m.x,m.y)+.04,anim};
+    }
     playerPose(r,now){
       const f=this.flight;
       if(f){
@@ -1309,7 +1344,8 @@
         // Yours: an orange ring under the ball, wherever it is, and a bobbing marker over your golfer.
         if(pose.ball&&r.status!=='holed'){const b=ground(pose.ball.x,pose.ball.y),k=calm?.matches?0:Math.sin(now/260)*.9;this.ring(c,b.x,b.y+1,7.5+k,'#5a2c05');this.ring(c,b.x,b.y,7.5+k,'#ffb13d')}
         if(!this.snapshotting){const m=ground(pose.x,pose.y);items.push({x:pose.x,y:pose.y,kind:'you',px:m.x,py:m.y-28-(calm?.matches?0:Math.abs(Math.sin(now/340))*4),depth:1e6})}
-        items.push({x:pose.x,y:pose.y,kind:'golfer',scale:M.playerScale,variant:4,anim:{...pose,heading:pose.heading+turn*Math.PI/2},depth:depth(pose.x,pose.y)+.06});
+        items.push({x:pose.x,y:pose.y,kind:'golfer',scale:M.playerScale,variant:4,anim:{...pose,heading:pose.heading+turn*Math.PI/2,...(A.own()?.caddie?{carry:false,bag:false}:{})},depth:depth(pose.x,pose.y)+.06});
+        if(A.own()?.caddie)items.push(this.looper(pose,r,now));
         addBall(pose.ball,1.05);
       }else{
         this.flight=null;this.approach=null;

@@ -1578,8 +1578,11 @@
       if(!holed&&A.distance(landed,h.pin)<=GIMME&&mat!=='water'&&!LOST_SHRUBS.has(shrubAt(landed))){gimme=true;holed=true;r.strokes++;landed={...h.pin}}
       lost=!holed&&LOST_SHRUBS.has(shrubAt(landed))?shrubAt(landed):null;
       if(lost){
-        penalty=true;r.strokes++;landed=dropNear(landed,h.pin);
-        msg+=(lost==='gorse'?'Into the gorse':'Into a cactus')+'. Lost ball: one penalty stroke and a drop beside it.';
+        // On a signature course the caddie finds a good share of them.
+        const found=A.own()?.caddie&&Math.random()<.75;
+        if(!found){penalty=true;r.strokes++}
+        landed=dropNear(landed,h.pin);
+        msg+=found?'Into the gorse, but your caddie found it. No penalty.':(lost==='gorse'?'Into the gorse':'Into a cactus')+'. Lost ball: one penalty stroke and a drop beside it.';
       }
       r.ball={...landed};
       if(!holed&&!lost)msg+=(Math.abs(err)<.14?'Clean strike. ':'')+(lieAt(landed)==='green'?(putt?'Rolled '+Math.round(A.distance(from,landed)*A.YARDS*3)+' ft, ':'On the green, ')+Math.round(A.distance(landed,h.pin)*A.YARDS*3)+' ft to the hole.':Math.round(A.distance(from,landed)*A.YARDS)+' yd to the '+(A.lies[lieAt(landed)]||'rough').toLowerCase()+'.');
