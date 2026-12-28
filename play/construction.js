@@ -7,8 +7,19 @@
   'use strict';
   const A=window.FairWorld,TIME=20;
   const PHASES=[[0,'Staking the route'],[2.4,'Clearing the land'],[5.2,'Moving dirt'],[8.6,'Shaping the green'],[10,'Rolling it flat'],[12.8,'Laying the turf'],[16.9,'Planting the flag'],[18.2,'Done. Mostly on budget']];
-  const QUIPS=[['That was the good shovel.','Measure twice, dig once. We measured once.','Is it lunch? It feels like lunch.','I’m supervising.'],
-    ['Nobody told me golf had this much dirt.','The plans were upside down. We’re fine.','If anyone asks, that hill was already there.','Did we order the bunker or did that just happen?']];
+  // Two lines a build, one from each list. Lists are picked through in order, so a line doesn't come back
+  // until the rest have had a turn (keep each total away from multiples of 7).
+  const QUIPS=[['That was the good shovel.','Measure twice, dig once. We measured once.','Is it lunch? It feels like lunch.','Who parked the truck on the fairway?','I’ve moved this dirt three times today.',
+      'My other job is sitting down.','Found a ball. Finders keepers.','You dig, I’ll point.','Somebody’s phone is in that hole.','The digger’s in reverse. That’s why it beeps.','I called the green. You get the tee.','There’s a worm here with seniority.',
+      'Left a bit. Your other left.','Why is it always uphill to the truck?','I’m not lost. I’m surveying.','Dave said it’d take ten minutes. Dave’s not here.'],
+    ['Nobody told me golf had this much dirt.','The plans were upside down. We’re fine.','If anyone asks, that hill was already there.','Did we order the bunker or did that just happen?','It’s level if you tilt your head.',
+      'Tell them the bump is strategic.','Par 4? I’d have made it a parking lot.','Do not walk on it. Rick. Rick!','That’s grass now. Everybody back away slowly.','Best one yet. We say that every time.','I shot 118 on the last one we built.',
+      'Whoever plays this first owes me a sandwich.','Leftover dirt goes behind the clubhouse. Nobody look.','Who’s got the flag? Who had the flag?','They’re paying us to play in the mud.','We should sign it somewhere.','Golfers will ruin this by Tuesday.']];
+  // A few that only make sense in one place, mixed in with the rest.
+  const LOCAL={coast:[['The gull took my sandwich. Again.','Careful with that one. Next stop, ocean.'],['Nice view. Terrible place for a slice.']],
+    desert:[['Dug two feet down. More desert.','That cactus moved. I saw it.'],['Sand trap? The whole place is a sand trap.']],
+    mountain:[['Hit rock. Hit it again. Still rock.','A deer is watching us. Look busy.'],['The ball flies farther up here. So do the hard hats.']],
+    countryside:[['A rabbit just filed a complaint.','Mind the ducks. They were here first.'],['Smells like fresh grass and overtime.']]};
   const SOIL={countryside:['#8a6040','#97694a','#a57651','#75502f'],mountain:['#7d5b42','#89664b','#967256','#694a33'],coast:['#9a7449','#a98253','#b8905f','#82603a'],desert:['#b98a55','#c59661','#d2a56f','#9f7343'],links:['#8d6d48','#9b7a52','#ab895f','#765a39']};
   const FLAT={countryside:['#b28660','#bb8f68','#a87c56'],mountain:['#a27e61','#ab886a','#987457'],coast:['#c19b69','#caa573','#b68f5e'],desert:['#d8b07b','#dfb986','#cda36d'],links:['#b2936b','#bc9d75','#a68760']};
   const YEL='f0b32c',DARK='38403d',TRACK='474a44',GLASS='8ec4cf',STEEL='b9c2bd';
@@ -85,8 +96,10 @@
     .map(([shirt,vest,pants,cap])=>({shirt,vest,pants,cap,hat:'flat'}));
   const MASTER={shirt:'efe6cf',vest:'3f4a44',pants:'6b5c48',cap:'8a7a5c',hat:'flat'};
   const HANDS=[[0,'Walking the ground'],[2.4,'Scything the fairway'],[5.2,'Cutting turf by hand'],[8.6,'Shaping the green'],[10,'Raking it smooth'],[12.8,'Sowing the seed'],[16.9,'Planting the flag'],[18.2,'Done. The dunes did most of it']];
-  const TALK=[['The wind did the design work.','We’re not moving that dune. It was here first.','My back’s drawing its own plans.','Is it lunch? It feels like lunch.','A sheep did the front half.'],
-    ['Leave the bumps. The bumps are the hole.','Bulldozer? What’s a bulldozer?','Flattest bit gets the flag. That’s the plan.','It was a golf hole already. We just told it.']];
+  const TALK=[['The wind did the design work.','We’re not moving that dune. It was here first.','My back’s drawing its own plans.','Is it lunch? It feels like lunch.','A sheep did the front half.','It’s only rain. It’ll pass by spring.',
+      'My father cut this same bit of grass.','Kettle’s on. That’s us for an hour.','Mind the gorse. The gorse won’t mind you.','Sharpen it again. The scythe, not the pencil.','That hare’s been past four times. He’s curious.'],
+    ['Leave the bumps. The bumps are the hole.','Bulldozer? What’s a bulldozer?','Flattest bit gets the flag. That’s the plan.','It was a golf hole already. We just told it.','You’ll lose a ball there. We left it that way.','If it’s windy, it’s a par 5. If it’s not, wait.',
+      'Two hundred years from now they’ll blame the weather.','The bounce goes left. No, we’re not fixing it.','Grand. That’ll do. Pub?','The dune gets a say in every putt.']];
   // One man at a job. t runs 0 to 1 through the stroke, step is the stride (0 standing).
   function hand(m,k,act,t,v,step,wear){
     k.setSkin(v);const skin=k.skins[v%k.skins.length];m.shadow(4.4,1.6);
@@ -436,12 +449,12 @@
       if(T>flagAt-.25){const k=clamp((T-flagAt+.25)/.25,0,1);add(hole.pin,(c,q)=>{window.FairArt.draw(c,'flag',q.x,q.y-Math.round(16*(1-k*k)),1.05,hole.id,Math.floor(T*5));
         if(T>flagAt&&T<flagAt+.9){const g=(T-flagAt)/.9;for(let n=0;n<14;n++){const a=n*.449;c.fillStyle=['#ffd45c','#ff7a1f','#fff6d8','#8ec565'][n%4];c.fillRect(Math.round(q.x+Math.cos(a)*g*22),Math.round(q.y-9+Math.sin(a)*g*13+g*g*9),2,2)}}},.1)}
     }
-    const lines=(byHand?TALK:QUIPS).map((q,n)=>q[Math.floor(hash(hole.id,s.day+n,Math.round(hole.pin.x*10))*q.length)]);
+    const lines=(byHand?TALK:QUIPS).map((q,n)=>{const all=byHand?q:q.concat(LOCAL[s.terrain]?.[n]||[]),from=Math.floor(hash(s.mapSeed||1,n,41)*all.length);return all[(from+hole.id*7+(old?s.day*3+2:0))%all.length]});
     function quote(){
       const n=T>6.4&&T<9.8?0:T>11&&T<14.6?1:-1;if(n<0)return null;
       const slow=crew.find(w=>w.act==='lean'),w=n?crew.find(w=>w.boss)||crew[0]:slow||crew.at(-2)||crew[0];
       if(!w||T<w.on+.3||T>w.off)return null;
-      return {p:K.ground(w.p.x,w.p.y),text:!n&&slow===w&&hash(hole.id,s.day,8)>.5?'I’m supervising.':lines[n]};
+      return {p:K.ground(w.p.x,w.p.y),text:!n&&slow===w&&hash(hole.id,s.day,8)>.86?'I’m supervising.':lines[n]};
     }
     const pad=3,region={minX:Math.min(...line.map(p=>p[0]))-pad,maxX:Math.max(...line.map(p=>p[0]))+pad,minY:Math.min(...line.map(p=>p[1]))-pad,maxY:Math.max(...line.map(p=>p[1]))+pad};
     return {id:hole.id,ground,items,quote,fleet,where:(v,t)=>spot(v,t),banks,get time(){return T},set time(v){T=v;painted=-1},total:TIME,get over(){return T>=TIME},

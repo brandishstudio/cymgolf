@@ -861,3 +861,21 @@ body.gus-strip .gb-bubble,body:has(#gus-card[open]) .gb-bubble,body.touring .gb-
 .gl-quote{margin:14px 0 0;padding-left:12px;border-left:4px solid #ffe88a;color:#fff;font-size:19px;line-height:1.35}
 body.crew.gus-strip .notice{bottom:calc(var(--dock-space,120px) + 58px)}
 body.gus-strip .map-foot .tool-chip{display:none}
+
+/* Dinner notes (December 28, 2026): member dues, keyboard help in a round, the property map's tiles. */
+.dues-line{display:grid;gap:8px;margin:8px 0}.dues-line label{display:flex;justify-content:space-between;gap:10px;font-weight:700}.dues-line input{width:100%;accent-color:var(--go,#f5a12c)}.dues-line input:disabled{opacity:.5}
+.dues-line p{margin:0;font-size:14px;line-height:1.4}.dues-line .dues-note{color:var(--wt);font-size:13px}.dues-line button{justify-self:start}
+.ss-count{display:inline-block;min-width:1.4em;margin-left:5px;padding:0 4px;background:#2b1500;color:#ffe88a!important;font:inherit;font-size:.85em}
+.ss-keys{display:none}
+@media(min-width:1001px) and (min-height:641px) and (hover:hover) and (pointer:fine){
+  .shot-strip{position:relative}
+  .ss-keys{display:flex;gap:6px 18px;justify-content:center;align-items:center;position:absolute;left:0;right:0;bottom:0;margin:0;font-size:13px;color:var(--wt);pointer-events:none}
+  .ss-meter.on+.ss-keys{display:none}
+}
+.ss-keys kbd,.keys kbd{display:inline-block;min-width:1.5em;padding:0 4px;text-align:center;background:var(--wc);color:#ffe88a;border:1px solid #14100c;font:inherit}
+.plan-kit{display:flex;align-items:center;gap:16px}
+.pk-about{display:grid;gap:4px;flex:none}.pk-about b{font:400 20px var(--pixel)}.pk-about>span{font-size:13px;color:var(--wt)}
+.pk-about .hole-jump{display:block}.pk-about select{padding-block:5px;max-width:190px}
+.plan-kit .kit-body{flex:0 1 auto;min-width:0}.pk-tip{margin:0;flex:1 1 200px;font-size:14px;line-height:1.4;color:var(--wt);max-width:300px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:700px){.plan-kit{flex-wrap:wrap;gap:8px}.pk-about{flex:1 1 100%;grid-template-columns:auto auto 1fr;align-items:center;column-gap:10px}.pk-about .hole-jump select{width:128px;font-size:13px;padding-left:6px}.pk-about .hole-jump{text-align:right}.plan-kit .kit-body{flex:1 1 100%}.pk-tip{display:none}}

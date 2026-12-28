@@ -961,6 +961,70 @@
       return {...M.stance(r.ball,dir,r.club,M.playerScale),heading:dir,action,club:r.club,
         phase:timing?M.backswing(now-meter,r.club):this.worldTime/2000,ball:r.status==='aim'?r.ball:null};
     }
+    // Wind in the trees. From 5 mph they rock a little, and the harder it blows the further they lean and
+    // the faster they move. The change eases in, since the wind only shifts every half hour or so.
+    breathe(ms){
+      const wind=A.windAt(G.s),a=this.air||={push:0,rock:0,beat:0,x:1,y:0},force=!wind||wind.mph<5?0:Math.min(3.4,1.2+(wind.mph-5)*.12);
+      const o=wind?proj(wind.x,wind.y).x-proj(0,0).x:0,side=wind?(o<0?-1:1)*(.45+.55*Math.min(1,Math.abs(o)/hw)):0,k=Math.min(1,ms/1400);
+      a.push+=(side*force*.5-a.push)*k;a.rock+=(force*.62-a.rock)*k;a.beat+=ms*(.0019+force*.00055);
+      if(wind){a.x+=(wind.x-a.x)*k;a.y+=(wind.y-a.y)*k}
+      this.windy=!calm?.matches&&a.rock>.12;
+    }
+    // Gusts travel across the course, so neighbors move one after the other.
+    leanAt(p){const a=this.air,t=a.beat-(p.x*a.x+p.y*a.y)*.45+A.hash(Math.floor(p.x),Math.floor(p.y),77)*1.3;return a.push*(.75+.25*Math.sin(t*.37))+a.rock*(Math.sin(t)*.8+Math.sin(t*2.3+1)*.2)}
+    // Waves on courses with an ocean. Three at a time roll in, break at the waterline, run up the beach and
+    // slide back. The shape of the shore is measured once and kept until the land or the camera angle changes.
+    drawSurf(c,cam,w,h){
+      if(A.shoreX(0)==null)return;
+      const b=A.bounds,OUT=3.6,UP=.9,STEP=.15,ROW=.25,key=G.revision+':'+turn+':'+b.minY+':'+b.maxY+':'+G.s.landSize;
+      if(this.surf?.key!==key){
+        const rows=[];
+        for(let y=b.minY+.1;y<b.maxY;y+=ROW){
+          const sx=A.shoreX(y),pts=[];let wet=A.valid(sx+.3,y)&&A.material(G.s,sx+.3,y)==='water';
+          const beach=wet&&A.valid(sx-.4,y)&&!['green','tee','fairway','fringe','path','water'].includes(A.material(G.s,sx-.35,y));
+          if(wet)for(let d=-UP;d<=OUT+.01;d+=STEP){const p=ground(sx+d,y);pts.push(p.x,p.y)}
+          rows.push(wet?{pts,beach,sand:beach&&A.material(G.s,sx-.35,y)==='bunker',y,r:A.hash(Math.round(y*4),3,91),bend:Math.sin(y*.33+1.2)*.055+Math.sin(y*.12)*.09+Math.sin(y*.9)*.018}:null);
+        }
+        this.surf={key,rows};
+      }
+      const rows=this.surf.rows,wind=A.windAt(G.s),swell=1+Math.min(.6,(wind?.mph||0)/45),T=this.airTime/7600+.31,far=Math.min(3.1,2.4*swell);
+      const L=-cam.tx/cam.scale-8,R=(w-cam.tx)/cam.scale+8,top=-cam.ty/cam.scale-8,low=(h-cam.ty)/cam.scale+8;
+      const at=(row,d)=>{const q=(Math.max(-UP,Math.min(OUT,d))+UP)/STEP,i=Math.min(row.pts.length/2-2,Math.floor(q)),f=q-i,p=row.pts;return [p[i*2]+(p[i*2+2]-p[i*2])*f,p[i*2+1]+(p[i*2+3]-p[i*2+1])*f]};
+      c.save();
+      for(let n=0;n<3;n++){
+        let prev=null;const sheet=new Map();
+        for(const row of rows){
+          if(!row){prev=null;continue}
+          const mid=at(row,0);if(mid[0]<L||mid[0]>R||mid[1]<top||mid[1]>low){prev=null;continue}
+          const cycle=T+n/3+row.bend,u=cycle-Math.floor(cycle),reach=(row.sand?.7:row.beach?.4:.14)*(.7+.3*Math.sin(Math.floor(cycle)*2.1+row.y*.4))*Math.min(1.25,swell);
+          // u: 0 to .6 rolling in, .6 to .72 breaking and running up, then back out.
+          let d,alpha,thick;
+          if(u<.6){const k=u/.6;d=far*(1-k)*(1-k*.18);alpha=Math.min(1,k*1.7)*.8;thick=k>.72?2:1}
+          else if(u<.74){const k=(u-.6)/.14;d=-reach*Math.sin(k*Math.PI/2);alpha=1;thick=k<.6?3:2}
+          else{const k=(u-.74)/.26;d=-reach*(1-k*k);alpha=1-k;thick=1}
+          d+=(Math.sin(row.y*2.3+n*2)*.09+Math.sin(row.y*5.3+n)*.045)*(u<.6?u/.6:1);if(row.r<.3&&thick>1)thick--;
+          const p=at(row,d),x=Math.round(p[0]),y=Math.round(p[1]);
+          // A thin sheet of water between the leading edge and the waterline, drawn a column at a time below.
+          const back=at(row,.15),wash=u<.6?0:u<.74?.5:.5*(1-(u-.74)/.26);
+          if(prev&&prev[5]&&wash&&Math.abs(prev[2]-u)<.3)for(const [side,y0,y1,x0,x1] of [[0,prev[1],y,prev[0],x],[1,prev[4],back[1],Math.round(prev[3]),Math.round(back[0])]]){
+            const l=Math.abs(x1-x0),s=x1<x0?-1:1;for(let i=0;i<l;i++){const X=x0+s*i,e=sheet.get(X)||[null,null,wash];e[side]=y0+(y1-y0)*i/l;sheet.set(X,e)}
+          }
+          if(prev&&Math.abs(prev[2]-u)<.3){
+            const broken=u<.38&&row.r>.35+u*1.7;
+            if(!broken){
+              c.globalAlpha=alpha*(u<.38?.75:1);
+              if(u<.6){line(c,prev[0],prev[1]+1,x,y+1,'#4f97a2');line(c,prev[0],prev[1],x,y,u<.42?'#a9dcd8':'#eafaf4',1);if(thick>1)line(c,prev[0],prev[1]-1,x,y-1,'#ffffff')}
+              else line(c,prev[0],prev[1]-(thick>2?1:0),x,y-(thick>2?1:0),'#ffffff',thick);
+            }
+          }
+          // Spray as it breaks.
+          if(u>.56&&u<.7&&row.r>.45){const k=(u-.56)/.14,lift=Math.sin(k*Math.PI)*(4+row.r*5)*swell;c.globalAlpha=1-k*.5;c.fillStyle='#ffffff';c.fillRect(x+Math.round((row.r-.7)*8),Math.round(y-lift),row.r>.8?2:1,row.r>.8?2:1)}
+          prev=[x,y,u,back[0],back[1],wash];
+        }
+        c.fillStyle='#bfe7df';for(const [X,[a,b,k]] of sheet)if(a!==null&&b!==null){c.globalAlpha=k;const lo=Math.round(Math.min(a,b)),hi=Math.round(Math.max(a,b));if(hi>lo)c.fillRect(X,lo+1,1,hi-lo)}
+      }
+      c.restore();
+    }
     draw(now){
       if(!this.width||!this.height||!window.FairArt)return;
       if(this.lastRevision!==G.revision){
@@ -970,6 +1034,9 @@
       if(!this.snapshotting&&!this.overview)this.site?.camera?.();
       const c=this.ctx,w=this.width,h=this.height,cam=this.camera(),art=window.FairArt;this.t=now;
       if(!G.s.paused&&this.previousPaint)this.worldTime+=Math.max(0,Math.min(180,now-this.previousPaint))*G.s.speed;
+      // Leaves and waves keep their own time, so they don't race when the clock runs at 4x.
+      const breath=!G.s.paused&&this.previousPaint&&!calm?.matches?Math.max(0,Math.min(180,now-this.previousPaint)):0;
+      this.airTime=(this.airTime||0)+breath;this.breathe(breath);
       this.previousPaint=now;
       c.setTransform(this.dpr,0,0,this.dpr,0,0);c.imageSmoothingEnabled=false;
       if(this.overview){this.drawPlan(c);return}
@@ -983,6 +1050,7 @@
       for(let i=0;i<32;i++){const x=A.hash(i,5,2)*w,y=A.hash(i,6,3)*h;c.fillRect(x|0,y|0,3,1)}
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
       this.terrain.draw(c,cam,w,h,G.s.grid);
+      this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
       if(!G.s.terrain||G.s.terrain==='countryside'&&A.material(G.s,12,13)==='water')drawDock(c);
       if(G.s.practiceGreen)drawPracticeGreen(c,G.s.practiceGreen);
@@ -1199,6 +1267,7 @@
           art.draw(c,'cart',p.x,p.y,item.scale,item.variant,{action:'park',heading:.25+(item.variant%3)*.65+turn*Math.PI/2,phase:0});
         }else if(item.mirror){
           c.save();c.translate(Math.round(p.x),0);c.scale(-1,1);art.draw(c,item.kind,0,p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));c.restore();
+        }else if(this.windy&&art.sways(item.kind)){art.sway(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,this.leanAt(item));
         }else art.draw(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
         if(item.kind==='golfer'){guestAccessory(c,p,item);if(item.gesture)guestGesture(c,p,item,this.worldTime)}
         if(item.ghost||veil<1)c.globalAlpha=1;

@@ -1012,6 +1012,27 @@
     ctx.imageSmoothingEnabled=original;
   }
 
+  // The same sprite leaning in the wind: each row slides sideways, the top most and the base not at all.
+  // lean is in sprite pixels at the top, in half steps, and each lean is painted once.
+  const SWAY=new Set(['oak','pine','birch','hawthorn','cypress','palm','bush','creosote','gorse','marram','reeds']),leans=new Map(),SLACK=4;
+  function sway(ctx,kind,x,y,scale,variant,lean) {
+    const step=Math.max(-SLACK*2,Math.min(SLACK*2,Math.round(lean*2)));
+    if(!step){draw(ctx,kind,x,y,scale,variant);return}
+    const item=sprite(kind,variant);if(!item)return;
+    const w=item.canvas.width,h=item.canvas.height;
+    const key=kind+':'+variant+':'+step;let img=leans.get(key);
+    if(!img){
+      img=document.createElement('canvas');img.width=w+SLACK*2;img.height=h;const c=img.getContext('2d');
+      for(let row=0;row<h;row++){const up=Math.max(0,(item.y-1-row)/item.y);c.drawImage(item.canvas,0,row,w,1,SLACK+Math.round(step/2*Math.pow(up,1.5)),row,w,1)}
+      leans.set(key,img);
+    }
+    const smooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
+    // Same rounding as draw(), so the trunk doesn't twitch when the lean changes.
+    const unit=Math.max(1,Math.round(w*scale))/w;
+    ctx.drawImage(img,Math.round(x-item.x*scale)-SLACK*unit,Math.round(y-item.y*scale),img.width*unit,Math.max(1,Math.round(h*scale)));
+    ctx.imageSmoothingEnabled=smooth;
+  }
+
   function toolTile(kind) {
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
@@ -1174,5 +1195,5 @@
       for(let y=0;y<c.height;y++){let hit=false;for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){hit=true;break}if(hit){out=it.y-y;break}}}catch{}
     tops.set(k,out);return out;
   }
-  window.FairArt=Object.freeze({draw,icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
+  window.FairArt=Object.freeze({draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
 })();

@@ -62,14 +62,20 @@
   }
   function brushButtons(){return '<div class="brush-options" aria-label="Brush size">'+[1,2,3].map(n=>'<button data-brush="'+n+'" aria-label="'+n+' by '+n+' tile brush" aria-pressed="'+(editor.brush===n)+'" class="'+(editor.brush===n?'active':'')+'">'+n+'×'+n+'</button>').join('')+'</div>'}
   // Route a hole, as the same picture tiles as the other tabs.
-  function routeTiles(){
+  function routeTiles(plan=false){
     const next=G.nextLand(),built=S.holes.length;
     const tile=(act,art,name,small,o={})=>'<button class="kit-tile route-tile'+(o.cls?' '+o.cls:'')+'" data-act="'+act+'"'+(o.off?' disabled':'')+' aria-label="'+name+', '+small+'" title="'+o.hint+'"><canvas width="80" height="50" data-art="'+art+'" aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+small+'</small></button>';
     return '<div class="kit-scroller"><div class="kit-tools">'+
       tile('new-hole','routeAdd','Add a hole',built>=G.MAX_HOLES?'All built':landFull()?'Needs land':cash(G.HOLE_COST),{cls:'add-hole',off:built>=G.MAX_HOLES,hint:'Place a tee and a flag. Your crew builds the hole.'})+
       tile('choose-reroute','routeBend','Reroute a\u00a0hole','$350',{hint:'Move the tee and flag of a hole you already have.'})+
       (next?tile('expand-land','landMore','Purchase more\u00a0land',cash(next.cost),{hint:'Buy the land next door. It gives you room for up to '+next.size+' holes.'}):tile('expand-land','landMore','Purchase more\u00a0land','All yours',{off:true,hint:'You own the whole property.'}))+
-      tile('property','planSheet','Property map',built+' of '+S.landSize+' holes',{hint:'See the whole property from above.'})+'</div></div>';
+      (plan?tile('property','planSheet','Course view','Back',{hint:'Return to the course.'}):tile('property','planSheet','Property map',built+' of '+S.landSize+' holes',{hint:'See the whole property from above.'}))+'</div></div>';
+  }
+  // The property map's panel: the same tiles as Route a hole, so a hole can start right on the map.
+  function planKit(){
+    const yards=S.holes.reduce((n,h)=>n+h.yards,0).toLocaleString('en-US');
+    return '<div class="kit plan-kit"><div class="pk-about"><b>Property map</b><span>'+S.holes.length+' of '+S.landSize+' holes · '+yards+' yd</span><label class="hole-jump"><span class="sr">Find a hole</span><select id="hole-jump"><option value="">Find a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label></div>'+
+      '<div class="kit-body">'+routeTiles(true)+'</div><p class="pk-tip">Add a hole, then pick its tee and green right here. Tap anywhere else to fly there.</p></div>';
   }
   function crewKit(){
     const counted=editor.kit==='shape'||editor.kit==='route'?new Set():new Set(window.FairCourseScore.attractions(G).items.filter(i=>i.counts).map(i=>i.kind));
@@ -133,13 +139,28 @@
   function windArrow(wind){
     return '<svg class="wind-arrow" viewBox="0 0 11 11" role="img" aria-label="toward the '+wind.direction+'" style="transform:rotate('+Math.round(view.screenAngle(wind.x,wind.y))+'deg)"><path d="M0 4h6V1h1v1h1v1h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6V7H0z"/></svg>';
   }
+  // Keyboard help sits in the swing meter's row until the meter needs it. Touch screens don't show it.
+  const KEYS='<p class="ss-keys" aria-hidden="true"><span><kbd>←</kbd><kbd>→</kbd> aim</span><span><kbd>↑</kbd><kbd>↓</kbd> power</span><span><kbd>1</kbd> to <kbd>4</kbd> club</span><span><kbd>P</kbd> at the pin</span><span><kbd>Space</kbd> swing</span></p>';
+  // After the ball is holed, the next hole starts by itself in three seconds. Esc, or moving the map, stops the count.
+  let onward=null;
+  function nextLabel(){const r=S.round,text=r.hole===r.end?'Finish round':'Next hole';return text+(onward&&!onward.held&&onward.key===r.hole+':'+r.strokes?' <small class="ss-count">'+Math.max(1,Math.ceil(onward.left/1000))+'</small>':'')}
+  function onwardTick(delta){
+    const r=S.round;
+    if(!r||r.status!=='holed'||view.flight||G.requests.active==='school'){onward=null;return}
+    const key=r.hole+':'+r.strokes;if(onward?.key!==key)onward={key,left:3000,held:false,shown:0};
+    if(onward.held||view.overview||lastPointer||G.celebrationPending()||document.querySelector('dialog[open]'))return;
+    onward.left-=delta*1000;
+    if(onward.left<=0){onward=null;stepRound();return}
+    const n=Math.ceil(onward.left/1000);if(n!==onward.shown){onward.shown=n;const b=panel.querySelector('[data-act=advance]');if(b)b.innerHTML=nextLabel()}
+  }
+  function holdOnward(){if(!onward||onward.held)return false;onward.held=true;const b=panel.querySelector('[data-act=advance]');if(b)b.innerHTML=nextLabel();return true}
   function crewShot(){
     const r=S.round,h=S.holes[r.hole],flight=view.flight,ball=flight?.from||r.ball;
     const dist=far(A.distance(ball,h.pin),G.lieAt(ball)==='green'),lie=A.lies[G.lieAt(ball)]||'Rough';
     const club=flight?.club||r.club,power=flight?.power??r.power,wind=A.windAt(S);
     const head='<div class="ss-hole"><b>Hole '+h.id+' · Par '+h.par+'</b><small>'+safe(lie)+' · '+dist+(wind?' · <span class="ss-wind" title="Blowing toward the '+wind.direction+'">'+(wind.gust?'Gusts ':'Wind ')+wind.mph+' mph'+windArrow(wind)+'</span>':'')+'</small></div>';
     if(G.requests.active==='school')return '<div class="shot-strip">'+head+'<p class="ss-note">School fundraiser today. Your round resumes tomorrow.</p></div>';
-    if(r.status==='holed'&&!flight)return '<div class="shot-strip done">'+head+'<p class="ss-note"><b>'+safe(G.scoreName(r.strokes,h.par))+'</b> '+safe(r.message)+'</p><button class="primary navy ss-go" data-act="advance">'+(r.hole===r.end?'Finish round':'Next hole')+'</button><button class="plain-link ss-leave" data-act="leave-round">Leave round</button></div>';
+    if(r.status==='holed'&&!flight)return '<div class="shot-strip done">'+head+'<p class="ss-note"><b>'+safe(G.scoreName(r.strokes,h.par))+'</b> '+safe(r.message)+'</p><button class="primary navy ss-go" data-act="advance">'+nextLabel()+'</button><button class="plain-link ss-leave" data-act="leave-round">Leave round</button></div>';
     const busy=meterStart!==null||!!flight,disabled=busy?'disabled':'',hard=S.swingMode==='three',powerSweep=hard&&(!busy||impactStart===null);
     const offset=G.aimOffset(),direction=offset===0?'At pin':Math.abs(offset)+'° '+(offset<0?'L':'R');
     const prompt=flight?'Ball in play':!busy?'Start swing':powerSweep?'Lock power':'Strike ball';
@@ -147,7 +168,7 @@
     return '<div class="shot-strip">'+head+
       '<select id="club-select" class="ss-club" aria-label="Club" '+disabled+'>'+A.clubs.map(c=>'<option value="'+c.id+'" '+(club===c.id?'selected':'')+'>'+c.name+'</option>').join('')+'</select>'+
       '<div class="ss-aim"><button class="kit-icon" data-act="aim-left" '+disabled+' aria-label="Aim left (A)">←</button><span>'+direction+'</span><button class="kit-icon" data-act="aim-right" '+disabled+' aria-label="Aim right (D)">→</button></div>'+
-      '<div class="ss-power"><input id="power" type="range" min="3" max="100" value="'+power+'" aria-label="Target power" '+disabled+'><span id="power-value">'+powerLabel()+'</span></div>'+meter+
+      '<div class="ss-power"><input id="power" type="range" min="3" max="100" value="'+power+'" aria-label="Target power" '+disabled+'><span id="power-value">'+powerLabel()+'</span></div>'+meter+KEYS+
       '<button class="primary navy ss-go" data-act="swing" '+(flight?'disabled':'')+'>'+prompt+'</button>'+
       '<div class="ss-more"><select id="swing-mode" aria-label="Swing difficulty" '+disabled+'><option value="two" '+(!hard?'selected':'')+'>Two-click</option><option value="three" '+(hard?'selected':'')+'>Three-click</option></select><button class="plain-link" data-act="leave-round">Leave round</button></div></div>';
   }
@@ -167,7 +188,7 @@
     return header('Property map','map')+'<div class="property-body"><div class="property-title"><h3>'+name+'</h3><span>'+S.holes.length+' holes open · '+yards+' yd</span></div><p>Select a spot on the plan to zoom in. Choose “Add a hole” to place its tee and green directly on the map.</p><div class="plan-legend"><span><i class="key-tee"></i>Tee</span><span><i class="key-pin">1</i>Green</span><span><i class="key-route"></i>Route</span><span><i class="key-boundary"></i>Previous boundary</span></div><label class="hole-jump">Find a hole<select id="hole-jump"><option value="">Choose a hole</option>'+S.holes.map((h,i)=>'<option value="'+i+'">'+String(h.id).padStart(2,'0')+' · '+safe(h.name)+'</option>').join('')+'</select></label><div class="property-actions">'+addHoleButton()+(S.landSize===36?'':landButton())+'</div></div>';
   }
   function designPanel(){
-    if(crew()&&(!view.overview||editor.hole||editor.pickReroute))return crewKit();
+    if(crew())return view.overview&&!editor.hole&&!editor.pickReroute?planKit():crewKit();
     if(editor.hole){
       const first=!editor.draft,bendStep=!first&&editor.dogleg&&!editor.bend;
       const title=first?'Place the tee':bendStep?'Place the bend':'Place the flag';
@@ -745,7 +766,7 @@
     modal('start-over','Start a new club?','flag','<p>This permanently deletes <b>'+name+'</b>, including its course, club funds, members, scorecards and history. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep '+name+'</button><button class="secondary danger" data-start-over="confirm">Delete and start over</button></div>');
   }
   function charterDialog(){
-    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, from 10 to 60 members.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
+    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, up to 60 members. You can change the dues once every 10 days.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
   }
   // A short story screen before the landscape choice, once per new game.
   let storySeen=false;
@@ -782,7 +803,7 @@
     return '<h3>Difficulty</h3><div class="difficulty-row" role="group" aria-label="Difficulty">'+Object.values(G.DIFFICULTY).map(d=>'<button class="sc-opt" data-difficulty="'+d.id+'" aria-pressed="'+(cur===d.id)+'">'+d.name+'</button>').join('')+'</div><p class="difficulty-note">'+notes[cur]+' Only your own shots change; your golfers play the same.</p>';
   }
   function helpDialog(){
-    modal('help','How to play','help',difficultyHtml()+'<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use A and D to fine-tune your line. Set power with the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><kbd>Space</kbd> pause or swing · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place or aim.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
+    modal('help','How to play','help',difficultyHtml()+'<h3>Make '+safe(S.name)+' your own</h3><button class="secondary" data-dialog="welcome">Open the quick start</button><ul class="help-list"><li><b>Build the course.</b> Pick a terrain or scenery tile. Click or drag over the map to place it. Undo refunds the whole edit.</li><li><b>Scout the land.</b> The 58 × 52 front nine is open from the start. Expand to 72 × 65 tiles and 13 holes for '+cash(G.LAND_TIERS[0].cost)+', then to the full 87 × 78 property and 18 holes for '+cash(G.LAND_TIERS[1].cost)+'. Use the property map to jump to a site or route a hole on the plan.</li><li><b>Add a hole.</b> Set the tee, then place a flag at least 95 yards away. Your crew cuts the fairway and green for '+cash(G.HOLE_COST)+'.</li><li><b>Shape the land.</b> Raise hills, carve valleys, or level the ground. Repeated passes build height. Uphill shots need more power. To redesign an existing hole, select Reroute on the scorecard.</li><li><b>Run the club.</b> Golfers pay at check-in. At nine holes, snack huts start charging $3, club awards pay out, and local groups can book events. Check Messages for offers and golfer concerns. The clubhouse has a free restroom. Build more under Scenery and hover to see where golfers can reach them. Open Course rating for your overall score, hole reviews and suggestions. Open the pro shop or grill under Club operations. The tournament desk lets you set an entry fee and host a field of golfers on your course.</li><li><b>Play a round.</b> Aim on the map, pick a club and set power. Use the left and right arrows to fine-tune your line and the up and down arrows to set power, or drag the slider. Start the swing, then strike anywhere in the green zone. In two-click mode you can wait for another pass. Three-click adds a power lock before the faster contact sweep. Water and out of bounds each add a penalty stroke.</li></ul><p class="keys"><b>While playing:</b> <kbd>←</kbd> <kbd>→</kbd> aim · <kbd>↑</kbd> <kbd>↓</kbd> power · hold <kbd>Shift</kbd> for bigger steps · <kbd>1</kbd> to <kbd>4</kbd> pick a club · <kbd>P</kbd> aim at the pin · <kbd>Space</kbd> or <kbd>Enter</kbd> swing, strike and go to the next hole.</p><p class="keys"><b>Anywhere:</b> <kbd>Space</kbd> pause · <kbd>M</kbd> map · <kbd>Q</kbd> / <kbd>E</kbd> rotate · <kbd>G</kbd> grid · <kbd>H</kbd> pan · <kbd>+</kbd> / <kbd>−</kbd> zoom · <kbd>Esc</kbd> cancel. On the focused map, use arrow keys and <kbd>Enter</kbd> to place.</p><div class="actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="plain-link" data-start-over="ask">Start a new club</button></div>');
   }
   function clubScene(canvas){
     if(window.FairClubScene){const plant=kitArt('plant');window.FairClubScene.mount(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined})});return}
@@ -799,13 +820,13 @@
   function crewToday(){
     const priv=S.charter?.mode==='private';
     const row=(k,v)=>'<div class="cc-row"><dt>'+k+'</dt><dd>'+window.FairBoard.html(String(v),false)+'</dd></div>';
-    const fee=priv?'<button class="primary navy full" data-dialog="operations">Manage membership</button>':
+    const fee=priv?'<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set member dues</button><div class="cc-fee" hidden>'+window.FairDues.html(G)+'</div>':
       '<button class="primary navy full" data-act="crew-fee" aria-expanded="false">Set green fee</button><div class="cc-fee" hidden><label for="fee">Green fee per golfer <output id="fee-value">'+cash(S.fee)+'</output></label><input id="fee" type="range" min="8" max="100" step="1" value="'+S.fee+'">'+goingRate()+'<button class="secondary" data-dialog="fee">Save fee</button><p id="fee-response" role="status"></p></div>';
     const entry=(id,t,d)=>'<button class="cc-entry" data-dialog="'+id+'"><b>'+t+'</b><small>'+d+'</small><i aria-hidden="true">›</i></button>';
     const nine=S.holes.length>=9;
     const soon=!nine&&window.FairMilestone?'<p class="cc-next">'+(S.holes.length<5?'<b>At five holes:</b> your first business.':S.holes.length<6?'<b>At six holes:</b> your first tee sponsor.':S.holes.length<7?'<b>At seven holes:</b> a second business.':'<b>At nine holes:</b> tournaments, your course rating and more.')+'</p><details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.unlocksFor(S.terrain).map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
     modal('club','Clubhouse','club',clubTabs('today')+'<div class="cc-today"><h3>Today <small>Day '+S.day+'</small></h3><dl class="cc-rows">'+
-      row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+row(priv?'Member dues':'Green fee',cash(priv?S.charter.dues:S.fee))+'</dl>'+fee+
+      row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+(priv?row('Members',S.charter.members)+row('Dues per member',cash(S.charter.dues))+row('Dues collected today',cash(G.club.book.today.dues||0)):row('Green fee',cash(S.fee)))+'</dl>'+fee+
       '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
     dlg.dataset.page='today';
   }
@@ -1233,7 +1254,7 @@
     if(b.dataset.terrain){if(G.startTerrain(b.dataset.terrain))afterSetupStep();return}
     if(b.dataset.scoreView){scoreView=b.dataset.scoreView;scoreDialog();return}
     if(b.dataset.difficulty){if(meterStart===null&&!view.flight){G.setDifficulty(b.dataset.difficulty);helpDialog();update()}return}
-    if(b.dataset.act==='crew-fee'){const f=dlg.querySelector('.cc-fee');f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)$('#fee').focus();return}
+    if(b.dataset.act==='crew-fee'){const f=dlg.querySelector('.cc-fee');f.hidden=!f.hidden;b.setAttribute('aria-expanded',String(!f.hidden));if(!f.hidden)f.querySelector('input:not(:disabled)')?.focus();return}
     if(b.dataset.logo==='again'){G.setLogo(window.FairLogo.newSeed());sound('click');paintLogo();return}
     if(b.dataset.logo==='keep'){G.setLogo(S.logo.seed,true);paintLogo();sound('click');afterSetupStep();return}
     if(b.dataset.nameRandom){const input=$('#club-name-input'),options=clubNames.filter(n=>n!==input.value);input.value=window.FairNames?FairNames.random(S.terrain,input.value):options[Math.floor(Math.random()*options.length)];$('#club-name-error').hidden=true;paintCrestPreview();sound('click');return}
@@ -1329,6 +1350,12 @@
       case 'score':scoreDialog();break;
       case 'full-round':playRound();break;
       case 'fee':G.setFee(Number($('#fee').value));$('#fee-response').textContent='Green fee set to '+cash(S.fee)+'.';sound('build');update();break;
+      case 'dues':{
+        const r=G.setDues(Number($('#dues').value));
+        if(r.error){$('#dues-response').textContent=r.error;sound('error');break}
+        $('#dues').disabled=b.disabled=true;$('#dues-response').textContent='Dues are now '+cash(r.dues)+', starting tomorrow morning. You can change them again on day '+r.next+'.';
+        sound('build');update();break;
+      }
       case 'quit':G.stopRound();meterStart=null;view.flight=null;view.reset();closeDialog();update();break;
     }
   });
@@ -1340,7 +1367,10 @@
     if(e.target.id==='event-fee'){clubhouse.selectFee(Number(e.target.value));refreshEvents(true);return}
     if(e.target.id==='feedback-hole'){reportHole=Number(e.target.value);reportTopic=null;refreshFeedback(true)}
   });
-  dlg.addEventListener('input',e=>{if(e.target.id==='fee')$('#fee-value').textContent=cash(Number(e.target.value))});
+  dlg.addEventListener('input',e=>{
+    if(e.target.id==='fee')$('#fee-value').textContent=cash(Number(e.target.value));
+    if(e.target.id==='dues'){const v=Number(e.target.value);$('#dues-value').textContent=cash(v);$('#dues-forecast').innerHTML=window.FairDues.forecast(G,v)}
+  });
   panel.addEventListener('click',e=>{const b=e.target.closest('[data-kit-scroll]');if(!b)return;const row=b.parentElement.querySelector('.kit-tools');if(row)row.scrollBy({left:+b.dataset.kitScroll*Math.max(120,row.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
   addEventListener('resize',()=>kitScrollSync(0));
   panel.addEventListener('click',e=>{
@@ -1376,7 +1406,7 @@
   });
   panel.addEventListener('change',e=>{if(e.target.id==='hole-jump'&&e.target.value!==''){
     const h=S.holes[Number(e.target.value)];if(h){view.frameHole(h.tee,h.pin,...G.holeLine(h).slice(1,-1));update()}
-  }else if(e.target.id==='swing-mode'&&meterStart===null&&!view.flight){S.swingMode=e.target.value==='three'?'three':'two';G.save();update();$('#swing-mode')?.focus({preventScroll:true})}else if(e.target.id==='club-select'){G.setClub(e.target.value);update()}else if(e.target.id==='power')G.save()});
+  }else if(e.target.id==='swing-mode'&&meterStart===null&&!view.flight){S.swingMode=e.target.value==='three'?'three':'two';G.save();update();if(typed)$('#swing-mode')?.focus({preventScroll:true})}else if(e.target.id==='club-select'){G.setClub(e.target.value);update()}else if(e.target.id==='power'){G.save();if(!typed)e.target.blur()}});
   panel.addEventListener('input',e=>{if(e.target.id==='power'){G.setPower(Number(e.target.value));$('#power-value').textContent=powerLabel();const target=$('#swing-target');if(target)target.style.left=S.round.power+'%';view.draw(performance.now())}});
   $('#nav-course').onclick=()=>{closeDialog();view.reset();update()};$('#nav-club').onclick=courseScoreDialog;$('#read-course-score').onclick=courseScoreDialog;$('#nav-score').onclick=scoreDialog;$('#help').onclick=helpDialog;
   $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
@@ -1428,6 +1458,7 @@
     if(!lastPointer||lastPointer.id!==e.pointerId)return;
     const q=lastPointer,dx=e.clientX-q.x,dy=e.clientY-q.y;
     if(Math.hypot(e.clientX-q.startX,e.clientY-q.startY)>4)q.didMove=true;
+    if(q.didMove)holdOnward();
     if(!view.overview&&q.pan&&q.didMove){view.pan.x+=dx;view.pan.y+=dy;view.clampPan()}
     else if(editGroup&&q.didMove){
       if(!q.applied){onMapPoint(view.point(q.startX,q.startY),editGroup,true);q.applied=true}
@@ -1452,13 +1483,38 @@
     e.preventDefault();const r=el.getBoundingClientRect();
     if(Math.abs(e.deltaY)>1)zoom(e.deltaY>0?-.1:.1,{x:e.clientX-r.left,y:e.clientY-r.top});
   },{passive:false});
+  // Keys for playing a hole. They work wherever the focus is, so dragging the power slider or clicking a
+  // button doesn't switch the keyboard off. Returns true when the key was used.
+  let typed=false;
+  document.addEventListener('pointerdown',()=>{typed=false},true);
+  document.addEventListener('click',e=>{if(S.round&&e.detail>0&&!document.querySelector('dialog[open]'))e.target.closest?.('button')?.blur()});
+  function roundKey(e,k){
+    if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||window.FairTour?.active?.())return false;
+    const t=e.target,tag=t.tagName,go=k===' '||k==='enter',r=S.round;typed=true;
+    if(tag==='TEXTAREA'||tag==='INPUT'&&t.type!=='range')return false;
+    // A menu picked with the keyboard keeps its own arrows, and a button reached with Tab still answers to Space.
+    if(tag==='SELECT'&&(go||k.startsWith('arrow')||k.length===1&&/\d|[a-z]/.test(k)))return false;
+    if(go&&tag==='BUTTON'&&!['swing','advance'].includes(t.dataset.act)&&t.matches(':focus-visible'))return false;
+    if(k==='escape'&&meterStart===null&&holdOnward()){e.preventDefault();return true}
+    if(go){e.preventDefault();if(e.repeat)return true;if(tag==='BUTTON')t.blur();if(r.status==='holed'&&!view.flight){if(G.requests.active!=='school')stepRound()}else swing();return true}
+    const aim={arrowleft:-1,a:-1,arrowright:1,d:1}[k],power={arrowup:1,w:1,arrowdown:-1,s:-1}[k],club=A.clubs[Number(k)-1];
+    if(!aim&&!power&&!club&&k!=='p'&&k!=='c')return false;
+    e.preventDefault();if(meterStart!==null||view.flight||r.status!=='aim'||G.requests.active==='school')return true;
+    if(view.overview)centerHole();
+    if(tag==='INPUT')t.blur();
+    if(aim){for(let i=0;i<(e.shiftKey?5:1);i++)G.nudgeAim(aim)}
+    else if(power)G.setPower(r.power+power*(e.shiftKey?5:1));
+    else if(k==='p'){const pin=S.holes[r.hole].pin;G.aim(pin.x,pin.y)}
+    else if(!e.repeat){const i=club?Number(k)-1:(A.clubs.findIndex(c=>c.id===r.club)+1)%A.clubs.length;G.setClub(A.clubs[i].id)}
+    panelRender(true);update();return true;
+  }
   document.addEventListener('keydown',e=>{
     if(dlg.open)return;
-    if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     const k=e.key.toLowerCase();
+    if(S.round&&roundKey(e,k))return;
+    if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     if(k==='escape'){if(meterStart!==null)meterStart=null;else resetBuild();update();return}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(S.round&&(k==='a'||k==='d')&&meterStart===null&&!view.flight){e.preventDefault();G.nudgeAim(k==='a'?-1:1);update();return}
     if(e.key===' '&&(e.target===document.body||e.target===el)){e.preventDefault();if(e.repeat)return;if(S.round)swing();else $('#pause').click();return}
     if(k==='q'||k==='e'){if(!e.repeat&&!view.overview)rotate(k==='q'?-1:1);return}
     if(k==='m'){propertyMap();return}if(k==='g'){$('#grid').click();return}if(k==='h'){$('#pan').click();return}
@@ -1533,6 +1589,7 @@
       if(openingTip&&lessons.on)openingTip='';
       if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
       if(activeDialog!=='welcome'&&!lessons.open&&G.tick(delta*lessons.pace))update();
+      onwardTick(delta);
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
       if(now-lastFrame>=interval||view.flight||lastPointer||meterStart!==null){view.draw(now);updateSunset();lastFrame=now}

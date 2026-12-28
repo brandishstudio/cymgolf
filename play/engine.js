@@ -148,10 +148,30 @@
   function setLogo(seed,kept=false){s.logo={seed:seed>>>0,kept};touch();save()}
   // Public or private is chosen once nine holes are open, right after the celebration.
   function charterPending(){return !s.terrainPending&&!namePending()&&!logoPending()&&!s.charter.mode&&s.holes.length>=9&&!celebrationPending()}
+  // Member dues (private clubs): what they are now, when they can change next, and what a change would do.
+  const DUES={min:10,max:60,wait:10};
+  function membersAt(dues){
+    // Above the usual $20 there's no guaranteed core of ten members, so high dues can empty a club.
+    const floor=dues<=20?10:Math.max(3,10-(dues-20)*.35);
+    return Math.max(0,Math.round(A.clamp(30+(rating()-4)*20-(dues-20)*.7,floor,60))+(venues?.memberBonus()||0)+(casino?.memberBonus()||0));
+  }
+  function duesInfo(){
+    const c=s.charter,next=Number.isFinite(c.duesDay)?c.duesDay+DUES.wait:0;
+    return {...DUES,dues:c.dues,members:c.members,next,open:s.day>=next};
+  }
+  function setDues(value){
+    const c=s.charter,info=duesInfo(),dues=A.clamp(Math.round(value),DUES.min,DUES.max);
+    if(c.mode!=='private')return {error:'Only private clubs collect member dues.'};
+    if(!info.open)return {error:'You can change dues again on day '+info.next+'.'};
+    if(!Number.isFinite(dues)||dues===c.dues)return {error:'Dues are already '+money(c.dues)+'.'};
+    const was=c.dues;c.dues=dues;c.duesDay=s.day;feedback.pricesChanged();
+    note('Club committee','Member dues '+(dues>was?'went up':'came down')+' from '+money(was)+' to '+money(dues)+' a day, starting tomorrow morning.');
+    touch();save();return {ok:true,was,dues,next:s.day+DUES.wait};
+  }
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
-    const target=Math.round(A.clamp(30+(rating()-4)*20-(c.dues-20)*.7,10,60))+(venues?.memberBonus()||0)+(casino?.memberBonus()||0);
+    const target=membersAt(c.dues);
     c.members=c.members?Math.round(c.members*.8+target*.2):30;
     c.paidDay=s.day;earn(c.members*c.dues,'dues');
   }
@@ -1604,5 +1624,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    venues,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    venues,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();
