@@ -429,7 +429,7 @@
       const shift=(hash(index,9,seed)-.5)*4;
       const place=(e,n)=>{
         if(animal==='duck'){
-          const pond=landscape.ponds[0],t=seconds-elapsed+e;
+          const pond=own?.wild.pond||landscape.ponds[0],t=seconds-elapsed+e;
           return {x:pond[0]+Math.sin(t*.23+n)*pond[2]*.35,y:pond[1]+Math.cos(t*.23+n)*pond[3]*.35,moving:true,dist:t*.4};
         }
         if(airborne){
@@ -817,10 +817,12 @@
     ['sigpuffin','Carved puffin',0,'scenery','Your prize from Abandon Dunes, for shooting 78 or better. Carved from a log that washed up.'],
     ['sigbuoy','Old bell buoy',0,'scenery','Your prize from Abandon Dunes, for hitting the 6th green from the tee. The bell still works.'],
     ['sigdog','Chainsaw-carved dog',0,'scenery','Your prize from Black Mutt Ranch, for shooting 75 or better. Somebody did all that with a chainsaw.'],
-    ['sigwagon','Old hay wagon',0,'scenery','Your prize from Black Mutt Ranch, for hitting the 13th green from the tee. It isn’t going anywhere.']
+    ['sigwagon','Old hay wagon',0,'scenery','Your prize from Black Mutt Ranch, for hitting the 13th green from the tee. It isn’t going anywhere.'],
+    ['sigacorn','Golf ball acorn',0,'scenery','Your prize from Moraga Country Club, for shooting 78 or better. A squirrel has already tried to bury it.'],
+    ['sigbench','Old oak bench',0,'scenery','Your prize from Moraga Country Club, for hitting the 7th green from the tee. Sit down. You earned it.']
   ];
   for(const [id,name,cost,tab,hint] of additions)tools[id]={name,cost,tab,hint,prop:tab==='scenery'||['birch','rock','reeds','hawthorn','bush','cypress','palm','cactus','creosote','gorse','marram'].includes(id)};
-  for(const id of ['sigstone','sigboat','sigpuffin','sigbuoy','sigdog','sigwagon'])tools[id].prize=true;
+  for(const id of ['sigstone','sigboat','sigpuffin','sigbuoy','sigdog','sigwagon','sigacorn','sigbench'])tools[id].prize=true;
   // Landmarks and club facilities add whole points to the course rating (course-score.js, attractions()).
   // A landmark has to stand near a hole; a facility counts wherever it's built.
   const ratingPoints={duckling:1,windmill:1,gumball:1,flamingo:1,waterfall:1,beacon:2,piggy:2,saucer:2,bar:2,drivingRange:2,ballroom:3,spa:3,lodge:4,par3:1,grandstand:1,helipad:1};

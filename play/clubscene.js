@@ -128,7 +128,7 @@
     };
     win('y', 1.1, 2.4); win('x', 4.0, 5.3); win('y', 6.6, 7.3);
     // framed course map, which gives up its spot once there are plaques from the signature courses to hang
-    if (!o.plaque && !o.plaque2 && !o.plaque3) {
+    if (!o.plaque && !o.plaque2 && !o.plaque3 && !o.plaque4) {
       onY(c, .02, 3.6, 5.6, 16, 31, '#8a5a36'); onY(c, .02, 3.72, 5.48, 17.3, 29.7, '#f3e6c4');
       poly(c, [P(3.9, .02, 20), P(4.6, .02, 25), P(5.2, .02, 22), P(5.3, .02, 27), P(4.5, .02, 28.5), P(3.9, .02, 24)], '#6fb05a');
       onY(c, .02, 4.4, 4.8, 19, 21.5, '#5aa8c8');
@@ -170,6 +170,12 @@
       onY(c, .03, 2.52, 3.42, 14.5, 26, '#5a3a22'); onY(c, .035, 2.59, 3.35, 15.4, 25.1, '#f4ecd2'); onY(c, .04, 2.65, 3.29, 18.6, 24.4, '#a9d3df');
       const v = (x, z) => P(x, .045, z); poly(c, [v(2.72, 19.8), v(2.97, 23.8), v(3.24, 19.8)], '#6f7f95'); poly(c, [v(2.87, 22.3), v(2.97, 23.8), v(3.08, 22.3)], '#fbfbf6');
       onY(c, .05, 2.65, 3.29, 18.6, 19.9, '#4f8a55'); onY(c, .05, 2.75, 3.2, 16.4, 17.1, '#8f6238');
+    }
+    // Moraga Country Club's goes on the end of the row.
+    if (o.plaque4) {
+      onY(c, .03, 5.9, 6.8, 14.5, 26, '#2f4a33'); onY(c, .035, 5.97, 6.73, 15.4, 25.1, '#f4f2ea'); onY(c, .04, 6.03, 6.67, 18.6, 24.4, '#b7d8e4');
+      const v = (x, z) => P(x, .045, z); poly(c, [v(6.03, 18.6), v(6.03, 20), v(6.25, 20.9), v(6.45, 20.4), v(6.67, 20.8), v(6.67, 18.6)], '#d0ac50');
+      onY(c, .05, 6.32, 6.38, 20, 21.8, '#5a3a22'); onY(c, .055, 6.17, 6.53, 21.4, 23, '#3d6b3a'); onY(c, .055, 6.24, 6.46, 22.6, 23.7, '#4a7d43'); onY(c, .05, 6.13, 6.57, 16.4, 17.1, '#4a6b4a');
     }
     // Roof trim along the top of both walls.
     const RZ = WALL, RH = 5;
@@ -291,7 +297,7 @@
 
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d');
-    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy, plaque: !!opts.plaque, plaque2: !!opts.plaque2, plaque3: !!opts.plaque3 };
+    const o = { plant: opts.plant || 'oak', atm: !!opts.atm, links: !!opts.links, shop: !!opts.shop, grill: !!opts.grill, policy: !!opts.policy, plaque: !!opts.plaque, plaque2: !!opts.plaque2, plaque3: !!opts.plaque3, plaque4: !!opts.plaque4 };
     const guests = makeGuests(4), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let last = performance.now(), raf = 0, cssW = 0, dpr = 1, s = 1;

@@ -71,21 +71,26 @@
       top:Math.floor(Math.min(...points.map(p=>p.y))),bottom:Math.ceil(Math.max(...points.map(p=>p.y)))};
 
   }
+  // The same for a signature course, counting how far its hills stand up and leaving out land that isn't there.
+  function landBounds(b){
+    const p=projectedBounds(b);if(!A.own())return p;
+    let left=1e9,right=-1e9,top=1e9,bottom=-1e9;
+    for(let j=b.minY;j<b.maxY;j++)for(let i=b.minX;i<b.maxX;i++)if(A.valid(i,j))for(const [x,y] of [[i,j],[i+1,j],[i,j+1],[i+1,j+1]]){const q=proj(x,y),z=A.elevation(G.s,x,y);left=Math.min(left,q.x);right=Math.max(right,q.x);top=Math.min(top,q.y-Math.max(0,z));bottom=Math.max(bottom,q.y)}
+    return {left:Math.floor(left),right:Math.ceil(right),top:Math.floor(top),bottom:Math.ceil(bottom)};
+  }
   function surveyOutline(parcel,contains){
-    const east=[],west=[];
-    for(let y=parcel.minY;y<parcel.maxY;y++){
-      let left=parcel.minX,right=parcel.maxX;
-      while(left<right&&!contains(left,y,parcel))left++;
-      while(right>left&&!contains(right-1,y,parcel))right--;
-      if(right===left)continue;
-      east.push([right,y],[right,y+1]);
-      west.push([left,y],[left,y+1]);
+    // Every edge between land and not land, so a property that bends around a gap is drawn right.
+    const {minX,maxX,minY,maxY}=parcel,on=(x,y)=>x>=minX&&x<maxX&&y>=minY&&y<maxY&&!!contains(x,y,parcel),next=new Map(),add=(a,b,x,y)=>{const k=a+','+b;if(!next.has(k))next.set(k,[]);next.get(k).push([x,y])};
+    for(let y=minY;y<maxY;y++)for(let x=minX;x<maxX;x++){
+      if(!on(x,y))continue;
+      if(!on(x,y-1))add(x,y,x+1,y);if(!on(x+1,y))add(x+1,y,x+1,y+1);if(!on(x,y+1))add(x+1,y+1,x,y+1);if(!on(x-1,y))add(x,y+1,x,y);
     }
     const outline=new Path2D();
-    outline.moveTo(...west[0]);
-    for(const p of east)outline.lineTo(...p);
-    for(const p of west.reverse())outline.lineTo(...p);
-    outline.closePath();
+    while(next.size){
+      const start=next.keys().next().value;let key=start,[x,y]=start.split(',').map(Number);outline.moveTo(x,y);
+      do{const out=next.get(key);[x,y]=out.pop();if(!out.length)next.delete(key);outline.lineTo(x,y);key=x+','+y}while(key!==start&&next.has(key));
+      outline.closePath();
+    }
     return outline;
   }
   function cliffs(c,b){
@@ -106,6 +111,13 @@
           c.fillStyle=face[1];c.fillRect(x,y+2,1,d-5);
           c.fillStyle=face[2];c.fillRect(x,y+4,1,Math.max(1,d-9));
           c.fillStyle=face[3];if(r>.7)c.fillRect(x,y+5+Math.floor(r*4),1,2);
+          // Where a hill meets the property line the bank is tall, so it gets layers, roots and stones.
+          if(d>40)for(let k=1;k*17<d-20;k++){
+            const wob=Math.round(Math.sin(x*.07+k*2.1)*2.2+Math.sin(x*.023+k)*2.6),q=y+d-k*17+wob,n=A.hash(x>>1,k,14);if(q<y+10)continue;
+            if(A.hash(x>>4,k,15)>.22){c.fillStyle=face[1];c.fillRect(x,q,1,n>.5?3:2);c.fillStyle=face[3];c.fillRect(x,q-1,1,1)}
+            if(n>.955){c.fillStyle='#8f8a7c';c.fillRect(x,q+7,2,2);c.fillStyle='#b9b3a2';c.fillRect(x,q+6,2,1)}
+          }
+          if(d>40){c.fillStyle=face[0];const root=A.hash(x>>1,3,16);if(root>.8)c.fillRect(x,y,1,6+Math.floor(root*9))}
           c.fillStyle=face[0];c.fillRect(x,y,1,2+Math.floor(r*3));
           c.fillStyle=r>.58?'#71994f':'#85ad57';c.fillRect(x,y,1,1+(r>.86?2:0));
         }
@@ -132,7 +144,7 @@
   }
   // The mountains behind a signature course (signature.js), painted once in course pixels: broad rounded shoulders with
   // cloud sitting on the tops, dark forest on the lower slopes and the town along the foot. They stand off the west side.
-  const TALL=new Set(['ponderosa','pine','birch']);
+  const TALL=new Set(['ponderosa','pine','birch','oak','home']);
   let hills=null,peaks=null;
   function mountainRange(){
     if(hills)return hills;
@@ -198,7 +210,7 @@
   class TerrainLayer {
     constructor(){this.reset()}
     reset(){
-      this.area=A.bounds;const p=projectedBounds(this.area);
+      this.area=A.bounds;const p=projectedBounds(this.area),tall=landBounds(this.area);p.top=Math.min(p.top,tall.top);
       this.meadow=new Uint8Array(this.area.width*this.area.height);
       for(let j=this.area.minY;j<this.area.maxY;j++)for(let i=this.area.minX;i<this.area.maxX;i++){
         if(A.openMeadow(i,j))this.meadow[this.index(i,j)]=idx.rough;
@@ -823,6 +835,7 @@
         if(['oak','pine','ponderosa','birch','bush','hawthorn','cypress','palm','cactus','creosote','gorse','marram'].includes(p.kind)){
           c.fillStyle={pine:'#739567',cypress:'#5f8a66',palm:'#6f9a58',gorse:'#b9a843',marram:'#c2b77c',creosote:'#9aa063',cactus:'#6f9d5e'}[p.kind]||'#88a475';c.fillRect(x-1,y-1,3,3);
           c.fillStyle='#9fb384';c.fillRect(x-2,y-1,2,2);
+        }else if(p.kind==='home'){c.fillStyle='#7d6552';c.fillRect(x-3,y-2,6,4);c.fillStyle='#a58467';c.fillRect(x-3,y-2,6,2)
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }
       this.planOutline=surveyOutline(b,A.valid);
@@ -1014,7 +1027,7 @@
       return A.clamp(fit/this.baseScale(),.12,.95);
     }
     fit(){
-      const b=projectedBounds(A.bounds),center=inv((b.left+b.right)*.5,(b.top+b.bottom)*.5-11);
+      const b=landBounds(A.bounds),center=inv((b.left+b.right)*.5,(b.top+b.bottom)*.5-11);
       this.overview=false;this.hover=null;this.focusOn(center,this.minimumZoom());this.draw(performance.now());
     }
     frameHole(ball,pin,...more){
@@ -1381,12 +1394,12 @@
         this.flight=null;this.approach=null;
       }
       items.sort((a,b)=>a.depth-b.depth);
-      // On a signature course, pines standing in front of the player, the ball or the flag fade so you can see past them.
+      // On a signature course, trees, houses and the clubhouse standing in front of the player, the ball or the flag fade so you can see past them.
       const clear=A.own()&&r&&s.holes[r.hole]?[ground(r.ball.x,r.ball.y),ground(s.holes[r.hole].pin.x,s.holes[r.hole].pin.y)]:null;
       for(const item of items){
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
         let veil=this.site?.veil?.(item,depth)??1;
-        if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(veil<1)c.globalAlpha=veil;
+        if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(clear&&item.kind==='clubhouse'&&Math.abs(p.x-clear[0].x)<52&&p.y>clear[0].y&&p.y-clear[0].y<62)veil=.38;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
         else if(item.kind==='site')item.paint(c,p);

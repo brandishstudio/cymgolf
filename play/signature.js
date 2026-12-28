@@ -110,12 +110,45 @@ window.FairSignature = (() => {
         { id: 'target', text: 'Shoot 75 or better', prize: 'sigdog', prizeName: 'Chainsaw-carved dog', where: 'Place it from your Grounds kit.' },
         { id: 'shot', text: 'Hit the 13th green from the tee', prize: 'sigwagon', prizeName: 'Old hay wagon', where: 'Place it from your Grounds kit.' }],
       mounds: [[-31.4, 66.6, 3, 3, 0, 5]],
+    },
+    moraga: {
+      id: 'moraga', name: 'Moraga Country Club', place: 'The East Bay hills', terrain: 'countryside', seed: 9456, logo: { seed: 14, art: 'oakleaf' }, heights: 'the US Geological Survey',
+      blurb: 'Eighteen holes that start by the creek and climb into golden hills full of oaks. It’s short, it’s steep and several people’s kitchens are in play.',
+      parcel: { minX: -86, minY: -40, maxX: 25, maxY: 38, width: 111, height: 78 }, dry: true, hills: true, flow: true,
+      edge: [[-87.3, -39.7], [-73.1, -39.7], [-63.9, -31.1], [-54.0, -26.2], [-49.0, -21.2], [-39.2, -15.0], [-29.3, -12.6], [-15.7, -15.7], [-12.0, -21.8], [-8.3, -20.5], [4.1, -11.5], [17.8, -1.9], [18.6, 2.9], [15.8, 8.4], [22.6, 17.1], [24.5, 30.7], [20.8, 37.1], [7.8, 37.1], [-6.4, 27.6], [-8.9, 19.5], [-15.7, 13.4], [-24.3, 9.0], [-36.1, 2.3], [-45.3, -2.1], [-58.9, -7.6], [-71.9, -15.0], [-86.1, -26.8]],
+      ground: { base: 151.5, rise: 1.4, steep: 4.6, dunes: 1.6, lift: 0 }, lip: 0, heather: 0, wind: { to: .35, lo: 3, hi: 8 }, wild: { x: -20, y: -10, sky: [-30, 5], pond: [10.6, -3.6, 3.4, 2.4] }, yards: 5838, extras: [[3.2, 11.6, 'courts'], [-1.2, 8.8, 'pool']],
+      par: [4, 4, 4, 4, 3, 4, 3, 4, 5, 3, 4, 4, 5, 5, 3, 4, 3, 5], target: 78, shotHole: 7,
+      names: ['Match point', 'Up the drive', 'Down the street', 'Kitchen window', 'Off the deck', 'Cul-de-sac', 'Duck, duck', 'Dead end', 'Farmers market',
+        'Creekside', 'Take the stairs', 'Fire road', 'The far corner', 'Coming back', 'Drop box', 'School’s out', 'Acorn', 'Two ponds'],
+      notes: ['The tennis players can see you. Creek’s on the right, so favor the left and let it bend back.',
+        'It’s all uphill from here, and that isn’t a figure of speech. Take an extra club.',
+        'Downhill with oaks on both sides. The green’s off to the left at the bottom.',
+        'Goes right at the corner. Sand’s waiting on the left, and so is somebody’s barbecue.',
+        'Short and straight down. Big green, small swing.',
+        'Bends left around the sand. Try not to cut the corner through a living room.',
+        'Pond down the whole left side. The ducks have seen worse.',
+        'Short but tight. The creek’s on the left, and then it goes around the back of the green too.',
+        'Over the pond, past the other pond, then right and up to the green. Three good ones.',
+        'Over the creek. There’s nothing in front but water, so don’t be short.',
+        'Under 300 on the card and all of it’s uphill. It plays like the number’s lying.',
+        'Still climbing. Turns right near the top, and the view’s worth it.',
+        'Turns right and heads for the corner of the property. There’s a dry creek across it on the way.',
+        'Same hill, other direction. It leans left all the way home.',
+        'Straight down to a little green. Take one less club than you think.',
+        'Downhill and then left at the bottom. That’s the high school on the other side of the fence.',
+        'Way downhill, sand all around it. Watch it hang there.',
+        'Off the hill, between two ponds and over the creek. They saved the good one.'],
+      goals: [
+        { id: 'finish', text: 'Finish all 18', prize: 'plaque4', prizeName: 'Moraga Country Club plaque', where: 'It’s on your clubhouse wall.' },
+        { id: 'target', text: 'Shoot 78 or better', prize: 'sigacorn', prizeName: 'Golf ball acorn', where: 'Place it from your Grounds kit.' },
+        { id: 'shot', text: 'Hit the 7th green from the tee', prize: 'sigbench', prizeName: 'Old oak bench', where: 'Place it from your Grounds kit.' }],
+      mounds: [],
     }
   };
   const ready = cid => LAND[cid] && (COURSES[cid].data = LAND[cid]);
   // Fetches a course's land for the list, with the same version tag as this file.
   const load = cid => ready(cid) ? Promise.resolve() : new Promise((ok, no) => { const t = document.createElement('script'), v = FROM.match(/\?.*$/)?.[0] || ''; t.src = new URL('signature/' + cid + '.js' + v, FROM || location.href).href; t.onload = () => ready(cid) ? ok() : no(); t.onerror = no; document.head.append(t) });
-  const CLASS = { fairway: 1, green: 2, bunker: 3, heath: 4, scrub: 5, wood: 6, beach: 7, path: 8, pond: 9, meadow: 10, open: 11, forest: 0 }, S = 16;
+  const CLASS = { fairway: 1, green: 2, bunker: 3, heath: 4, scrub: 5, wood: 6, beach: 7, path: 8, pond: 9, meadow: 10, open: 11, homes: 12, forest: 0 }, S = 16;
   const lerp = (a, b, t) => a + (b - a) * t, step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) };
   const noise = (x, y, seed) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(A.hash(i, j, seed), A.hash(i + 1, j, seed), a), lerp(A.hash(i, j + 1, seed), A.hash(i + 1, j + 1, seed), a), b) };
 
@@ -143,7 +176,7 @@ window.FairSignature = (() => {
         for (let i = 0; i + 1 < xs.length; i += 2) for (let q = Math.max(0, Math.ceil(xs[i] - .5)); q < Math.min(W, xs[i + 1] - .5); q++) cells[r * W + q] = v;
       }
     };
-    for (const k of ['meadow', 'open', 'forest', 'heath', 'scrub', 'wood', 'beach', 'fairway', 'bunker', 'green', 'pond']) for (const p of D[k] || []) fill(p, CLASS[k]);
+    for (const k of ['meadow', 'homes', 'open', 'forest', 'heath', 'scrub', 'wood', 'beach', 'fairway', 'bunker', 'green', 'pond']) for (const p of D[k] || []) fill(p, CLASS[k]);
     // Gravel paths through the dunes. Fairways, greens and sand keep their own ground where one crosses.
     for (const l of D.path || []) {
       let x = l[0] / 50, y = l[1] / 50;
@@ -191,6 +224,13 @@ window.FairSignature = (() => {
       const lip = c.lip ?? .17; if (lip) if (at(x + lip, y) === 3 || at(x - lip, y) === 3 || at(x, y + lip) === 3 || at(x, y - lip) === 3) return 'fescue';
       if (k === 1) return 'fairway';
       // Woods and meadow. The floor of the woods is pine straw and thin grass, and the meadow is mostly long grass.
+      // Hill country: green where it's watered, tall gold grass everywhere else, and lawns around the houses.
+      if (c.hills) {
+        const dx = x - 7.9, dy = y - 6.1; if (dx * dx / 8.4 + dy * dy / 3.4 < 1) return 'path';
+        const d = play(x, y); if (d < .3) return 'fringe'; if (k === 8) return 'path';
+        const n = noise(x / 3.1, y / 3.1, c.seed + 5) * .7 + noise(x / 1.1, y / 1.1, c.seed + 6) * .3;
+        return k === 11 || k === 12 || d < 1.3 ? 'rough' : k === 6 ? n > .5 ? 'fescue' : 'rough' : n < .2 ? 'rough' : 'fescue';
+      }
       if (c.forest) {
         const dx = x - 7.9, dy = y - 6.1; if (dx * dx / 8.4 + dy * dy / 3.4 < 1) return 'path';
         const n = noise(x / 3.1, y / 3.1, c.seed + 5) * .7 + noise(x / 1.1, y / 1.1, c.seed + 6) * .3, d = play(x, y);
@@ -234,15 +274,36 @@ window.FairSignature = (() => {
       for (const l of D.lines) { const [px, py] = l[l.length - 1], m = rawHeight(px, py) + .8; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = 1 - step(1.7, 4, Math.hypot(x0 + i - px, y0 + j - py)); if (k > 0) z[j * w + i] = lerp(z[j * w + i], m, k * .85) } }
       for (let n = 0; n < 12; n++) for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const q = j * w + i, lo = Math.min(z[q - 1], z[q + 1], z[q - w], z[q + w]), hi = Math.max(z[q - 1], z[q + 1], z[q - w], z[q + w]); z[q] = Math.max(hi - g.steep, Math.min(lo + g.steep, z[q])) }
       // A pond is flat, at the lowest height of its own ground.
-      if (D.pond) { let low = 99; const wet = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + i, y = y0 + j; if ([[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].some(([a, b]) => at(x + a, y + b) === 9)) { wet.push(j * w + i); low = Math.min(low, z[j * w + i]) } } for (const q of wet) z[q] = low }
+      if (D.pond) { let low = 99; const wet = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + i, y = y0 + j; if ([[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].some(([a, b]) => at(x + a, y + b) === 9)) { wet.push(j * w + i); low = Math.min(low, z[j * w + i]) } } if (!c.flow) for (const q of wet) z[q] = low;
+        // On a hill, each pond gets its own level and a creek follows the ground down.
+        else { const on = new Set(wet), was = z.slice(); while (on.size) { const [first] = on, body = [first]; on.delete(first); for (let n = 0; n < body.length; n++) for (const q of [body[n] - 1, body[n] + 1, body[n] - w, body[n] + w]) if (on.delete(q)) body.push(q); const lo = Math.min(...body.map(q => was[q])), hi = Math.max(...body.map(q => was[q])); for (const q of body) { let m = lo; if (body.length > 60 || hi - lo > 9) { m = was[q]; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) m = Math.min(m, was[q + b * w + a]) } z[q] = m } } } }
       heights = {}; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) heights[(x0 + i) + ',' + (y0 + j)] = Math.round(z[j * w + i] * 100) / 100;
       return { ...heights };
     }
     function scenery(add) {
+      for (const [x, y, kind] of c.extras || []) add(x, y, kind, 1, 0);
       for (let j = P.minY; j < P.maxY; j++) for (let i = P.minX; i < P.maxX; i++) {
         const x = i + .2 + A.hash(i, j, c.seed + 1) * .6, y = j + .2 + A.hash(i, j, c.seed + 2) * .6, k = at(x, y), d = play(x, y), r = A.hash(i, j, c.seed + 3), v = i * 7 + j * 3 + 900;
         if (!A.valid(x, y) || out(x, y) > -.3 || k === 7 || k === 9 || k === 3 || k === 8 || d < .75 || Math.hypot(x - 7.6, y - 5.65) < 4 || material(x, y) === 'bunker') continue;
+        if ((c.extras || []).some(e => Math.hypot(e[0] - x, e[1] - y) < 3.2)) continue;
         if (c.data.lines.some(l => Math.hypot(l[0][0] - x, l[0][1] - y) < 1.6)) continue;
+        if (c.hills) {
+          let front = false; for (let q = .6; q < 3.4; q += .55) { const u = at(x - q, y - q); if (u === 1 || u === 2) front = true }
+          const wet = at(x + 1.2, y) === 9 || at(x - 1.2, y) === 9 || at(x, y + 1.2) === 9 || at(x, y - 1.2) === 9, big = .8 + A.hash(i, j, c.seed + 9) * .38;
+          if (wet && r < .3) { add(x, y, 'reeds', .85, v); continue }
+          // One house every few tiles wherever there's a neighborhood, lined up a little, and never in the way of a shot.
+          if (k === 12) {
+            const row = Math.floor(j / 2.4), hx = i + .5, hy = j + .5, plot = Math.floor(row * 2.4 + .001) === j - 1 && ((i + row) % 2 + 2) % 2 === 0;
+            if (plot && !front && play(hx, hy) > 1.7 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(([a, b]) => at(hx + a, hy + b) === 12) && !c.data.lines.some(l => Math.hypot(l[0][0] - hx, l[0][1] - hy) < 2.4)) add(hx, hy, 'home', 1, v);
+            else if (r < .07) add(x, y, front ? 'bush' : 'oak', big * .8, v);
+            continue;
+          }
+          if (front) { if (r < .07) add(x, y, 'bush', .9, v); else if (r > .97) add(x, y, 'rock', .8, v) }
+          else if (k === 6) { if (r < .55 && d > 1.3) add(x, y, 'oak', big * 1.1, v); else if (r > .93) add(x, y, 'bush', .9, v) }
+          else if (k === 11) { if (d > 1.5 && r < .055) add(x, y, 'oak', big, v); else if (r > .985) add(x, y, 'flowers', .9, v) }
+          else if (d > 1.4) { const grove = noise(i / 6, j / 6, c.seed + 4); if (r < (grove > .56 ? .26 : .035)) add(x, y, 'oak', big * 1.05, v); else if (r > .975) add(x, y, r > .988 ? 'rock' : 'bush', .85, v) }
+          continue;
+        }
         if (c.forest) {
           // Pines everywhere the course and the meadow aren't, with aspens along the wet edges.
           if (k === 9) continue;
@@ -339,7 +400,7 @@ window.FairSignature = (() => {
   }
   function cardHtml(c) {
     const R = record(c.id);
-    return '<div class="sg-card"><canvas class="sg-map" width="440" height="622" data-sig-map="' + c.id + '" role="img" aria-label="' + safe(c.name) + ' from above"></canvas><div class="sg-copy"><p class="sg-place">' + c.place + '</p><p>' + c.blurb + '</p><dl class="sg-facts"><div><dt>Holes</dt><dd>' + c.par.length + '</dd></div><div><dt>Par</dt><dd>' + parOf(c) + '</dd></div><div><dt>Yards</dt><dd>' + c.yards.toLocaleString('en-US') + '</dd></div><div><dt>Your best</dt><dd>' + (R.best ?? '–') + '</dd></div></dl>' + goalsHtml(c) + '</div></div>';
+    return '<div class="sg-card"><canvas class="sg-map' + (c.parcel.width > c.parcel.height ? ' wide" width="440" height="340"' : '" width="440" height="622"') + ' data-sig-map="' + c.id + '" role="img" aria-label="' + safe(c.name) + ' from above"></canvas><div class="sg-copy"><p class="sg-place">' + c.place + '</p><p>' + c.blurb + '</p><dl class="sg-facts"><div><dt>Holes</dt><dd>' + c.par.length + '</dd></div><div><dt>Par</dt><dd>' + parOf(c) + '</dd></div><div><dt>Yards</dt><dd>' + c.yards.toLocaleString('en-US') + '</dd></div><div><dt>Your best</dt><dd>' + (R.best ?? '–') + '</dd></div></dl>' + goalsHtml(c) + '</div></div>';
   }
   const credit = (...cs) => '<p class="sg-credit">Course map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Ground heights from ' + [...new Set(cs.map(c => c.heights))].join(' and ') + '.</p>';
   function paint(root = document) {
@@ -352,6 +413,7 @@ window.FairSignature = (() => {
   function prizeArt(canvas, kind) {
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (kind === 'plaque') { plaque(ctx, 18, 8, 60, 46); return }
+    if (kind === 'plaque4') { plaque4(ctx, 18, 8, 60, 46); return }
     if (kind === 'plaque3') { plaque3(ctx, 18, 8, 60, 46); return }
     if (kind === 'plaque2') { plaque2(ctx, 18, 8, 60, 46); return }
     window.FairArt?.draw(ctx, kind, 48, 54, 2, 0, 0);
@@ -361,6 +423,14 @@ window.FairSignature = (() => {
     r(0, 0, 1, 1, '#7a4c2b'); r(.05, .06, .9, .88, '#a06a3d'); r(.1, .12, .8, .76, '#f4ecd2'); r(.14, .17, .72, .3, '#a8cbd6');
     ctx.fillStyle = '#6d7f96'; ctx.beginPath(); ctx.moveTo(x + .14 * w, y + .47 * h); ctx.lineTo(x + .34 * w, y + .22 * h); ctx.lineTo(x + .5 * w, y + .38 * h); ctx.lineTo(x + .64 * w, y + .28 * h); ctx.lineTo(x + .86 * w, y + .47 * h); ctx.fill();
     r(.14, .46, .72, .12, '#7fa65f'); r(.14, .56, .72, .09, '#4f93a6'); r(.25, .72, .5, .06, '#8a6844'); r(.34, .81, .32, .03, '#b9ae96');
+  }
+  // Moraga Country Club: one big oak on a gold hill.
+  function plaque4(ctx, x, y, w, h) {
+    const r = (a, b, c, d, f) => { ctx.fillStyle = f; ctx.fillRect(x + a * w, y + b * h, c * w, d * h) }, o = (a, b, c, d, f) => { ctx.fillStyle = f; ctx.beginPath(); ctx.ellipse(x + a * w, y + b * h, c * w, d * h, 0, 0, 7); ctx.fill() };
+    r(0, 0, 1, 1, '#2f4a33'); r(.05, .06, .9, .88, '#4a6b4a'); r(.1, .12, .8, .76, '#f4f2ea'); r(.14, .17, .72, .48, '#b7d8e4');
+    ctx.save(); ctx.beginPath(); ctx.rect(x + .14 * w, y + .17 * h, .72 * w, .48 * h); ctx.clip(); o(.3, .72, .34, .22, '#d9b95e'); o(.72, .76, .36, .3, '#c9a64c'); ctx.restore();
+    r(.5, .42, .035, .12, '#5a3a22'); o(.45, .37, .1, .1, '#3d6b3a'); o(.58, .37, .1, .1, '#315a31'); o(.515, .31, .11, .11, '#4a7d43');
+    r(.25, .72, .5, .06, '#4a6b4a'); r(.34, .81, .32, .03, '#a89f8c');
   }
   // Black Mutt Ranch: a snowy peak over the pines.
   function plaque3(ctx, x, y, w, h) {

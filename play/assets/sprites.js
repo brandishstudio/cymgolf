@@ -5,7 +5,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {ponderosa:15,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -1041,11 +1041,36 @@
     for(const [x,y] of [[-14,-3],[1,1],[15,-5]]){p.oval(x,y,5,5,'#4a2f1c');p.oval(x,y,3,3,'#a9744a');p.line(x-3,y,x+3,y,'#4a2f1c');p.line(x,y-3,x,y+3,'#4a2f1c');p.dot(x,y,'#f6d27a')}
     p.line(-20,-8,-25,-4,'#7a4d2b');p.line(-20,-7,-25,-3,'#5a3820');
   }
-  const painters={ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  // The houses along Moraga's fairways. Walls in five quiet colors, and half of them face the other way.
+  function home(p,v){
+    const [wall,shade,trim]=[['#d9c7a4','#b8a27c','#f4ecd9'],['#c9b79c','#a5927a','#efe6d2'],['#b9bda6','#969b84','#eef0e2'],['#d3b492','#b08e6c','#f3e4cf'],['#c2c6c4','#9da3a3','#f1f3f2']][v%5],roof=[['#8a5f47','#6f4a37'],['#77736d','#5c5954'],['#9a6a4a','#7c5239']][(v>>1)%3],m=v&1?-1:1,q=l=>l.map(([x,y])=>[x*m,y]);
+    shadow(p,3,-3,17,6);
+    p.poly(q([[-14,-7],[0,0],[0,-8],[-14,-15]]),m>0?wall:shade);p.poly(q([[0,0],[14,-7],[14,-15],[7,-19],[0,-8]]),m>0?shade:wall);
+    p.poly(q([[-15,-15],[1,-7],[8,-19],[-7,-26]]),roof[0]);p.line(-15*m,-15,1*m,-7,roof[1]);p.line(8*m,-19,-7*m,-26,'#b08a70');for(let i=1;i<4;i++)p.line((-15+i*2)*m,-15-i*2.8,(1+i*1.8)*m,-7-i*3,roof[1]);
+    p.line(1*m,-8,8*m,-19,trim);p.line(8*m,-19,15*m,-15,trim);
+    p.poly(q([[-11,-7],[-7,-5],[-7,-9],[-11,-11]]),'#3f6170');p.line(-11*m,-11,-7*m,-9,trim);p.poly(q([[-5,-3],[-2,-2],[-2,-7],[-5,-8]]),'#6b3f2a');
+    p.poly(q([[4,-5],[10,-8],[10,-12],[4,-9]]),'#4b7080');p.line(7*m,-6,7*m,-10,trim);p.dot(5*m,-8,'#a8cbd6');
+    p.oval(-12*m,-3,3,2,'#4f7a3f');p.oval(12*m,-4,3,2,'#5b8a48');
+  }
+  // Prizes from Moraga Country Club: an acorn with a golf ball for a nut, and a bench made from a fallen oak.
+  function sigacorn(p){
+    shadow(p,3,1,11,4);p.oval(0,-1,10,3,'#6d8a48');p.oval(-1,-2,8,2,'#83a058');
+    p.oval(0,-12,9,10,'#c9d0d0');p.oval(-1,-13,8,9,'#ffffff');for(const [x,y] of [[-5,-11],[-1,-9],[3,-11],[-3,-7],[1,-6],[5,-8],[-5,-15],[4,-14],[0,-13]])p.dot(x,y,'#b9c4c4');
+    p.poly([[-10,-16],[-8,-23],[-3,-27],[3,-27],[8,-23],[10,-16],[0,-13]],'#6b4527');p.poly([[-10,-16],[-8,-23],[-3,-27],[0,-27],[-2,-14]],'#8a5f38');for(const [x,y] of [[-6,-20],[-2,-23],[2,-20],[6,-22],[-3,-17],[4,-17],[7,-18],[0,-25]]){p.line(x-1,y,x+1,y,'#4e301a');p.dot(x,y-1,'#b08050')}
+    p.poly([[-1,-27],[1,-27],[3,-32],[1,-33]],'#4e301a');p.poly([[2,-30],[9,-35],[14,-33],[12,-29],[6,-28]],'#4a7d43');p.line(3,-30,11,-32,'#8fb56f');
+  }
+  function sigbench(p){
+    shadow(p,3,1,17,4);
+    p.poly([[-14,-5],[-11,-4],[-11,1],[-14,0]],'#5a3a22');p.poly([[9,-14],[12,-13],[12,-8],[9,-9]],'#4a2f1c');p.poly([[-4,-1],[-1,0],[-1,4],[-4,3]],'#5a3a22');p.poly([[13,-9],[16,-8],[16,-4],[13,-5]],'#4a2f1c');
+    p.poly([[-16,-8],[-13,-25],[9,-34],[13,-31],[11,-17],[-12,-6]],'#8a5a34');p.poly([[-15,-10],[-13,-24],[9,-33],[10,-29],[-10,-20]],'#b07a48');p.line(-12,-14,11,-23,'#6b4527');p.line(-12,-18,11,-27,'#6b4527');p.oval(-3,-19,2,2,'#5a3a22');p.dot(-3,-19,'#8a5a34');
+    p.poly([[-16,-7],[11,-17],[17,-12],[-3,0]],'#cf9a5f');p.poly([[-16,-7],[-3,0],[-3,3],[-16,-4]],'#8a5a34');p.poly([[-3,0],[17,-12],[17,-9],[-3,3]],'#6b4527');p.line(-11,-6,12,-15,'#e2b27a');p.line(-7,-3,14,-13,'#a5683a');
+    p.poly([[1,-8],[5,-11],[9,-10],[6,-7]],'#4a7d43');p.line(2,-8,7,-10,'#8fb56f');
+  }
+  const painters={home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={
-    ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
+    home:[44,40,21,31],sigacorn:[40,46,17,38],sigbench:[46,46,21,36],ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
@@ -1109,7 +1134,7 @@
     kind=aliases[kind]||kind;
     if(swatches.has(kind))return swatches.get(kind);
     const p=new Raster(48,38);
-    const items={sigdog:[.72,0],sigwagon:[.72,0],sigpuffin:[.68,0],sigbuoy:[.68,0],sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
+    const items={sigacorn:[.74,0],sigbench:[.74,0],sigdog:[.72,0],sigwagon:[.72,0],sigpuffin:[.68,0],sigbuoy:[.68,0],sigstone:[.8,0],sigboat:[.85,0],flamingo:[.78,0],saucer:[.90,0],gumball:[.67,0],beacon:[.58,0],piggy:[.77,0],waterfall:[.85,0],duckling:[.99,0],windmill:[.67,0],birch:[.65,0],reeds:[1,0],oak:[.69,0],pine:[.65,1],flowers:[.94,0],bench:[1,0],kiosk:[.76,0],restroom:[.91,0],sprinkler:[.88,0],tee:[.85,0],hole:[.82,0],flag:[.82,0],rock:[.92,0],clubhouse:[.35,0],bush:[.95,0],hawthorn:[.85,2],cypress:[.7,0],palm:[.52,0],cactus:[.9,0],creosote:[.95,0],gorse:[.9,1],marram:[1,0]};
     const obj=items[kind];
     const y=obj?24:18.6,rx=18.5,ry=8.7,cx=23.5;
     const project=(u,v,z=0)=>[cx+(u-v)*rx/2,y+(u+v)*ry/2-z];

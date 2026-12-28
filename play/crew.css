@@ -926,7 +926,8 @@ body.signature .crew-top,body.signature .crew-menu .cm-dests [data-go=course],bo
 .sg-result{display:flex;align-items:baseline;gap:12px}.sg-result b{font:400 46px/1 var(--pixel);color:#ffe88a}.sg-result span{font:400 20px/1.2 var(--pixel)}
 .sg-scores{overflow-x:auto;margin-top:10px}.sg-scores table+table{margin-top:6px}.sg-scores table{width:100%;table-layout:fixed;border-collapse:collapse;background:#fffdf6;color:#14201a}.sg-scores th,.sg-scores td{padding:5px 4px;border:1px solid #b9b49c;text-align:center;font-weight:400;font-size:16px;color:#14201a}.sg-scores th{text-align:left;padding-left:8px;width:15%}.sg-you td{font:400 19px/1 var(--pixel)}.sg-you .under{background:#cfe6b0}.sg-you .over{background:#f3e0b8}
 .dialog-body .sg-won{margin:12px 0 0;font:400 19px/1.2 var(--pixel);color:#ffe88a}
-@media(max-width:700px){.sg-card{grid-template-columns:1fr;gap:10px}.sg-map{width:140px;height:198px;margin:0 auto}.sg-facts div{padding:4px 6px}}
+.sg-map.wide{height:170px}
+@media(max-width:700px){.sg-card{grid-template-columns:1fr;gap:10px}.sg-map{width:140px;height:198px;margin:0 auto}.sg-map.wide{width:240px;height:185px}.sg-facts div{padding:4px 6px}}
 .sg-tee{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;min-height:46px;padding:0 26px;font:400 20px/1 var(--pixel)}
 body.in-round .sg-tee,body.plan-view .sg-tee{display:none}
 /* The list of signature courses: one wide card each, stacked on phones. */
@@ -940,6 +941,7 @@ body.in-round .sg-tee,body.plan-view .sg-tee{display:none}
 .sg-about .sg-pips{display:flex;gap:4px;margin-top:6px}.sg-pips canvas{width:48px;height:32px;background:var(--wc);box-shadow:var(--down);image-rendering:pixelated}.sg-pips canvas:not(.won){filter:grayscale(1) brightness(.45)}
 .sg-name{display:flex;align-items:center;gap:10px}.sg-name canvas{width:48px;height:48px;image-rendering:pixelated}
 @media(max-width:700px){.sg-lead{display:block}.sg-lead b{display:block;margin-top:4px}.sg-list{grid-template-columns:1fr;gap:8px}#dialog .sg-pick{display:grid;grid-template-columns:112px 1fr;gap:10px}.sg-thumb .sg-crest{left:4px;top:4px;width:40px;height:40px;image-rendering:auto}.sg-about{padding:0}.sg-about b{font-size:20px}}
-@media(min-width:760px){#dialog[data-win=signature]:has(.sg-list){width:min(800px,94vw);max-width:none}}
+@media(min-width:760px){#dialog[data-win=signature]:has(.sg-list){width:min(1000px,94vw);max-width:none}}
+@media(min-width:701px) and (max-width:1020px){.sg-list{grid-template-columns:1fr 1fr}#dialog .sg-pick{display:grid;grid-template-columns:120px 1fr;gap:10px}.sg-about{padding:0}.sg-thumb .sg-crest{width:44px;height:44px}}
 /* The property map on a phone during a round: nothing to aim at up there. */
 body.m-layout.plan-view .map-foot .tool-chip{display:none}

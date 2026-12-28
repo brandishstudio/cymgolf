@@ -205,6 +205,24 @@
     // The flag he brought back.
     for(let x=9;x<56;x++){set(x,40,'#fffbe6');set(x,41,'#b9ae96')}each(poly([[9,41],[9,53],[19,47]]),'#f5a12c');each(poly([[9,47],[9,53],[19,47]]),'#d9821a');
     for(let x=25;x<40;x++)set(x,x>28&&x<36?43:42,'#101114');each(oval(36.5,45.5,2.3,3),'#e58f8a');set(36,45,'#c96f6c');
+  },
+  // One oak leaf, and an acorn that turned out to be a golf ball.
+  oakleaf(px){
+    const set=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(px[y]&&x>=0&&x<SIZE)px[y][x]=c};
+    const each=(f,c)=>{for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(f(x+.5,y+.5))set(x,y,typeof c==='function'?c(x,y):c)};
+    const oval=(cx,cy,a,b)=>(x,y)=>((x-cx)/a)**2+((y-cy)/b)**2<=1;
+    each(oval(32,32,31,31),'#2c4a2c');each(oval(32,32,29.4,29.4),'#f3f6ee');each(oval(32,32,27.6,27.6),'#2c4a2c');each(oval(32,32,26.6,26.6),'#dfeed6');
+    // The leaf runs from the stem at the bottom left to the tip at the top right, with four round lobes a side.
+    const ax=17,ay=48,bx=49,by=13,L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L;
+    const lobes=[[.27,6.2,4.6],[.47,8.8,5.4],[.67,8.6,5.2],[.85,5,4.3]].flatMap(([t,o,r])=>[[t,o,r],[t+.045,-o,r]]);
+    const leaf=(x,y)=>{const t=((x-ax)*ux+(y-ay)*uy)/L,s=(x-ax)*uy-(y-ay)*ux;return t>.14&&t<.98&&Math.abs(s)<4.6*Math.sin(Math.min(1,(t-.1)*2.2)*1.57)||lobes.some(([q,o,r])=>{const cx=ax+ux*L*q+uy*o,cy=ay+uy*L*q-ux*o;return Math.hypot(x-cx,y-cy)<r})||Math.hypot(x-(ax+ux*L*.96),y-(ay+uy*L*.96))<4.4};
+    each((x,y)=>leaf(x-1.2,y-1.4),'#9fbf94');each(leaf,(x,y)=>(x-ax)*uy-(y-ay)*ux>0?'#3c6b3a':'#48794a');
+    const vein=(t0,t1,o0,o1,c)=>{for(let i=0;i<=40;i++){const k=i/40,t=t0+(t1-t0)*k,o=o0+(o1-o0)*k;set(ax+ux*L*t+uy*o-.5,ay+uy*L*t-ux*o-.5,c)}};
+    for(const t of [.2,.4,.6,.78])for(const s of [1,-1])vein(t,t+.12,0,s*(t>.7?5:8),'#8db483');
+    for(let i=0;i<=80;i++){const t=-.2+i/80*1.1,x=ax+ux*L*t,y=ay+uy*L*t;set(x-.5,y-.5,t<.12?'#3c6b3a':'#f3f6ee');if(t<.55)set(x+.4,y-.5,t<.12?'#3c6b3a':'#f3f6ee')}
+    // The acorn.
+    each(oval(43.5,47,6.9,7.4),'#2c4a2c');each(oval(43.5,47,6,6.5),'#ffffff');for(const [x,y] of [[41,48],[44,47],[46,49],[43,51],[40,45],[47,46]])set(x,y,'#b9c4c4');
+    each((x,y)=>oval(43.5,43.6,7.6,5)(x,y)&&y<45.4,'#5a3a20');each((x,y)=>oval(43.5,43.4,6.6,4.1)(x,y)&&y<44.6,(x,y)=>(x+y)%3?'#8a5f38':'#b08050');for(const [x,y] of [[43,38],[43,37],[42,36]])set(x,y,'#5a3a20');
   }};
   const crest=id=>{const px=Array.from({length:SIZE},()=>Array(SIZE).fill(null));CRESTS[id](px);return px};
   function paint(canvas,s,opts={}){
@@ -214,7 +232,7 @@
     const c=canvas.getContext('2d');c.clearRect(0,0,SIZE,SIZE);
     for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(px[y][x]){c.fillStyle=px[y][x];c.fillRect(x,y,1,1)}
     canvas.dataset.logo=art||d.emblem+':'+d.layout;
-    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+(art?{puffin:'a puffin with a golf ball in its beak',mutt:'a black dog with a flagstick in his mouth'}[art]:describe(d)));
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label',(s.name||'Club')+' logo: '+(art?{puffin:'a puffin with a golf ball in its beak',mutt:'a black dog with a flagstick in his mouth',oakleaf:'an oak leaf beside an acorn with a golf ball for a nut'}[art]:describe(d)));
   }
   function describe(d){
     const names={flag:'a flag on a green',pine:'a pine tree',palm:'a palm tree',clubs:'crossed clubs',heron:'a heron',hare:'a hare',fox:'a fox',whale:'a whale',frog:'a frog',goose:'a goose',lighthouse:'a lighthouse',peak:'a peak and sun',deer:'a deer',owl:'an owl',ball:'a ball on a tee',cactus:'a cactus'};
