@@ -1,4 +1,4 @@
-(window.FairBuild||={})['signature.js']='sig105';
+(window.FairBuild||={})['signature.js']='sig106';
 /* Signature courses: real routings to play, never to build on. Opening /play/?signature=<id> loads one in place of
    the player's club. It has its own storage, so the club's save is never read into it or written from it.
    Loaded after analytics.js and before engine.js, which asks for state() instead of reading the club save.
