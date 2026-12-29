@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig103';
+(window.FairBuild||={})['engine.js']='sig104';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -194,7 +194,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -510,6 +510,9 @@
     {text:'Welcome 100 golfers',target:100,stat:'totalVisits',reward:5000},
     {text:'Open all 18 holes',target:18,stat:'holes',reward:10000}
   ];
+  // Which milestones have paid. Older saves kept a count, back when they had to be finished in order.
+  if(!Array.isArray(s.goalsDone))s.goalsDone=goals.slice(0,s.milestones||0).map(g=>g.text);
+  const goalDone=g=>s.goalsDone.includes(g.text);
   const honors=[
     ['snackRoute','Put a reachable snack hut on two hole routes',2,450,()=>feedback.survey.holes().filter(h=>h.hasStop).length],
     ['cartPath','Give two holes a connected cart path along at least half their route',2,600,()=>feedback.survey.holes().filter(h=>h.sidePath>=.5).length],
@@ -534,10 +537,10 @@
     return {id,text,target,reward,value:earned[id]?target:Math.min(read()||0,target),done:!!earned[id]};
   }
   function objectives(){
-    return [...(s.holes.length>=9||s.charter.mode?[{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode}]:[]),...goals.map((g,i)=>({...milestone(g),done:i<s.milestones})),...honors.map(honor)];
+    return [...(s.holes.length>=9||s.charter.mode?[{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode}]:[]),...goals.map(g=>({...milestone(g),done:goalDone(g)})),...honors.map(honor)];
   }
   function goal(){
-    if(goals[s.milestones])return milestone(goals[s.milestones]);
+    const step=goals.find(g=>!goalDone(g));if(step)return milestone(step);
     const next=honors.find(([id])=>!earned[id]);return next?honor(next):null;
   }
   function checkGoals(){
@@ -545,21 +548,25 @@
     if(s.holes.length>=18&&!Number.isFinite(s.eighteenSince))s.eighteenSince=s.day;
     refreshAmenityUnlocks();
     if(s.holes.length>=9&&!Number.isFinite(s.ratingSince)){s.ratingSince=s.day;try{window.FairCourseScore?.snapshot?.(window.FairGame,{opening:true})}catch(e){console.error(e)}}
-    let award=0;
+    let award=0;const won=[];
     function credit(g){
+      won.push(g.text);
       s.pendingAwards=(s.pendingAwards||0)+g.reward;
       note('Club committee',g.text+' complete. Club award '+money(g.reward)+'.');
     }
-    while(goals[s.milestones]){
-      const g=milestone(goals[s.milestones]);if(g.value<g.target)break;
-      s.milestones++;credit(g);
+    for(const step of goals){
+      if(goalDone(step))continue;
+      const g=milestone(step);if(g.value<g.target)continue;
+      s.goalsDone.push(step.text);credit(g);
     }
+    // Still kept as a count of the ones finished in a row, for an older copy of the game reading this save.
+    s.milestones=goals.findIndex(g=>!goalDone(g));if(s.milestones<0)s.milestones=goals.length;
     for(const item of honors){
       if(earned[item[0]])continue;
       const g=honor(item);if(g.value<g.target)continue;
       earned[g.id]=true;credit(g);
     }
-    if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award);if(s.nineCelebration?.pending)s.nineCelebration.award+=award}
+    if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award);if(s.nineCelebration?.pending)s.nineCelebration.award+=award;else if(won.length)celebrate('award',{amount:award,names:won},{repeat:true})}
     return award;
   }
   // Hands over part of the award that's being held for nine holes (Gus's lessons).

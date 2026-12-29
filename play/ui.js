@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig103';
+(window.FairBuild||={})['ui.js']='sig104';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -297,7 +297,7 @@
   }
   $('#objective').addEventListener('click',e=>{
     if(!e.target.closest('[data-objectives]'))return;
-    modal('objectives','Club objectives','trophy','<p>Course milestones unlock in order. The ten club challenges below them can be earned in any order. Awards pay out once nine holes are open.</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
+    modal('objectives','Club objectives','trophy','<p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
     dlg.dataset.page='objectives';refreshObjectives();
   });
   let previewId=0,previewTimer=0,inboxVersion=-1;
@@ -1684,7 +1684,7 @@
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
-      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:3500,short:0,next:57,names:'The turn bar',cost:480};
+      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?away=<days> pretends the player was gone that long.
