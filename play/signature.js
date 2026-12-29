@@ -1,4 +1,4 @@
-(window.FairBuild||={})['signature.js']='sig101';
+(window.FairBuild||={})['signature.js']='sig103';
 /* Signature courses: real routings to play, never to build on. Opening /play/?signature=<id> loads one in place of
    the player's club. It has its own storage, so the club's save is never read into it or written from it.
    Loaded after analytics.js and before engine.js, which asks for state() instead of reading the club save.
@@ -196,6 +196,11 @@ window.FairSignature = (() => {
         x += dx; y += dy;
       }
     }
+    // Hand edits from Brent's fine-tuning: brush strokes as [ground, width, steps], laid over everything traced.
+    for (const [v, r50, ...l] of D.paint || []) {
+      let x = l[0] / 50, y = l[1] / 50; const R = r50 / 50 * S, dab = (px, py) => { const X = (px - P.minX) * S, Y = (py - P.minY) * S; for (let r = Math.max(0, Math.floor(Y - R)); r <= Math.min(H - 1, Y + R); r++) for (let q = Math.max(0, Math.floor(X - R)); q <= Math.min(W - 1, X + R); q++) if ((q + .5 - X) ** 2 + (r + .5 - Y) ** 2 <= R * R) cells[r * W + q] = v };
+      dab(x, y); for (let i = 2; i < l.length; i += 2) { const dx = l[i] / 50, dy = l[i + 1] / 50, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) * S / 2)); for (let k = 1; k <= n; k++) dab(x + dx * k / n, y + dy * k / n); x += dx; y += dy }
+    }
     const at = (x, y) => { const q = Math.floor((x - P.minX) * S), r = Math.floor((y - P.minY) * S); return q < 0 || r < 0 || q >= W || r >= H ? 0 : cells[r * W + q] };
     // Where the water starts past the edge of the land, carry the shoreline on, so the map card has somewhere to go.
     const dry = !!c.dry, line = dry ? [0] : D.shore, sea0 = line.findIndex(v => v < 99); const shore = line.map((v, i) => v < 99 ? v : line[sea0] + (sea0 - i) * 1.25);
@@ -282,6 +287,7 @@ window.FairSignature = (() => {
       return { ...heights };
     }
     function scenery(add) {
+      for (const [x, y, kind, size] of D.plant || []) add(x, y, kind, size, Math.floor(x) * 7 + Math.floor(y) * 3 + 900);
       for (const [x, y, kind] of c.extras || []) add(x, y, kind, 1, 0);
       for (let j = P.minY; j < P.maxY; j++) for (let i = P.minX; i < P.maxX; i++) {
         const x = i + .2 + A.hash(i, j, c.seed + 1) * .6, y = j + .2 + A.hash(i, j, c.seed + 2) * .6, k = at(x, y), d = play(x, y), r = A.hash(i, j, c.seed + 3), v = i * 7 + j * 3 + 900;
