@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig107';
+(window.FairBuild||={})['moments.js']='sig108';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -40,11 +40,12 @@
     repaired: { title: d => 'Hole ' + d.hole + ' is repaired', line: d => (d.cost ? 'The bill came to $' + yd(d.cost) + '. ' : '') + 'It’s open for play again.' },
     weekly: { title: () => 'This week’s goal', line: d => esc(d.text.replace(/ this week$/, '')) + ' in ' + d.days + ' days for $' + yd(d.amount) + '.' },
     weeklyDone: { title: d => 'Weekly goal done: $' + yd(d.amount), line: d => 'It’s in club funds. The committee sets the next one on day ' + d.next + '.' },
+    campaign: { title: d => esc(d.name) + ' results', line: d => esc(d.line) + ' The rest is on the Marketing page.' },
     award: { title: d => '$' + yd(d.amount) + ' from the club committee', line: d => d.names.length > 1 ? 'You finished ' + d.names.length + ' objectives.' : 'Objective complete: ' + esc(d.names[0]) + '.' },
     results: { title: d => esc(d.name) + ' is over', line: d => esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first. ' : ' won. ') + 'The club ' + (d.net >= 0 ? 'made' : 'lost') + ' $' + yd(Math.abs(d.net)) + '.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', weeklyDone: 'coins', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', weeklyDone: 'coins', campaign: 'crowd', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.

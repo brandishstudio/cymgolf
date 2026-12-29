@@ -1,4 +1,4 @@
-:root{--build-crew:sig107}
+:root{--build-crew:sig108}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -963,3 +963,17 @@ body.m-layout.plan-view .map-foot .tool-chip{display:none}
 .wk-top{font-size:16px;color:var(--wt)}
 .wk-row .progress-track{flex:1;min-width:40px}.wk-row small{font-size:16px;white-space:nowrap}
 .wk-row b{font:400 20px/1 Big,sans-serif;color:#ffe88a;white-space:nowrap}
+
+/* Marketing, a tab in the clubhouse */
+.mk h3{margin:0 0 8px;font:400 22px/1.15 Big,sans-serif;color:#ffe88a}
+.mk section+section{margin-top:18px}
+.mk-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;background:var(--wc);box-shadow:var(--down);padding:14px 16px}
+.mk-top p{margin:6px 0 0}.mk-num{display:flex;align-items:baseline;gap:8px}.mk-num b{font:400 46px/1 Big,sans-serif;color:#ffe88a}
+#dialog .mk p.mk-tip{padding:8px 10px;background:#d5e6f5;color:#16223a!important}.mk-top .mk-tip{margin-top:12px}
+.mk-why{list-style:none;margin:0;padding:0}.mk-why li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--wl)}.mk-why li:last-child{border:0}
+.mk-why b{font:400 18px/1.2 Big,sans-serif;white-space:nowrap}.mk-why .up{color:#ffe88a}.mk-why .down{color:#ffb469}
+.mk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.mk-card h4{margin:0;font:400 20px/1.15 Big,sans-serif}.mk-card button{margin-top:auto}.facility.mk-card>.mk-expect{color:var(--wt);margin-bottom:12px}
+#dialog .mk .mk-on,#dialog .mk .mk-on *{color:#16223a!important}.mk-on{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:8px 12px;margin-bottom:10px;background:#d5e6f5;color:#16223a}.mk-on b{font:400 19px/1.2 Big,sans-serif}
+#campaign-response:empty{display:none}#campaign-response{margin:0 0 10px;color:#ffe88a}
+.mk-past article{padding:8px 0;border-top:1px solid var(--wl)}.mk-past h4{margin:0;font:400 18px/1.2 Big,sans-serif}.mk-past small{font:16px Tiny,sans-serif;color:var(--wt)}.mk-past p{margin:3px 0 0}
+@media(max-width:700px){.mk-top{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px}}

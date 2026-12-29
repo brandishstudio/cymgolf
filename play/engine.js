@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig107';
+(window.FairBuild||={})['engine.js']='sig108';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -105,6 +105,8 @@
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // The committee's weekly goal (weekly.js).
   const weekly=window.FairWeekly.create(s,{money,earn,note,profit:()=>away.dailyProfit(),outlets:()=>club.book.outlets,outletOpen:id=>club.outletOpen(id),celebrate:(id,data)=>celebrate(id,data,{repeat:true})});
+  // Who the club draws and the campaigns that bring in more (marketing.js).
+  const marketing=window.FairMarketing.create(s,{money,spend,note,message,rating:()=>rating(),wear:()=>away.average(),venueMembers:()=>venues.memberBonus(),casinoMembers:()=>casino.memberBonus(),celebrate:(id,data)=>celebrate(id,data,{repeat:true}),save:()=>{touch();save()}});
   const offers={
     school:{name:'High school golf fundraiser',from:'Athletic director',terms:'Reserve the course for 12 students tomorrow. Regular admissions close for the whole day. A sponsor pays the club $300 and donates $600 to the school.',label:'Reserve the course'},
     water:{name:'Water district agreement',from:'Water district',terms:'Earn $500 tomorrow for leaving the pond network alone. New water hazards cannot be built that day. Other construction and play continue.',label:'Sign the agreement'},
@@ -155,11 +157,8 @@
   function charterPending(){return !s.terrainPending&&!namePending()&&!logoPending()&&!s.charter.mode&&s.holes.length>=9&&!celebrationPending()}
   // Member dues (private clubs): what they are now, when they can change next, and what a change would do.
   const DUES={min:10,max:60,wait:10};
-  function membersAt(dues){
-    // Above the usual $20 there's no guaranteed core of ten members, so high dues can empty a club.
-    const floor=dues<=20?10:Math.max(3,10-(dues-20)*.35);
-    return Math.max(0,Math.round(A.clamp(30+(rating()-4)*20-(dues-20)*.7,floor,60))+(venues?.memberBonus()||0)+(casino?.memberBonus()||0));
-  }
+  // What membership is heading for at these dues. The reasons are in marketing.js.
+  function membersAt(dues){return marketing.members(dues)}
   function duesInfo(){
     const c=s.charter,next=Number.isFinite(c.duesDay)?c.duesDay+DUES.wait:0;
     return {...DUES,dues:c.dues,members:c.members,next,open:s.day>=next};
@@ -176,8 +175,7 @@
   function memberDues(){
     const c=s.charter;
     if(c.mode!=='private'||c.paidDay===s.day)return;
-    const target=membersAt(c.dues);
-    c.members=c.members?Math.round(c.members*.8+target*.2):30;
+    if(c.members)marketing.morning();else c.members=30;
     c.paidDay=s.day;earn(c.members*c.dues,'dues');
   }
   function chooseCharter(mode){
@@ -196,7 +194,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',campaign:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -768,21 +766,24 @@
     const book=(s.holeStats ||= {}),list=(book[hole.id] ||= []);
     list.push(Math.round(strokes));if(list.length>HOLE_KEEP)list.splice(0,list.length-HOLE_KEEP);
   }
+  // What a hole of this length usually plays to against par. It fills in for scores a hole doesn't have yet.
+  const usual=r=>r.par===3?(r.yards-190)*.006:r.par===4?(r.yards-355)*.0075:(r.yards-520)*.006;
   function holeRatings(){
     const rows=s.holes.map((h,i)=>{
       const list=s.holeStats?.[h.id]||[],n=list.length,avg=n?list.reduce((a,v)=>a+v,0)/n:null;
-      return {id:h.id,index:i,par:h.par,yards:h.yards,n,avg:n>=HOLE_SHOW?avg:null,diff:n>=HOLE_SHOW?avg-h.par:null,hcp:null};
+      return {id:h.id,index:i,par:h.par,yards:h.yards,n,sum:n?avg-h.par:0,avg:n>=HOLE_SHOW?avg:null,diff:n>=HOLE_SHOW?avg-h.par:null,hcp:null};
     });
     const eighteen=rows.length>=18,first=rows.slice(0,18),short=first.filter(r=>r.n<HOLE_MIN);
-    const ready=eighteen&&!short.length;
+    const ready=eighteen,settled=eighteen&&!short.length;
     // The second course is ranked on its own once all 18 of its holes have enough scores.
     const back=rows.slice(18,36),late=back.length===18?back.filter(r=>r.n<HOLE_MIN):[];
     if(ready){
-      const rank=(list,start)=>[...list].sort((a,b)=>(b.avg-b.par)-(a.avg-a.par)||b.yards-a.yards||a.index-b.index).forEach((r,k)=>{r.hcp=start+k*2});
+      const hard=r=>r.n>=HOLE_MIN?r.sum:(r.sum*r.n+usual(r)*(HOLE_MIN-r.n))/HOLE_MIN;
+      const rank=(list,start)=>[...list].sort((a,b)=>hard(b)-hard(a)||b.yards-a.yards||a.index-b.index).forEach((r,k)=>{r.hcp=start+k*2});
       rank(first.slice(0,9),1);rank(first.slice(9,18),2);
-      if(back.length===18&&!late.length){rank(back.slice(0,9),1);rank(back.slice(9),2)}
+      if(back.length===18){rank(back.slice(0,9),1);rank(back.slice(9),2)}
     }
-    return {rows,ready,eighteen,second:back.length>0,secondReady:back.length===18&&!late.length,need:HOLE_MIN,shown:HOLE_SHOW,waiting:short.length,keep:HOLE_KEEP};
+    return {rows,ready,eighteen,second:back.length>0,settled:settled&&!late.length,secondReady:back.length===18,need:HOLE_MIN,shown:HOLE_SHOW,waiting:short.length+late.length,keep:HOLE_KEEP};
   }
   function makeHole(tee,pin,index=-1,bend=null){
     const check=checkHole(tee,pin,index,bend);
@@ -1269,7 +1270,7 @@
       demand=.31+(rating()-4)*.18+(growing()?(fairFee()-s.fee)*.022:(28-s.fee)*.008+(Math.min(COURSE,s.holes.length)-9)*.014);
       if(requests.active==='visitors')demand*=2;
       if(venues.buzz())demand*=1.15;
-      demand*=casino.crowd();
+      demand*=casino.crowd()*marketing.crowd();
       const incident=disasters.book.active;
       demand*=1-.3*away.average();
       if(incident)demand*=1-(incident.closures.length?Math.min(.45,1/s.holes.length):.14*disasters.condition(incident.hole));
@@ -1285,21 +1286,22 @@
 
     s[book]={day:s.day,slot};
     const tee=s.holes[first].tee,entrance=feedback.survey.holes()[start].incoming;
-    const teeGroup=s.nextGuest,fee=privateClub?s.charter.dues:s.fee;
+    const price=marketing.fee(s.fee),teeGroup=s.nextGuest,fee=privateClub?s.charter.dues:price;let taken=0;
     const regularSeat=Math.floor(A.hash(slot,s.day,535)*count);
     for(let seat=0;seat<count;seat++){
       const g=guest(s.nextGuest++,first,tee.x,tee.y,fee);
       if(seat===regularSeat)regulars.booking(s,g,slot);
       g.firstHole=first;g.returning=!!g.regular||g.id>=names.length;
       g.x=entrance.x+(seat%2)*.26;g.y=entrance.y+Math.floor(seat/2)*.26;
-      g.member=privateClub;g.phase=warmup?'rangeQueue':'transfer';g.teeGroup=teeGroup;g.teeGroupSize=count;g.teeTime=slot;
+      const visiting=privateClub&&marketing.guest(seat),paid=privateClub?(visiting?marketing.RULES.guestFee:0):marketing.free(g.id)?0:price;
+      g.member=privateClub&&!visiting;g.phase=warmup?'rangeQueue':'transfer';g.teeGroup=teeGroup;g.teeGroupSize=count;g.teeTime=slot;
       if(second){g.travel=null;g.phase='transfer'}else if(!warmup)headToTee(g);
       s.guests.push(g);s.visits++;s.totalVisits++;
-      if(!privateClub)earn(s.fee,'green');
+      if(paid)earn(paid,'green');taken+=paid;
       club.checkIn(g);
     }
     if(!second)contro.booked(s.guests.filter(g=>g.teeGroup===teeGroup),plan);
-    lastAdmission={name:s.guests.find(g=>g.teeGroup===teeGroup&&g.regular)?.name||names[teeGroup%names.length],amount:privateClub?0:s.fee*count,count};
+    lastAdmission={name:s.guests.find(g=>g.teeGroup===teeGroup&&g.regular)?.name||names[teeGroup%names.length],amount:taken,count};
     checkGoals();
   }
   function minute(){
@@ -1320,6 +1322,7 @@
       try{const done=s.holes.length>=9&&window.FairCourseScore?.snapshot?window.FairCourseScore.snapshot(window.FairGame):null;
         if(done){earn(done.reward||500,'other');note('Club committee',done.text+' complete. Club award '+money(done.reward||500)+'.')}}catch(e){console.error(e)}
       try{weekly.closeDay()}catch(e){console.error(e)}
+      try{marketing.closeDay()}catch(e){console.error(e)}
       try{contro.closeDay()}catch(e){console.error(e)}
       try{away.closeDay()}catch(e){console.error(e)}
       s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();settleAssessment();requestDay();try{contro.startDay()}catch(e){console.error(e)}bookTeeTime();save();
@@ -1687,5 +1690,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    venues,weekly,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['weekly.js']='sig107';
+(window.FairBuild||={})['weekly.js']='sig108';
 /* The committee's weekly goal: one at a time from nine holes, picked from what this club actually does, worth
    about two days of its usual profit. Missing one costs nothing. State is in s.weekly; engine.js calls tick(),
    closeDay() and startDay(). */
@@ -17,7 +17,7 @@
     const plants = () => Object.values(s.props || {}).filter(p => p && !A.amenities[p.kind]).length;
     const sales = (id, one, text, how) => ({ fits: () => trading(id) && (perDay(id) || 0) >= 4, target: () => to(perDay(id) * RULES.days * RULES.stretch, 5), text: n => text(n), read: () => sold(id), how, one });
     const KINDS = {
-      golfers: { fits: () => days().length > 2, target: () => to(mean(days().map(d => d.visits)) * RULES.days * .99, 5), text: n => 'Welcome ' + n.toLocaleString('en-US') + ' golfers this week', read: () => s.totalVisits || 0, how: () => s.charter.mode === 'private' ? 'Lower dues and a better course bring more members.' : 'A lower green fee fills more tee times.' },
+      golfers: { fits: () => days().length > 2, target: () => to(mean(days().map(d => d.visits)) * RULES.days * .99, 5), text: n => 'Welcome ' + n.toLocaleString('en-US') + ' golfers this week', read: () => s.totalVisits || 0, how: () => s.charter.mode === 'private' ? 'Lower dues or a campaign from the Marketing page bring more members.' : 'A lower green fee or a campaign from the Marketing page fills more tee times.' },
       profit: { money: true, fits: () => days().length > 2 && api.profit() >= 200, target: () => to(api.profit() * RULES.days * RULES.stretch, 100), text: n => 'Clear ' + api.money(n) + ' from operations this week', read: () => w.goal?.banked || 0, how: () => 'It counts at the end of each day, after wages and upkeep.' },
       grill: sales('grill', 'meal', n => 'Serve ' + n + ' grill meals this week', () => 'A lower price brings more diners.'),
       shop: sales('shop', 'item', n => 'Sell ' + n + ' items in the pro shop this week', () => 'A lower price sells more.'),
