@@ -46,6 +46,27 @@
       }
     }catch{}
   }
+  // Recorded golf sounds (assets/sounds): one per club, four putts in turn, and the ball dropping in the cup. They load
+  // when a round starts. `wait` is how long until the ball is hit, so each clip's loudest moment lands on contact.
+  const CLIPS={driver:.5,iron:.5,wedge:.45,putt1:.35,putt2:.35,putt3:.35,putt4:.35,holed:.7},clips={};let putts=0;
+  function loadGolfSounds(){
+    if(!S.sound||!S.round||clips.asked)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    clips.asked=true;
+    try{audioCtx??=new AC()}catch{return}
+    for(const id of Object.keys(CLIPS))fetch('assets/sounds/'+id+'.mp3?v='+(window.FairBuild?.['ui.js']||'')).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((yes,no)=>audioCtx.decodeAudioData(b,yes,no))).then(buffer=>{
+      const d=buffer.getChannelData(0);let peak=0;for(let i=1;i<d.length;i++)if(Math.abs(d[i])>Math.abs(d[peak]))peak=i;
+      clips[id]={buffer,peak:id==='holed'?0:peak/buffer.sampleRate};
+    }).catch(()=>{});
+  }
+  function golfSound(id,wait=0){
+    const clip=clips[id];if(!S.sound||!clip)return !S.sound;
+    try{
+      audioCtx.resume().catch(()=>{});
+      const source=audioCtx.createBufferSource(),gain=audioCtx.createGain(),early=wait-clip.peak;
+      source.buffer=clip.buffer;gain.gain.value=CLIPS[id];source.connect(gain);gain.connect(audioCtx.destination);
+      source.start(audioCtx.currentTime+Math.max(0,early),Math.max(0,-early));return true;
+    }catch{return false}
+  }
   function nav(which){
     for(const id of ['course','club','score']){
       const btn=$('#nav-'+id),selected=id===which;btn.classList.toggle('active',selected);
@@ -411,15 +432,16 @@
       if(dlg.dataset.page==='events')refreshEvents();
       if(dlg.dataset.page==='casino')refreshCasino();
     }
-    panelRender();objective();window.FairIcons.paint();
+    panelRender();objective();window.FairIcons.paint();loadGolfSounds();
   }
   const view=new window.CourseView(el,{editor:()=>editor,planInsets:()=>{
     if(!crew())return null;
     const r=s=>document.querySelector(s)?.getBoundingClientRect(),top=Math.max(r('.crew-plate')?.bottom||0,r('.crew-top')?.bottom||0,document.body.classList.contains('m-layout')?r('.map-top')?.bottom||0:0),dock=r('.crew-dock');
     // Only what the panel really covers: it's hidden before a round on a signature course, and on phones the map already ends above it in a round.
     return {top:top+12,bottom:dock?.height?Math.max(28,el.getBoundingClientRect().bottom-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
-  },meterStart:()=>meterStart,struck:shot=>sound(shot.putt?'putt':'swing'),landed:shot=>{
-    sound(shot.holed||shot.prize?'award':shot.penalty?'error':'putt');notify(shot.prize?'You won the '+shot.prize.prizeName.toLowerCase()+'! '+shot.message:shot.message);update();
+  },meterStart:()=>meterStart,swinging:(shot,wait)=>golfSound(shot.club==='putter'?'putt'+(1+putts++%4):shot.club,wait)||sound(shot.club==='putter'?'putt':'swing'),landed:shot=>{
+    if(shot.holed&&!shot.gimme&&golfSound('holed')){if(shot.prize)sound('award')}
+    else if(shot.holed||shot.prize)sound('award');else if(shot.penalty)sound('error');notify(shot.prize?'You won the '+shot.prize.prizeName.toLowerCase()+'! '+shot.message:shot.message);update();
   }});
   window.FairEggs?.init({G,view,notify:t=>notify(t)});
   function centerHole(){

@@ -1639,7 +1639,7 @@
     if(gimme)msg='Inside 3 ft, that\'s a gimme. '+msg;
     if(faced&&!holed)msg='Caught the face of the pot bunker. '+msg;
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
-    r.message=msg;const prize=SIG&&!penalty?SIG.shot(h.id,gimme?r.strokes-1:r.strokes,lieAt(landed),holed):null;touch();save();try{window.FairTrack&&window.FairTrack.active('shot');if(r.hole===3)window.FairTrack&&window.FairTrack.hole4('first_shot')}catch{}return {from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,prize,message:msg};
+    r.message=msg;const prize=SIG&&!penalty?SIG.shot(h.id,gimme?r.strokes-1:r.strokes,lieAt(landed),holed):null;touch();save();try{window.FairTrack&&window.FairTrack.active('shot');if(r.hole===3)window.FairTrack&&window.FairTrack.hole4('first_shot')}catch{}return {gimme,from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,prize,message:msg};
   }
   function scoreName(strokes,par){
     if(strokes===1)return 'Hole in one';const n=strokes-par;

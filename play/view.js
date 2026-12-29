@@ -1092,7 +1092,9 @@
     playerPose(r,now){
       const f=this.flight;
       if(f){
-        const pose=M.playerStroke(f,now);
+        const pose=M.playerStroke(f,now),wait=f.start+f.release-now;
+        // The club sounds include the downswing, so they start a little before the ball is hit.
+        if(!f.heard&&wait<240){f.heard=true;this.opts.swinging?.(f,Math.max(0,wait)/1000)}
         if(pose.contact&&!f.struck){f.struck=true;this.opts.struck?.(f)}
         if(pose.done){
           this.flight=null;
