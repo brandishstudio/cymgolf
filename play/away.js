@@ -1,4 +1,4 @@
-(window.FairBuild||={})['away.js']='sig113';
+(window.FairBuild||={})['away.js']='sig116';
 /* While you were away. The club keeps earning for a few real days after the player leaves, and the
    course wears down the whole time. Coming back opens Gus's report with a repair bill (away-alert in
    ui.js). Time is real days between saves; game days don't pass and nothing is ever lost for good.
@@ -36,7 +36,7 @@
   function create(s,api,lastSeen){
     const book=s.away ||= {wear:{},rate:0,pending:null,back:null,super:false};
     book.wear ||= {};
-    let shown=null,busy=false,cells=null,cellKey='';   // shown: wear still drawn while the mowers work
+    let shown=null,busy=false,cells=null,sea=null,cellKey='';   // shown: wear still drawn while the mowers work
     const wearOf=id=>A.clamp((shown?.[id]??book.wear[id])||0,0,1);
     // What's left to clear on a hole: its overgrowth, less the share of it the player has mowed by hand.
     const left=id=>A.clamp(book.wear[id]||0,0,1)*(1-share(id));
@@ -50,7 +50,7 @@
     function owners(){
       const b=A.bounds,key=[b.minX,b.minY,b.width,b.height,...s.holes.map(h=>h.id+':'+lineOf(h).join(';'))].join('|');
       if(cells&&cellKey===key)return cells;
-      cellKey=key;lanes={};shares={};cells=new Uint8Array(b.width*b.height);
+      cellKey=key;lanes={};shares={};cells=new Uint8Array(b.width*b.height);sea=new Uint8Array(cells.length);
       const lines=s.holes.map(lineOf);
       for(let j=0;j<b.height;j++)for(let i=0;i<b.width;i++){
         const x=b.minX+i+.5,y=b.minY+j+.5;let best=0,near=Infinity;
@@ -58,7 +58,7 @@
           const [ax,ay]=pts[k-1],dx=pts[k][0]-ax,dy=pts[k][1]-ay,t=A.clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1),d=(x-ax-t*dx)**2+(y-ay-t*dy)**2;
           if(d<near){near=d;best=n}
         }});
-        cells[j*b.width+i]=best;
+        cells[j*b.width+i]=best;if(A.oceanAt(x,y))sea[j*b.width+i]=1;
       }
       return cells;
     }
@@ -66,7 +66,7 @@
     function field(){
       if(drawnAverage()<=0)return null;
       const own=owners(),b=A.bounds,cut=book.cut||{},wear=s.holes.map(h=>wearOf(h.id)),out=new Float32Array(own.length);
-      for(let k=0;k<own.length;k++)out[k]=wear[own[k]]||0;
+      for(let k=0;k<own.length;k++)out[k]=sea[k]?0:wear[own[k]]||0;
       for(const k in cut){const [x,y]=k.split(',').map(Number),i=x-b.minX,j=y-b.minY;if(i>=0&&j>=0&&i<b.width&&j<b.height)out[j*b.width+i]=0}
       return out;
     }
@@ -93,7 +93,7 @@
       for(let k=0;k<own.length;k++)if(own[k]===n){
         const x=b.minX+k%b.width+.5,y=b.minY+Math.floor(k/b.width)+.5;
         const d=Math.min(...line.slice(1).map(([bx,by],i)=>{const [ax,ay]=line[i],u=bx-ax,v=by-ay,t=A.clamp(((x-ax)*u+(y-ay)*v)/(u*u+v*v||1),0,1);return Math.hypot(x-ax-t*u,y-ay-t*v)}));
-        if(d<=RULES.lane&&!A.houseArea(x,y))list.push(A.key(x,y));
+        if(d<=RULES.lane&&!sea[k]&&!A.houseArea(x,y))list.push(A.key(x,y));
       }
       return lanes[id]=list;
     }

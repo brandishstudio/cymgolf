@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig113';
+(window.FairBuild||={})['view.js']='sig116';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -137,12 +137,6 @@
     }
   }
   const VINES=[[-30,-34,20,3],[-24,-33,13,5],[-17,-31,22,8],[-9,-27,12,11],[6,-24,15,13],[14,-28,20,17],[23,-32,12,19],[31,-36,20,23]];
-  function mower(c,p,t,flip){
-    const X=Math.round(p.x),Y=Math.round(p.y),b=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(X+(flip?-dx-w:dx),Y+dy,w,h)};
-    b(-8,0,18,2,'#2c43324d');b(-7,-7,13,5,'#c9402f');b(-7,-7,13,1,'#e36a4f');b(3,-10,4,3,'#c9402f');b(-5,-3,4,4,'#2a2f2c');b(-4,-2,2,2,'#c9c3a6');b(3,-3,4,4,'#2a2f2c');b(4,-2,2,2,'#c9c3a6');b(7,-3,3,3,'#e8c04a');
-    b(-4,-13,4,6,'#3e7a3a');b(-4,-17,4,4,'#e0a878');b(-5,-18,6,2,'#2f5a2c');b(0,-11,3,1,'#e0a878');
-    for(let n=0;n<7;n++){const k=(t/260+n/7)%1;c.globalAlpha=1-k;b(-9-Math.round(k*11),-3-Math.round(Math.sin(k*3.1)*(5+n%3*3)),1,1,n%2?'#a9c96e':'#6f9a48')}c.globalAlpha=1;
-  }
   // The mountains behind a signature course (signature.js), painted once in course pixels: broad rounded shoulders with
   // cloud sitting on the tops, dark forest on the lower slopes and the town along the foot. They stand off the west side.
   const TALL=new Set(['ponderosa','pine','birch','oak','home']);
@@ -1243,7 +1237,8 @@
       if(G.away)for(const it of window.FairAway.scene(G))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
       if(this.site)this.site.items(items,depth);
-      if(this.mower)items.push({...this.mower,kind:'mower',depth:depth(this.mower.x,this.mower.y)+.3});
+      const drive=performance.now();if(this.mower||this.mowing)this.mowing=window.FairMower.follow(this.mowing,this.mower,drive);
+      if(this.mowing&&!this.snapshotting)items.push({x:this.mowing.x,y:this.mowing.y,kind:'mower',depth:depth(this.mowing.x,this.mowing.y)+.3});
       // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
       for(const hole of s.holes){
         if(G.club.sponsorAt(hole.id)){
@@ -1409,7 +1404,7 @@
         else if(item.kind==='away')item.paint(c,p,this.worldTime);
         else if(item.kind==='you')youMark(c,Math.round(item.px),Math.round(item.py));
         else if(item.kind==='vines')vines(c,p);
-        else if(item.kind==='mower')mower(c,p,this.worldTime,item.flip);
+        else if(item.kind==='mower')window.FairMower.draw(c,p,this.mowing,performance.now(),ground,turn,s.terrain==='links');
         else if(item.kind==='airborne'){
           const x=Math.round(p.x),y=Math.round(p.y-item.height);
           c.fillStyle='#738574';c.fillRect(x-item.scale,y-1.6*item.scale,2.7*item.scale,2.1*item.scale);

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig113';
+(window.FairBuild||={})['ui.js']='sig116';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -731,7 +731,7 @@
       else if(result.error&&!error)error=result.error;
     }
     if(added){if(!moving)sound('build');update()}
-    if(mowing&&added){const was=view.mower,to=view.forScreen(p);view.mower={x:p.x,y:p.y,flip:was?to.x<view.forScreen(was).x-1?true:to.x>view.forScreen(was).x+1?false:was.flip:false}}
+    if(mowing&&added)view.mower={x:p.x,y:p.y};
     if(group.cleared?.length){
       const ids=group.cleared.splice(0),all=!G.away.worn().length;sound('award');group.told=true;
       notify(all?'Hole '+ids.at(-1)+' is clear, and so is the whole course.':'Hole '+ids.at(-1)+' is clear. The crew tidied up the edges.');
@@ -1148,8 +1148,8 @@
       const h=holes[n];if(!h){finish();return}
       const k=Math.min(1,(now-start)/each),pts=G.away.lineOf(h),lens=pts.slice(1).map((p,i)=>Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1])),all=lens.reduce((a,b)=>a+b,0);
       let d=k*all,i=0;while(i<lens.length-1&&d>lens[i]){d-=lens[i];i++}
-      const a=pts[i],b=pts[i+1],f=lens[i]?d/lens[i]:0,at=view.forScreen({x:a[0],y:a[1]}),to=view.forScreen({x:b[0],y:b[1]});
-      view.mower={x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,flip:to.x<at.x};
+      const a=pts[i],b=pts[i+1],f=lens[i]?d/lens[i]:0;
+      view.mower={x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f};
       if(k>=1){const r=G.away.region(h.id);G.away.mowed(h.id);view.terrain.invalidate(r);n++;start=now}
       requestAnimationFrame(step);
     };
@@ -1737,7 +1737,7 @@
       onwardTick(delta);
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
-      if(now-lastFrame>=interval||view.flight||lastPointer||meterStart!==null){view.draw(now);updateSunset();lastFrame=now}
+      if(now-lastFrame>=interval||view.flight||view.mowing||lastPointer||meterStart!==null){view.draw(now);updateSunset();lastFrame=now}
       if(now-lastSave>6500){G.save();lastSave=now}
     }
     requestAnimationFrame(frame);
