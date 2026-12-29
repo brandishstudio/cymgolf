@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig116';
+(window.FairBuild||={})['club.js']='sig117';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {

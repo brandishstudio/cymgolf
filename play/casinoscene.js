@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casinoscene.js']='sig116';
+(window.FairBuild||={})['casinoscene.js']='sig117';
 /* Inside the casino with the roof lifted off, drawn with the clubhouse cutaway's kit (clubscene.js) and the
    course's own golfers. The crowd follows last night's count, the corner table follows the stakes, a private
    club gets a wood-paneled card room, and a dark casino is empty with the lights off. */

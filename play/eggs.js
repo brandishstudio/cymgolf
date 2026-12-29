@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig116';
+(window.FairBuild||={})['eggs.js']='sig117';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -34,6 +34,35 @@
       freqs.forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .06; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .15) });
     } catch { }
   }
+  // Recorded sounds for scenery (assets/sounds, volume beside each): once when it goes in, and every time it's tapped.
+  // They're fetched when the game's sound is on and decoded at the first click. Until one is ready the old beep plays.
+  const VOICES = { coin: .45, gumball: .75, duck: .35, saucer: .38, foghorn: .16, leaves: .8 };
+  const VOICE = { piggy: 'coin', gumball: 'gumball', duckling: 'duck', saucer: 'saucer', beacon: 'foghorn' };
+  for (const k of [...TREES, 'bush', 'creosote', 'gorse', 'marram', 'reeds']) VOICE[k] = 'leaves';
+  const clips = {}, playing = {}; let asked = false, planted = 0;
+  function loadVoices() {
+    if (asked || !G?.s.sound) return; asked = true;
+    for (const id of Object.keys(VOICES)) fetch('assets/sounds/' + id + '.mp3?v=' + (window.FairBuild?.['eggs.js'] || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { clips[id] = { raw: b } }).catch(() => { });
+  }
+  function context() { const AC = window.AudioContext || window.webkitAudioContext; const ctx = tone.ctx ||= new AC(); ctx.resume?.(); return ctx }
+  function decode(id) { const c = clips[id]; return c.ready ||= new Promise((yes, no) => context().decodeAudioData(c.raw, yes, no)).then(b => { c.raw = null; return c.buffer = b }) }
+  // Only one of each plays at a time, so quick taps start it over instead of piling up.
+  function start(id) {
+    const ctx = context(), was = playing[id], t = ctx.currentTime;
+    if (was) try { was.gain.gain.setValueAtTime(VOICES[id], t); was.gain.gain.linearRampToValueAtTime(.0001, t + .03); was.source.stop(t + .04) } catch { }
+    const source = ctx.createBufferSource(), gain = ctx.createGain(); source.buffer = clips[id].buffer; gain.gain.value = VOICES[id]; source.connect(gain); gain.connect(ctx.destination); source.start(t); playing[id] = { source, gain };
+  }
+  function voice(kind, freqs, type) {
+    if (!G.s.sound) return; const id = VOICE[kind]; loadVoices();
+    if (!id || !clips[id]) { if (freqs) tone(freqs, type); return }
+    try { if (clips[id].buffer) start(id); else { const from = now(); decode(id).then(() => { if (now() - from < 500) start(id) }).catch(() => { }) } } catch { }
+  }
+  // A new item makes its own sound in place of the building beep. Dragging out a row of plants rustles now and then.
+  function placed(kind) {
+    if (!VOICE[kind] || !G?.s.sound || !clips[VOICE[kind]]) return false;
+    if (now() - planted > 450) { planted = now(); voice(kind) }
+    return true;
+  }
   const burst = (p, n) => { const t = taps[key(p)] ||= []; const ms = now(); t.push(ms); while (t.length && ms - t[0] > 1600) t.shift(); return t.length >= n ? (t.length = 0, true) : false };
   function nearestGolfer(p, range = 8) {
     let best = null, bd = range;
@@ -49,33 +78,33 @@
   const ACT = {
     piggy(p) {
       const e = st(), d = e.day.piggy?.day === G.s.day ? e.day.piggy : (e.day.piggy = { day: G.s.day, taps: 0, paid: false });
-      d.taps++;
-      if (d.taps > 6) { add('text', p, 1600, { text: 'Oink!' }); tone([220, 160], 'square'); find('oink'); return 'Piggy is tapped out for today.' }
-      if (d.paid) { add('wobble', p, 500); tone([520]); return }
+      d.taps++; voice('piggy', [988, 1318]);
+      if (d.taps > 6) { add('text', p, 1600, { text: 'Oink!' }); find('oink'); return 'Piggy is tapped out for today.' }
+      if (d.paid) { add('wobble', p, 500); return }
       d.paid = true; const jackpot = rnd() < .06, amount = jackpot ? 25 : 1 + Math.floor(rnd() * 5);
-      add('coin', p, 1300, { amount, jackpot }); tone(jackpot ? [988, 1318, 1568, 2093] : [988, 1318]); G.eggEarn(amount, 'The giant piggy bank coughed up $' + amount + '.'); find('coin');
+      add('coin', p, 1300, { amount, jackpot }); if (jackpot) tone([988, 1318, 1568, 2093]); G.eggEarn(amount, 'The giant piggy bank coughed up $' + amount + '.'); find('coin');
     },
     gumball(p) {
       const e = st(), golden = rnd() < .05, c = golden ? 'gold' : Math.floor(rnd() * GUM.length);
-      add('gum', p, 1400, { color: golden ? '#f5d06b' : GUM[c], golden }); tone([660, 880]); find('gumball');
+      add('gum', p, 1400, { color: golden ? '#f5d06b' : GUM[c], golden }); voice('gumball', [660, 880]); find('gumball');
       if (golden) {
         find('golden'); const g = nearestGolfer(p, 14);
         if (g) { const t = G.s.day * 1440 + G.s.minutes; g.chatMoment = { text: 'A golden gumball! Today is my day.', icon: 'heart', delay: t, until: t + 10, topic: 'egg' }; add('heart', g, 2400) }
       } else { e.gum[c] = true; if (Object.keys(e.gum).length >= GUM.length) find('gumSet') }
     },
     duckling(p) {
-      add('bob', p, 600); tone([1200, 900], 'triangle'); find('squeak');
+      add('bob', p, 600); voice('duckling', [1200, 900], 'triangle'); find('squeak');
       if (burst(p, 3)) { add('parade', p, 9000, { from: nearestWater(p) }); find('parade') }
     },
     saucer(p) {
-      add('beam', p, 1800); tone([300, 420, 560], 'sawtooth'); find('beam');
+      add('beam', p, 1800); voice('saucer', [300, 420, 560], 'sawtooth'); find('beam');
       if (rnd() < .18) { add('alien', p, 2200); find('alien') }
       if (burst(p, 5)) {
         for (let tries = 0; tries < 30; tries++) {
           const a = rnd() * 6.283, r = 3 + rnd() * 4, to = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r };
           if (G.moveProp(p, to)) {
             const dest = { x: Math.floor(to.x) + .5, y: Math.floor(to.y) + .5 }; hidden.add(key(dest));
-            add('flight', p, 2600, { to: dest, done: () => hidden.delete(key(dest)) }); tone([400, 600, 800, 1000], 'sawtooth'); find('liftoff');
+            add('flight', p, 2600, { to: dest, done: () => hidden.delete(key(dest)) }); find('liftoff');
             const g = nearestGolfer(p, 12); if (g) { const t = G.s.day * 1440 + G.s.minutes; g.chatMoment = { text: SAUCER_LINES[Math.floor(rnd() * SAUCER_LINES.length)], icon: 'flag', delay: t, until: t + 10, topic: 'egg' } }
             return;
           }
@@ -86,13 +115,13 @@
     flamingo(p) { add('arc', p, 1800); add('turn', p, 2200); tone([700, 950]); find('fountain') },
     waterfall(p) { add('fish', p, 1300); tone([880, 660]); find('fish'); if (rnd() < .14) { add('rainbow', p, 5000); find('rainbow') } },
     beacon(p) {
-      add('sweep', p, 4000); tone([392, 523]); find('lamp');
+      add('sweep', p, 4000); voice('beacon', [392, 523]); find('lamp');
       const e = st(); if (rnd() < .35 && e.gulls[key(p)] !== G.s.day) { e.gulls[key(p)] = G.s.day; find('gull') }
     },
     cactus(p) { const e = st(); if (e.blooms[key(p)] === G.s.day) { add('wobble', p, 400); return } e.blooms[key(p)] = G.s.day; add('petals', p, 1400); tone([784, 988, 1175]); find('bloom'); G.save() },
     rock(p) { add('critter', p, 1800, { lizard: G.s.terrain === 'desert' }); tone([1400, 1700]); find('critter') },
     tree(p) {
-      add('shake', p, 700);
+      add('shake', p, 700); voice(p.kind, [300]);
       const e = st(), k = key(p);
       if (p.kind === 'oak' && rnd() < .22) { add('squirrel', p, 2200); find('squirrel') }
       if (rnd() < .14 && e.day['ball' + k] !== G.s.day) {
@@ -101,7 +130,6 @@
         if (shop) G.eggEarn(2, 'A lost ball shaken out of a tree sold in the pro shop for $2.');
         return 'You found a lost ball' + (shop ? ' and the pro shop sold it for $2.' : '. ' + e.lostBalls + ' found so far.');
       }
-      tone([300]);
     }
   };
   // In Move around mode: did this tap land on a tappable item? Taps are tested against each sprite's drawn box.
@@ -189,7 +217,11 @@
       list: FINDS.map(([id, name]) => ({ id, name: e.found[id] ? name : '???', found: !!e.found[id] })) };
   }
   window.FairEggs = {
-    init(opts) { ({ G, view, notify } = opts); A = window.FairWorld },
-    tap, adjust, render, curiosities, active: () => fx.length > 0, FINDS: FINDS.map(f => f[0])
+    init(opts) {
+      ({ G, view, notify } = opts); A = window.FairWorld; setTimeout(loadVoices, 1500);
+      // Browsers only allow sound after a click, so that's when the clips get decoded.
+      document.addEventListener('pointerdown', () => { if (G.s.sound) { loadVoices(); for (const id in clips) if (clips[id].raw) decode(id).catch(() => { }) } }, true);
+    },
+    placed, tap, adjust, render, curiosities, active: () => fx.length > 0, FINDS: FINDS.map(f => f[0])
   };
 })();

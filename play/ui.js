@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig116';
+(window.FairBuild||={})['ui.js']='sig117';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -730,7 +730,7 @@
       if(result.ok){added=true;if(result.refund){refund+=result.refund;refunded=A.toolName(S.terrain,before.kind)}}
       else if(result.error&&!error)error=result.error;
     }
-    if(added){if(!moving)sound('build');update()}
+    if(added){if(!window.FairEggs?.placed(editor.tool)&&!moving)sound('build');update()}
     if(mowing&&added)view.mower={x:p.x,y:p.y};
     if(group.cleared?.length){
       const ids=group.cleared.splice(0),all=!G.away.worn().length;sound('award');group.told=true;

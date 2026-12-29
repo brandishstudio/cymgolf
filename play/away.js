@@ -1,4 +1,4 @@
-(window.FairBuild||={})['away.js']='sig116';
+(window.FairBuild||={})['away.js']='sig117';
 /* While you were away. The club keeps earning for a few real days after the player leaves, and the
    course wears down the whole time. Coming back opens Gus's report with a repair bill (away-alert in
    ui.js). Time is real days between saves; game days don't pass and nothing is ever lost for good.
