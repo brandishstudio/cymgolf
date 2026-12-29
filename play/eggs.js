@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig117';
+(window.FairBuild||={})['eggs.js']='sig118';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -133,7 +133,9 @@
     }
   };
   // In Move around mode: did this tap land on a tappable item? Taps are tested against each sprite's drawn box.
-  function tap(p) {
+  // front is the screen height of a building under the same tap: things standing behind it don't count,
+  // and things in front have to be hit on their painted pixels.
+  function tap(p, front = -Infinity) {
     if (!G || !view || view.overview) return false;
     const q = view.forScreen(p), k = view.camera().scale, art = window.FairArt;
     let hit = null;
@@ -141,10 +143,10 @@
       if (!KINDS.includes(o.kind) || Math.abs(o.x - p.x) > 6 || Math.abs(o.y - p.y) > 6 || hidden.has(key(o))) continue;
       const b = art.bounds(o.kind); if (!b) continue;
       const s = view.forScreen(o), sc = (o.scale || 1) * k;
-      if (q.x >= s.x - b[2] * sc && q.x <= s.x + (b[0] - b[2]) * sc && q.y >= s.y - b[3] * sc && q.y <= s.y + (b[1] - b[3]) * sc)
+      if (q.x >= s.x - b[2] * sc && q.x <= s.x + (b[0] - b[2]) * sc && q.y >= s.y - b[3] * sc && q.y <= s.y + (b[1] - b[3]) * sc && (front === -Infinity || art.solid(o.kind, (q.x - s.x) / sc, (q.y - s.y) / sc, o.variant)))
         if (!hit || o.x + o.y > hit.x + hit.y) hit = o;
     }
-    if (!hit) return false;
+    if (!hit || view.forScreen(hit).y < front) return false;
     const msg = (ACT[hit.kind] || ACT.tree)(hit);
     if (msg) notify(msg);
     return true;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig117';
+(window.FairBuild||={})['assets/sprites.js']='sig118';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -1307,5 +1307,14 @@
       for(let y=0;y<c.height;y++){let hit=false;for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>40){hit=true;break}if(hit){out=it.y-y;break}}}catch{}
     tops.set(k,out);return out;
   }
-  window.FairArt=Object.freeze({draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
+  // Whether a point (sprite pixels from the anchor) lands on something painted, not on shadow or empty ground.
+  const masks=new Map();
+  function solid(kind,dx,dy,variant=0){
+    kind=aliases[kind]||kind;const k=kind+':'+(variant||0);
+    if(!masks.has(k)){const it=sprite(kind,variant,0);let m=null;if(it)try{const c=it.canvas;m={x:it.x,y:it.y,w:c.width,h:c.height,d:c.getContext('2d').getImageData(0,0,c.width,c.height).data}}catch{}masks.set(k,m)}
+    const m=masks.get(k);if(!m)return false;
+    const x=Math.floor(dx+m.x),y=Math.floor(dy+m.y);
+    return x>=0&&y>=0&&x<m.w&&y<m.h&&m.d[(y*m.w+x)*4+3]>200;
+  }
+  window.FairArt=Object.freeze({solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
 })();

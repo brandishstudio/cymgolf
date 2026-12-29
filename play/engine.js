@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig117';
+(window.FairBuild||={})['engine.js']='sig118';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -98,7 +98,7 @@
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
     coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>{contro?.eventDone(e);venues?.eventDone(e)},tvReason:()=>venues?.tvReason()||'',tvFee:()=>venues?.tvFee()||0,lessonHold:()=>contro?.lessonHold()||0,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
-  venues=window.FairVenues.create(s,{money,earn,message,note,rating:()=>rating(),trouble:()=>!!disasters.book.active,
+  venues=window.FairVenues.create(s,{demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,rating:()=>rating(),trouble:()=>!!disasters.book.active,
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // The casino campaign and its nights (casino.js). It plays with its own bankroll, never club funds.
   casino=window.FairCasino.create(s,{money,earn,spend,message,note,rating:()=>rating(),celebrate:(id,data)=>celebrate(id,data),touch:map=>touch(map),
@@ -355,13 +355,17 @@
   }
   function amenityIncome(){
     if(!club.unlocked())return;
-    const demand=Math.max(s.visits,s.charter.mode==='private'?s.charter.members:0),quality=A.clamp(rating()/4,.5,1);
     for(const p of Object.values(s.props)){
       const a=p&&A.amenities[p.kind];if(!a||a.venue)continue;
-      const fraction=p.builtDay===s.day?A.clamp((1080-p.builtMinute)/600,0,1):1;
-      const income=Math.round(Math.min(a.capacity,demand)*a.rate*quality*fraction);
-      if(income)earn(income,'amenities');
+      const income=settles(p);
+      if(income){earn(income,'amenities');venues.record(p.kind,income)}
     }
+  }
+  const facilityDemand=()=>Math.max(s.visits,s.charter.mode==='private'?s.charter.members:0);
+  // What one of the original facilities pays when the day closes, going by the day so far.
+  function settles(p){
+    const a=A.amenities[p.kind],quality=A.clamp(rating()/4,.5,1),fraction=p.builtDay===s.day?A.clamp((1080-p.builtMinute)/600,0,1):1;
+    return Math.round(Math.min(a.capacity,facilityDemand())*a.rate*quality*fraction);
   }
   function reviewAlert(r){
     if(!r||!['hungry','clips','trees','long','cross','same','pathgap','easy','hard','price'].includes(r.reason))return;

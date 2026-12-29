@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig117';
+(window.FairBuild||={})['venues.js']='sig118';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -37,9 +37,34 @@
       if(!has('par3')||(v.overflow||0)>=RULES.par3.overflow)return false;
       const n=Math.min(4,RULES.par3.overflow-(v.overflow||0));v.overflow=(v.overflow||0)+n;pay('par3',n*RULES.par3.per);return true;
     }
+    // What each building took and cost since it opened (or since this record began, on an older save).
+    const sameBuild=(l,p)=>l&&l.built===(p.builtDay??0)+'/'+(p.builtMinute??0);
+    function record(kind,amount){const t=v.today ||= {};t[kind]=(t[kind]||0)+amount}
+    function closeBooks(){
+      const life=v.life ||= {};
+      for(const [kind,a] of Object.entries(A.amenities)){
+        if(a.campaign)continue;
+        const p=find(kind);if(!p){delete life[kind];continue}
+        if(!sameBuild(life[kind],p))life[kind]={built:(p.builtDay??0)+'/'+(p.builtMinute??0),from:s.day,full:p.builtDay===s.day,in:0,cost:0,days:0};
+        const l=life[kind];l.in+=v.today?.[kind]||0;l.cost+=a.upkeep;l.days++;
+      }
+    }
+    // Everything the Facilities page shows about one kind of building. yesterday is null when it wasn't recorded.
+    function books(kind){
+      const a=A.amenities[kind],own=Object.values(s.props).filter(p=>p?.kind===kind);
+      if(!a){
+        const last=s.finished?.[0],hut=kind==='kiosk';
+        return {count:own.length,today:hut?api.taken('snacks'):0,yesterday:hut&&last?.receipts?last.receipts.snacks||0:null,upkeep:own.length*(hut?6:1),cost:0,net:0,days:0};
+      }
+      const p=own[0]||{},l=sameBuild(v.life?.[kind],p)?v.life[kind]:null,opened=!(p.builtDay>=s.day);
+      const tonight=!a.venue?api.settles(kind):kind==='simulator'?Math.round(RULES.simulator.players*RULES.simulator.per*quality()*(api.trouble()?RULES.simulator.closed:1)):null;
+      return {count:1,today:v.today?.[kind]||0,yesterday:opened&&(l||a.venue)?v.last?.[kind]||0:null,upkeep:a.upkeep,cost:a.cost,tonight,
+        guests:!a.venue?[Math.min(a.capacity,api.demand()),a.capacity]:null,from:l?.from,full:!!l?.full,days:l?.days||0,net:l?l.in-l.cost:0,
+        lessons:kind==='drivingRange'&&api.lessons()?api.taken('lessons'):null};
+    }
     function closeDay(){
       if(has('simulator'))pay('simulator',RULES.simulator.players*RULES.simulator.per*quality()*(api.trouble()?RULES.simulator.closed:1));
-      v.last=v.today||{};v.today={};v.overflow=0;
+      closeBooks();v.last=v.today||{};v.today={};v.overflow=0;
     }
     // The grandstand sells seats at every tournament. The televised open also brings a broadcast fee.
     const nextTv=()=>v.tvDay==null?s.day:v.tvDay+RULES.grandstand.season;
@@ -92,7 +117,7 @@
     // What each building took yesterday and has taken today, for Club operations.
     const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;
     const report=()=>Object.keys(RULES).filter(has).map(kind=>({kind,name:A.amenities[kind].name,today:v.today?.[kind]||0,yesterday:v.last?.[kind]||0}));
-    return {tick,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,book:v,nextTv};
+    return {tick,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,record,books,book:v,nextTv};
   }
   window.FairVenues=Object.freeze({create,RULES,GRIPES,TALK});
 })();

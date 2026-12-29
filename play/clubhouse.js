@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubhouse.js']='sig117';
+(window.FairBuild||={})['clubhouse.js']='sig118';
 // The member dues slider, used on the Clubhouse page and in Operations. Rules are in engine.js (setDues).
 window.FairDues={
   forecast(G,dues){const cash=n=>G.money(n),n=G.membersAt(dues),now=G.s.charter.dues;
@@ -103,8 +103,7 @@ window.FairDues={
         (x.report?x.report.lines.map(l=>'<p>'+safe(l)+'</p>').join(''):'<p class="muted">Results on day '+x.due+'.</p>')+'</article>').join('')+'</section>';
     }
     function venueTakings(){
-      const list=G.venues.report();if(!list.length)return '';
-      return '<div class="feedback-entry">'+list.map(x=>'<p><b>'+x.name+'</b> · Today '+cash(x.today)+' · Yesterday '+cash(x.yesterday)+'</p>').join('')+'</div>';
+      return window.FairFacilities.built(G).length?'<p><button class="secondary" data-dialog="facilities">See what each facility earns</button></p>':'';
     }
     function operations(){
       const amenities='<section><h3>Course amenities</h3><p>Unlock these in Scenery with golfer arrivals or private members. The bigger ones open with a full 18. Income rises with golfer reviews, and most of it follows daily visits or membership, whichever is higher. Limits apply per building.</p>'+venueTakings()+'<div class="feedback-entry">'+Object.entries(A.amenities).map(([id,a])=>{

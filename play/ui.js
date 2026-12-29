@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig117';
+(window.FairBuild||={})['ui.js']='sig118';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -432,6 +432,7 @@
       if(dlg.dataset.page==='objectives')refreshObjectives();
       if(dlg.dataset.page==='marketing')refreshMarketing();
       if(dlg.dataset.page==='operations')clubhouse.updateOperations(dlg);
+      if(dlg.dataset.page==='facilities')refreshFacilities();
       if(dlg.dataset.page==='events')refreshEvents();
       if(dlg.dataset.page==='casino')refreshCasino();
     }
@@ -667,6 +668,8 @@
     if(S.cash<G.HOLE_COST){notify('You need '+cash(G.HOLE_COST)+' to add a hole.');return}
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
+  const houseHit=p=>{const b=view.houseBox(),q=view.forScreen(p);return !!b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1};
+  function openBuilding(p){sound('click');if(p.kind==='casino')casinoDialog();else facilitiesDialog(p.kind)}
   function openClubhouse(){sound('click');if(crew())crewToday();else clubDialog()}
   // Says what a landmark or facility just did for the course rating.
   function extraNotice(kind,before,was){
@@ -707,14 +710,18 @@
       }
       commitHole(pt);return;
     }
-    if(!A.valid(p.x,p.y)){if(!moving)notify('Choose a tile inside the course.');return}
+    // A roof can rise past the edge of the property, so look for a building before checking the ground.
+    const building=!moving&&!editor.armed&&!editor.hole?window.FairFacilities.at(view,S,p):null;
+    if(!building&&!A.valid(p.x,p.y)){if(!moving)notify('Choose a tile inside the course.');return}
     // Tapping a novelty item or a tree in Move around mode sets off its easter egg (eggs.js).
     // It comes first so an item standing in front of the clubhouse still gets the tap.
-    if(!moving&&!editor.armed&&!editor.hole&&window.FairEggs?.tap(p))return;
+    if(!moving&&!editor.armed&&!editor.hole&&window.FairEggs?.tap(p,building?view.forScreen(building).y:undefined))return;
+    // Then buildings: tapping one opens its books.
+    if(building){openBuilding(building);return}
     // In Move around mode a tap anywhere on the drawn clubhouse (roof and walls included) opens it.
-    if(!moving&&!editor.armed&&!editor.hole){const b=view.houseBox(),q=view.forScreen(p);if(b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1){openClubhouse();return}}
+    if(!moving&&!editor.armed&&!editor.hole)if(houseHit(p)){openClubhouse();return}
     const mowing=editor.armed&&editor.tool==='mow';
-    if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){if(A.amenityAt(S,p.x,p.y).kind==='casino')casinoDialog();else operationsDialog();return}
+    if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){openBuilding(A.amenityAt(S,p.x,p.y));return}
     if(!moving&&A.houseArea(p.x,p.y)){openClubhouse();return}
     if(!moving&&!mowing&&A.protectedArea(S,p.x,p.y)){
       const h=S.holes.find(h=>A.distance(h.pin,p)<1.35||A.distance(h.tee,p)<.8);
@@ -939,7 +946,7 @@
     const soon=!nine&&window.FairMilestone?'<p class="cc-next">'+(S.holes.length<5?'<b>At five holes:</b> your first business.':S.holes.length<6?'<b>At six holes:</b> your first tee sponsor.':S.holes.length<7?'<b>At seven holes:</b> a second business.':'<b>At nine holes:</b> tournaments, your course rating and more.')+'</p><details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.unlocksFor(S.terrain).map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
     modal('club','Clubhouse','club',clubTabs('today')+'<div class="cc-today"><h3>Today <small>Day '+S.day+'</small></h3><dl class="cc-rows">'+
       row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+(priv?row('Members',S.charter.members)+row('Dues per member',cash(S.charter.dues))+row('Dues collected today',cash(G.club.book.today.dues||0)):row('Green fee',cash(S.fee)))+'</dl>'+fee+
-      '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+entry('marketing','Marketing',!nine?'Opens at 9 holes':G.marketing.book.now?window.FairMarketing.CAMPAIGNS[G.marketing.book.now.id].name+' is on':priv?'Bring in more members':'Bring in more golfers')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
+      '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+(window.FairFacilities.built(G).length?entry('facilities','Facilities','What each building earns and costs'):'')+entry('marketing','Marketing',!nine?'Opens at 9 holes':G.marketing.book.now?window.FairMarketing.CAMPAIGNS[G.marketing.book.now.id].name+' is on':priv?'Bring in more members':'Bring in more golfers')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
     dlg.dataset.page='today';
   }
   let scoreView='round';
@@ -1048,7 +1055,7 @@
   czDlg.addEventListener('click',e=>{const b=e.target.closest('[data-casino]');if(b&&!b.disabled)casinoAction(b.dataset.casino,true)});
   document.addEventListener('click',e=>{if(e.target.closest('[data-open-casino]'))casinoDialog()});
   function clubTabs(current){
-    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],['marketing','Marketing'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
+    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],...(window.FairFacilities.built(G).length?[['facilities','Facilities']]:[]),['marketing','Marketing'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
     return '<div class="club-tabs" role="group" aria-label="Clubhouse sections">'+[['course-rating','Course rating'],['feedback','Golfer feedback'],['operations','Club operations'],['marketing','Marketing'],['events','Tournaments'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
   }
   function refreshDisaster(force=false){
@@ -1313,6 +1320,25 @@
     firstUse('funds','Club funds pay for new holes and upgrades. Green fees and club businesses bring money back in.');
     modal('club','Clubhouse','club',clubTabs('operations')+clubhouse.operations());dlg.dataset.page='operations';
   }
+  // Facilities: what each building on the course earns and costs. Tapping one on the map puts it first.
+  let facilityFocus=null,facilityHtml='';
+  function facilitiesDialog(kind=null){
+    facilityFocus=kind;facilityHtml=window.FairFacilities.html(G,kind);
+    modal('club','Clubhouse','club',clubTabs('facilities')+'<div id="facilities-content">'+facilityHtml+'</div>');
+    dlg.dataset.page='facilities';paintTools(dlg);
+  }
+  function refreshFacilities(){
+    const box=$('#facilities-content'),html=window.FairFacilities.html(G,facilityFocus);if(!box||html===facilityHtml)return;
+    const at=document.activeElement,act=box.contains(at)?at.dataset.facilityShow?'show':at.dataset.facilityPick:null,top=dlg.scrollTop;
+    facilityHtml=html;box.innerHTML=html;paintTools(box);
+    if(act)box.querySelector(act==='show'?'[data-facility-show]':'[data-facility-pick="'+act+'"]')?.focus({preventScroll:true});dlg.scrollTop=top;
+  }
+  dlg.addEventListener('click',e=>{
+    const pick=e.target.closest('[data-facility-pick]');if(pick){sound('click');facilityFocus=pick.dataset.facilityPick;refreshFacilities();$('#facilities-content .fc')?.scrollIntoView({block:'nearest'});return}
+    const b=e.target.closest('[data-facility-show]');if(!b)return;
+    const p=Object.values(S.props).find(p=>p?.kind===b.dataset.facilityShow);if(!p)return;
+    closeDialog();view.workAt(p);el.focus({preventScroll:true});update();
+  });
   let marketStamp='';
   function refreshMarketing(force=false){
     const mount=$('#marketing-content');if(!mount)return;
@@ -1479,6 +1505,7 @@
       case 'course-rating':if(dlg.dataset.page!=='course-rating')courseScoreDialog();break;
       case 'feedback':if(dlg.dataset.page!=='feedback')clubDialog(b.hasAttribute('data-course-reviews')?0:reportHole);break;
       case 'operations':if(dlg.dataset.page!=='operations')operationsDialog();break;
+      case 'facilities':if(dlg.dataset.page!=='facilities')facilitiesDialog();break;
       case 'marketing':if(dlg.dataset.page!=='marketing')marketingDialog();break;
       case 'find-spot':{
         const r=G.feedback.report(reportHole),info=window.FairReport.describe(r,reportTopic??r.priority),p={x:Number(b.dataset.x),y:Number(b.dataset.y)};
