@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig111';
+(window.FairBuild||={})['ui.js']='sig113';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -112,7 +112,7 @@
     }else if(kit==='route'){
       body=routeTiles();
     }else{
-      const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id));
+      const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id)&&(id!=='mow'||G.away.worn().length));
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
         return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':t.prize?'Prize':cash(t.cost))+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
       if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
@@ -291,7 +291,7 @@
   }
   function panelRender(force=false){
     const r=S.round;
-    let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
+    let key=r?['round',r.hole,r.club,r.ball.x,r.ball.y,r.status,r.strokes,r.message,r.aim.x,r.aim.y,G.requests.active,S.swingMode,meterStart!==null,meterStart!==null&&impactStart!==null,!!view?.flight].join('|'):['build',S.terrain,editor.tab,editor.tool,editor.brush,editor.pan,editor.armed,editor.hole,!!editor.draft,editor.dogleg,!!editor.bend,S.holes.length,S.landSize,view.overview,S.totalVisits,S.charter.members,G.projectFunds(editor.tool),!!G.away?.worn().length,Object.values(S.props).filter(p=>p&&A.amenities[p.kind]).length].join('|');
     key+='|'+(crew()?[!!editor.pickReroute,editor.kit,editor.kitStep,editor.sheet,!!editor.pin,editor.pin?.x,editor.pin?.y,editor.bend?.x,editor.bend?.y,editor.draft?.x,editor.draft?.y,editor.routeMsg,editor.hole&&editor.pin?S.cash>=(editor.redo<0?G.HOLE_COST:350):0,editor.redo].join(','):'');
     if(!force&&key===renderKey)return;
     const sameTab=panel.dataset.palette===editor.tab;
@@ -500,7 +500,7 @@
       msDlg.innerHTML=window.FairClubs.callHtml(G,callSample);window.FairClubs.paint(G,msDlg);if(!msDlg.open)msDlg.showModal();
       msDlg.scrollTop=0;msDlg.querySelector('[data-next="take"]').focus({preventScroll:true});msDlg.scrollTop=0;sound('click');
     },
-    error(t){notify(t)},repairs(){awayHoles()},
+    error(t){notify(t)},repairs(){awayHoles()},mow(){mowTool()},
     step(id){closeDialog();if(id==='land')landOffer();else if(id==='hole')newHole();else if(id==='rating')courseScoreDialog();else casinoDialog();update()}});
   window.FairSuggest.setup({G,open:modal});window.FairSignature?.setup({G,open:modal,sound,tee(from,to){closeDialog();sigSeen=true;startRound(from);if(S.round){S.round.end=to;G.save();update()}sigNote()}});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
   // What the new hole did for the green fee, on clubs whose fee grows with the course.
@@ -603,6 +603,13 @@
   const SIG=window.FairSignature?.active?window.FairSignature:null;
   let sigSeen=false;
   function sigNote(){if(SIG&&S.round&&!S.round.strokes)setTip(SIG.note(S.round.hole))}
+  // After a pass with the mower: how far along that hole is.
+  function mowed(group){
+    view.mower=null;if(!group?.mown||group.told)return;
+    const id=group.mownHole;if(!G.away.worn().some(h=>h.id===id))return;
+    notify('Hole '+id+' is '+Math.min(99,Math.round(G.away.share(id)/G.away.RULES.enough*100))+'% cleared.');
+  }
+  function mowTool(){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='shape';editor.kitStep='tools';editor.tab='terrain';editor.tool='mow';editor.brush=3;editor.armed=true;editor.sheet='closed';setTip(A.toolHint(S.terrain,'mow'));update()}
   function resetBuild(){guidedBuild=false;editor.routeMsg='';editor.pickReroute=false;editor.hole=false;editor.redo=-1;editor.draft=null;editor.pin=null;editor.dogleg=false;editor.bend=null;editor.pan=false;editor.armed=false}
   // With holes past 18, a round is one course or the other, so ask which.
   function playRound(){
@@ -706,9 +713,10 @@
     if(!moving&&!editor.armed&&!editor.hole&&window.FairEggs?.tap(p))return;
     // In Move around mode a tap anywhere on the drawn clubhouse (roof and walls included) opens it.
     if(!moving&&!editor.armed&&!editor.hole){const b=view.houseBox(),q=view.forScreen(p);if(b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1){openClubhouse();return}}
+    const mowing=editor.armed&&editor.tool==='mow';
     if(!moving&&editor.tool!=='erase'&&A.amenityAt(S,p.x,p.y)){if(A.amenityAt(S,p.x,p.y).kind==='casino')casinoDialog();else operationsDialog();return}
     if(!moving&&A.houseArea(p.x,p.y)){openClubhouse();return}
-    if(!moving&&A.protectedArea(S,p.x,p.y)){
+    if(!moving&&!mowing&&A.protectedArea(S,p.x,p.y)){
       const h=S.holes.find(h=>A.distance(h.pin,p)<1.35||A.distance(h.tee,p)<.8);
       if(h){holeDialog(h);return}
     }
@@ -723,10 +731,17 @@
       else if(result.error&&!error)error=result.error;
     }
     if(added){if(!moving)sound('build');update()}
+    if(mowing&&added){const was=view.mower,to=view.forScreen(p);view.mower={x:p.x,y:p.y,flip:was?to.x<view.forScreen(was).x-1?true:to.x>view.forScreen(was).x+1?false:was.flip:false}}
+    if(group.cleared?.length){
+      const ids=group.cleared.splice(0),all=!G.away.worn().length;sound('award');group.told=true;
+      notify(all?'Hole '+ids.at(-1)+' is clear, and so is the whole course.':'Hole '+ids.at(-1)+' is clear. The crew tidied up the edges.');
+      if(all){view.mower=null;resetBuild();update()}
+      return;
+    }
     const lostPoints=refund&&extrasBefore?extrasBefore.points-window.FairCourseScore.attractions(G).points:0;
     if(refund)notify(refunded+' removed. '+cash(refund)+' back to club funds (30% of its price) to rebuild it somewhere else.'+(lostPoints>0?' Your course rating drops '+lostPoints+(lostPoints===1?' point':' points')+' until you do.':''));
     else if(added&&extra)notify(extraNotice(extra,extrasBefore,totalBefore));
-    else if(!added&&!moving){if(error)sound('error');notify(error||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
+    else if(!added&&!moving){if(error)sound('error');notify(error||(editor.tool==='mow'?'This tile is already clear.':'')||'This tile already has '+A.toolName(S.terrain,editor.tool).toLowerCase()+'.')}
 
   }
   function artCanvas(kind,width,height){return '<canvas width="'+width+'" height="'+height+'" data-art="'+kind+'" aria-hidden="true"></canvas>'}
@@ -1505,7 +1520,7 @@
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
     if(b.dataset.tool){
       if(editor.armed&&editor.tool===b.dataset.tool){editor.armed=false;setTip('Back to moving around. Click and drag to look at the course.');sound('click');update();return}
-      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
+      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(editor.tool==='mow')editor.brush=3;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
     switch(b.dataset.act){
       case 'choose-reroute':if(crew()){if(S.round||G.club.book.active){notify('Finish the round or tournament before rerouting.');break}editor.pickReroute=true;editor.pickOpened=!view.overview;if(!view.overview)$('#property-map').click();setTip('Pick the hole to reroute. Its number matches the green on the map.');update()}else scoreDialog();break;
       case 'cancel-pick':editor.pickReroute=false;if(editor.pickOpened&&view.overview)$('#property-map').click();editor.pickOpened=false;update();break;
@@ -1553,7 +1568,7 @@
   $('#pan').onclick=()=>{editor.pan=!editor.pan;if(editor.pan)editor.armed=false;if(editor.pan)setTip('Drag the course to look around. Click a golfer to see how the round is going.');update()};
   const cursor=p=>{view.hover=p;view.draw(performance.now())};
   function finishEdit(){
-    if(editGroup){G.endEdit(editGroup);editGroup=null;update()}
+    if(editGroup){G.endEdit(editGroup);mowed(editGroup);editGroup=null;update()}
   }
   el.addEventListener('pointerdown',e=>{
     if(e.button!==0&&e.button!==1&&e.button!==2)return;
@@ -1653,7 +1668,7 @@
     }else if(k==='enter'){
       e.preventDefault();const group=G.beginEdit(),r=el.getBoundingClientRect();
       const p=view.hover||S.round?.aim||view.point(r.left+r.width/2,r.top+r.height/2);
-      onMapPoint(p,group);G.endEdit(group);update();
+      onMapPoint(p,group);G.endEdit(group);mowed(group);update();
     }
   });
   window.addEventListener('blur',()=>{finishEdit();lastPointer=null;contacts.clear();pinch=null});
@@ -1741,7 +1756,7 @@
   }
   else if(S.holes.length<9)setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
   update();
-  if(S.rescue&&S.day<3)setTip('Open the menu for the rescue plan. Fixing the overgrown holes first makes everything else easier.');
+  if(S.rescue&&S.day<3)setTip('Open the menu for the rescue plan. To cut back a hole yourself, pick Mow and drag along it.');
   if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;

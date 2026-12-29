@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig111';
+(window.FairBuild||={})['world.js']='sig113';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -772,6 +772,7 @@
   const scenicHint=`Within ${sceneryRange.view} tiles of the hole’s route, this improves the scenery rating.`;
   const landmarkHint=` Raises your course rating when it stands within ${sceneryRange.landmark} tiles of a hole, and golfers who pass it will talk about it.`;
   const tools={
+    mow:{name:'Mow',cost:2,tab:'terrain',hint:'Drag along a hole to cut back the overgrowth, greens and bunkers included.'},
     fairway:{name:'Fairway',cost:60,tab:'terrain',hint:'Short, striped grass gives golfers a clean lie.'},
     rough:{name:'Rough',cost:20,tab:'terrain',hint:'Natural grass slows the ball and costs little to maintain.'},
     bunker:{name:'Bunker',cost:90,tab:'terrain',hint:'A sand trap rewards golfers who place their shots well.'},

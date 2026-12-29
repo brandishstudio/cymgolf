@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig111';
+(window.FairBuild||={})['view.js']='sig113';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1352,7 +1352,7 @@
       }
       if(!r&&this.hover&&A.valid(this.hover.x,this.hover.y)&&!ed.pan&&(ed.armed||ed.hole)){
         if(!ed.hole){c.save();drawCoverage(c,this.hover,ed.tool);c.restore()}
-        let col=A.protectedArea(s,this.hover.x,this.hover.y)?'#b87754':ed.hole?'#ffc880':'#f4f4ae';
+        let col=ed.tool!=='mow'&&A.protectedArea(s,this.hover.x,this.hover.y)?'#b87754':ed.hole?'#ffc880':'#f4f4ae';
         const span=ed.hole||ed.tab==='scenery'?1:ed.brush;
         const footprint=!ed.hole&&A.amenities[ed.tool]?A.amenityCells(ed.tool,this.hover.x,this.hover.y):A.brushCells(this.hover.x,this.hover.y,span);
         if(!ed.hole&&A.amenities[ed.tool]&&(!G.amenityStatus(ed.tool).unlocked||

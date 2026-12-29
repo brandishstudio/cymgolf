@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubs.js']='sig111';
+(window.FairBuild||={})['clubs.js']='sig113';
 /* More than one club. The first club keeps its own save, untouched. A rescue is a second club with a save of its
    own: somebody else's run-down course, a loan at the bank and four jobs that bring it back. Which club is open is
    kept in cymgolf.clubs, with a short summary of each one for the list and for the manager's daily share.
@@ -70,7 +70,7 @@ window.FairClubs = (() => {
     if (r) { r.done ||= {}; r.debt ??= 0 }
     const clean = () => s.holes.filter(h => !((s.away?.wear?.[h.id] || 0) > .05)).length;
     const JOBS = [
-      { id: 'mow', text: 'Get all ' + s.holes.length + ' holes back in shape', short: 'Cut the course back', value: clean, target: () => s.holes.length, how: 'The crew clears a little every day for free. Paying to fix a hole, or rerouting it, clears it right away.' },
+      { id: 'mow', text: 'Get all ' + s.holes.length + ' holes back in shape', short: 'Cut the course back', value: clean, target: () => s.holes.length, how: 'Drag the Mow tool along a hole for ' + money(A.tools.mow.cost) + ' a tile, or pay the crew to do it. They also clear a little every day for free.' },
       { id: 'holes', text: 'Reroute three of the old holes', short: 'Fix the layout', value: () => s.holes.filter(h => h.id >= 4 && h.id <= 9 && h.rerouted).length, target: () => RULES.holes, how: 'Holes 4 to 9 are the bad ones. Hole 5 is 729 yards and crosses two others, so I’d start there.' },
       { id: 'stars', text: 'Hold 4 stars for ' + RULES.mornings + ' mornings in a row', short: 'Win golfers over', value: () => r?.streak || 0, target: () => RULES.mornings, note: v => v + ' of ' + RULES.mornings, get how() { return 'Golfers give it ' + api.rating().toFixed(1) + ' right now, and it counts once ' + RULES.reviews + ' holes have been reviewed. A clean course, short walks and a fair green fee help the most.' } },
       { id: 'bank', text: 'Pay off the bank', short: 'Pay off the bank', value: () => (r?.start || 0) - (r?.debt || 0), target: () => r?.start || 1, note: () => money(r?.debt || 0) + ' left', how: 'The bank takes ' + money(RULES.payment) + ' every morning. You can pay it off early, and there’s no interest.' }
@@ -163,7 +163,7 @@ window.FairClubs = (() => {
     const pays = r.debt ? [2500, 5000].filter(v => v < r.debt).concat(r.debt) : [];
     return '<p>' + (now < 0 ? 'Every job is done and the old reputation is gone. From here it’s your course, and 100 is still up there.' : 'Four jobs, in any order. People still remember how bad this place got, and that takes <b>' + G.clubs.penalty() + ' points</b> off the course rating. Each job you finish gives ' + RULES.name + ' back.') + '</p>' + list(jobs, now) +
       (r.debt ? '<h3>Pay the bank</h3><p>You owe <b>' + m(r.debt) + '</b> and have <b>' + m(cash) + '</b>.</p><div class="actions">' + pays.map(v => '<button class="secondary" data-next="pay-' + v + '"' + (cash < v ? ' disabled' : '') + '>Pay ' + (v === r.debt ? 'it all, ' : '') + m(v) + '</button>').join('') + '</div>' : '') +
-      (G.away.worn().length ? '<div class="actions"><button class="primary yellow" data-next="repairs">Fix overgrown holes</button></div>' : '');
+      (G.away.worn().length ? '<div class="actions"><button class="primary yellow" data-next="mow">Mow it myself</button><button class="secondary" data-next="repairs">Pay the crew</button></div>' : '');
   }
   function clubsHtml(G) {
     const row = (id, c, now) => '<li class="' + (now ? 'now' : '') + '"><canvas width="64" height="64" data-club-crest="' + id + '" aria-hidden="true"></canvas><div><b>' + esc(c.name) + '</b><small>' + esc(A.terrains[c.terrain]?.name || '') + ' · Day ' + c.day + ' · ' + c.holes + ' holes' + (c.rating != null ? ' · Rated ' + c.rating : '') + '</small></div>' + (now ? '<span>You’re here</span>' : '<button class="primary yellow" data-next="go-' + id + '">Go there</button>') + '</li>';
@@ -196,6 +196,7 @@ window.FairClubs = (() => {
     else if (id === 'road') { G.clubs.choose('casino'); ui.update(); dialog('road') }
     else if (id === 'drop') { G.clubs.choose(null); ui.update(); dialog('road') }
     else if (id === 'repairs') ui.repairs();
+    else if (id === 'mow') ui.mow();
     else if (id === 'plan' || id === 'road-open' || id === 'list') dialog({ plan: 'plan', 'road-open': 'road', list: 'clubs' }[id]);
     else if (m?.[1] === 'go') { const e = go(G, m[2]); if (e) ui.notify(e) }
     else if (m?.[1] === 'pay') { const e = G.clubs.pay(Number(m[2])); if (e) ui.notify(e); else ui.sound('build'); ui.update(); dialog('plan') }

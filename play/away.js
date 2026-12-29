@@ -1,4 +1,4 @@
-(window.FairBuild||={})['away.js']='sig111';
+(window.FairBuild||={})['away.js']='sig113';
 /* While you were away. The club keeps earning for a few real days after the player leaves, and the
    course wears down the whole time. Coming back opens Gus's report with a repair bill (away-alert in
    ui.js). Time is real days between saves; game days don't pass and nothing is ever lost for good.
@@ -13,6 +13,7 @@
     cap:.5,              // the bill never takes more than this share of club funds
     wild:21,             // days of wear from clean to completely wild
     superCost:1800,superWages:60,
+    lane:2.6,enough:.8,  // how far off a hole's line counts when clearing by hand, and how much of it is enough
   };
   // How the course looks at each level of wear.
   const stageOf=w=>w<=.01?0:w<.2?1:w<.45?2:w<.8?3:4;
@@ -37,7 +38,9 @@
     book.wear ||= {};
     let shown=null,busy=false,cells=null,cellKey='';   // shown: wear still drawn while the mowers work
     const wearOf=id=>A.clamp((shown?.[id]??book.wear[id])||0,0,1);
-    const average=()=>s.holes.length?s.holes.reduce((t,h)=>t+A.clamp(book.wear[h.id]||0,0,1),0)/s.holes.length:0;
+    // What's left to clear on a hole: its overgrowth, less the share of it the player has mowed by hand.
+    const left=id=>A.clamp(book.wear[id]||0,0,1)*(1-share(id));
+    const average=()=>s.holes.length?s.holes.reduce((t,h)=>t+left(h.id),0)/s.holes.length:0;
     const drawnAverage=()=>s.holes.length?s.holes.reduce((t,h)=>t+wearOf(h.id),0)/s.holes.length:0;
     const stage=()=>stageOf(average());
     const round10=v=>Math.round(v/10)*10;
@@ -47,7 +50,7 @@
     function owners(){
       const b=A.bounds,key=[b.minX,b.minY,b.width,b.height,...s.holes.map(h=>h.id+':'+lineOf(h).join(';'))].join('|');
       if(cells&&cellKey===key)return cells;
-      cellKey=key;cells=new Uint8Array(b.width*b.height);
+      cellKey=key;lanes={};shares={};cells=new Uint8Array(b.width*b.height);
       const lines=s.holes.map(lineOf);
       for(let j=0;j<b.height;j++)for(let i=0;i<b.width;i++){
         const x=b.minX+i+.5,y=b.minY+j+.5;let best=0,near=Infinity;
@@ -62,13 +65,14 @@
     // Wear per tile for the ground painter, or null when the course is in shape.
     function field(){
       if(drawnAverage()<=0)return null;
-      const own=owners(),wear=s.holes.map(h=>wearOf(h.id)),out=new Float32Array(own.length);
+      const own=owners(),b=A.bounds,cut=book.cut||{},wear=s.holes.map(h=>wearOf(h.id)),out=new Float32Array(own.length);
       for(let k=0;k<own.length;k++)out[k]=wear[own[k]]||0;
+      for(const k in cut){const [x,y]=k.split(',').map(Number),i=x-b.minX,j=y-b.minY;if(i>=0&&j>=0&&i<b.width&&j<b.height)out[j*b.width+i]=0}
       return out;
     }
     function wearAt(p){
       const b=A.bounds,i=Math.floor(p.x)-b.minX,j=Math.floor(p.y)-b.minY;
-      if(i<0||j<0||i>=b.width||j>=b.height||average()<=0)return 0;
+      if(i<0||j<0||i>=b.width||j>=b.height||!worn().length||book.cut?.[A.key(p.x,p.y)])return 0;
       return A.clamp(book.wear[s.holes[owners()[j*b.width+i]]?.id]||0,0,1);
     }
     // The part of the map a hole looks after, for redrawing just that.
@@ -77,6 +81,35 @@
       for(let k=0;k<own.length;k++)if(own[k]===n){const x=b.minX+k%b.width,y=b.minY+Math.floor(k/b.width);
         r.minX=Math.min(r.minX,x);r.maxX=Math.max(r.maxX,x+1);r.minY=Math.min(r.minY,y);r.maxY=Math.max(r.maxY,y+1)}
       return r;
+    }
+
+    // ---------- Clearing it by hand ----------
+    // The Mow tool, and anything else the player does to a tile, takes the growth off it (book.cut).
+    // A hole counts as clear once most of the ground along its line is done, and the crew tidies the rest.
+    let lanes={},shares={};
+    function lane(id){
+      const own=owners(),b=A.bounds,n=s.holes.findIndex(h=>h.id===id);if(lanes[id])return lanes[id];
+      const line=lineOf(s.holes[n]),list=[];
+      for(let k=0;k<own.length;k++)if(own[k]===n){
+        const x=b.minX+k%b.width+.5,y=b.minY+Math.floor(k/b.width)+.5;
+        const d=Math.min(...line.slice(1).map(([bx,by],i)=>{const [ax,ay]=line[i],u=bx-ax,v=by-ay,t=A.clamp(((x-ax)*u+(y-ay)*v)/(u*u+v*v||1),0,1);return Math.hypot(x-ax-t*u,y-ay-t*v)}));
+        if(d<=RULES.lane&&!A.houseArea(x,y))list.push(A.key(x,y));
+      }
+      return lanes[id]=list;
+    }
+    function share(id){
+      if(!book.cut||!s.holes.some(h=>h.id===id))return 0;
+      owners();if(shares[id]===undefined){const l=lane(id);shares[id]=l.length?l.filter(k=>book.cut[k]).length/l.length:0}
+      return shares[id];
+    }
+    const holeAt=(x,y)=>{const b=A.bounds;return s.holes[owners()[(Math.floor(y)-b.minY)*b.width+Math.floor(x)-b.minX]]?.id};
+    // Returns the hole it finished, if it did.
+    function mow(x,y){
+      const id=holeAt(x,y);if(id===undefined||!(wearAt({x,y})>0))return null;
+      (book.cut ||= {})[A.key(x,y)]=1;shares={};
+      if(share(id)<RULES.enough)return null;
+      delete book.wear[id];if(!worn().length){book.wear={};book.cut={};book.back=s.day}
+      api.touch(region(id));return id;
     }
 
     // ---------- How well the club is run ----------
@@ -100,6 +133,7 @@
       const profit=dailyProfit(),paid=Math.min(days,RULES.earnDays),earned=round10(profit*paid),hold=holdDays();
       if(earned)api.earn(earned,'other');
       const added=A.clamp((days-hold)*wearRate(),0,1);
+      if(added>0){book.cut={};shares={}}
       if(added>0)for(const h of s.holes){
         // Some holes always get it worse.
         const lean=.75+.45*A.hash(h.id,s.mapSeed%997,431);
@@ -126,7 +160,7 @@
     }
 
     // ---------- Fixing it ----------
-    const costOf=id=>{const w=book.wear[id]||0;return w>.01?Math.max(0,round10((book.rate||0)*w)):0};
+    const costOf=id=>{const w=left(id);return w>.01?Math.max(0,round10((book.rate||0)*w)):0};
     const worn=()=>s.holes.filter(h=>(book.wear[h.id]||0)>.01);
     const total=()=>worn().reduce((t,h)=>t+costOf(h.id),0);
     // The money and the save are settled at once; the drawing catches up as the mowers pass (sweep, in ui.js).
@@ -146,7 +180,7 @@
     function closeDay(){
       if(!worn().length)return;
       for(const h of worn()){const w=book.wear[h.id]-pace();if(w>.01)book.wear[h.id]=Math.round(w*1000)/1000;else delete book.wear[h.id]}
-      if(!worn().length){book.wear={};book.back=s.day+1;api.message('Gus','The course is back in shape. The crew did it without spending a dime, and they’d like that noted.','operations')}
+      if(!worn().length){book.wear={};book.cut={};book.back=s.day+1;api.message('Gus','The course is back in shape. The crew did it without spending a dime, and they’d like that noted.','operations')}
       api.touch(true);
     }
     const daysLeft=()=>Math.ceil(Math.max(0,...worn().map(h=>book.wear[h.id]))/pace());
@@ -163,7 +197,7 @@
       if(book.back!=null&&day-book.back<=1)return FIXED[Math.floor(A.hash(day,t>>4,619)*FIXED.length)%FIXED.length];
       return null;
     }
-    const review=id=>{const w=book.wear[id]||0;return w>.1?{wear:w,text:REVIEW[Math.max(1,stageOf(w))]}:null};
+    const review=id=>{const w=left(id);return w>.1?{wear:w,text:REVIEW[Math.max(1,stageOf(w))]}:null};
 
     function view(){
       const p=book.pending;if(!p)return null;
@@ -171,7 +205,7 @@
       return {...p,wear:w,headline:HEAD[p.stage],gus:GUS[p.stage][p.line||0],cost,items:cost?[['Greens',greens],['Fairways and rough',fair],['Bunkers and ponds',cost-greens-fair]]:[],
         cash:s.cash,free:daysLeft(),profit:dailyProfit()};
     }
-    return {book,RULES,check,arrive,view,fix,mowed,close,closeDay,hireSuper,gossip,review,field,region,wearAt,wearOf,average,drawnAverage,stage,stageOf,costOf,total,worn,daysLeft,holdDays,dailyProfit,
+    return {book,RULES,check,arrive,view,fix,mowed,close,closeDay,hireSuper,gossip,review,field,region,wearAt,wearOf,left,share,holeAt,mow,average,drawnAverage,stage,stageOf,costOf,total,worn,daysLeft,holdDays,dailyProfit,
       lineOf,get pending(){return !!book.pending},get busy(){return busy},set busy(v){busy=v},lastSeen,
       wages:()=>book.super?RULES.superWages:0};
   }
@@ -198,10 +232,10 @@
   function holesHtml(G){
     const a=G.away,m=G.money,list=a.worn(),word=['','Shaggy','Weedy','Overgrown','Wild'];
     if(!list.length)return '<p>Every hole is in shape.</p>';
-    return '<p>Club funds <b>'+m(G.s.cash)+'</b>. The crew fixes a little of everything each game day, so prices drop as they go. About '+a.daysLeft()+' game days left if you wait.</p>'+
+    return '<p>Club funds <b>'+m(G.s.cash)+'</b>. The crew fixes a little of everything each game day, so prices drop as they go. About '+a.daysLeft()+' game days left if you wait. You can also clear it yourself with Mow in the grounds kit, for $'+A.tools.mow.cost+' a tile.</p>'+
       '<p><button class="primary" data-away-fix="all"'+(a.total()>G.s.cash?' disabled':'')+'>Fix all · '+m(a.total())+'</button></p>'+
-      '<div class="aw-holes">'+list.map(h=>{const c=a.costOf(h.id),w=a.wearOf(h.id);
-        return '<div class="aw-hole"><b>Hole '+h.id+'</b><span>'+word[a.stageOf(w)]+'</span><button class="secondary" data-away-fix="'+h.id+'"'+(c>G.s.cash?' disabled':'')+' aria-label="Fix hole '+h.id+' for '+m(c)+'">Fix · '+m(c)+'</button></div>'}).join('')+'</div>';
+      '<div class="aw-holes">'+list.map(h=>{const c=a.costOf(h.id),w=a.left(h.id),cut=Math.round(a.share(h.id)/RULES.enough*100);
+        return '<div class="aw-hole"><b>Hole '+h.id+'</b><span>'+(cut>0?Math.min(99,cut)+'% cleared':word[a.stageOf(w)])+'</span><button class="secondary" data-away-fix="'+h.id+'"'+(c>G.s.cash?' disabled':'')+' aria-label="Fix hole '+h.id+' for '+m(c)+'">Fix · '+m(c)+'</button></div>'}).join('')+'</div>';
   }
   // The wildlife and leftovers on a neglected course, drawn by view.js: [{x,y,paint(c,p,t)}].
   const box=(c,p,f)=>(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(p.x)+(f<0?-dx-w:dx),Math.round(p.y)+dy,w,h)};

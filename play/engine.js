@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig111';
+(window.FairBuild||={})['engine.js']='sig113';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -620,6 +620,7 @@
     const tool=A.tools[kind]; x=Math.floor(x)+.5;y=Math.floor(y)+.5;
     const existingAmenity=A.amenityAt(s,x,y);
     if(existingAmenity?.kind==='casino'&&kind==='erase'&&casino.book.phase==='open')return {error:'The casino is open. You can sell it from the Clubhouse, under Casino.'};
+    if(kind==='mow')return mowTile(x,y,group);
     if(existingAmenity&&kind==='erase'){x=existingAmenity.x;y=existingAmenity.y}
     if(!tool || !A.valid(x,y))return {error:'Choose a tile inside the course.'};
     if(A.oceanAt(x,y))return {error:'The ocean is outside the buildable shore.'};
@@ -653,6 +654,8 @@
     if(kind==='water'&&requests.active==='water')return {error:'The water district agreement bars new ponds today.'};
     const terrain=tool.tab==='terrain'&&!tool.prop, clear=kind==='erase';
     if(!terrain&&!clear&&surface==='water'&&!['waterfall','duckling','reeds'].includes(kind))return {error:'Scenery needs dry ground.'};
+    // Overgrown ground that already is what the player picked still needs cutting back.
+    if(((terrain&&surface===kind)||(clear&&surface==='rough'))&&!existing&&!(kind==='pot'&&s.pots?.[k])&&away.wearAt({x,y})>.02)return mowTile(x,y,group);
     if((kind==='pot'&&s.pots?.[k]&&!existing)||(terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
     // Clearing scenery the club bought is free and gives back 30% of its price, so
     // moving it means clearing it here and building it again somewhere else.
@@ -671,7 +674,16 @@
       if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
     else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
+    away.mow(x,y);
     spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:sandBeside(x,y)||group.entries[group.entries.length-1].tile==='bunker'?3:1));return {ok:true,refund};
+  }
+  // Cutting back one overgrown tile. The hole's number comes back when that finishes it.
+  function mowTile(x,y,group){
+    if(!A.valid(x,y)||disasters.at({x,y})||!(away.wearAt({x,y})>.02))return {skip:true};
+    const cost=A.tools.mow.cost;if(s.cash<cost)return {error:'You need '+money(cost)+' to clear this tile.'};
+    const hole=away.holeAt(x,y),done=away.mow(x,y);
+    spend(cost);group.mown=(group.mown||0)+1;group.mownHole=hole;if(done)(group.cleared ||= []).push(done);
+    touch(tileRegion(x,y,1));return {ok:true,mown:true};
   }
   function sculpt(kind,x,y,group,cost){
     if(s.cash<cost)return {error:'You need '+money(cost)+' to sculpt here.'};
@@ -686,6 +698,7 @@
       if(next!==old)edits.push({key,old,next});
     }
     if(!edits.length)return {skip:true};
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(A.valid(x+i,y+j))away.mow(x+i,y+j);
     group.seen.add(A.key(x,y));
     for(const {key,old,next} of edits){
       if(!Object.hasOwn(group.heights,key))group.heights[key]=old;
@@ -697,6 +710,7 @@
   const SCENERY_REFUND=.3;
   function beginEdit(){return {cost:0,refund:0,entries:[],heights:{},projectRefunds:{},seen:new Set()}}
   function endEdit(group){
+    if(group?.mown&&!group.entries.length&&!Object.keys(group.heights).length){try{window.FairTrack&&window.FairTrack.active('edit')}catch{}checkGoals();save();touch();return}
     if(!group||(!group.entries.length&&!Object.keys(group.heights).length))return;
     try{window.FairTrack&&window.FairTrack.active('edit')}catch{}
     s.undo.push({cost:group.cost,refund:group.refund||0,entries:group.entries,heights:group.heights,projectRefunds:group.projectRefunds,day:s.day});s.undo=s.undo.slice(-12);if(refreshPracticeGreen())touch(true);checkGoals();save();touch();

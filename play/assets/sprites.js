@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig111';
+(window.FairBuild||={})['assets/sprites.js']='sig113';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -1161,6 +1161,11 @@
       p.oval(cx-2,y-(high?7:0),9,4,high?'#a0c66e':'#719859');
       p.oval(cx-3,y-(high?9:0),5,2,high?'#c3d98b':'#587d50');
       if(flat){p.box(cx-7,y-2,14,3,'#d6d093');p.line(cx-6,y-1,cx+5,y-1,'#69794b')}
+    }else if(kind==='mow'){
+      // Half wild, half freshly cut, with the mower on the line between them.
+      face([[-1,-1,0],[0,-1,0],[0,1,0],[-1,1,0]],'#7ca951');face([[-.8,-1,0],[-.45,-1,0],[-.45,1,0],[-.8,1,0]],'#94bc62');
+      for(let i=0;i<26;i++){const u=.12+(i*.37%1)*.8,v=-.9+(i*.61%1)*1.8,[gx,gy]=project(u,v);p.box(gx,gy-4-i%3,1,5+i%3,i%4?'#5f8443':'#86ad55');if(i%6===0)p.dot(gx,gy-6,'#f4d548')}
+      const [mx,my]=project(-.1,.05);p.box(mx-5,my-5,10,4,'#2f858d');p.box(mx-5,my-6,10,1,'#86c9cd');p.box(mx-4,my-1,2,2,'#22302a');p.box(mx+2,my-1,2,2,'#22302a');p.line(mx+4,my-6,mx+9,my-13,'#22302a');p.line(mx+8,my-13,mx+11,my-13,'#22302a');
     }else if(kind==='fairway'){
       for (const u of [-1,-.25,.5]) face([[u,-1,0],[Math.min(1,u+.32),-1,0],[Math.min(1,u+.32),1,0],[u,1,0]],pal[1]);
     } else if(kind==='bunker'){
