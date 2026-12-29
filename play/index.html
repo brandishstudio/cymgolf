@@ -26,54 +26,87 @@
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://cymgolf.com/assets/home/og-cover.jpg">
   <link rel="icon" href="favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="assets/fairway-display.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="club-layout-v42.css?v=sig100">
-  <link rel="stylesheet" href="crew.css?v=sig100">
-  <script defer src="assets/sprites.js?v=sig100"></script>
-  <script defer src="world.js?v=sig100"></script>
-  <script defer src="regulars.js?v=sig100"></script>
-  <script defer src="survey.js?v=sig100"></script>
-  <script defer src="feedback.js?v=sig100"></script>
-  <script defer src="club.js?v=sig100"></script>
-  <script defer src="disasters.js?v=sig100"></script>
-  <script defer src="chatter.js?v=sig100"></script>
-  <script defer src="logo.js?v=sig100"></script>
-  <script defer src="analytics.js?v=sig100"></script>
-  <script defer src="controversy.js?v=sig100"></script>
-  <script defer src="controversy-art.js?v=sig100"></script>
-  <script defer src="away.js?v=sig100"></script>
-  <script defer src="venues.js?v=sig100"></script>
-  <script defer src="casino.js?v=sig100"></script>
-  <script defer src="casino-panel.js?v=sig100"></script>
-  <script>(()=>{const q=new URLSearchParams(location.search).get('signature')||'';if(/^[a-z]{2,20}$/.test(q))document.write('<script defer src="signature/'+q+'.js?v=sig100"><\/script>')})()</script>
-  <script defer src="signature.js?v=sig100"></script>
-  <script defer src="engine.js?v=sig100"></script>
-  <script defer src="actors.js?v=sig100"></script>
-  <script defer src="assets/golfers.js?v=sig100"></script>
-  <script defer src="story.js?v=sig100"></script>
-  <script defer src="icons.js?v=sig100"></script>
-  <script defer src="disaster-view.js?v=sig100"></script>
-  <script defer src="construction.js?v=sig100"></script>
-<script defer src="view.js?v=sig100"></script>
-  <script defer src="report.js?v=sig100"></script>
-  <script defer src="ops-charts.js?v=sig100"></script>
-  <script defer src="clubhouse.js?v=sig100"></script>
-  <script defer src="course-score.js?v=sig100"></script>
-  <script defer src="disaster-panel.js?v=sig100"></script>
-  <script defer src="disaster-alert.js?v=sig100"></script>
-  <script defer src="milestone.js?v=sig100"></script>
-  <script defer src="moments.js?v=sig100"></script>
-  <script defer src="eggs.js?v=sig100"></script>
-  <script defer src="practice.js?v=sig100"></script>
-  <script defer src="vista.js?v=sig100"></script>
-  <script defer src="clubscene.js?v=sig100"></script>
-  <script defer src="casinoscene.js?v=sig100"></script>
-  <script defer src="tour.js?v=sig100"></script>
-  <script defer src="lessons.js?v=sig100"></script>
-  <script defer src="crew.js?v=sig100"></script>
-  <script defer src="suggest.js?v=sig100"></script>
-  <script defer src="names.js?v=sig100"></script>
-  <script defer src="board.js?v=sig100"></script>
-  <script defer src="ui.js?v=sig100"></script>
+  <script>
+  // For a minute or two after an update, Cloudflare can hand out new files and old ones together. Every game file says
+  // which version it is on its first line (bump.py). If any disagree with this page, nothing gets saved, a short message
+  // covers the game, and the page reloads once the right files are there. After two minutes it plays with what it has.
+  (()=>{
+    const BUILD='sig101',KEY='cymgolf.fresh',CLUB=['fairway-club.pine-hollow.v1','cymgolf.signature'],set=Storage.prototype.setItem;
+    let before=[];try{before=CLUB.map(k=>localStorage.getItem(k))}catch(e){}
+    document.addEventListener('DOMContentLoaded',()=>{
+      const have=window.FairBuild||{},look=getComputedStyle(document.documentElement),cid=new URLSearchParams(location.search).get('signature');
+      const wrong=[...document.querySelectorAll('script[src*=".js?v="],link[rel=stylesheet][href*=".css?v="]')].map(e=>(e.getAttribute('src')||e.getAttribute('href')).split('?')[0]).filter(f=>
+        f.endsWith('.css')?look.getPropertyValue('--build-'+f.slice(0,-4).replace(/\W/g,'-')).trim()!==BUILD
+        :f.startsWith('signature/')&&!(window.FairSignature&&Object.hasOwn(FairSignature.COURSES,cid))?false:have[f]!==BUILD);
+      let since=0;try{since=Number(sessionStorage.getItem(KEY))||0;if(!wrong.length)sessionStorage.removeItem(KEY);else if(!since)set.call(sessionStorage,KEY,since=Date.now())}catch(e){return}
+      if(!wrong.length||Date.now()-since>120000)return;
+      console.warn('Waiting for the new version of',wrong.join(', '));
+      Storage.prototype.setItem=function(){};
+      try{CLUB.forEach((k,i)=>before[i]===null?localStorage.removeItem(k):before[i]!==undefined&&set.call(localStorage,k,before[i]))}catch(e){}
+      const box=document.createElement('div');box.setAttribute('role','status');box.id='fresh';
+      box.style.cssText='position:fixed;inset:0;z-index:9;display:grid;place-content:center;gap:8px;padding:24px;text-align:center;background:#256d74;color:#fff;font:20px/1.35 Tiny,system-ui,sans-serif';
+      box.innerHTML='<b style="font-weight:400;font-size:28px;color:#ffe88a">A new version just came out</b><span>Gus is swapping the signs. Your club is saved, and this usually takes under a minute.</span>';
+      document.body.replaceChildren(box);
+      const text=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.text():''),tick=async()=>{
+        let ready=false;
+        try{
+          const page=await text(location.pathname),tag=page.match(/BUILD='(\w+)'/)?.[1];
+          if(tag)ready=(await Promise.all(wrong.map(f=>text(f+'?v='+tag)))).every(t=>t.slice(0,120).includes(tag));
+        }catch(e){}
+        if(ready||Date.now()-since>120000)location.reload();else setTimeout(tick,3000);
+      };
+      setTimeout(tick,1500);
+    });
+  })();
+  </script>
+  <link rel="stylesheet" href="club-layout-v42.css?v=sig101">
+  <link rel="stylesheet" href="crew.css?v=sig101">
+  <script defer src="assets/sprites.js?v=sig101"></script>
+  <script defer src="world.js?v=sig101"></script>
+  <script defer src="regulars.js?v=sig101"></script>
+  <script defer src="survey.js?v=sig101"></script>
+  <script defer src="feedback.js?v=sig101"></script>
+  <script defer src="club.js?v=sig101"></script>
+  <script defer src="disasters.js?v=sig101"></script>
+  <script defer src="chatter.js?v=sig101"></script>
+  <script defer src="logo.js?v=sig101"></script>
+  <script defer src="analytics.js?v=sig101"></script>
+  <script defer src="controversy.js?v=sig101"></script>
+  <script defer src="controversy-art.js?v=sig101"></script>
+  <script defer src="away.js?v=sig101"></script>
+  <script defer src="venues.js?v=sig101"></script>
+  <script defer src="casino.js?v=sig101"></script>
+  <script defer src="casino-panel.js?v=sig101"></script>
+  <script>(()=>{const q=new URLSearchParams(location.search).get('signature')||'';if(/^[a-z]{2,20}$/.test(q))document.write('<script defer src="signature/'+q+'.js?v=sig101"><\/script>')})()</script>
+  <script defer src="signature.js?v=sig101"></script>
+  <script defer src="engine.js?v=sig101"></script>
+  <script defer src="actors.js?v=sig101"></script>
+  <script defer src="assets/golfers.js?v=sig101"></script>
+  <script defer src="story.js?v=sig101"></script>
+  <script defer src="icons.js?v=sig101"></script>
+  <script defer src="disaster-view.js?v=sig101"></script>
+  <script defer src="construction.js?v=sig101"></script>
+<script defer src="view.js?v=sig101"></script>
+  <script defer src="report.js?v=sig101"></script>
+  <script defer src="ops-charts.js?v=sig101"></script>
+  <script defer src="clubhouse.js?v=sig101"></script>
+  <script defer src="course-score.js?v=sig101"></script>
+  <script defer src="disaster-panel.js?v=sig101"></script>
+  <script defer src="disaster-alert.js?v=sig101"></script>
+  <script defer src="milestone.js?v=sig101"></script>
+  <script defer src="moments.js?v=sig101"></script>
+  <script defer src="eggs.js?v=sig101"></script>
+  <script defer src="practice.js?v=sig101"></script>
+  <script defer src="vista.js?v=sig101"></script>
+  <script defer src="clubscene.js?v=sig101"></script>
+  <script defer src="casinoscene.js?v=sig101"></script>
+  <script defer src="tour.js?v=sig101"></script>
+  <script defer src="lessons.js?v=sig101"></script>
+  <script defer src="crew.js?v=sig101"></script>
+  <script defer src="suggest.js?v=sig101"></script>
+  <script defer src="names.js?v=sig101"></script>
+  <script defer src="board.js?v=sig101"></script>
+  <script defer src="ui.js?v=sig101"></script>
 </head>
 <body>
 <header class="mast">

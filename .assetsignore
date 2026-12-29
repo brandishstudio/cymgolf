@@ -5,3 +5,4 @@ README.txt
 CLAUDE.md
 worker.js
 .wrangler
+bump.py

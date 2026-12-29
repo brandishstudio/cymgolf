@@ -1,3 +1,4 @@
+(window.FairBuild||={})['moments.js']='sig101';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {

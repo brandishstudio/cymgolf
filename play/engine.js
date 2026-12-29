@@ -1,3 +1,4 @@
+(window.FairBuild||={})['engine.js']='sig101';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
