@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy-art.js']='sig118';
+(window.FairBuild||={})['controversy-art.js']='sig125';
 /* Isometric pixel scenes for the clubhouse controversies, drawn with the game's own sprites and golfer art
    on a 384 x 192 canvas: a 192 x 96 scene drawn at 2x, then shown at 2x again. One small diorama per story. */
 (() => {
@@ -176,6 +176,139 @@
       // Warm sunrise wash.
       const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,190,120,.30)'); g.addColorStop(1, 'rgba(255,190,120,0)');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
+    },
+    hotdog() {
+      look(11.6, 10.8); lawn();
+      flat(6, 11.6, 19, 13.2, '#dcc99f');
+      [[6.5, 6, 0], [17.5, 6, 1], [6, 15.5, 4]].forEach(([x, y, v]) => tree(x, y, v));
+      // The turn window: a little stand with its shutter down and smoke still coming off the grill.
+      box(9.4, 7.6, 13.2, 10.2, 24, '#8a5634', '#f2dcb4', '#dcc192');
+      box(9.1, 7.3, 13.5, 10.5, 4, '#c8643c', '#a84e2c', '#8e4024', 24);
+      add(11.4, 10.3, () => {
+        const a = P(9.9, 10.2, 20), b = P(12.6, 10.2, 20);
+        for (let i = 0; i < 12; i++) poly([{ x: a.x, y: a.y + i }, { x: b.x, y: b.y + i }, { x: b.x, y: b.y + i + 1 }, { x: a.x, y: a.y + i + 1 }], i % 3 ? '#9aa8ae' : '#7d8b92');
+        const p = P(11.1, 10.2, 13); r(p.x - 13, p.y - 1, 26, 9, '#6e4426'); r(p.x - 12, p.y, 24, 7, '#f4efdc'); text('CLOSED', p.x - 11, p.y + 1, '#1d2a44');
+        const g = P(12.6, 8, 28); [[0, 0, 4], [2, -5, 3], [-1, -10, 3], [2, -15, 2]].forEach(([x, y, w]) => r(g.x + x, g.y + y, w, w, '#eef1ea99'));
+      });
+      add(14.6, 9.6, () => { const p = P(14.6, 9.6); r(p.x - 1, p.y - 22, 2, 22, '#6e4426'); r(p.x - 7, p.y - 31, 14, 14, '#6e4426'); r(p.x - 6, p.y - 30, 12, 12, '#fff8e4'); r(p.x, p.y - 28, 1, 5, '#1d2a44'); r(p.x, p.y - 24, 4, 1, '#1d2a44') });
+      [[10.2, 12.6, 0], [11.2, 13, 5], [12.3, 12.7, 2], [13.4, 13.2, 7]].forEach(([x, y, v]) => golfer(x, y, v, { heading: -Math.PI / 2 }));
+      bubble(11.2, 13, 24, (bx, by) => { r(bx + 2, by + 3, 7, 3, '#e0a85c'); r(bx + 1, by + 3, 9, 1, '#b0503a'); r(bx + 3, by + 3, 1, 1, '#f2c24a'); r(bx + 6, by + 3, 1, 1, '#f2c24a') });
+      flush();
+    },
+    frost() {
+      look(12, 11.4); lawn('#cfe0d6');
+      for (let i = 0; i < 260; i++) r(hash(i, 5) * W, hash(i, 6) * H, 2, 1, i % 2 ? '#eef6f8' : '#b9d2c2');
+      box(9.5, 9, 14.5, 12.5, 3, '#dcebdc', '#9fbfa0', '#8fb092');
+      [[10, 10.6], [14, 10.6]].forEach(([x, y]) => add(x, y, () => { const p = P(x, y, 3); r(p.x - 2, p.y - 3, 4, 3, '#f4efdc') }));
+      [[7, 6.4, 0, 'pine'], [17, 6, 1, 'pine'], [6.6, 15, 2, 'pine'], [18.4, 11, 3, 'pine']].forEach(([x, y, v, k]) => tree(x, y, v, k));
+      sprite('kiosk', 8.4, 12.8); sign(8, 11.2, '8:00');
+      // One group that has been here for ages, one that has just strolled up.
+      [[10.8, 13.8, 4], [11.6, 14.2, 1], [10, 14.3, 6], [10.8, 14.8, 8]].forEach(([x, y, v]) => { golfer(x, y, v, { heading: -1.2 }); add(x, y + .02, () => { const p = P(x, y); r(p.x + 3, p.y - 19, 3, 2, '#ffffffbb'); r(p.x + 5, p.y - 22, 2, 2, '#ffffff77') }) });
+      [[14.8, 13.4, 0], [15.6, 13, 5], [16.4, 12.6, 2]].forEach(([x, y, v]) => golfer(x, y, v, { action: 'walk', heading: Math.PI, phase: v * .13 }));
+      golfer(12.4, 10.7, 3, { heading: 1.2 }); bubble(12.4, 10.7, 27, mark('?'));
+      flush();
+      const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,214,170,.28)'); g.addColorStop(.6, 'rgba(190,220,245,.18)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    },
+    soldout() {
+      look(12, 11.4); lawn();
+      box(10.2, 8.4, 14.6, 11.4, 3, '#a6d07a', '#79a450', '#6c9249'); flat(10.4, 8.6, 14.4, 11.2, '#b2d886', 3);
+      [[7.4, 5.8, 0], [17.4, 6.4, 1], [18.6, 11.6, 2]].forEach(([x, y, v]) => tree(x, y, v));
+      sprite('kiosk', 8.2, 10.4); sign(9.2, 12.2, 'FULL', '#d9b13c', '#2b1500');
+      golfer(12.4, 9.9, 1, { heading: 0 });
+      // Three empty spots, chalked in.
+      [[11.2, 9.3], [13.4, 9.3], [13.2, 10.6]].forEach(([x, y]) => add(x, y, () => { const p = P(x, y, 3); for (const [a, b] of [[-3, -1], [-1, -2], [2, -2], [3, 0], [1, 1], [-2, 1]]) r(p.x + a, p.y + b, 2, 1, '#ffffff'); text('?', p.x - 1, p.y - 9, '#ffffff') }));
+      add(15, 13.4, () => { const a = P(9.6, 15.4), b = P(17.4, 11.6); c.strokeStyle = '#c8b27a'; c.lineWidth = 1; c.beginPath(); c.moveTo(a.x, a.y - 6); c.lineTo(b.x, b.y - 6); c.stroke(); [a, b].forEach(p => r(p.x - 1, p.y - 9, 2, 9, '#6e4426')) });
+      [[10.6, 16, 0], [11.5, 15.5, 7], [12.4, 15.1, 4], [13.3, 14.7, 2], [14.2, 14.2, 5], [15.1, 13.8, 6], [16, 13.4, 8], [16.9, 12.9, 3]].forEach(([x, y, v]) => golfer(x, y, v, { heading: -2.4 }));
+      bubble(13.3, 14.7, 24, mark('!'));
+      flush();
+    },
+    buckets() {
+      look(13.4, 10.4); lawn();
+      flat(6, 13.4, 20, 15, '#dcc99f');
+      [[8, 6, 0], [18.7, 5.8, 1], [8.6, 12.2, 4]].forEach(([x, y, v]) => tree(x, y, v));
+      sprite('drivingRange', 13, 9);
+      const bayX = b => 13 - 1.55 + b * .78;
+      [0, 1, 2, 3].forEach(b => golfer(bayX(b), 9.95, [5, 2, 7, 1][b], { action: 'swing', heading: -Math.PI / 2, phase: [.35, .7, .15, .5][b], club: 'iron' }));
+      // His buckets, and the tripod.
+      const bucket = (x, y) => add(x, y, () => { const p = P(x, y); r(p.x - 3, p.y - 6, 6, 6, '#c8643c'); r(p.x - 3, p.y - 7, 6, 2, '#f4f1e6'); r(p.x - 1, p.y - 8, 2, 1, '#ffffff') });
+      bucket(14.6, 10.3); bucket(15.1, 10.6);
+      add(14.2, 11.6, () => { const p = P(14.2, 11.6); c.strokeStyle = '#2d363d'; c.lineWidth = 1; for (const dx of [-4, 0, 4]) { c.beginPath(); c.moveTo(p.x, p.y - 12); c.lineTo(p.x + dx, p.y); c.stroke() } r(p.x - 3, p.y - 17, 6, 5, '#2d363d'); r(p.x + 2, p.y - 19, 2, 2, '#ff8a3c'); r(p.x - 1, p.y - 16, 2, 2, '#7fc3dc') });
+      [[10.6, 12.8, 0], [11.4, 13.2, 6], [12.2, 13.6, 4], [13, 14, 8]].forEach(([x, y, v]) => golfer(x, y, v, { heading: -1.2 }));
+      bubble(11.4, 13.2, 24, (bx, by) => { r(bx + 3, by + 2, 5, 5, '#6a7a8a'); r(bx + 4, by + 3, 3, 3, '#f4efdc'); r(bx + 5, by + 3, 1, 2, '#1d2a44') });
+      flush();
+    },
+    pitch() {
+      look(11.8, 11); lawn('#7fb153');
+      const p0 = P(11.8, 10.6); c.fillStyle = '#a5cf6d'; c.beginPath(); c.ellipse(p0.x, p0.y, 62, 27, 0, 0, 7); c.fill(); c.fillStyle = '#c3e586'; c.beginPath(); c.ellipse(p0.x, p0.y, 54, 22, 0, 0, 7); c.fill();
+      for (let i = 0; i < 26; i++) { const a = hash(i, 8) * 6.28, q = Math.sqrt(hash(i, 9)) * .85; r(p0.x + Math.cos(a) * 54 * q, p0.y + Math.sin(a) * 22 * q, 2, 1, '#7f9c4f') }
+      [[6, 6.5, 0], [18, 6.5, 1], [17.4, 15, 2]].forEach(([x, y, v]) => tree(x, y, v));
+      sprite('flag', 12.8, 8.6, 1);
+      // Exhibit A.
+      add(11.6, 11.6, () => { const p = P(11.6, 11.6); c.fillStyle = '#7f6a3c'; c.beginPath(); c.ellipse(p.x, p.y, 9, 4.5, 0, 0, 7); c.fill(); c.fillStyle = '#4f3d22'; c.beginPath(); c.ellipse(p.x, p.y + 1, 6, 2.6, 0, 0, 7); c.fill(); r(p.x - 10, p.y - 3, 4, 2, '#b3d877'); r(p.x + 7, p.y - 2, 3, 2, '#b3d877') });
+      golfer(10.2, 11.8, 5, { heading: 0 }); add(10.2, 11.85, () => { const p = P(10.2, 11.8); r(p.x + 4, p.y - 16, 5, 7, '#2d363d'); r(p.x + 5, p.y - 15, 3, 5, '#7fc3dc') });
+      golfer(13.6, 12, 0, { heading: Math.PI }); add(13.6, 12.05, () => { const p = P(13.6, 12); r(p.x - 8, p.y - 18, 2, 5, '#e0b48c'); r(p.x + 6, p.y - 18, 2, 5, '#e0b48c') });
+      [[14.8, 10, 7], [9, 10, 2]].forEach(([x, y, v]) => golfer(x, y, v, { heading: 1.6 }));
+      bubble(10.2, 11.8, 25, mark('!')); bubble(13.6, 12, 25, mark('?'));
+      flush();
+    },
+    sand() {
+      look(11.4, 10.6); lawn('#a0bf63');
+      [[17.4, 6, 1], [18, 12, 2]].forEach(([x, y, v]) => tree(x, y, v));
+      flat(5.6, 5.4, 17, 9, '#dcc99f');
+      sprite('cart', 14.4, 6.6, 0, 1, { action: 'park', heading: 2.4, phase: 0 }); sprite('cart', 16, 7.6, 1, 1, { action: 'park', heading: 2.4, phase: 0 });
+      // The committee table and six empties.
+      box(7.6, 9.6, 12.8, 11.4, 9, '#a9703f', '#8a5634', '#6e4426');
+      add(10.3, 11.3, () => { for (let i = 0; i < 6; i++) { const p = P(8.3 + i * .76, 10.7, 9); r(p.x - 2, p.y - 9, 5, 9, '#eef3f2'); r(p.x - 1, p.y - 8, 1, 7, '#ffffff'); r(p.x + 2, p.y - 9, 1, 9, '#b8c6c8'); r(p.x - 1, p.y - 12, 3, 3, '#2f7a4c'); r(p.x - 2, p.y - 1, 5, 1, '#d9c08a') } });
+      [[8, 9, 6], [9.6, 8.9, 1], [11.2, 8.8, 5]].forEach(([x, y, v]) => golfer(x, y, v, { heading: 1.57 }));
+      golfer(13.4, 12.2, 3, { heading: -2.6 }); bubble(9.6, 8.9, 24, mark('?'));
+      // Divots nobody filled.
+      [[8, 13.6], [9.4, 14.2], [10.6, 13.4], [11.8, 14.4], [15, 13.6], [14, 14.6]].forEach(([x, y]) => { const p = P(x, y); r(p.x - 3, p.y, 7, 2, '#8a6d42'); r(p.x - 2, p.y, 4, 1, '#a98a56') });
+      flush();
+    },
+    tip() {
+      look(11, 9.8);
+      c.fillStyle = '#4a2e4c'; c.fillRect(0, 0, W, H);
+      flat(5, 5, 17, 15, '#a9703f'); for (let i = 5; i < 15; i += .6) { const a = P(5, i), b = P(17, i); c.strokeStyle = '#96612f'; c.lineWidth = .5; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke() }
+      box(5, 4.8, 17, 5, 46, '#7a4a5e', '#7a4a5e', '#6a3e52'); box(4.8, 4.8, 5, 15, 46, '#8a5569', '#6a3e52', '#7d4b60');
+      // Back shelf.
+      box(7.4, 5.1, 15, 5.7, 30, '#8a5634', '#6e4426', '#5a3820');
+      add(11, 5.8, () => { for (let k = 0; k < 2; k++) for (let i = 0; i < 13; i++) { const p = P(7.8 + i * .55, 5.7, 12 + k * 11); r(p.x, p.y - 6, 3, 6, ['#5f9a6a', '#d9a441', '#b8593c', '#dfe9ea', '#4f7fae'][(i + k * 2) % 5]); r(p.x + 1, p.y - 8, 1, 2, '#efe6cc') } });
+      golfer(10.4, 6.9, 5, { heading: 1.57 });
+      box(7, 7.8, 15.4, 9, 13, '#c08a4e', '#8a5634', '#6e4426');
+      // Two codes. One goes in the pool.
+      const code = (x, y, k) => add(x, y, () => { const p = P(x, y, 13); r(p.x - 6, p.y - 14, 13, 14, '#1d2a44'); r(p.x - 5, p.y - 13, 11, 11, '#f7f4ea'); for (let i = 0; i < 81; i++) if (hash(i, k) > .5) r(p.x - 4 + i % 9, p.y - 12 + Math.floor(i / 9), 1, 1, '#1d2a44'); for (const [a, b] of [[-4, -12], [2, -12], [-4, -6]]) { r(p.x + a, p.y + b, 3, 3, '#1d2a44'); r(p.x + a + 1, p.y + b + 1, 1, 1, '#f7f4ea') } });
+      code(10, 8.9, 11); code(12, 8.95, 12);
+      golfer(11.4, 10.6, 0, { heading: -1.57 }); bubble(11.4, 10.6, 25, mark('?'));
+      [[8, 10.4], [14, 10.4]].forEach(([x, y]) => { box(x - .3, y - .3, x + .3, y + .3, 9, '#c94f3a', '#8a5634', '#6e4426') });
+      golfer(14.6, 12.4, 2, { heading: -2 }); golfer(7.4, 12.6, 6, { heading: -.8 });
+      flush();
+    },
+    board() {
+      look(12, 10.6); lawn();
+      sprite('clubhouse', 8.2, 5);
+      flat(8.4, 8.4, 20, 12.6, '#8e9397'); for (let i = 0; i <= 5; i++) flat(9 + i * 2, 8.6, 9.1 + i * 2, 11.2, '#f4f1e6');
+      [[6, 13, 0], [19.4, 6, 1]].forEach(([x, y, v]) => tree(x, y, v));
+      // Table, banner and cooler, across four spaces.
+      box(10, 9.4, 12.4, 10.2, 7, '#f4f1e6', '#2f5a94', '#24487a');
+      add(13, 9, () => { const a = P(9.8, 9), b = P(16.6, 9); r(a.x, a.y - 31, 2, 31, '#efe9da'); r(b.x, b.y - 31, 2, 31, '#efe9da'); poly([{ x: a.x + 2, y: a.y - 30 }, { x: b.x, y: b.y - 30 }, { x: b.x, y: b.y - 17 }, { x: a.x + 2, y: a.y - 17 }], '#1f3a6a'); [...'CHESTER'].forEach((ch, i) => text(ch, a.x + 10 + i * 8, a.y - 25 + (10 + i * 8) * .5, '#ffe88a')) });
+      box(13.4, 9.8, 14.4, 10.4, 6, '#f4f1e6', '#d0563c', '#b0442e');
+      golfer(12.8, 10.9, 5, { heading: 1.2 }); add(12.8, 10.95, () => { const p = P(12.8, 10.9); r(p.x + 4, p.y - 17, 5, 4, '#f4efdc'); r(p.x + 9, p.y - 18, 2, 6, '#c8ccd0') });
+      [[15.2, 11.6, 0], [16, 11.9, 7]].forEach(([x, y, v]) => golfer(x, y, v, { heading: Math.PI }));
+      sprite('cart', 14.2, 14.4, 1, 1, { action: 'park', heading: -2, phase: 0 }); add(14.3, 14.5, () => { const p = P(14.2, 14.4); bubbleAt(p.x, p.y - 24, mark('!')) });
+      flush();
+    },
+    bedside() {
+      look(12.2, 10.6); lawn();
+      flat(6, 7.4, 19, 9, '#b2d886'); [[7, 5.4, 0], [18, 5.6, 1], [18.6, 13, 2]].forEach(([x, y, v]) => tree(x, y, v));
+      sprite('flag', 17, 8.2, 1);
+      flat(10.4, 10, 12.4, 11, '#3f7a52');
+      golfer(11.4, 10.5, 8, { action: 'swing', heading: 0, phase: .95, club: 'iron' });
+      golfer(9.2, 10.6, 1, { heading: 0 }); add(9.2, 10.65, () => { const p = P(9.2, 10.6); r(p.x + 4, p.y - 14, 5, 2, '#e0b48c') });
+      add(9.3, 10.7, () => { const p = P(9.2, 10.6); bubbleAt(p.x, p.y - 23, (bx, by) => { for (let i = 0; i < 5; i++) r(bx + 3 + i * 3, by + 4, 2, 2, i ? '#c9c2a8' : '#d9a441') }, 21) });
+      [[13.8, 12.8, 0], [14.7, 12.5, 6], [15.6, 12.1, 4]].forEach(([x, y, v]) => golfer(x, y, v, { heading: -2.5 }));
+      bubble(14.7, 12.5, 24, mark('!')); bag(8.4, 12, '#2c4a78');
+      add(11, 12.4, () => { const p = P(11, 12.4); r(p.x - 4, p.y - 6, 8, 6, '#c8643c'); r(p.x - 4, p.y - 8, 8, 2, '#f4f1e6') });
+      flush();
     }
   };
 

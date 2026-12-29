@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy.js']='sig118';
+(window.FairBuild||={})['controversy.js']='sig125';
 /* Clubhouse controversies. Each one interrupts play with a decision about how to run the club, then
    reports what happened after three completed game days. Everything lives in s.controversy so a reload
    keeps the decision, its dates and whether its costs were already charged. One appearance per story
@@ -80,13 +80,21 @@
       ] }
   };
 
+  // Nine more, in their own file (stories.js).
+  const MORE = window.FairStories;
+  Object.assign(STORIES, MORE.DEFS);
+  const followOf = id => STORIES[id].follow || FOLLOW;
+  for (const def of Object.values(MORE.DEFS)) for (const c of def.choices) c.cost ||= d => (typeof c.upfront === 'number' ? c.upfront : 0);
+  // A choice's cost per day while its follow-up window runs.
+  const dailyOf = st => { const c = STORIES[st.id].choices.find(c => c.id === st.choice), v = c?.daily; return typeof v === 'function' ? v(st.data) : v || 0 };
+
   function create(s, api) {
     const book = s.controversy ||= { stories: {}, pending: null, next: 0, days: {} };
     book.days ||= {};
     const now = () => s.day * 1440 + s.minutes;
     const story = id => book.stories[id];
     const today = () => (book.days[s.day] ||= { rangeBuckets: 0, rangeQueue: 0, lateBuckets: 0, displaced: 0, redeemed: 0, team: 0, prime: null, later: null });
-    const active = id => { const st = story(id); return st && st.choice && s.day > st.decided && s.day <= st.decided + FOLLOW ? st : null };
+    const active = id => { const st = story(id); return st && st.choice && s.day > st.decided && s.day <= st.decided + followOf(id) ? st : null };
     // A decided story keeps its policy after the follow-up too; only the reporting window ends.
     // Most decisions stand after the follow-up. The paid ones (the bucket subsidy, the part-time ranger) run for the three days.
     const TRIAL = { offpeak: true, starter: true, release: true };
@@ -95,7 +103,9 @@
     function pendingStory() { return book.pending ? story(book.pending) : null }
     function blocked() { return api.disasterPending() || api.celebrationPending() || api.charterPending() || !!book.pending }
     function canOpen(id) {
-      if (story(id) || blocked() || s.day < (book.next || 0)) return false;
+      // Each club gets its stories in its own order: every one waits its own few extra days after the gap.
+      const turn = Math.floor(A.hash(s.mapSeed || 1, [...id].reduce((t, ch) => t * 31 + ch.charCodeAt(0) | 0, 7) & 4095, 733) * 4);
+      if (story(id) || blocked() || s.day < (book.next || 0) + (id === 'sponsor' ? 0 : turn)) return false;
       if (!Number.isFinite(s.ratingSince) || s.day < s.ratingSince + FIRST) return false;
       const lastDisaster = api.lastDisasterDay();
       if (api.disasterActive() || (lastDisaster != null && s.day < lastDisaster + DISASTER_CLEAR)) return false;
@@ -109,6 +119,9 @@
       return true;
     }
 
+    const more = MORE.create(s, api, { book, today, active, story, open, canOpen, speak: (id, lines) => storyLine(id, lines),
+      waits: (hole, days) => holeWait(hole, days || [s.day - 1, s.day - 2, s.day - 3]).avg || 0 });
+
     // ---------- Daily measurements ----------
     function rangeOpen() { return !!api.drivingRange() }
     function tick() {
@@ -121,10 +134,11 @@
       if (team.length && m % 30 === 0) storyLine('range');
       if (active('marshal') && m % 45 === 0) storyLine('marshal');
       if (active('affair') && m % 50 === 0) storyLine('affair');
+      more.tick();
     }
-    function storyLine(id) {
+    function storyLine(id, from) {
       const st = story(id); if (!st || !st.choice) return;
-      const lines = LINES[id]?.[st.choice]; if (!lines) return;
+      const lines = (from || LINES[id])?.[st.choice]; if (!lines) return;
       const g = s.guests.find(g => g.hole != null && !g.eventId && (!g.chatMoment || g.chatMoment.until < now()));
       if (!g) return;
       const t = now(), text = lines[(s.day + s.minutes) % lines.length];
@@ -150,6 +164,8 @@
       if (c === 'offpeak' && inWin(m, LATE)) return turnout(s.day) >= 3 ? 2 : 1;
       return 0;
     }
+    // The team's bays, or the ones range customers are standing in.
+    const baysHeld = () => Math.max(reservedBays(), more.walkBays());
     function turnout(day) {
       const c = policy('range'); if (!c) return 0;
       const roster = 10;
@@ -182,6 +198,7 @@
     }
     // The standing booking starts once nine holes are open, on public courses and private clubs.
     function bookingFor(slot, count, demand, space) {
+      const plan = more.booking(slot, count, space); if (plan) return plan;
       if (!phantomActive()) return { count };
       const ph = book.phantom ||= { start: null, days: 0 };
       const d = today(), c = policy('phantom');
@@ -212,13 +229,15 @@
       return { count };
     }
     function booked(group, plan) {
-      if (!plan?.vincent || !group.length) return;
+      if (!group.length) return;
       const g = group[0];
+      if (!plan?.vincent) { if (plan?.line) { const t = now(), who = plan.standby ? group.at(-1) : g; who.chatMoment = { text: plan.line, icon: 'flag', delay: t + 6, until: t + 18, topic: 'story' } } return }
       api.regulars.assign(s, g, 'vincent');
       if (plan.line) { const t = now(); g.chatMoment = { text: plan.line, icon: 'flag', delay: t + 6, until: t + 18, topic: 'story' } }
     }
     function checkPhantom() {
       const ph = book.phantom;
+      const sold = story('soldout'); if (sold && (sold.decided == null || s.day - sold.decided <= 14)) return;
       if (!ph || ph.start == null || !canOpen('phantom')) return;
       const past = [1, 2, 3].map(k => book.days[s.day - k]).filter(d => d?.prime);
       if (past.length < 2) return;
@@ -253,6 +272,7 @@
     }
     function marshalRules() {
       const c = policy('marshal');
+      if (more.watching()) return { threshold: 10, interval: 9, retry: 24, focus: null };
       if (c === 'standard') return { threshold: 4, interval: 4, retry: 14, focus: null };
       return { threshold: 7, interval: 6, retry: 20, focus: null };
     }
@@ -297,16 +317,16 @@
     }
     // Lessons the pro can't give right now: all of them on leave, a couple when his mind is elsewhere.
     function lessonHold() {
-      const st = active('affair'); if (!st) return 0;
-      return st.choice === 'leave' ? 99 : 0;
+      const st = active('affair');
+      return st?.choice === 'leave' ? 99 : more.lessonHold();
     }
 
     // ---------- Morning checks, decisions and follow-ups ----------
     function startDay() {
       // Daily costs for the days a policy is in its three-day window, charged once per day.
       for (const st of Object.values(book.stories)) {
-        if (!st.choice || s.day <= st.decided || s.day > st.decided + FOLLOW || st.charged[s.day]) continue;
-        let cost = 0;
+        if (!st.choice || s.day <= st.decided || s.day > st.decided + followOf(st.id) || st.charged[s.day]) continue;
+        let cost = dailyOf(st);
         if (st.id === 'range' && st.choice === 'offpeak') cost = SUBSIDY;
         if (st.id === 'marshal' && st.choice === 'starter') cost = RANGER;
         if (st.id === 'phantom' && st.choice === 'release') cost = CLERK;
@@ -316,14 +336,16 @@
       checkPhantom();
       checkMarshal();
       checkAffair();
+      more.startDay();
       prune();
       api.save();
     }
     function closeDay() {
       const o = api.lessons();
       if (o?.owned) today().lessons = o.todayUnits || 0;
+      more.closeDay();
       for (const st of Object.values(book.stories)) {
-        if (st.state === 'decided' && s.day >= st.decided + FOLLOW) report(st);
+        if (st.state === 'decided' && s.day >= st.decided + followOf(st.id)) report(st);
       }
     }
     function prune() {
@@ -334,14 +356,15 @@
       const st = pendingStory(); if (!st) return 'There is no decision waiting.';
       const def = STORIES[st.id], choice = def.choices.find(c => c.id === choiceId);
       if (!choice) return 'Choose one of the options.';
-      const upfront = st.id === 'sponsor' && choiceId === 'separate' ? PLAQUE : 0;
-      if (upfront && s.cash < upfront) return 'The club needs ' + api.money(upfront) + ' for the plaque.';
+      const upfront = st.id === 'sponsor' && choiceId === 'separate' ? PLAQUE : choice.upfront || 0;
+      if (upfront && s.cash < upfront) return 'The club needs ' + api.money(upfront) + ' for that.';
       st.choice = choiceId; st.decided = s.day; st.decidedMinute = s.minutes; st.state = 'decided';
       if (upfront && !st.charged.upfront) { api.spend(upfront); st.charged.upfront = upfront }
       if (st.id === 'sponsor') settleSponsor(st);
+      more.decided(st);
       book.pending = null;
-      book.next = st.decided + FOLLOW + 1 + GAP_MIN + Math.floor(A.hash(st.decided, Object.keys(book.stories).length, 731) * (GAP_MAX - GAP_MIN + 1));
-      api.note('Club noticeboard', def.kicker + ': ' + choice.title.toLowerCase() + '. Results on day ' + (st.decided + FOLLOW + 1) + '.');
+      book.next = st.decided + followOf(st.id) + 1 + GAP_MIN + Math.floor(A.hash(st.decided, Object.keys(book.stories).length, 731) * (GAP_MAX - GAP_MIN + 1));
+      api.note('Club noticeboard', def.kicker + ': ' + choice.title.toLowerCase() + '. Results on day ' + (st.decided + followOf(st.id) + 1) + '.');
       api.save();
       return '';
     }
@@ -359,7 +382,12 @@
       const def = STORIES[st.id], days = [1, 2, 3].map(k => st.decided + k), win = days.map(k => book.days[k]).filter(Boolean);
       const lines = [];let title = def.kicker;
       const choice = def.choices.find(c => c.id === st.choice);
-      if (st.id === 'range') {
+      if (MORE.DEFS[st.id]) {
+        // Nothing to measure yet: say so once and settle it on a later day.
+        const out = more.report(st);
+        if (!out) { if (!st.waiting) { st.waiting = true; api.note('Club manager', title + ': not enough to go on yet. The results will follow.') } return }
+        lines.push(...out);
+      } else if (st.id === 'range') {
         const d = st.data, buckets = r1(avg(win.map(x => x.rangeBuckets))) ?? 0, queue = r1(avg(win.map(x => x.rangeQueue))) ?? 0;
         if (st.choice === 'split') {
           lines.push('Walk-in buckets between 3:00 and 4:00 PM: ' + d.baseBuckets + ' a day before, ' + buckets + ' a day since the team took two bays.');
@@ -418,21 +446,21 @@
       }
       st.report = { title, choice: choice.title, lines: lines.filter(Boolean), day: s.day };
       st.state = 'reported';
-      api.message('Club manager', title + ' · three days later. ' + st.report.lines.join(' '), 'operations');
+      api.message('Club manager', title + ' · ' + (['', 'one day', 'two days', 'three days'][s.day - st.decided] || 'a few days') + ' later. ' + st.report.lines.join(' '), 'operations');
       api.save();
     }
 
     // For the announcement screen.
     function view(id, preview) {
-      const st = preview ? { id, state: 'pending', day: s.day, minute: s.minutes, data: SAMPLE[id] } : story(id);
+      const st = preview ? { id, state: 'pending', day: s.day, minute: s.minutes, data: SAMPLE[id] || MORE.SAMPLE[id] } : story(id);
       const def = STORIES[id], d = st.data, txt = v => typeof v === 'function' ? v(d) : v;
-      return { id, day: st.day, minute: st.minute, tag: def.tag, kicker: def.kicker, headline: txt(def.headline), text: def.text(d), ask: def.ask,
-        choices: def.choices.map(c => ({ id: c.id, title: c.title, detail: txt(c.detail), price: txt(c.price), cost: c.cost(d), short: !preview && id === 'sponsor' && c.id === 'separate' && s.cash < PLAQUE })), where: st.where };
+      return { id, day: st.day, minute: st.minute, tag: def.tag, kicker: def.kicker, headline: txt(def.headline), text: def.text(d), ask: def.ask, follow: followOf(id),
+        choices: def.choices.map(c => ({ id: c.id, title: c.title, detail: txt(c.detail), price: txt(c.price), cost: c.cost(d), short: !preview && c.cost(d) > 0 && (c.upfront || id === 'sponsor') && s.cash < c.cost(d) })), where: st.where };
     }
     function log() {
       return Object.values(book.stories).filter(st => st.state !== 'pending').sort((a, b) => b.day - a.day).map(st => {
         const def = STORIES[st.id], choice = def.choices.find(c => c.id === st.choice);
-        return { kicker: def.kicker, choice: choice?.title, day: st.decided, due: st.decided + FOLLOW + 1, report: st.report };
+        return { kicker: def.kicker, choice: choice?.title, day: st.decided, due: Math.max(s.day, st.decided + followOf(st.id) + 1), report: st.report };
       });
     }
     // Test hook for preview hosts: open a story now with whatever the club has.
@@ -440,7 +468,8 @@
       if (!STORIES[id] || story(id)) return false;
       book.pending = null; book.next = 0;
       const where = id === 'range' && api.drivingRange() ? { x: api.drivingRange().x, y: api.drivingRange().y } : api.firstTee();
-      const data = { ...SAMPLE[id] };
+      const data = { ...(SAMPLE[id] || MORE.SAMPLE[id]) };
+      Object.assign(data, more.actual(id));
       if (id === 'marshal') { const h = s.holes[Math.min(4, s.holes.length - 1)]; data.hole = h?.id || 5; data.baseDays = [s.day - 1, s.day - 2] }
       return open(id, data, where);
     }
@@ -450,7 +479,8 @@
       if (book.pending) return true;
       return Object.values(book.stories).some(st => st.decided != null && s.day < st.decided + days);
     }
-    return { book, recent, lessonHold, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
+    const { frostQueue, atTurn, turnBar, turned, extraGroup, refused, left, rangeFull, rangeServed, landed, struck, holeStarted, barFactor, checkIn, extras, icy, marks, divots } = more;
+    return { frostQueue, atTurn, turnBar, turned, extraGroup, refused, left, rangeFull, rangeServed, landed, struck, holeStarted, barFactor, checkIn, extras, icy, marks, divots, baysHeld, book, recent, lessonHold, tick, startDay, closeDay, decide, pending: pendingStory, view, log, reservedBays, rangeStart, teamNow, bookingFor, booked, marshalRules, startGroups, eventDone, force, stories: STORIES };
   }
 
   // Golfer comments tied to a decision, spoken on the course while the policy runs.
@@ -490,9 +520,9 @@
     return '<div class="da-banner ct-banner"><span class="da-flash">Clubhouse</span> Day ' + v.day + ' · ' + G.formatTime(v.minute) + (preview ? ' · Preview' : '') + '</div>' +
       '<canvas class="da-scene" role="img" aria-label="Where it happened on the course"></canvas>' +
       '<div class="da-body"><div class="da-tag ct-tag">' + v.tag + ' · ' + v.kicker + '</div>' +
-      '<h2 id="ct-heading">' + v.headline + '</h2><p>' + v.text + '</p>' +
-      '<h3 class="da-ask">' + v.ask + '</h3><div class="da-choices">' + v.choices.map(card).join('') + '</div>' +
-      '<p class="da-note">' + (preview ? 'This is a preview. Nothing changes in your game.' : 'The game is paused until you decide. You’ll see how it went three game days later.') + '</p><p class="da-error" role="alert" hidden></p></div>';
+      '<h2 id="ct-heading"' + (v.headline.length > 105 ? ' class="long"' : '') + '>' + v.headline + '</h2><p>' + v.text + '</p>' +
+      '<h3 class="da-ask">' + v.ask + '</h3><div class="da-choices' + (v.choices.length > 2 ? ' n3' : '') + '">' + v.choices.map(card).join('') + '</div>' +
+      '<p class="da-note">' + (preview ? 'This is a preview. Nothing changes in your game.' : 'The game is paused until you decide. You’ll see how it went ' + (v.follow === 2 ? 'two' : 'three') + ' game days later.') + '</p><p class="da-error" role="alert" hidden></p></div>';
   }
 
   window.FairControversy = Object.freeze({ create, html, ids: Object.keys(STORIES) });

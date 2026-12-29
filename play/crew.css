@@ -1,4 +1,4 @@
-:root{--build-crew:sig118}
+:root{--build-crew:sig125}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -534,7 +534,9 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 .club-stories h4{margin:0 0 4px;font-size:15px}
 .club-stories p{margin:2px 0;font-size:13.5px}
 .disaster-alert.controversy .da-choices{grid-template-columns:repeat(2,1fr)}
-@media (max-width:650px){.disaster-alert.controversy .da-choices{grid-template-columns:1fr}}
+.disaster-alert.controversy h2.long{font-size:clamp(24px,3vw,32px);line-height:1.15}
+.disaster-alert.controversy .da-choices.n3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:650px){.disaster-alert.controversy .da-choices,.disaster-alert.controversy .da-choices.n3{grid-template-columns:1fr}}
 @media(max-width:700px){.hr-table th{padding:5px 2px;font-size:12px}.hr-table td{padding:5px 2px;font-size:14px}}
 /* Phones: make room for the Play a round icon in the header. */
 @media(max-width:420px){
