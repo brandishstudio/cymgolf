@@ -64,8 +64,9 @@
   function canvas(w,h){const el=document.createElement('canvas');el.width=w;el.height=h;return el}
   const codes=['outside','rough','fairway','fringe','green','tee','bunker','water','path','fescue','heather'];
   const idx=Object.fromEntries(codes.map((n,i)=>[n,i]));
-  const chunkW=144,chunkH=96,padding=3;
-  const stride=chunkW+padding*2,rows=chunkH+padding*2;
+  // The ground is painted in chunks of 144 x 96 course pixels, at one pixel each (R 1) or, when the view is close, two (R 2).
+  const chunkW=144,chunkH=96,padding=3,FINE_KEEP=150;
+  const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],bayer=(x,y)=>(BAYER[(y&3)*4+(x&3)]+.5)/16-.5;
   function projectedBounds(b){
     const points=[proj(b.minX,b.minY),proj(b.minX,b.maxY),proj(b.maxX,b.minY),proj(b.maxX,b.maxY)];
     return {left:Math.floor(Math.min(...points.map(p=>p.x))),right:Math.ceil(Math.max(...points.map(p=>p.x))),
@@ -203,8 +204,9 @@
     const m=A.own().peaks?snowPeaks():mountainRange();c.drawImage(m,Math.round(q.x-m.width*.45),Math.round(q.y-m.height+46));
   }
   class TerrainLayer {
-    constructor(){this.reset()}
+    constructor(){this.R=1;this.reset()}
     reset(){
+      this.fine=null;
       this.area=A.bounds;const p=projectedBounds(this.area),tall=landBounds(this.area);p.top=Math.min(p.top,tall.top);
       this.meadow=new Uint8Array(this.area.width*this.area.height);
       for(let j=this.area.minY;j<this.area.maxY;j++)for(let i=this.area.minX;i<this.area.maxX;i++){
@@ -222,7 +224,10 @@
       // Raised ground is drawn above its flat position, so look that much further up (and down for hollows).
       const p=projectedBounds(region),up=10+Math.max(0,this.tall||0),down=5-Math.min(0,this.deep||0);
       for(let cy=Math.floor((p.top-up)/chunkH);cy<=Math.floor((p.bottom+down)/chunkH);cy++){
-        for(let cx=Math.floor((p.left-5)/chunkW);cx<=Math.floor((p.right+5)/chunkW);cx++){this.ready.delete(cx+','+cy);this.samples.delete(cx+','+cy)}
+        for(let cx=Math.floor((p.left-5)/chunkW);cx<=Math.floor((p.right+5)/chunkW);cx++){
+          const key=cx+','+cy;this.ready.delete(key);this.samples.delete(key);
+          if(this.fine?.ready.delete(key))this.fine.stale=true;this.fine?.samples.delete(key);
+        }
       }
     }
     index(i,j){return (j-this.area.minY)*this.area.width+i-this.area.minX}
@@ -275,9 +280,10 @@
     }
     sample(left,top,key){
       if(this.samples.has(key))return this.samples.get(key);
+      const R=this.R,stride=chunkW*R+padding*2,rows=chunkH*R+padding*2;
       const base=new Uint8Array(stride*rows),cells=new Uint16Array(base.length);
       const glare=A.own()?16:127,slopes=new Int8Array(base.length),raised=this.raised.has(key),height=(x,y)=>this.height(x,y);
-      const samplePoint=raised?(x,y)=>groundPoint(x,y,height):inv;
+      const samplePoint=raised?(x,y)=>groundPoint(x/R,y/R,height):(x,y)=>inv(x/R,y/R);
       for(let y=0;y<rows;y++)for(let x=0;x<stride;x++){
         const p=samplePoint(left+x-padding+.5,top+y-padding+.5),i=Math.floor(p.x),j=Math.floor(p.y);
         if(!A.valid(i,j))continue;
@@ -288,7 +294,8 @@
       const sample={base,cells,slopes,samplePoint};this.samples.set(key,sample);return sample;
     }
     paintChunk(cx,cy){
-      const key=cx+','+cy,left=cx*chunkW,top=cy*chunkH;
+      const key=cx+','+cy,R=this.R,hi=R>1,W=chunkW*R,H=chunkH*R,stride=W+padding*2,left=cx*W,top=cy*H;
+      const at=(x,y)=>inv(x/R,y/R),spot=(x,y)=>{const p=proj(x,y);p.x*=R;p.y*=R;return p},dither=hi?bayer:()=>0;
       const {base,cells,slopes,samplePoint}=this.sample(left,top,key),mat=base.slice();
       for(let k=0;k<mat.length;k++){
         if(!base[k])continue;
@@ -301,27 +308,29 @@
         const p=samplePoint(left+k%stride-padding+.5,top+Math.floor(k/stride)-padding+.5);
         for(const h of holes){const v=A.pinSurface(p.x,p.y,h);if(v){mat[k]=idx[v];break}}
       }
-      const patch=canvas(chunkW,chunkH),c=patch.getContext('2d'),data=c.createImageData(chunkW,chunkH),pixels=data.data;
-      for(let y=0;y<chunkH;y++)for(let x=0;x<chunkW;x++){
+      const patch=canvas(W,H),c=patch.getContext('2d'),data=c.createImageData(W,H),pixels=data.data;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
         const k=(y+padding)*stride+x+padding,code=mat[k];if(!code)continue;
-        const i=left+x,j=top+y,name=codes[code],p=inv(i+.5,j+.5),pal=palette[name];
-        const r=A.hash(i,j,17),cluster=A.hash(i>>2,j>>1,9);
+        const i=left+x,j=top+y,name=codes[code],p=at(i+.5,j+.5),pal=palette[name];
+        const r=A.hash(i,j,17),cluster=A.hash(i>>(1+R),j>>R,9);
         const u=mat[k-stride],d=mat[k+stride],l=mat[k-1],rr=mat[k+1];
         const edge=u!==code||d!==code||l!==code||rr!==code;
         let color=pal[0];
         if(name==='rough'){
-          const field=Math.sin(p.x*.75+p.y*.41)*.6+Math.sin(p.y*.87-p.x*.43)*.57+Math.sin(i*.051+j*.109)*.23;
+          const field=Math.sin(p.x*.75+p.y*.41)*.6+Math.sin(p.y*.87-p.x*.43)*.57+Math.sin((i*.051+j*.109)/R)*.23+dither(i,j)*.5;
           color=pal[field>.74?3:field>.02?2:field>-.64?1:0];
           if(r>.958)color=pal[4];if(r<.025&&cluster>.56)color=pal[5];
         }else if(name==='water'){
-          const band=Math.sin(i*.048+j*.094)+.55*Math.sin(i*.105-j*.18);
+          const band=Math.sin((i*.048+j*.094)/R)+.55*Math.sin((i*.105-j*.18)/R)+dither(i,j)*.55;
           color=pal[band<-.55?2:band>.7?1:0];
-          if((A.hash(i>>3,j,14)>.952&&r>.07)||(r>.985&&cluster>.6))color=pal[3];
+          if((A.hash(i>>(2+R),j,14)>.952&&r>.07)||(r>.985&&cluster>.6))color=pal[3];
           if(u!==code)color='#648e6e';else if(mat[k-stride*2]!==code)color='#83b89b';
           else if(d!==code||l!==code||rr!==code)color='#a4d6b4';
           else if(mat[k+stride*2]!==code&&r>.35)color='#91ccad';
         }else if(name==='bunker'){
           color=r>.955?pal[4]:r<.045?pal[1]:pal[0];
+          // Close up, sand shows the lines of a rake.
+          if(hi&&r<=.955){const rake=Math.sin((p.x*2.1-p.y*1.3)*3.1+Math.sin(p.y*2))*.5,d=dither(i,j);color=d<rake*.5-.3?pal[1]:d>rake*.5+.38?pal[2]:pal[0]}
           if(u!==code)color='#989651';else if(mat[k-2*stride]!==code)color='#b7a168';
           else if(d!==code)color=pal[4];
         }else if(name==='path'){
@@ -333,7 +342,7 @@
             else if(u!==code||d!==code||mat[k-stride*2]!==code||mat[k+stride*2]!==code)color='#eed4a0';
           }
         }else if(name==='green'){
-          const mow=(Math.floor((p.x+p.y*.37)*1.75)&1);
+          const mow=(Math.floor((p.x+p.y*.37)*1.75+dither(i,j)*.2)&1);
           color=pal[mow?1:0];if(r>.975)color=mow?pal[3]:pal[1];if(edge)color='#9fca66';
         }else if(name==='fringe'){
           color=pal[(Math.floor(p.x*.84-p.y*.65)&1)?0:1];if(r>.95)color=pal[2];
@@ -346,7 +355,7 @@
           const field=Math.sin(p.x*1.1+p.y*.6)*.5+Math.sin(p.y*1.3-p.x*.7)*.5+(cluster-.5);
           color=pal[field>.35?2:field>-.3?1:0];if(r>.9)color=pal[3];
         }else{
-          const mow=(Math.floor(p.x*.73+p.y*.64)&1);
+          const mow=(Math.floor(p.x*.73+p.y*.64+dither(i,j)*.16)&1);
           color=pal[mow?2:0];if(r>.966)color=pal[mow?3:1];
         }
         // Neglect (away.js): stripes go first, then weeds and rough creep in, then algae.
@@ -368,18 +377,18 @@
           if((name==='rough'||name==='fairway'||name==='green'||name==='tee')&&A.hash(i,j,77)<.004+w*.016)color=A.hash(i,j,78)>.3?'#f4d548':'#f6f4e4';
         }
         if(!d||!l||!rr){if(!d||r>.35)color=name==='rough'?'#82a259':color}
-        const col=rgb(color),m=(y*chunkW+x)*4;
+        const col=rgb(color),m=(y*W+x)*4;
         pixels[m]=col[0]+slopes[k];pixels[m+1]=col[1]+slopes[k];pixels[m+2]=col[2]+slopes[k];pixels[m+3]=255;
       }
       c.putImageData(data,0,0);
-      const corners=[inv(left-2,top-2),inv(left+chunkW+2,top-2),inv(left-2,top+chunkH+2),inv(left+chunkW+2,top+chunkH+2)];
+      const corners=[at(left-2,top-2),at(left+W+2,top-2),at(left-2,top+H+2),at(left+W+2,top+H+2)];
       const minX=Math.max(this.area.minX,Math.floor(Math.min(...corners.map(p=>p.x)))),maxX=Math.min(this.area.maxX,Math.ceil(Math.max(...corners.map(p=>p.x))));
       const minY=Math.max(this.area.minY,Math.floor(Math.min(...corners.map(p=>p.y)))),maxY=Math.min(this.area.maxY,Math.ceil(Math.max(...corners.map(p=>p.y))));
-      for(let j=minY;j<maxY;j++)for(let i=minX;i<maxX;i++)for(let n=0;n<3;n++){
+      for(let j=minY;j<maxY;j++)for(let i=minX;i<maxX;i++)for(let n=0;n<(hi?8:3);n++){
         if(A.hash(i,j,n+18)<.43)continue;
-        const x=i+A.hash(i,j,n+58),y=j+A.hash(i,j,n+65),p=proj(x,y);
+        const x=i+A.hash(i,j,n+58),y=j+A.hash(i,j,n+65),p=spot(x,y);
         const px=Math.floor(p.x)-left,py=Math.floor(p.y)-top;
-        if(px < -1||py < -1||px>chunkW||py>chunkH||mat[(py+padding)*stride+px+padding]!==idx.rough)continue;
+        if(px < -1||py < -1||px>W||py>H||mat[(py+padding)*stride+px+padding]!==idx.rough)continue;
         const v=A.hash(i,j,n+8);
         c.fillStyle=v>.65?'#759e55':'#709f4f';c.fillRect(px,py,2,1);
         c.fillStyle=v>.65?'#a5c470':'#94bd66';c.fillRect(px+1,py-1,1,1);
@@ -388,15 +397,15 @@
       // Tall fescue: blades and seed heads stand up out of the tile. Tiles just below this
       // chunk are included so blades crossing the chunk edge are drawn whole.
       const BLADE=['#857a3b','#a7964d','#c6b467','#e9dda0'];
-      const reach=top+chunkH+12+this.tall,from=top-3+this.deep,fc=[inv(left-3,from),inv(left+chunkW+3,from),inv(left-3,reach),inv(left+chunkW+3,reach)];
+      const reach=top+H+12*R+this.tall*R,from=top-3+this.deep*R,fc=[at(left-3,from),at(left+W+3,from),at(left-3,reach),at(left+W+3,reach)];
       const fx0=Math.max(this.area.minX,Math.floor(Math.min(...fc.map(p=>p.x)))),fx1=Math.min(this.area.maxX,Math.ceil(Math.max(...fc.map(p=>p.x))));
       const fy0=Math.max(this.area.minY,Math.floor(Math.min(...fc.map(p=>p.y)))),fy1=Math.min(this.area.maxY,Math.ceil(Math.max(...fc.map(p=>p.y))));
       for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
-        for(let n=0;n<7;n++){
+        for(let n=0;n<(hi?20:7);n++){
           const x=i+.08+.84*A.hash(i,j,n+120),y=j+.08+.84*A.hash(i,j,n+140);
-          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y))-top;
-          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9||A.material(G.s,x,y)!=='fescue')continue;
-          const v=A.hash(i,j,n+160),h=4+Math.floor(v*4),lean=v>.62?1:v<.24?-1:0;
+          const q=spot(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y)*R)-top;
+          if(bx<-2||bx>W+1||by<0||by>H+(hi?21:9)||A.material(G.s,x,y)!=='fescue')continue;
+          const v=A.hash(i,j,n+160),h=hi?8+Math.floor(v*9):4+Math.floor(v*4),lean=hi?(v>.8?2:v>.55?1:v<.12?-2:v<.34?-1:0):v>.62?1:v<.24?-1:0;
           c.fillStyle=BLADE[0];c.fillRect(bx,by-1,1,2);
           c.fillStyle=BLADE[1];c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)-1);
           c.fillStyle=BLADE[2];c.fillRect(bx+(h>5?lean:0),by-h+1,1,h-Math.ceil(h/2));
@@ -409,38 +418,38 @@
       // front of the one behind. It grows in mounds, some deep purple and some faded pink, with grass poking through.
       const SPIKE=[['#724a7d','#9a68a2','#ba85bd','#dcaedb'],['#7e557d','#ae7daa','#cd9cc6','#eac6e1'],['#7f5b70','#ab8197','#c9a1b4','#e4c6cf']];
       const heatherAt=(px,py)=>{
-        if(px>=-padding&&px<chunkW+padding&&py<chunkH+padding)return mat[(py+padding)*stride+px+padding]===idx.heather;
+        if(px>=-padding&&px<W+padding&&py<H+padding)return mat[(py+padding)*stride+px+padding]===idx.heather;
         // Rows just below this chunk, whose tops reach up into it.
         const q=samplePoint(left+px+.5,top+py+.5);return A.valid(Math.floor(q.x),Math.floor(q.y))&&A.material(G.s,q.x,q.y)==='heather';
       };
       const spikeY0=Math.floor(top/2),spikeX0=Math.floor((left-3)/3);
-      for(let gy=spikeY0;gy*2<top+chunkH+11;gy++)for(let gx=spikeX0;gx*3<left+chunkW+3;gx++){
-        const v=A.hash(gx,gy,301);if(v<.1)continue;
+      for(let gy=spikeY0;gy*2<top+H+(hi?24:11);gy++)for(let gx=spikeX0;gx*3<left+W+3;gx++){
+        const v=A.hash(gx,gy,301);if(v<(hi?.3:.1))continue;
         const bx=gx*3+(gy&1)+Math.floor(A.hash(gx,gy,302)*2)-left,by=gy*2-top;
         if(!heatherAt(bx,by))continue;
-        const q=inv(bx+left,by+top),mound=Math.sin(q.x*1.25+q.y*.5)*.5+Math.sin(q.y*1.45-q.x*.6+1)*.5,tone=Math.sin(q.x*.42-q.y*.31+2)+A.hash(gx,gy,303)*.5-.25,low=mound<-.3;
+        const q=at(bx+left,by+top),mound=Math.sin(q.x*1.25+q.y*.5)*.5+Math.sin(q.y*1.45-q.x*.6+1)*.5,tone=Math.sin(q.x*.42-q.y*.31+2)+A.hash(gx,gy,303)*.5-.25,low=mound<-.3;
         const t=A.hash(gx,gy,304);
         if(t>.978){
           // A blade of grass that found some light.
           c.fillStyle='#5f8a3c';c.fillRect(bx,by-4,1,5);c.fillStyle='#a3c763';c.fillRect(bx+(t>.989?1:-1),by-8,1,4);continue;
         }
-        const h=Math.round(4+mound*2+v*2.2),lean=v>.8?1:v<.28?-1:0,pal=SPIKE[tone>.75?2:tone>-.1?1:0],bloom=Math.max(2,h-2);
+        const h=Math.round((4+mound*2+v*2.2)*(hi?1.7:1)),lean=v>.8?1:v<.28?-1:0,pal=SPIKE[tone>.75?2:tone>-.1?1:0],bloom=Math.max(2,h-2);
         c.fillStyle=t<.35?'#4c5c36':'#46414a';c.fillRect(bx,by-1,1,2);
         c.fillStyle=pal[0];c.fillRect(bx,by-2,2,1);
-        c.fillStyle=pal[low&&t<.6?0:1];c.fillRect(bx,by-bloom,2,bloom-2);
+        c.fillStyle=hi&&t<.16?'#46414a':pal[(low||hi&&t>.8)&&t<(hi?.95:.6)?0:1];c.fillRect(bx,by-bloom,2,bloom-2);
         c.fillStyle=pal[low?1:2];c.fillRect(bx+(h>5?lean:0),by-h,1,Math.max(1,bloom-2));
         if(t>(low?.8:mound>.35?.2:.45)){c.fillStyle=pal[3];c.fillRect(bx+lean,by-h-(t>.7?1:0),1,t>.55?2:1)}
       }
       // Uncut grass on a neglected course, taller the longer it's been.
       if(this.wear)for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
         const w=this.wear[this.index(i,j)]||0;if(w<.16)continue;
-        for(let n=0;n<Math.ceil(w*8);n++){
+        for(let n=0;n<Math.ceil(w*(hi?22:8));n++){
           const x=i+.06+.88*A.hash(i,j,n+220),y=j+.06+.88*A.hash(i,j,n+240);
-          const q=proj(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y))-top;
-          if(bx<-2||bx>chunkW+1||by<0||by>chunkH+9)continue;
+          const q=spot(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y)*R)-top;
+          if(bx<-2||bx>W+1||by<0||by>H+(hi?21:9))continue;
           const mt=A.material(G.s,x,y);
           if(mt!=='fairway'&&mt!=='rough'&&mt!=='tee'&&mt!=='fringe'&&!(mt==='green'&&w>.4)&&!(mt==='bunker'&&w>.55&&n<2))continue;
-          const v=A.hash(i,j,n+260),h=Math.max(2,Math.round((mt==='green'?.6:1)*(1.5+w*5.5*(.55+v*.45)))),lean=v>.6?1:v<.25?-1:0;
+          const v=A.hash(i,j,n+260),h=Math.max(2,Math.round((mt==='green'?.6:1)*(1.5+w*5.5*(.55+v*.45))*R)),lean=v>.6?1:v<.25?-1:0;
           c.fillStyle='#55803f';c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)+1);
           c.fillStyle=v>.5?'#86ad55':'#779f4b';c.fillRect(bx+(h>3?lean:0),by-h+1,1,Math.max(1,h-Math.ceil(h/2)));
           c.fillStyle=w>.6&&v>.72?'#d9d08a':'#a9c96e';c.fillRect(bx+lean,by-h,1,1);
@@ -451,8 +460,9 @@
       if(G.s.pots)for(const pk in G.s.pots){
         const [pi,pj]=pk.split(',').map(Number);
         if(pi<fx0-1||pi>fx1||pj<fy0-1||pj>fy1)continue;
-        const q=proj(pi+.5,pj+.5),cx=Math.round(q.x)-left,cy=Math.round(q.y)-top;
-        if(cx<-14||cx>chunkW+14||cy<-10||cy>chunkH+10)continue;
+        const q=proj(pi+.5,pj+.5),cx=Math.round(q.x),cy=Math.round(q.y);
+        if(cx*R-left<-14*R||cx*R-left>W+14*R||cy*R-top<-10*R||cy*R-top>H+10*R)continue;
+        c.save();c.translate(-left,-top);c.scale(R,R);
         for(let yy=-3;yy<=3;yy++)for(let xx=-7;xx<=7;xx++){const d=(xx*xx)/49+(yy*yy)/9;if(d>1)continue;
           c.fillStyle=d>.62?'#d2b06c':yy<0?'#b99654':'#c7a361';c.fillRect(cx+xx,cy+yy+1,1,1)}
         for(let xx=-8;xx<=8;xx++){const yTop=Math.round(-Math.sqrt(Math.max(0,1-(xx*xx)/64))*4);
@@ -460,15 +470,17 @@
           c.fillStyle='#55693a';c.fillRect(cx+xx,cy+yTop-1,1,1);
           c.fillStyle='#6d5433';c.fillRect(cx+xx,cy+yTop,1,1);
           c.fillStyle=(xx&1)?'#4a5c31':'#5e4a2e';c.fillRect(cx+xx,cy+yTop+1,1,1);}
+        c.restore();
       }
-      this.ctx.drawImage(patch,left-this.left,top-this.top);this.ready.add(key);
+      if(this.patches){this.patches.delete(key);this.patches.set(key,patch)}else this.ctx.drawImage(patch,left-this.left*R,top-this.top*R);
+      this.ready.add(key);
     }
     // A piece of the course as pixels, painted from the current state without touching the live chunks.
-    picture(x0,y0,w,h){
-      const out=canvas(w,h),pc=out.getContext('2d',{willReadFrequently:true}),side=Object.create(this);
-      side.samples=new Map();side.ready=new Set();side.needsLookup=true;pc.translate(this.left-x0,this.top-y0);side.ctx=pc;side.prepare();
+    picture(x0,y0,w,h,R=1){
+      const out=canvas(w*R,h*R),pc=out.getContext('2d',{willReadFrequently:true}),side=Object.create(this);
+      side.samples=new Map();side.ready=new Set();side.needsLookup=true;side.R=R;side.fine=null;pc.translate((this.left-x0)*R,(this.top-y0)*R);side.ctx=pc;side.prepare();
       for(let cy=Math.floor(y0/chunkH);cy<=Math.floor((y0+h)/chunkH);cy++)for(let cx=Math.floor(x0/chunkW);cx<=Math.floor((x0+w)/chunkW);cx++)side.paintChunk(cx,cy);
-      return pc.getImageData(0,0,w,h);
+      return pc.getImageData(0,0,w*R,h*R);
     }
     makeGrid(){
       const out=canvas(this.surface.width,this.surface.height),c=out.getContext('2d'),b=this.area;
@@ -479,12 +491,38 @@
       }
       c.stroke();this.grid=out;
     }
-    draw(c,cam,w,h,grid){
+    // The finer ground: painted chunks are kept (the newest FINE_KEEP) and the ones in view are pasted into one canvas,
+    // so there are no seams between them. New chunks are painted a few milliseconds a frame, with the plain ground under
+    // them until they're ready.
+    drawFine(c,minX,maxX,minY,maxY,now){
+      const f=this.fine ||= Object.assign(Object.create(this),{R:2,samples:new Map(),ready:new Set(),patches:new Map(),win:null,span:'',stale:true});
+      const cols=maxX-minX+1,rows=maxY-minY+1,span=[minX,minY,cols,rows].join(),start=performance.now(),first=!f.win;let left=0;
+      const midX=(minX+maxX)/2,midY=(minY+maxY)/2,todo=[];
+      for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++)if(!f.ready.has(cx+','+cy))todo.push([cx,cy]);
+      todo.sort((a,b)=>Math.hypot(a[0]-midX,a[1]-midY)-Math.hypot(b[0]-midX,b[1]-midY));
+      for(const [cx,cy] of todo){
+        // An edited chunk still has its old picture, so repaint those at once or they'd lag behind the brush.
+        if(!now&&performance.now()-start>10&&!f.patches.has(cx+','+cy)){left++;if(!this.ready.has(cx+','+cy))this.paintChunk(cx,cy);continue}
+        f.paintChunk(cx,cy);f.stale=true;
+      }
+      if(f.samples.size>40)for(const k of f.samples.keys()){if(f.samples.size<=30)break;f.samples.delete(k)}
+      if(f.stale||f.span!==span){
+        const W=cols*chunkW*2,H=rows*chunkH*2;
+        if(!f.win||f.win.width<W||f.win.height<H)f.win=canvas(Math.max(W,f.win?.width||0),Math.max(H,f.win?.height||0));
+        const p=f.win.getContext('2d');p.clearRect(0,0,f.win.width,f.win.height);
+        for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++){const key=cx+','+cy,pic=f.patches.get(key);if(!pic||!f.ready.has(key))continue;p.drawImage(pic,(cx-minX)*chunkW*2,(cy-minY)*chunkH*2);f.patches.delete(key);f.patches.set(key,pic)}
+        for(const k of f.patches.keys()){if(f.patches.size<=FINE_KEEP)break;f.patches.delete(k);f.ready.delete(k)}
+        f.span=span;f.stale=false;
+      }
+      c.drawImage(this.surface,this.left,this.top);
+      c.drawImage(f.win,0,0,cols*chunkW*2,rows*chunkH*2,minX*chunkW,minY*chunkH,cols*chunkW,rows*chunkH);
+    }
+    draw(c,cam,w,h,grid,close=false,now=false){
       this.prepare();
       const minX=Math.floor(Math.max(this.left,-cam.tx/cam.scale)/chunkW),maxX=Math.floor(Math.min(this.left+this.surface.width,(w-cam.tx)/cam.scale)/chunkW);
       const minY=Math.floor(Math.max(this.top,-cam.ty/cam.scale)/chunkH),maxY=Math.floor(Math.min(this.top+this.surface.height,(h-cam.ty)/cam.scale)/chunkH);
-      for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++)if(!this.ready.has(cx+','+cy))this.paintChunk(cx,cy);
-      c.drawImage(this.surface,this.left,this.top);
+      for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++)if(!close&&!this.ready.has(cx+','+cy))this.paintChunk(cx,cy);
+      if(close)this.drawFine(c,minX,maxX,minY,maxY,now);else c.drawImage(this.surface,this.left,this.top);
       if(grid){if(!this.grid)this.makeGrid();c.drawImage(this.grid,this.left,this.top)}
     }
   }
@@ -1202,7 +1240,8 @@
       for(let i=0;i<32;i++){const x=A.hash(i,5,2)*w,y=A.hash(i,6,3)*h;c.fillRect(x|0,y|0,3,1)}
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
       if(A.own()?.mountains||A.own()?.peaks)drawMountains(c);
-      this.terrain.draw(c,cam,w,h,G.s.grid);
+      const dense=cam.scale*this.dpr;this.close=dense>=art.FINE;art.zoom(dense);
+      this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
       if(!G.s.terrain||G.s.terrain==='countryside'&&A.material(G.s,12,13)==='water')drawDock(c);
@@ -1482,6 +1521,7 @@
         c.font='bold 13px monospace';const w=Math.ceil(c.measureText(label).width)+12;
         c.fillStyle=bad||near?'#9b3a24':notes?.notes.length?'#8a5410':notes?.home?'#1d4a6e':'#234b39';c.fillRect(v.x+11,v.y-23,w,20);c.fillStyle='#f9f3ce';c.fillText(label,v.x+17,v.y-9);
       }
+      art.zoom(null);
     }
     dots(c,from,to,color){
       if(!to)return;
@@ -1495,6 +1535,6 @@
     target(c,pt,color){if(!pt)return;const p=ground(pt.x,pt.y);this.ring(c,p.x,p.y,5,color);line(c,p.x-2,p.y,p.x+2,p.y,'#5a784c');line(c,p.x,p.y-2,p.x,p.y+1,'#fff6bd');}
   }
   // The course's own paint, for the practice hole and Gus's welcome (practice.js).
-  window.FairPaint={palette,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
+  window.FairPaint={palette,bayer,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
   window.CourseView=CourseView;
 })();

@@ -125,28 +125,28 @@
   }
   let land=null;
   function makeLand(){
-    const P=window.FairPaint,pal=P.palette,L=iso(LAND.x0,LAND.y1),R=iso(LAND.x1,LAND.y0),T=iso(LAND.x0,LAND.y0),B=iso(LAND.x1,LAND.y1),x0=L.x,y0=T.y-10,w=R.x-L.x,h=B.y-T.y+28;
+    const RR=2,P=window.FairPaint,pal=P.palette,L=iso(LAND.x0,LAND.y1),R=iso(LAND.x1,LAND.y0),T=iso(LAND.x0,LAND.y0),B=iso(LAND.x1,LAND.y1),x0=L.x,y0=T.y-10,w=(R.x-L.x)*RR,h=(B.y-T.y+28)*RR;
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d'),img=c.createImageData(w,h),base=new Array(w*h),spots=[];
-    const at=(x,y)=>{const a=(x0+x+.5)/(TW/2),b=(y0+y+.5)/(TH/2);return [(a+b)/2,(b-a)/2]};
+    const at=(x,y)=>{const a=(x0+(x+.5)/RR)/(TW/2),b=(y0+(y+.5)/RR)/(TH/2);return [(a+b)/2,(b-a)/2]};
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=at(x,y),i=y*w+x;base[i]=ground(p[0],p[1]);if(p[0]>3.4&&p[0]<10.6&&p[1]>.4&&p[1]<5.6)spots.push(i)}
     let set=new Set();const mat=i=>{const m=base[i];if(m!=='rough'||!set.size)return m;const p=at(i%w,Math.floor(i/w));return painted(p[0],p[1],set)?'fairway':m};
     // The course's own shading (paintChunk in view.js).
     function shade(i){
       const m=mat(i);if(!m){img.data[i*4+3]=0;return}
-      const x=i%w,y=Math.floor(i/w),X=x0+x+400,Y=y0+y+400,p=at(x,y),s=pal[m],r=hash(X,Y),cl=hash(X>>2,(Y>>1)+900),u=mat(i-w),d=mat(i+w),l=mat(i-1),q=mat(i+1),edge=u!==m||d!==m||l!==m||q!==m;let col=s[0];
-      if(m==='rough'){const f=Math.sin(p[0]*.75+p[1]*.41)*.6+Math.sin(p[1]*.87-p[0]*.43)*.57+Math.sin(X*.051+Y*.109)*.23;col=s[f>.74?3:f>.02?2:f>-.64?1:0];if(r>.958)col=s[4];if(r<.025&&cl>.56)col=s[5]}
-      else if(m==='water'){const f=Math.sin(X*.048+Y*.094)+.55*Math.sin(X*.105-Y*.18);col=s[f<-.55?2:f>.7?1:0];if((hash(X>>3,Y+77)>.952&&r>.07)||(r>.985&&cl>.6))col=s[3];if(u!==m)col='#648e6e';else if(mat(i-2*w)!==m)col='#83b89b';else if(d!==m||l!==m||q!==m)col='#a4d6b4'}
+      const x=i%w,y=Math.floor(i/w),X=x0*RR+x+800,Y=y0*RR+y+800,di=(P.bayer(X,Y))*.5,p=at(x,y),s=pal[m],r=hash(X,Y),cl=hash(X>>3,(Y>>2)+900),u=mat(i-w),d=mat(i+w),l=mat(i-1),q=mat(i+1),edge=u!==m||d!==m||l!==m||q!==m;let col=s[0];
+      if(m==='rough'){const f=Math.sin(p[0]*.75+p[1]*.41)*.6+Math.sin(p[1]*.87-p[0]*.43)*.57+Math.sin((X*.051+Y*.109)/RR)*.23+di;col=s[f>.74?3:f>.02?2:f>-.64?1:0];if(r>.958)col=s[4];if(r<.025&&cl>.56)col=s[5]}
+      else if(m==='water'){const f=Math.sin((X*.048+Y*.094)/RR)+.55*Math.sin((X*.105-Y*.18)/RR)+di;col=s[f<-.55?2:f>.7?1:0];if((hash(X>>4,Y+77)>.952&&r>.07)||(r>.985&&cl>.6))col=s[3];if(u!==m)col='#648e6e';else if(mat(i-2*w)!==m)col='#83b89b';else if(d!==m||l!==m||q!==m)col='#a4d6b4'}
       else if(m==='bunker'){col=r>.955?s[4]:r<.045?s[1]:s[0];if(u!==m)col='#989651';else if(mat(i-2*w)!==m)col='#b7a168';else if(d!==m)col=s[4]}
       else if(m==='path'){col=r<.075?s[1]:r>.96?s[4]:s[0];if(edge&&r<.79)col='#adb07b'}
-      else if(m==='green'){const mow=Math.floor((p[0]+p[1]*.37)*1.75)&1;col=s[mow?1:0];if(r>.975)col=mow?s[3]:s[1];if(edge)col='#9fca66'}
+      else if(m==='green'){const mow=Math.floor((p[0]+p[1]*.37)*1.75+di*.4)&1;col=s[mow?1:0];if(r>.975)col=mow?s[3]:s[1];if(edge)col='#9fca66'}
       else if(m==='fringe'){col=s[(Math.floor(p[0]*.84-p[1]*.65)&1)?0:1];if(r>.95)col=s[2]}
       else if(m==='fescue'){const f=Math.sin(p[0]*1.3+p[1]*.35)*.55+Math.sin(p[1]*1.1-p[0]*.5)*.45+(cl-.5)*.9;col=s[f>.6?2:f>-.1?1:0];if(r>.96)col=s[3]}
-      else{const mow=Math.floor(p[0]*.73+p[1]*.64)&1;col=s[mow?2:0];if(r>.966)col=s[mow?3:1]}
+      else{const mow=Math.floor(p[0]*.73+p[1]*.64+di*.3)&1;col=s[mow?2:0];if(r>.966)col=s[mow?3:1]}
       const v=P.rgb(col);img.data[i*4]=v[0];img.data[i*4+1]=v[1];img.data[i*4+2]=v[2];img.data[i*4+3]=255;
     }
     for(let i=0;i<w*h;i++)shade(i);
     // Tufts, tall fescue and the cut edge of the property, as on the course.
-    const over=document.createElement('canvas');over.width=w;over.height=h;const o=over.getContext('2d');
+    const over=document.createElement('canvas');over.width=w;over.height=h;const o=over.getContext('2d');o.scale(RR,RR);
     for(let j=LAND.y0;j<LAND.y1;j++)for(let i=LAND.x0;i<LAND.x1;i++){
       for(let n=0;n<3;n++){if(hash(i+50+n*31,j+50)<.43)continue;const x=i+hash(i+n*7,j+61),y=j+hash(i+91,j+n*5),k=i+','+j;if(ground(x,y)!=='rough'||GHOST.includes(k))continue;
         const q=iso(x,y),X=Math.floor(q.x-x0),Y=Math.floor(q.y-y0),v=hash(i+n,j+n+9);o.fillStyle=v>.65?'#759e55':'#709f4f';o.fillRect(X,Y,2,1);o.fillStyle=v>.65?'#a5c470':'#94bd66';o.fillRect(X+1,Y-1,1,1);if(v>.9){o.fillStyle='#e2dc95';o.fillRect(X-1,Y-1,1,1)}}
@@ -158,7 +158,7 @@
     side(L,B,['#6a6946','#a08051','#ba9461','#c6a06c','#786443']);side(B,R,['#65744c','#b19565','#ccae76','#d6b982','#8b7f56']);
     const flush=()=>{c.putImageData(img,0,0);c.drawImage(over,0,0)};flush();
     // Only the strip the player paints is ever redrawn.
-    land={cv,x0,y0,n:0,sync(next){if(next.size===this.n)return;set=new Set(next);this.n=next.size;for(const i of spots)shade(i);flush()}};
+    land={cv,x0,y0,w:w/RR,h:h/RR,n:0,sync(next){if(next.size===this.n)return;set=new Set(next);this.n=next.size;for(const i of spots)shade(i);flush()}};
   }
   function sky(c,v,now){
     const w=v.w/v.dpr,h=v.h/v.dpr,cloud=window.FairPaint.cloud,g=c.createLinearGradient(0,0,0,h),k=clamp(v.k/v.dpr/1.6,1,2),drift=Math.sin(now/62000)*9;
@@ -177,7 +177,7 @@
   function backdrop(cv,now,top=0,bottom=0){
     if(!window.FairPaint)return;if(!land)makeLand();land.sync(new Set());
     if(!cv.frame||cv.frame.w!==cv.width||cv.stale){cv.frame=frameOn(cv,top,bottom);cv.stale=false}
-    const c=cv.getContext('2d'),v=cv.frame;sky(c,v,now);c.setTransform(v.k,0,0,v.k,v.ox,v.oy);c.drawImage(land.cv,land.x0,land.y0);stand(c,now);
+    const c=cv.getContext('2d'),v=cv.frame;sky(c,v,now);c.setTransform(v.k,0,0,v.k,v.ox,v.oy);c.drawImage(land.cv,land.x0,land.y0,land.w,land.h);stand(c,now);
   }
 
   // --- drawing ---
@@ -186,7 +186,7 @@
   function tileFill(x,y,col){const p=iso(x,y);ctx.fillStyle=col;for(let n=0;n<TH;n++){const w=n<TH/2?(n+.5)*4:(TH-n-.5)*4;ctx.fillRect(Math.round(p.x-w/2),Math.round(p.y)+n,Math.round(w),1)}}
   function draw(now){
     const k=view.k,art=window.FairArt;if(!land)makeLand();land.sync(st.painted);
-    sky(ctx,view,now);ctx.setTransform(k,0,0,k,view.ox,view.oy);ctx.imageSmoothingEnabled=false;ctx.drawImage(land.cv,land.x0,land.y0);
+    sky(ctx,view,now);ctx.setTransform(k,0,0,k,view.ox,view.oy);ctx.imageSmoothingEnabled=false;ctx.drawImage(land.cv,land.x0,land.y0,land.w,land.h);
     const pulse=.5+.5*Math.sin(now/260);
     // The tiles to paint, marked the way the course marks the tile under the cursor.
     if(st.step==='paint'){

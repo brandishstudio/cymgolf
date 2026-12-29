@@ -31,6 +31,7 @@
 
   class Raster {
     constructor(w, h, x = 0, y = 0) {
+      this.R = 1;
       this.w = w;
       this.h = h;
       this.x = x;
@@ -98,6 +99,49 @@
     }
   }
 
+  // Double detail: the same drawings on a grid twice as fine, for when the view is close enough to show it.
+  // Coordinates stay in course pixels, so every painter works with either raster.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bay = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+  const tint = (c, k) => { const v = rgba(c), f = n => Math.max(0, Math.min(255, Math.round(((v >>> n) & 255) * k))); return (f(0) | f(8) << 8 | f(16) << 16 | (v & 0xff000000)) >>> 0 };
+  class FineRaster extends Raster {
+    constructor(w, h, x = 0, y = 0) { super(w * 2, h * 2, x * 2, y * 2); this.R = 2 }
+    put(x, y, col) { x += this.x; y += this.y; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.pixels[x + y * this.w] = col }
+    dot(x, y, c) { this.box(Math.round(x), Math.round(y), 1, 1, c) }
+    box(x, y, w, h, c) {
+      const col = rgba(c), l = Math.round(x * 2), t = Math.round(y * 2), r = Math.round((x + w) * 2), b = Math.round((y + h) * 2);
+      for (let j = t; j < b; j++) for (let i = l; i < r; i++) this.put(i, j, col);
+    }
+    // Upright lines (posts, poles, trunks) keep their width; flatter ones draw finer.
+    line(x0, y0, x1, y1, c, thin) {
+      const col = rgba(c); x0 = Math.round(x0 * 2 + .5); y0 = Math.round(y0 * 2 + .5); x1 = Math.round(x1 * 2 + .5); y1 = Math.round(y1 * 2 + .5);
+      const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, wide = !thin && dx < -dy; let err = dx + dy;
+      for (; ;) {
+        this.put(x0, y0, col); if (wide) this.put(x0 - 1, y0, col); if (x0 === x1 && y0 === y1) break;
+        const e = 2 * err; if (e >= dy) { err += dy; x0 += sx } if (e <= dx) { err += dx; y0 += sy }
+      }
+    }
+    // Big faces (roofs, walls) are a touch lighter toward the top left and darker toward the bottom right, dithered.
+    poly(points, c) {
+      const q = points.map(([x, y]) => [x * 2 + .5, y * 2 + .5]), xs = q.map(p => p[0]), ys = q.map(p => p[1]), lo = Math.ceil(Math.min(...ys)), hi = Math.floor(Math.max(...ys)), L = Math.min(...xs), W = Math.max(...xs) - L;
+      const base = rgba(c), big = (base >>> 24) === 255 && hi - lo > 12 && W > 10, up = big ? tint(c, 1.05) : base, low = big ? tint(c, .93) : base;
+      for (let y = lo; y <= hi; y++) {
+        const hits = [];
+        for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const [ax, ay] = q[i], [bx, by] = q[j]; if ((ay <= y && by > y) || (by <= y && ay > y)) hits.push(ax + (y - ay) * (bx - ax) / (by - ay)) }
+        hits.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < hits.length; i += 2) for (let x = Math.ceil(hits[i]); x <= Math.floor(hits[i + 1]); x++) {
+          if (!big) { this.put(x, y, base); continue }
+          const t = (y - lo) / (hi - lo) * .75 + (x - L) / W * .25, d = bay(x + 64, y + 64);
+          this.put(x, y, t < .45 ? (d > t / .45 ? up : base) : d < (t - .45) / .75 ? low : base);
+        }
+      }
+      for (let i = 0; i < points.length; i++) this.line(...points[i], ...points[(i + 1) % points.length], c, true);
+    }
+    oval(x, y, rx, ry, c) {
+      const col = rgba(c), X = x * 2 + .5, Y = y * 2 + .5, a = rx * 2 + .5, b = ry * 2 + .5;
+      for (let j = Math.ceil(-b); j <= b; j++) { const span = Math.sqrt(Math.max(0, 1 - (j / b) ** 2)) * a; for (let i = Math.ceil(X - span); i <= Math.floor(X + span); i++)this.put(i, Math.round(Y + j), col) }
+    }
+  }
+
   function hash(x, y, seed = 0) {
     let n = Math.imul(x + seed * 71, 374761393) + Math.imul(y + seed * 13, 668265263);
     n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -124,6 +168,18 @@
   function foliage(p, cx, cy, rx, ry, scale, palette, seed) {
     rx *= scale; ry *= scale;
     const shift = hash(seed, 9) * 6;
+    if (p.R > 1) {
+      // Finer leaves: a ragged rim, clumps, single lit leaves and dithered steps between the tones.
+      for (let j = Math.floor(-ry * 2 - 2); j <= ry * 2 + 2; j++) for (let i = Math.floor(-rx * 2 - 2); i <= rx * 2 + 2; i++) {
+        const x = i / 2, y = j / 2, nx = x / rx, ny = y / ry, a = Math.atan2(ny, nx), radius = nx * nx + ny * ny;
+        const edge = 1 + .13 * Math.sin(a * 5 + shift) + .08 * Math.sin(a * 8 - shift * .8) + (hash(i >> 1, j >> 1, seed + 5) - .5) * .22;
+        if (radius > edge) continue;
+        const z = Math.sqrt(Math.max(0, 1 - radius / edge)), cluster = hash(Math.floor((x + cx + y * .5) / 3), Math.floor((y + cy) / 2), seed) - .5;
+        const light = .52 * z - .29 * nx - .48 * ny + .27 * cluster + .2 * (hash(i >> 1, j, seed + 3) - .5) + (bay(i + 64, j + 64) - .5) * .17;
+        p.put(Math.round(cx * 2) + i, Math.round(cy * 2) + j, rgba(palette[light < -.29 ? 0 : light < .02 ? 1 : light < .30 ? 2 : light < .57 ? 3 : light < .80 ? 4 : 5]));
+      }
+      return;
+    }
     for (let y = Math.floor(-ry - 1); y <= ry + 1; y++) {
       for (let x = Math.floor(-rx - 1); x <= rx + 1; x++) {
         const nx = x / rx, ny = y / ry, a = Math.atan2(ny, nx);
@@ -797,7 +853,17 @@
     p.poly([q(-w,h),q(w,h),q(w,-h),q(w,-h,-3),q(w,h,-3),q(-w,h,-3)],'#294e452e');
     block(p,-w,-h,w,h,t,top,left,right);
   }
-  function person(p,u,v,shirt,z=2,skin='#d9a57c'){const [x,y]=q(u,v,z);p.box(x-1,y-3,2,3,'#3b4658');p.box(x-1,y-7,3,4,shirt);p.box(x-1,y-9,2,2,skin)}
+  function person(p,u,v,shirt,z=2,skin='#d9a57c'){
+    const [x,y]=q(u,v,z);
+    if(p.R>1){
+      // Shoes, two legs, arms, a face and hair. Hair and trousers vary with where they stand.
+      const n=Math.abs(Math.round(u*7+v*13)),hair=['#4a3426','#8a5f38','#2e2622','#c49a5a'][n%4],legs=['#3b4658','#6d6a55','#e6dfcc','#4d5b46'][(n>>1)%4],X=Math.round(x)-1,Y=Math.round(y);
+      p.oval(X+1.5,Y,2,.5,'#1f2a3433');p.box(X,Y-.5,1,.5,'#f3ead6');p.box(X+1.5,Y-.5,1,.5,'#f3ead6');p.box(X,Y-3,1,2.5,legs);p.box(X+1.5,Y-3,1,2.5,legs);p.box(X+1,Y-3,.5,1,legs);
+      p.box(X,Y-6.5,2.5,3.5,shirt);p.box(X+2,Y-6,.5,3,'#00000026');p.box(X-.5,Y-6.5,.5,1.5,shirt);p.box(X-.5,Y-5,.5,1.5,skin);p.box(X+2.5,Y-6.5,.5,1.5,shirt);p.box(X+2.5,Y-5,.5,1.5,skin);
+      p.box(X+.5,Y-8.5,1.5,2,skin);p.box(X+.5,Y-9,1.5,1,hair);p.box(X,Y-8.5,.5,1,hair);return;
+    }
+    p.box(x-1,y-3,2,3,'#3b4658');p.box(x-1,y-7,3,4,shirt);p.box(x-1,y-9,2,2,skin);
+  }
   function parasol(p,u,v,a,b){const [x,y]=q(u,v,2);p.line(x,y,x,y-11,'#8a7355');p.poly([[x-8,y-9],[x,y-14],[x+8,y-9],[x,y-6]],a);p.poly([[x-3,y-11],[x,y-14],[x+3,y-11],[x,y-6]],b);p.dot(x,y-15,'#f7efd6')}
   function lounger(p,u,v,c){block(p,u,v,u+.42,v+.2,2,c,'#d8d2bd','#b8b19a',2);block(p,u,v,u+.12,v+.2,4,'#fbf6e6',c,c,2)}
   function pool(p,v,f){
@@ -889,7 +955,7 @@
     }
     for(let r=rows-1;r>=0;r--){
       const w=back+(front-back)*(1-(r+.5)/rows),h=5+r*4;
-      for(let i=0;i<17;i++){const n=(i*7+r*11)%23;if(n%6===5||Math.abs(i-8)<1)continue;const [x,y]=q(-2.08+i*.26,w,h),up=(n+f)%4===0?1:0;p.box(x-1,y-3-up,3,3,CROWD[n%7]);p.box(x-1,y-5-up,2,2,n%3?'#d9a57c':'#8c5f45');if(up&&n%2)p.dot(x+2,y-6,'#ffffff')}
+      for(let i=0;i<17;i++){const n=(i*7+r*11)%23;if(n%6===5||Math.abs(i-8)<1)continue;const [x,y]=q(-2.08+i*.26,w,h),up=(n+f)%4===0?1:0;if(p.R>1){const X=Math.round(x)-1,Y=Math.round(y)-up,sk=n%3?'#d9a57c':'#8c5f45';p.box(X,Y-3,2.5,3,CROWD[n%7]);p.box(X+2,Y-2.5,.5,2.5,'#00000026');p.box(X+.5,Y-5,1.5,2,sk);p.box(X+.5,Y-5.5,1.5,1,n%4?['#4a3426','#8a5f38','#2e2622'][n%3]:'#f4efe0');if(up){p.box(X-.5,Y-6,.5,3,sk);p.box(X+2.5,Y-6,.5,3,sk)}continue}p.box(x-1,y-3-up,3,3,CROWD[n%7]);p.box(x-1,y-5-up,2,2,n%3?'#d9a57c':'#8c5f45');if(up&&n%2)p.dot(x+2,y-6,'#ffffff')}
     }
     // Canopy on posts, with pennants along it.
     for(const u of [-2.25,0,2.25])p.line(...q(u,-1.25,30),...q(u,-1.25,47),'#66727b');
@@ -1086,27 +1152,32 @@
   };
   const aliases={tree:'oak',sand:'bunker',pond:'water',grass:'rough',flower:'flowers',hut:'kiosk',treeOak:'oak',treePine:'pine'};
 
-  function sprite(kind,variant=0,anim=0) {
+  function sprite(kind,variant=0,anim=0,R=1) {
     kind=aliases[kind]||kind;
     if(!painters[kind])return null;
     const limit=varying[kind]||1;
     const v=((Math.floor(Number(variant)||0)%limit)+limit)%limit;
     const f=['casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
-    const key=kind+':'+v+':'+f;
+    const key=kind+':'+v+':'+f+(R>1?':fine':'');
     if(sprites.has(key))return sprites.get(key);
-    const [w,h,x,y]=bounds[kind], p=new Raster(w,h,x,y);
+    const [w,h,x,y]=bounds[kind], p=new (R>1?FineRaster:Raster)(w,h,x,y);
     painters[kind](p,v,f);
-    const result={canvas:p.canvas(),x,y}; sprites.set(key,result);
+    const result={canvas:p.canvas(),x,y,w,h}; sprites.set(key,result);
     return result;
   }
 
+  // Which grid to draw from: the finer one once a course pixel covers about one and a half screen pixels.
+  // The course view sets its zoom for the frame (zoom); other pictures go by their canvas's own scale.
+  const FINE=1.5;let frameZoom=null;
+  const density=(ctx,scale)=>{let z=frameZoom;if(z===null){const t=ctx.getTransform();z=Math.hypot(t.a,t.b)}return z*scale>=FINE?2:1};
+  const zoom=z=>{frameZoom=z};
   function draw(ctx,kind,x,y,scale=1,variant=0,anim=0) {
     if(!(scale>0))return;
     if(kind==='golfer'||kind==='caddie'||kind==='vip'||kind==='cart'||kind==='beverageCart'){window.FairGolfArt.draw(ctx,kind,x,y,scale,variant,anim);return}
-    const item=sprite(kind,variant,anim); if(!item)return;
+    const item=sprite(kind,variant,anim,density(ctx,scale)); if(!item)return;
     const original=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(item.canvas,Math.round(x-item.x*scale),Math.round(y-item.y*scale),Math.max(1,Math.round(item.canvas.width*scale)),Math.max(1,Math.round(item.canvas.height*scale)));
+    ctx.drawImage(item.canvas,Math.round(x-item.x*scale),Math.round(y-item.y*scale),Math.max(1,Math.round(item.w*scale)),Math.max(1,Math.round(item.h*scale)));
     ctx.imageSmoothingEnabled=original;
   }
 
@@ -1116,18 +1187,18 @@
   function sway(ctx,kind,x,y,scale,variant,lean) {
     const step=Math.max(-SLACK*2,Math.min(SLACK*2,Math.round(lean*2)));
     if(!step){draw(ctx,kind,x,y,scale,variant);return}
-    const item=sprite(kind,variant);if(!item)return;
-    const w=item.canvas.width,h=item.canvas.height;
-    const key=kind+':'+variant+':'+step;let img=leans.get(key);
+    const R=density(ctx,scale),item=sprite(kind,variant,0,R);if(!item)return;
+    const w=item.w,h=item.h;
+    const key=kind+':'+variant+':'+step+':'+R;let img=leans.get(key);
     if(!img){
-      img=document.createElement('canvas');img.width=w+SLACK*2;img.height=h;const c=img.getContext('2d');
-      for(let row=0;row<h;row++){const up=Math.max(0,(item.y-1-row)/item.y);c.drawImage(item.canvas,0,row,w,1,SLACK+Math.round(step/2*Math.pow(up,1.5)),row,w,1)}
+      img=document.createElement('canvas');img.width=(w+SLACK*2)*R;img.height=h*R;const c=img.getContext('2d');
+      for(let row=0;row<h*R;row++){const up=Math.max(0,(item.y-1-row/R)/item.y);c.drawImage(item.canvas,0,row,w*R,1,SLACK*R+Math.round(step/2*R*Math.pow(up,1.5)),row,w*R,1)}
       leans.set(key,img);
     }
     const smooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
     // Same rounding as draw(), so the trunk doesn't twitch when the lean changes.
     const unit=Math.max(1,Math.round(w*scale))/w;
-    ctx.drawImage(img,Math.round(x-item.x*scale)-SLACK*unit,Math.round(y-item.y*scale),img.width*unit,Math.max(1,Math.round(h*scale)));
+    ctx.drawImage(img,Math.round(x-item.x*scale)-SLACK*unit,Math.round(y-item.y*scale),img.width/R*unit,Math.max(1,Math.round(h*scale)));
     ctx.imageSmoothingEnabled=smooth;
   }
 
@@ -1290,7 +1361,9 @@
   const routeTiles=new Set(['routeAdd','routeBend','landMore','planSheet']);
   function icon(ctx,kind,width=ctx.canvas.width,height=ctx.canvas.height) {
     if(!(width>0 && height>0))return;
-    const src=routeTiles.has(kind)?routeTile(kind):sprite(kind)?.canvas||toolTile(kind),s=Math.min(width/src.width,height/src.height);
+    let src=routeTiles.has(kind)?routeTile(kind):sprite(kind)?.canvas||toolTile(kind);
+    if(!routeTiles.has(kind)&&Math.min(width/src.width,height/src.height)>=FINE)src=sprite(kind,0,0,2)?.canvas||src;
+    const s=Math.min(width/src.width,height/src.height);
     const w=Math.round(src.width*s),h=Math.round(src.height*s);
     const original=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;
@@ -1316,5 +1389,5 @@
     const x=Math.floor(dx+m.x),y=Math.floor(dy+m.y);
     return x>=0&&y>=0&&x<m.w&&y<m.h&&m.d[(y*m.w+x)*4+3]>200;
   }
-  window.FairArt=Object.freeze({solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
+  window.FairArt=Object.freeze({FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
 })();

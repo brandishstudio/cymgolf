@@ -175,7 +175,7 @@
     const oldLine=old?(old.points||[[old.tee.x,old.tee.y],[old.pin.x,old.pin.y]]):null;
     const seg=[];let L=0;for(let i=1;i<line.length;i++){const d=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);seg.push({a:line[i-1],b:line[i],d,s:L});L+=d}
     const was={...s,tiles:prior.tiles,holes:prior.holes},art=window.FairGolfArt;
-    let T=0,last=0,turn=-1,over=null,overCtx=null,data=null,px=null,painted=-1,ended=false;
+    let T=0,last=0,turn=-1,fine=1,over=null,overCtx=null,data=null,px=null,painted=-1,ended=false;
     const near=(x,y,pts)=>{let best=Infinity,at=0,len=0;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],dx=pts[i][0]-ax,dy=pts[i][1]-ay,d=Math.hypot(dx,dy)||1,t=clamp(((x-ax)*dx+(y-ay)*dy)/(d*d),0,1),g=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(g<best){best=g;at=len+t*d}len+=d}return [best,at]};
     // Point at distance d along the hole, off tiles to its right.
     const along=(d,off=0)=>{const q=seg.find(g=>d<=g.s+g.d)||seg.at(-1),t=clamp((d-q.s)/q.d,0,1),ux=(q.b[0]-q.a[0])/q.d,uy=(q.b[1]-q.a[1])/q.d;return {x:q.a[0]+ux*q.d*t-uy*off,y:q.a[1]+uy*q.d*t+ux*off,dir:Math.atan2(uy,ux)}};
@@ -250,23 +250,23 @@
     function prepare(){
       turn=K.turn();
       const pts=[...line,...(oldLine||[])],b={minX:Math.min(...pts.map(p=>p[0]))-3.2,maxX:Math.max(...pts.map(p=>p[0]))+3.2,minY:Math.min(...pts.map(p=>p[1]))-3.2,maxY:Math.max(...pts.map(p=>p[1]))+3.2};
-      const box=K.projectedBounds(b),x0=box.left-2,y0=box.top-34,w=box.right-x0+3,h=box.bottom-y0+8;
+      const box=K.projectedBounds(b),x0=box.left-2,y0=box.top-34,R=fine=view.close?2:1,w=Math.ceil(box.right-x0+3)*R,h=Math.ceil(box.bottom-y0+8)*R;
       // Paint the old ground through the renderer itself, with the course as it was a moment ago.
       const keep=[s.tiles,s.holes];let img;
-      try{s.tiles=prior.tiles;s.holes=prior.holes;img=view.terrain.picture(x0,y0,w,h)}finally{[s.tiles,s.holes]=keep}
+      try{s.tiles=prior.tiles;s.holes=prior.holes;img=view.terrain.picture(x0,y0,w/R,h/R,R)}finally{[s.tiles,s.holes]=keep}
       const src=new Uint32Array(img.data.buffer);
       over=document.createElement('canvas');over.width=w;over.height=h;over.x=x0;over.y=y0;overCtx=over.getContext('2d');data=overCtx.createImageData(w,h);
       const out=new Uint32Array(data.data.buffer);px={i:[],d:[],g:[],n:[],dirt:[],tD:[],tF:[],tS:[],tE:[],src:[],out};
       const mats=new Map();
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
         const i=y*w+x;if(!(src[i]>>>24))continue;
-        const f=K.inv(x0+x+.5,y0+y+.5);if(near(f.x,f.y,line)[0]>5&&(!oldLine||near(f.x,f.y,oldLine)[0]>5))continue;
-        const p=K.unground(x0+x+.5,y0+y+.5),[g,d]=near(p.x,p.y,line),pinR=Math.hypot(p.x-hole.pin.x,p.y-hole.pin.y),teeR=Math.hypot(p.x-hole.tee.x,p.y-hole.tee.y);
+        const f=K.inv(x0+(x+.5)/R,y0+(y+.5)/R);if(near(f.x,f.y,line)[0]>5&&(!oldLine||near(f.x,f.y,oldLine)[0]>5))continue;
+        const p=K.unground(x0+(x+.5)/R,y0+(y+.5)/R),[g,d]=near(p.x,p.y,line),pinR=Math.hypot(p.x-hole.pin.x,p.y-hole.pin.y),teeR=Math.hypot(p.x-hole.tee.x,p.y-hole.tee.y);
         const o=oldLine?Math.min(near(p.x,p.y,oldLine)[0],Math.hypot(p.x-old.pin.x,p.y-old.pin.y)-.6):9;
         if(g>2.5&&pinR>2.7&&o>2.5)continue;
-        const cl=hash((x0+x)>>2,(y0+y)>>1,31),n=hash(x0+x,y0+y,33),wob=.24*Math.sin(p.x*2.1+p.y*1.3)+.2*Math.sin(p.y*2.7-p.x*1.1)+(cl-.5)*.26;
+        const cl=hash((x0+x/R)>>2,(y0+y/R)>>1,31),n=hash(x0*R+x,y0*R+y,33),wob=.24*Math.sin(p.x*2.1+p.y*1.3)+.2*Math.sin(p.y*2.7-p.x*1.1)+(cl-.5)*.26;
         const pad=pinR<2.05+wob*.7||teeR<1.35+wob*.5;let dirt=pad||(!byHand&&g<1.38+wob);
-        if(dirt){const mk=((x0+x)>>1)+','+((y0+y)>>1);let mt=mats.get(mk);if(!mt){mt=A.material(was,p.x,p.y);mats.set(mk,mt)}
+        if(dirt){const mk=((x0+x/R)>>1)+','+((y0+y/R)>>1);let mt=mats.get(mk);if(!mt){mt=A.material(was,p.x,p.y);mats.set(mk,mt)}
           dirt=mt==='rough'||mt==='fringe'||(pad&&!['water','path','outside'].includes(mt))}
         const edge=dirt&&!pad&&g>1.38+wob-.13;
         const side=Math.min(1,g/1.6),td=first(d)+.1+side*.35+n*.3+cl*.2,ts=seedAt(d)+side*.3+n*.25;
@@ -300,9 +300,9 @@
     }
     function ground(c,now){
       if(last)T+=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
-      if(turn!==K.turn())prepare();
+      if(turn!==K.turn()||fine!==(view.close?2:1))prepare();
       if(painted<0||T-painted>.075){repaint();painted=T}
-      c.drawImage(over,over.x,over.y);
+      c.drawImage(over,over.x,over.y,over.width/fine,over.height/fine);
       stakes(c);
     }
     // Survey stakes with orange ribbon, planted down both sides and pulled as the turf goes in.
