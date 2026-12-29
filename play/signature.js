@@ -1,4 +1,4 @@
-(window.FairBuild||={})['signature.js']='sig104';
+(window.FairBuild||={})['signature.js']='sig105';
 /* Signature courses: real routings to play, never to build on. Opening /play/?signature=<id> loads one in place of
    the player's club. It has its own storage, so the club's save is never read into it or written from it.
    Loaded after analytics.js and before engine.js, which asks for state() instead of reading the club save.
@@ -512,5 +512,5 @@ window.FairSignature = (() => {
   }
   // Gus's line on each tee.
   const note = i => course?.notes[i] || '';
-  return Object.freeze({ active: course ? course.id : null, course, COURSES, state, save, shot, earn, results, intro, lobby, setup, has, note, map, plaque, record, book });
+  return Object.freeze({ won: () => { const b = book(); return Object.values(COURSES).reduce((n, c) => n + c.goals.filter(g => b.courses[c.id]?.goals?.[g.id]).length, 0) }, active: course ? course.id : null, course, COURSES, state, save, shot, earn, results, intro, lobby, setup, has, note, map, plaque, record, book });
 })();

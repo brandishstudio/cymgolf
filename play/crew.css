@@ -1,4 +1,4 @@
-:root{--build-crew:sig104}
+:root{--build-crew:sig105}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -954,3 +954,12 @@ body.m-layout.plan-view .map-foot .tool-chip{display:none}
 .crew-top #guests.tiles,.crew-top #course-rating.tiles{min-width:1.24em}
 .crew-top #day{display:inline-block;min-width:3.1em;white-space:nowrap}
 @media(max-width:380px){body.m-layout .m-head .crew-top .tiles,body.m-layout .m-head .crew-top #clock-time.tiles,body.m-layout .m-head .crew-top strong.tiles{font-size:12px!important}.crew-top .tiles .num{width:.57em}.crew-top #clock-time.tiles{width:4.6em}.crew-top #cash.tiles{min-width:3.9em}}
+
+/* The committee's weekly goal, at the top of Club objectives */
+.wk-card{background:var(--wc);box-shadow:var(--down);padding:12px 14px;margin:0 0 14px}
+.wk-card h3{margin:4px 0 8px;font:400 22px/1.15 Big,sans-serif;color:#ffe88a}
+.wk-card p{margin:8px 0 0;color:var(--wt)}
+.wk-top,.wk-row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.wk-top{font-size:16px;color:var(--wt)}
+.wk-row .progress-track{flex:1;min-width:40px}.wk-row small{font-size:16px;white-space:nowrap}
+.wk-row b{font:400 20px/1 Big,sans-serif;color:#ffe88a;white-space:nowrap}

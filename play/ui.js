@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig104';
+(window.FairBuild||={})['ui.js']='sig105';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -281,23 +281,31 @@
   }
   function objective(){
     const e=$('#objective'),g=G.goal(),r=S.round;
-    const key=r?['r',r.hole,r.strokes,r.scores.length].join():g?[g.text,g.value,G.club.unlocked()].join():'done';
+    const key=r?['r',r.hole,r.strokes,r.scores.length].join():g?[g.text,g.value,g.left,G.club.unlocked()].join():'done';
     if(objectiveKey===key)return;objectiveKey=key;
     if(r){
       const score=r.scores.reduce((n,v)=>n+v.strokes-v.par,0);
       e.innerHTML='<div class="goal-top">'+ico('score')+'<span>Your score</span><span class="reward">'+fmtScore(score)+'</span></div><h3>'+r.strokes+' '+(r.strokes===1?'stroke':'strokes')+' on this hole</h3><div class="progress-row"><div class="progress-track"><span style="width:'+100*r.scores.length/(r.end-r.start+1)+'%"></span></div><small>'+r.scores.length+' / '+(r.end-r.start+1)+' played</small></div>';
     }else if(g){
-      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">+'+cash(g.reward)+(!G.club.unlocked()?' at 9 holes':'')+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+g.value+' / '+g.target+'</small></div>';
+      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">+'+cash(g.reward)+(!G.club.unlocked()?' at 9 holes':'')+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
     }else e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button></div><h3>Every objective complete</h3><div class="progress-row"><small>Your course is an 18-hole club.</small></div>';
     window.FairIcons.paint(e);
   }
+  const goalCount=g=>g.money?cash(g.value)+' / '+cash(g.target):g.value.toLocaleString('en-US')+' / '+g.target.toLocaleString('en-US');
+  // The committee's weekly goal sits at the top of the objectives.
+  function weekHtml(){
+    const g=G.weekly?.current();if(!g)return '';
+    return '<section class="wk-card'+(g.done?' done':'')+'"><div class="wk-top"><span>This week’s goal</span><span>'+(g.done?'Next one on day '+g.next:g.left+(g.left===1?' day left':' days left'))+'</span></div><h3>'+safe(g.text)+'</h3>'+
+      '<div class="wk-row"><div class="progress-track" role="progressbar" aria-label="Weekly goal progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small><b>'+(g.done?'Paid '+cash(g.reward):cash(g.reward))+'</b></div><p>'+(g.done?'Nice work. '+(g.count===1?'That’s your first weekly goal.':'That’s '+g.count+' weekly goals finished.'):safe(g.how))+'</p></section>';
+  }
   function refreshObjectives(){
-    const rows=G.objectives().map(g=>'<tr><td>'+safe(g.text)+'</td><td>'+(g.done?'Complete':g.value+' / '+g.target)+'</td><td>'+cash(g.reward)+'</td></tr>').join('');
+    const wk=$('#objective-week'),html=weekHtml();if(wk&&wk.dataset.html!==html){wk.innerHTML=html;wk.dataset.html=html}
+    const rows=G.objectives().sort((a,b)=>!!a.done-!!b.done).map(g=>'<tr><td>'+safe(g.text)+'</td><td>'+(g.done?'Complete':goalCount(g))+'</td><td>'+cash(g.reward)+'</td></tr>').join('');
     const table=$('#objective-rows');if(table.dataset.rows!==rows){table.innerHTML=rows;table.dataset.rows=rows}
   }
   $('#objective').addEventListener('click',e=>{
     if(!e.target.closest('[data-objectives]'))return;
-    modal('objectives','Club objectives','trophy','<p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
+    modal('objectives','Club objectives','trophy','<div id="objective-week"></div><p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
     dlg.dataset.page='objectives';refreshObjectives();
   });
   let previewId=0,previewTimer=0,inboxVersion=-1;
@@ -1684,7 +1692,7 @@
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
-      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480};
+      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,days:7,text:'Serve 25 grill meals this week',names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?away=<days> pretends the player was gone that long.

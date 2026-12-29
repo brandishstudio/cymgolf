@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig104';
+(window.FairBuild||={})['engine.js']='sig105';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -103,6 +103,8 @@
   casino=window.FairCasino.create(s,{money,earn,spend,message,note,rating:()=>rating(),celebrate:(id,data)=>celebrate(id,data),touch:map=>touch(map),
     happiness:()=>s.charter.mode==='private'?feedback.memberRating():rating(),wear:()=>away.average(),trouble:()=>!!disasters.book.active,vip:()=>venues.vipToday(),
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
+  // The committee's weekly goal (weekly.js).
+  const weekly=window.FairWeekly.create(s,{money,earn,note,profit:()=>away.dailyProfit(),outlets:()=>club.book.outlets,outletOpen:id=>club.outletOpen(id),celebrate:(id,data)=>celebrate(id,data,{repeat:true})});
   const offers={
     school:{name:'High school golf fundraiser',from:'Athletic director',terms:'Reserve the course for 12 students tomorrow. Regular admissions close for the whole day. A sponsor pays the club $300 and donates $600 to the school.',label:'Reserve the course'},
     water:{name:'Water district agreement',from:'Water district',terms:'Earn $500 tomorrow for leaving the pond network alone. New water hazards cannot be built that day. Other construction and play continue.',label:'Sign the agreement'},
@@ -194,7 +196,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -205,6 +207,7 @@
   // The rating lives in ui.js. A save's first reading after this update marks the thresholds it has already passed.
   function ratingReached(total){
     if(!Number.isFinite(total))return;
+    if(total>(s.bestRating||0))s.bestRating=total;
     if(!s.celebrated.ratingPrimed){
       s.celebrated.ratingPrimed=true;
       for(const r of RATINGS)if(s.celebrated['rating'+r]===undefined)s.celebrated['rating'+r]=total>=r;
@@ -524,22 +527,36 @@
     ['shopSales','Sell 15 items in the pro shop',15,850,()=>club.book.outlets.shop.units],
     ['tournament','Finish a tournament',1,1200,()=>club.book.history.length],
     ['fundraiser','Raise $600 for the local school',600,1000,()=>requests.raised],
+    ['nearHome','Finish hole 9 or 18 near the clubhouse',1,1500,()=>s.holes.some(h=>h.id<=18&&A.comesHome(h))?1:0],
+    ['threeOpen','Run three club businesses at once',3,2500,()=>Object.values(club.book.outlets).filter(o=>o.owned&&o.trading).length],
+    ['sigPrize','Win a prize at a signature course',1,2500,()=>signaturePrizes()],
+    ['rated70','Reach a course rating of 70',70,3000,()=>s.bestRating],
+    ['bigDay','Clear $2,000 from operations in one day',2000,3000,()=>Math.max(0,...s.finished.map(d=>Math.round((d.operatingIncome||0)-(d.operatingCost||0)))),true],
+    ['following',()=>s.charter.mode==='private'?'Reach 50 members':'Welcome 500 golfers',()=>s.charter.mode==='private'?50:500,4000,()=>s.charter.mode==='private'?s.charter.members:s.totalVisits],
+    ['underPar','Break par over a full round at your club',1,5000,()=>s.history.some(r=>!r.single&&r.scores?.length>=9&&r.total<r.par)?1:0],
+    ['allFive','Build all five of the original facilities',5,10000,()=>['bar','drivingRange','ballroom','spa','lodge'].filter(k=>Object.values(s.props).some(p=>p?.kind===k)).length],
+    ['rated85','Reach a course rating of 85',85,10000,()=>s.bestRating],
+    ['televised','Host a televised open',1,12000,()=>club.book.history.some(e=>e.kind==='televised')?1:0],
     ['secondCourse','Open a second course at 27 holes',27,12000,()=>s.holes.length],
     ['thirtySix','Open all 36 holes',36,20000,()=>s.holes.length],
     ['casino','Open the casino',1,10000,()=>s.casino?.openDay?1:0]
   ];
   const earned=s.clubHonors ||= {};
+  // Signature courses are their own page, so this can't change while the club is open.
+  let prizes=null;const signaturePrizes=()=>prizes??=window.FairSignature?.won?.()||0;
   function milestone(g){
     const value=g.stat==='holes'?s.holes.length:g.stat==='personal'?s.personalRounds||0:s[g.stat];
     return {...g,value:Math.min(value,g.target)};
   }
-  function honor([id,text,target,reward,read]){
-    return {id,text,target,reward,value:earned[id]?target:Math.min(read()||0,target),done:!!earned[id]};
+  function honor([id,text,target,reward,read,cash]){
+    if(typeof text==='function')text=text();if(typeof target==='function')target=target();
+    return {id,money:!!cash,text,target,reward,value:earned[id]?target:Math.min(read()||0,target),done:!!earned[id]};
   }
   function objectives(){
     return [...(s.holes.length>=9||s.charter.mode?[{text:"Choose public access or private membership",value:s.charter.mode?1:0,target:1,reward:0,done:!!s.charter.mode}]:[]),...goals.map(g=>({...milestone(g),done:goalDone(g)})),...honors.map(honor)];
   }
   function goal(){
+    const week=weekly.current();if(week&&!week.done)return week;
     const step=goals.find(g=>!goalDone(g));if(step)return milestone(step);
     const next=honors.find(([id])=>!earned[id]);return next?honor(next):null;
   }
@@ -1286,7 +1303,7 @@
     checkGoals();
   }
   function minute(){
-    if(s.minutes%10===0){checkFunds();checkMoments()}
+    if(s.minutes%10===0){checkFunds();checkMoments();try{weekly.tick()}catch(e){console.error(e)}}
     s.minutes++;
     if(s.minutes>=1080){
       amenityIncome();venues.closeDay();
@@ -1302,6 +1319,7 @@
       // Course rating snapshot for "What changed", and the rating's follow-up challenge.
       try{const done=s.holes.length>=9&&window.FairCourseScore?.snapshot?window.FairCourseScore.snapshot(window.FairGame):null;
         if(done){earn(done.reward||500,'other');note('Club committee',done.text+' complete. Club award '+money(done.reward||500)+'.')}}catch(e){console.error(e)}
+      try{weekly.closeDay()}catch(e){console.error(e)}
       try{contro.closeDay()}catch(e){console.error(e)}
       try{away.closeDay()}catch(e){console.error(e)}
       s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();settleAssessment();requestDay();try{contro.startDay()}catch(e){console.error(e)}bookTeeTime();save();
@@ -1669,5 +1687,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    venues,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    venues,weekly,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();
