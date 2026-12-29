@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig118';
+(window.FairBuild||={})['view.js']='sig119';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -220,7 +220,7 @@
     }
     invalidate(region){
       if(!region||this.area!==A.bounds){this.reset();return}
-      this.needsLookup=true;this.grid=null;
+      this.needsLookup=true;this.grid=null;if(this.fine)this.fine.edits++;
       // Raised ground is drawn above its flat position, so look that much further up (and down for hollows).
       const p=projectedBounds(region),up=10+Math.max(0,this.tall||0),down=5-Math.min(0,this.deep||0);
       for(let cy=Math.floor((p.top-up)/chunkH);cy<=Math.floor((p.bottom+down)/chunkH);cy++){
@@ -293,11 +293,47 @@
       }
       const sample={base,cells,slopes,samplePoint};this.samples.set(key,sample);return sample;
     }
-    paintChunk(cx,cy){
+    // The same for the finer ground, worked out only where it matters: corners of 4 x 4 blocks first, then every pixel
+    // of the blocks whose corners disagree. Most of a course is the middle of something, so this skips most of the work.
+    *sampleFine(left,top,key){
+      const R=this.R,stride=chunkW*R+padding*2,rows=chunkH*R+padding*2,B=4,gw=Math.ceil((stride-1)/B)+1,gh=Math.ceil((rows-1)/B)+1;
+      const mat=new Uint8Array(stride*rows),cells=new Uint16Array(mat.length),slopes=new Int8Array(mat.length);
+      const glare=A.own()?16:127,raised=this.raised.has(key),height=(x,y)=>this.height(x,y);
+      const samplePoint=raised?(x,y)=>groundPoint(x/R,y/R,height):(x,y)=>inv(x/R,y/R);
+      let n=0,slope=0;
+      const look=(x,y)=>{
+        const p=samplePoint(left+x-padding+.5,top+y-padding+.5),i=Math.floor(p.x),j=Math.floor(p.y);n=slope=0;
+        if(!A.valid(i,j))return 0;
+        n=this.index(i,j);if(raised)slope=Math.max(-127,Math.min(glare,Math.round((height(p.x+.5,p.y+.4)-height(p.x-.5,p.y-.4))*10)));
+        const holes=this.special.get(n);if(holes)for(const h of holes){const v=A.pinSurface(p.x,p.y,h);if(v)return idx[v]}
+        const smoothed=this.paint[n]||this.near[n];
+        if(this.paint[n]&&!smoothed)return this.paint[n];
+        return smoothed&&idx[A.smoothedMaterial(G.s,p.x,p.y)]||this.paint[n]||this.meadow[n]||idx[A.baseMaterial(p.x,p.y,G.s.holes)];
+      };
+      const gm=new Uint8Array(gw*gh),gc=new Uint16Array(gw*gh),gs=new Int8Array(gw*gh);
+      for(let y=0;y<gh;y++){for(let x=0;x<gw;x++){const g=y*gw+x;gm[g]=look(x*B,y*B);gc[g]=n;gs[g]=slope}if(y%4===3)yield}
+      for(let by=0;by<gh-1;by++){
+        for(let bx=0;bx<gw-1;bx++){
+          const g=by*gw+bx,m=gm[g],same=m===gm[g+1]&&m===gm[g+gw]&&m===gm[g+gw+1],y1=Math.min(rows,by*B+B),x1=Math.min(stride,bx*B+B);
+          for(let y=by*B;y<y1;y++)for(let x=bx*B;x<x1;x++){
+            const k=y*stride+x;
+            if(same){
+              const fx=(x-bx*B)/B,fy=(y-by*B)/B;mat[k]=m;cells[k]=gc[g+(fx>=.5?1:0)+(fy>=.5?gw:0)];
+              if(raised)slopes[k]=Math.round((gs[g]*(1-fx)+gs[g+1]*fx)*(1-fy)+(gs[g+gw]*(1-fx)+gs[g+gw+1]*fx)*fy);
+            }else{mat[k]=look(x,y);cells[k]=n;slopes[k]=slope}
+          }
+        }
+        yield;
+      }
+      return {mat,cells,slopes,samplePoint};
+    }
+    paintChunk(cx,cy){for(const _ of this.paintSteps(cx,cy));}
+    // Painting stops at each yield, so the finer ground can be spread over several frames.
+    *paintSteps(cx,cy){
       const key=cx+','+cy,R=this.R,hi=R>1,W=chunkW*R,H=chunkH*R,stride=W+padding*2,left=cx*W,top=cy*H;
       const at=(x,y)=>inv(x/R,y/R),spot=(x,y)=>{const p=proj(x,y);p.x*=R;p.y*=R;return p},dither=hi?bayer:()=>0;
-      const {base,cells,slopes,samplePoint}=this.sample(left,top,key),mat=base.slice();
-      for(let k=0;k<mat.length;k++){
+      const {base,cells,slopes,samplePoint,mat=base.slice()}=hi?yield* this.sampleFine(left,top,key):this.sample(left,top,key);
+      if(!hi)for(let k=0;k<mat.length;k++){
         if(!base[k])continue;
         const n=cells[k];mat[k]=this.paint[n]||base[k];
         if(this.paint[n]||this.near[n]){
@@ -310,6 +346,7 @@
       }
       const patch=canvas(W,H),c=patch.getContext('2d'),data=c.createImageData(W,H),pixels=data.data;
       for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        if(hi&&!x&&!(y&7))yield;
         const k=(y+padding)*stride+x+padding,code=mat[k];if(!code)continue;
         const i=left+x,j=top+y,name=codes[code],p=at(i+.5,j+.5),pal=palette[name];
         const r=A.hash(i,j,17),cluster=A.hash(i>>(1+R),j>>R,9);
@@ -401,10 +438,11 @@
       const fx0=Math.max(this.area.minX,Math.floor(Math.min(...fc.map(p=>p.x)))),fx1=Math.min(this.area.maxX,Math.ceil(Math.max(...fc.map(p=>p.x))));
       const fy0=Math.max(this.area.minY,Math.floor(Math.min(...fc.map(p=>p.y)))),fy1=Math.min(this.area.maxY,Math.ceil(Math.max(...fc.map(p=>p.y))));
       for(let j=fy0;j<fy1;j++)for(let i=fx0;i<fx1;i++){
+        if(hi&&i===fx0&&!(j&3))yield;
         for(let n=0;n<(hi?20:7);n++){
           const x=i+.08+.84*A.hash(i,j,n+120),y=j+.08+.84*A.hash(i,j,n+140);
           const q=spot(x,y),bx=Math.floor(q.x)-left,by=Math.floor(q.y-this.height(x,y)*R)-top;
-          if(bx<-2||bx>W+1||by<0||by>H+(hi?21:9)||A.material(G.s,x,y)!=='fescue')continue;
+          if(bx<-2||bx>W+1||by<0||by>H+(hi?21:9)||(hi&&by<H+padding&&bx<W+padding?mat[(by+padding)*stride+bx+padding]!==idx.fescue:A.material(G.s,x,y)!=='fescue'))continue;
           const v=A.hash(i,j,n+160),h=hi?8+Math.floor(v*9):4+Math.floor(v*4),lean=hi?(v>.8?2:v>.55?1:v<.12?-2:v<.34?-1:0):v>.62?1:v<.24?-1:0;
           c.fillStyle=BLADE[0];c.fillRect(bx,by-1,1,2);
           c.fillStyle=BLADE[1];c.fillRect(bx,by-Math.ceil(h/2),1,Math.ceil(h/2)-1);
@@ -424,6 +462,7 @@
       };
       const spikeY0=Math.floor(top/2),spikeX0=Math.floor((left-3)/3);
       for(let gy=spikeY0;gy*2<top+H+(hi?24:11);gy++)for(let gx=spikeX0;gx*3<left+W+3;gx++){
+        if(hi&&gx===spikeX0&&!(gy&7))yield;
         const v=A.hash(gx,gy,301);if(v<(hi?.3:.1))continue;
         const bx=gx*3+(gy&1)+Math.floor(A.hash(gx,gy,302)*2)-left,by=gy*2-top;
         if(!heatherAt(bx,by))continue;
@@ -494,18 +533,27 @@
     // The finer ground: painted chunks are kept (the newest FINE_KEEP) and the ones in view are pasted into one canvas,
     // so there are no seams between them. New chunks are painted a few milliseconds a frame, with the plain ground under
     // them until they're ready.
-    drawFine(c,minX,maxX,minY,maxY,now){
-      const f=this.fine ||= Object.assign(Object.create(this),{R:2,samples:new Map(),ready:new Set(),patches:new Map(),win:null,span:'',stale:true});
-      const cols=maxX-minX+1,rows=maxY-minY+1,span=[minX,minY,cols,rows].join(),start=performance.now(),first=!f.win;let left=0;
+    drawFine(c,minX,maxX,minY,maxY,now,cam){
+      const f=this.fine ||= Object.assign(Object.create(this),{R:2,samples:new Map(),ready:new Set(),patches:new Map(),win:null,span:'',stale:true,edits:0,job:null});
+      const cols=maxX-minX+1,rows=maxY-minY+1,span=[minX,minY,cols,rows].join(),start=performance.now(),first=!f.win;
       const midX=(minX+maxX)/2,midY=(minY+maxY)/2,todo=[];
       for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++)if(!f.ready.has(cx+','+cy))todo.push([cx,cy]);
       todo.sort((a,b)=>Math.hypot(a[0]-midX,a[1]-midY)-Math.hypot(b[0]-midX,b[1]-midY));
       for(const [cx,cy] of todo){
         // An edited chunk still has its old picture, so repaint those at once or they'd lag behind the brush.
-        if(!now&&performance.now()-start>10&&!f.patches.has(cx+','+cy)){left++;if(!this.ready.has(cx+','+cy))this.paintChunk(cx,cy);continue}
-        f.paintChunk(cx,cy);f.stale=true;
+        const key=cx+','+cy;
+        if(now||f.patches.has(key)){if(f.job?.key===key)f.job=null;f.paintChunk(cx,cy);f.stale=true;continue}
+        if(!this.ready.has(key))this.paintChunk(cx,cy);
       }
-      if(f.samples.size>40)for(const k of f.samples.keys()){if(f.samples.size<=30)break;f.samples.delete(k)}
+      // The rest are painted a few milliseconds a frame, nearest the middle first, over the plain ground already there.
+      // Faster while the view holds still, lighter while it's being dragged.
+      const spot=cam.tx+','+cam.ty+','+cam.scale,still=f.spot===spot;f.spot=spot;
+      const until=Math.max(start+(still?16:7),performance.now()+4);
+      while(performance.now()<until){
+        if(f.job&&(f.job.revision!==f.edits||f.ready.has(f.job.key)))f.job=null;
+        if(!f.job){const next=todo.find(([cx,cy])=>!f.ready.has(cx+','+cy));if(!next)break;f.job={key:next.join(),revision:f.edits,steps:f.paintSteps(...next)}}
+        if(f.job.steps.next().done){f.job=null;f.stale=true}
+      }
       if(f.stale||f.span!==span){
         const W=cols*chunkW*2,H=rows*chunkH*2;
         if(!f.win||f.win.width<W||f.win.height<H)f.win=canvas(Math.max(W,f.win?.width||0),Math.max(H,f.win?.height||0));
@@ -522,7 +570,7 @@
       const minX=Math.floor(Math.max(this.left,-cam.tx/cam.scale)/chunkW),maxX=Math.floor(Math.min(this.left+this.surface.width,(w-cam.tx)/cam.scale)/chunkW);
       const minY=Math.floor(Math.max(this.top,-cam.ty/cam.scale)/chunkH),maxY=Math.floor(Math.min(this.top+this.surface.height,(h-cam.ty)/cam.scale)/chunkH);
       for(let cy=minY;cy<=maxY;cy++)for(let cx=minX;cx<=maxX;cx++)if(!close&&!this.ready.has(cx+','+cy))this.paintChunk(cx,cy);
-      if(close)this.drawFine(c,minX,maxX,minY,maxY,now);else c.drawImage(this.surface,this.left,this.top);
+      if(close)this.drawFine(c,minX,maxX,minY,maxY,now,cam);else c.drawImage(this.surface,this.left,this.top);
       if(grid){if(!this.grid)this.makeGrid();c.drawImage(this.grid,this.left,this.top)}
     }
   }

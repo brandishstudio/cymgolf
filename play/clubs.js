@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubs.js']='sig118';
+(window.FairBuild||={})['clubs.js']='sig119';
 /* More than one club. The first club keeps its own save, untouched. A rescue is a second club with a save of its
    own: somebody else's run-down course, a loan at the bank and four jobs that bring it back. Which club is open is
    kept in cymgolf.clubs, with a short summary of each one for the list and for the manager's daily share.
