@@ -1,4 +1,4 @@
-(window.FairBuild||={})['practice.js']='sig119';
+(window.FairBuild||={})['practice.js']='sig125';
 /* CymGolf practice hole: a 30-second hands-on intro before a new game.
    Swing once into the rough, paint a fairway, swing again and land on it.
    It's a small hand-laid course painted with the game's own colors, grass, sky and speech bubbles
