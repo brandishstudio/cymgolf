@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig125';
+(window.FairBuild||={})['ui.js']='sig126';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1188,7 +1188,7 @@
     const error=G.controversy.decide(b.dataset.controChoice);
     if(error){const box=ctDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
     ctDlg.close();sound('click');
-    notify('Decision made. You’ll see how it went in three game days, in Messages and the Clubhouse.');
+    notify('Decision made. You’ll see how it went in a few game days, in Messages and the Clubhouse.');
     update();
   });
   // Nine-hole celebration. ?milestone-preview=nine shows it without touching the save.

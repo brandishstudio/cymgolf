@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig125';
+(window.FairBuild||={})['engine.js']='sig126';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -365,7 +365,7 @@
   // What one of the original facilities pays when the day closes, going by the day so far.
   function settles(p){
     const a=A.amenities[p.kind],quality=A.clamp(rating()/4,.5,1),fraction=p.builtDay===s.day?A.clamp((1080-p.builtMinute)/600,0,1):1;
-    return Math.round(Math.min(a.capacity,facilityDemand())*a.rate*quality*fraction);
+    return Math.round(Math.min(a.capacity,facilityDemand())*a.rate*quality*fraction*(p.kind==='bar'?contro.barFactor():1));
   }
   function reviewAlert(r){
     if(!r||!['hungry','clips','trees','long','cross','same','pathgap','easy','hard','price'].includes(r.reason))return;
@@ -942,6 +942,9 @@
     marshal:()=>marshal,reviews:()=>feedback.book.history,firstTee:()=>s.holes[0]?{x:s.holes[0].tee.x,y:s.holes[0].tee.y}:{x:0,y:0},
     lessons:()=>club.book.outlets.lessons,hasSpa:()=>Object.values(s.props).some(p=>p?.kind==='spa'),
     disasterActive:()=>!!disasters.book.active,lastDisasterDay:()=>{const d=[disasters.book.active?.day,...disasters.book.history.map(h=>h.day)].filter(Number.isFinite);return d.length?Math.max(...d):null},
+    grillOpen:()=>!!club.book.outlets.grill.trading&&club.unlocked(),grillPrice:()=>club.book.outlets.grill.price,sellMeal:()=>{const o=club.book.outlets.grill;if(!o.trading)return false;earn(o.price,'grill');spend(club.outlets.grill.supply);o.sales+=o.price;o.units++;o.todayUnits++;return true},
+    earn:(n,key)=>earn(n,key),eventToday:()=>!!club.book.active||requests.active==='school',cartsOut:()=>!!club.book.outlets.rental.trading,
+    usedBays:()=>new Set([...s.guests.filter(g=>g.practice).map(g=>g.practice.bay),...contro.teamNow().map(t=>t.bay)]),place:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p?{x:p.x,y:p.y}:A.HOUSE},barTaken:()=>venues.book.last?.bar||0,hasBar:()=>Object.values(s.props).some(p=>p?.kind==='bar'),fed:g=>feedback.serveSnack(g,'turn'),
     disasterPending:()=>disasterAlertPending(),celebrationPending:()=>celebrationPending(),charterPending:()=>charterPending()});
   const marshalCost=650,marshalWages=35;
   const teeOrder=g=>g.teeOrder??g.teeGroup??g.id;
@@ -1029,8 +1032,10 @@
   const courseEnd=index=>splitCourses()&&index<COURSE?COURSE-1:s.holes.length-1;
   // The 9th green by the clubhouse: golfers with holes still to play can grab lunch from the grill.
   function turnStop(g,hole){
+    if(!g.eventId&&!A.comesHome(hole)&&g.hole<courseEnd(g.hole))contro.turnBar(g);
     if(g.eventId||!A.comesHome(hole)||g.hole>=courseEnd(g.hole))return;
-    const ate=!g.fieldNotes?.bought&&club.atTurn(g);
+    // The turn window may have its own hours (the 4:01 hot dog in stories.js).
+    const window=contro.atTurn(g),ate=!g.fieldNotes?.bought&&(window===true?club.atTurn(g):window==='cold');contro.turned(g,ate);
     if(ate){feedback.serveSnack(g,'turn');g.turnMeal=true}
     g.turnTalk={until:gameMinute()+16,ate};
   }
@@ -1038,7 +1043,7 @@
     if(next===null)return false;
     if(!g.eventId){
       const end=courseEnd(g.hole);
-      if(next>end||!lightFor(g))return false;
+      if(next>end||!lightFor(g)||(g.stopAfter!=null&&next>g.stopAfter))return false;
       next=disasters.openIndex(next,end);
     }
     if(next<0||next>=s.holes.length)return false;
@@ -1078,10 +1083,11 @@
     const rangeKey=A.key(range.x,range.y);
     const used=new Set(s.guests.filter(g=>g.practice?.rangeKey===rangeKey).map(g=>g.practice.bay));
     // The high school team may have some bays (the right-hand end) during its practice hour.
-    const reserved=contro.reservedBays();
+    const reserved=contro.baysHeld();
     const bays=Array.from({length:PRACTICE_BAYS-reserved},(_,bay)=>bay).filter(bay=>!used.has(bay));
     const group=queue.filter(g=>g.teeGroup===queue[0].teeGroup);
-    if(bays.length<group.length&&!(reserved&&!used.size))return;
+    if(bays.length<group.length&&!(reserved&&!used.size)){if(contro.rangeFull(group,used.size))for(const g of group)headToTee(g);return}
+    contro.rangeServed(group,bays.length);
     const take=contro.rangeStart(group,bays.length);
     for(const g of group.slice(take))headToTee(g);
     for(const [index,g] of group.slice(0,take).entries()){
@@ -1166,7 +1172,7 @@
       if(marshalPace&&g.swings>0)g.wait=Math.min(1,g.wait);
       if(--g.wait>0)return true;
       delete g.preShot;delete g.preparedShot;
-      if(g.swings===0){g.holeStarted=now;g.clearanceMinutes??=0}
+      if(g.swings===0){g.holeStarted=now;g.clearanceMinutes??=0;contro.holeStarted(g)}else contro.struck(g,hole,lie,clubChoice);
       const shot=regulars.planShot(s,g,hole,target,clubChoice,now),shotClub=shot.club;
       const dx=hole.pin.x-g.ball.x,dy=hole.pin.y-g.ball.y,d=Math.hypot(dx,dy);
       const style=feedback.profile(g);
@@ -1216,6 +1222,7 @@
       if(g.regular==='nigel')g.badLie=clipped?'clipped':land;
       feedback.queueShotReaction(g,hole,g.landing,land,clipped);chatter.shot(g,g.pendingShotRemark);
       feedback.stroke(g,hole,g.ball,land,clipped,g.lastSplash||!!lostIn,g.landing);
+      if(!clipped)contro.landed(g,hole,g.landing,land,g.shotClub);
       if(!g.sunk&&g.swings+g.fieldNotes.penalties>=hole.par+6){g.pickedUp=true;g.sunk=true;p={...hole.pin}}
       g.shotCurve=shot.curve||(A.hash(g.id+g.swings,s.day+g.hole,217)-.5)*2;
       g.shotDuration=g.shotClub==='putter'?2:A.distance(g.ball,g.landing)>6?4:3;
@@ -1284,12 +1291,12 @@
     // (December 24, 2026; it used to stop at 28 however many holes were open).
     const capacity=privateClub?Math.min(splitCourses()?Math.ceil(s.charter.members*total/s.holes.length):s.charter.members,holesOpen*GROUP_SIZE):holesOpen*GROUP_SIZE+2;
     const space=capacity-s.guests.filter(onCourse).length;
-    if(space<=0||(privateClub&&space<GROUP_SIZE)){venues.overflow();return}
+    if(space<=0||(privateClub&&space<GROUP_SIZE)){if(!second)contro.refused(s.minutes);venues.overflow();return}
 
     // Hold new bookings if two groups are already waiting for their opening tee shots.
     const waitingGroups=new Set(s.guests.filter(g=>onCourse(g)&&g.teeGroup!=null&&g.hole===(g.firstHole??0)&&g.swings===0).map(g=>g.teeGroup));
     // With a par-3 course, a group that would queue at the first tee plays there instead.
-    if(waitingGroups.size>=Math.max(1,contro.startGroups()-(venues.has('par3')?1:0))){venues.overflow();return}
+    if(waitingGroups.size>=Math.max(1,contro.startGroups()-(venues.has('par3')&&(second||!contro.frostQueue())?1:0))){if(!second)contro.refused(s.minutes);venues.overflow();return}
     // The range has four bays, so only the first course warms up there.
     const warmup=!second&&!!drivingRange(),book=second?'lastBookedSecond':'lastBookedTee';
     const slot=s.minutes+(warmup||(!second&&s.practiceGreen)?TEE_INTERVAL:0);
@@ -1310,10 +1317,14 @@
       }
       count=Math.min(count,space);
     }
+    // After a frost, a delayed group may go off the tenth while the first tee keeps its own times.
+    if(!second){const extra=contro.extraGroup(slot);if(extra)admit(extra,extra.first)}
     const plan=second?{count}:contro.bookingFor(slot,count,demand,space);count=plan.count;
     if(!count)return;
-
     s[book]={day:s.day,slot};
+    admit(plan,first);
+    function admit(plan,first){
+    const count=plan.count;
     const tee=s.holes[first].tee,entrance=feedback.survey.holes()[start].incoming;
     const price=marketing.fee(s.fee),teeGroup=s.nextGuest,fee=privateClub?s.charter.dues:price;let taken=0;
     const regularSeat=Math.floor(A.hash(slot,s.day,535)*count);
@@ -1322,16 +1333,18 @@
       if(seat===regularSeat)regulars.booking(s,g,slot);
       g.firstHole=first;g.returning=!!g.regular||g.id>=names.length;
       g.x=entrance.x+(seat%2)*.26;g.y=entrance.y+Math.floor(seat/2)*.26;
-      const visiting=privateClub&&marketing.guest(seat),paid=privateClub?(visiting?marketing.RULES.guestFee:0):marketing.free(g.id)?0:price;
+      const visiting=privateClub&&marketing.guest(seat),paid=privateClub?(visiting?marketing.RULES.guestFee:0):plan.free||marketing.free(g.id)?0:plan.half?Math.round(price/2):price;
       g.member=privateClub&&!visiting;g.phase=warmup?'rangeQueue':'transfer';g.teeGroup=teeGroup;g.teeGroupSize=count;g.teeTime=slot;
+      if(plan.stop!=null)g.stopAfter=plan.stop;if(plan.frost)g.frost=true;if(plan.late)g.wait+=plan.late;
       if(second){g.travel=null;g.phase='transfer'}else if(!warmup)headToTee(g);
       s.guests.push(g);s.visits++;s.totalVisits++;
       if(paid)earn(paid,'green');taken+=paid;
-      club.checkIn(g);
+      club.checkIn(g);contro.checkIn(g);if(g.cartWait){g.wait+=g.cartWait;delete g.cartWait}
     }
     if(!second)contro.booked(s.guests.filter(g=>g.teeGroup===teeGroup),plan);
     lastAdmission={name:s.guests.find(g=>g.teeGroup===teeGroup&&g.regular)?.name||names[teeGroup%names.length],amount:taken,count};
     checkGoals();
+    }
   }
   function minute(){
     if(s.minutes%10===0){checkFunds();checkMoments();try{weekly.tick()}catch(e){console.error(e)}}
@@ -1382,7 +1395,7 @@
         if(started.has(groupHole(g)))g.lastHoleMinutes=gameMinute()-started.get(groupHole(g));
         if(nextHole(g,g.hole+1))return true;
       }
-      club.afterRound(g);
+      club.afterRound(g);contro.left(g);
       s.totalRounds++;s.rounds++;
       if(g.latestReview)note(g.name,g.latestReview.text);
       return false;

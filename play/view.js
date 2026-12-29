@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig125';
+(window.FairBuild||={})['view.js']='sig126';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1263,6 +1263,16 @@
       }
       c.restore();
     }
+    // Ball marks on greens and open divots in fairways, and the frost on a morning when the course opens late.
+    drawWear(c,cam,w,h){
+      const q=G.controversy;if(!q?.marks)return;
+      const spots=(pts,a,b)=>{for(const l of Object.values(pts()))for(const [x,y] of l){
+        const p=ground(x,y),sx=p.x*cam.scale+cam.tx,sy=p.y*cam.scale+cam.ty;if(sx<-4||sy<-4||sx>w+4||sy>h+4)continue;
+        c.fillStyle=a;c.fillRect(Math.round(p.x),Math.round(p.y),2,1);c.fillStyle=b;c.fillRect(Math.round(p.x),Math.round(p.y)+1,1,1)}};
+      spots(q.marks,'#7f9c4f','#e3f0b0');spots(q.divots,'#a98a56','#8a6d42');
+      if(q.icy()){c.fillStyle='#eaf4fb';c.globalAlpha=.3;const x0=-cam.tx/cam.scale,y0=-cam.ty/cam.scale;
+        c.globalCompositeOperation='source-atop';c.fillRect(x0,y0,w/cam.scale,h/cam.scale);c.globalCompositeOperation='source-over';c.globalAlpha=1}
+    }
     draw(now){
       if(!this.width||!this.height||!window.FairArt)return;
       if(this.lastRevision!==G.revision){
@@ -1292,6 +1302,7 @@
       this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
+      if(!A.own())this.drawWear(c,cam,w,h);
       if(!G.s.terrain||G.s.terrain==='countryside'&&A.material(G.s,12,13)==='water')drawDock(c);
       if(G.s.practiceGreen)drawPracticeGreen(c,G.s.practiceGreen);
       if(!G.s.terrain)for(let i=0;i<2;i++){
@@ -1360,6 +1371,19 @@
         const pose=M.guestAt(fake,s,0,this.worldTime);if(!pose)continue;
         if(pose.ball)addBall(pose.ball,.72,depth(t.x,t.y)+2.1);
         items.push({x:pose.x,y:pose.y,kind:'golfer',variant:9+t.bay%3,scale:M.guestScale*.92,depth:depth(t.x,t.y)+2,anim:{...pose,heading:pose.heading+turn*Math.PI/2}});
+      }
+      // Whoever a clubhouse story has left standing around: groups waiting out the frost, range customers, a candidate.
+      for(const x of G.controversy?.extras?.()||[]){
+        const d=depth(x.x,x.y)+.08;
+        if(x.box){items.push({x:x.x,y:x.y,kind:'site',depth:d,paint:sandBox});continue}
+        if(x.swing){
+          const fake={id:920+x.bay,hole:0,x:x.x,y:x.y,priorX:x.x,priorY:x.y,phase:'rangePractice',wait:4-((this.worldTime/800+x.bay*.8)%4),
+            practice:{rangeKey:'walk',bay:x.bay,range:{x:x.x,y:x.y-.95},from:{x:x.x,y:x.y},to:{x:x.x+.27,y:x.y-2.13},duration:4,delay:0}};
+          const pose=M.guestAt(fake,s,0,this.worldTime);if(!pose)continue;if(pose.ball)addBall(pose.ball,.72,d+2);
+          items.push({x:pose.x,y:pose.y,kind:'golfer',variant:x.variant,scale:M.guestScale*.92,depth:d+1.9,anim:{...pose,heading:pose.heading+turn*Math.PI/2}});continue;
+        }
+        items.push({x:x.x,y:x.y,kind:'golfer',variant:x.variant,scale:M.guestScale,depth:d,anim:{action:'rest',phase:0,heading:(x.heading||0)+turn*Math.PI/2}});
+        if(x.sign)items.push({x:x.x+.5,y:x.y+.1,kind:'site',depth:d+.02,paint:voteSign});
       }
       const patrol=G.marshal.spot;
       if(G.marshal.hired&&patrol&&patrol.until>=s.day*1440+s.minutes){
@@ -1583,6 +1607,11 @@
     target(c,pt,color){if(!pt)return;const p=ground(pt.x,pt.y);this.ring(c,p.x,p.y,5,color);line(c,p.x-2,p.y,p.x+2,p.y,'#5a784c');line(c,p.x,p.y-2,p.x,p.y+1,'#fff6bd');}
   }
   // The course's own paint, for the practice hole and Gus's welcome (practice.js).
+  // The sand station from the empty bottle story, and a candidate's sign.
+  const px1=(c,p,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(p.x)+x,Math.round(p.y)+y,w,h)};
+  function sandBox(c,p){px1(c,p,-5,-1,12,3,'#294e4533');px1(c,p,-5,-8,10,8,'#8a5a2f');px1(c,p,-5,-8,10,2,'#c08a4e');px1(c,p,-4,-7,8,1,'#efd9a2');px1(c,p,3,-6,2,6,'#6d4522');px1(c,p,-1,-17,1,9,'#6d4522');px1(c,p,-4,-20,8,5,'#f4efdc');px1(c,p,-3,-18,6,1,'#b08d53')}
+  function voteSign(c,p){px1(c,p,0,-12,1,12,'#6d4522');px1(c,p,-9,-21,19,10,'#1f3a6a');px1(c,p,-8,-20,17,8,'#2f5a94');
+    const F={V:'101101101101010',O:'111101101101111',T:'111010010010010',E:'111100110100111'};[...'VOTE'].forEach((ch,n)=>[...F[ch]].forEach((b,i)=>{if(b==='1')px1(c,p,-7+n*4+i%3,-19+Math.floor(i/3),1,1,'#ffe88a')}))}
   window.FairPaint={palette,bayer,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
   window.CourseView=CourseView;
 })();
