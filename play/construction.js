@@ -1,4 +1,4 @@
-(window.FairBuild||={})['construction.js']='sig108';
+(window.FairBuild||={})['construction.js']='sig109';
 /* The construction crew. Confirming a hole builds it in the game right away (one charge, saved), and
    this plays about 20 seconds of work over it: stakes, bulldozers clearing to dirt, an excavator and
    dump truck, men with shovels, a roller, then a seeder that brings the finished hole in behind it.

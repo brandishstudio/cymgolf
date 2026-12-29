@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig108';
+(window.FairBuild||={})['venues.js']='sig109';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */

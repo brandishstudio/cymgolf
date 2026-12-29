@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig108';
+(window.FairBuild||={})['engine.js']='sig109';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -987,12 +987,17 @@
       return;
     }
   }
+  // Ready golf: the next player can hit once the last ball is well on its way, not only once it has stopped.
+  const READY_GOLF=3;
+  // Golfers head in after a finished hole when there isn't light for another. The day ends at 6 PM.
+  const DAY_END=1080,LAST_LIGHT=32,LAST_TEE=1000;
+  const lightFor=g=>DAY_END-s.minutes>=Math.max(LAST_LIGHT,(g.lastHoleMinutes||0)+3);
   function teeHold(g,hole){
     if(g.teeGroup==null||g.swings!==0)return '';
     const group=s.guests.filter(other=>other.teeGroup===g.teeGroup);
     if(group.some(other=>other.hole<g.hole||(other.hole===g.hole&&(other.phase==='transfer'||other.phase.startsWith('range')||other.phase.startsWith('putt')))))return 'group';
     if(group.some(other=>other.id<g.id&&other.hole===g.hole&&
-      (other.swings===0||(other.swings===1&&other.phase==='shot'))))return 'turn';
+      (other.swings===0||(other.swings===1&&other.phase==='shot'&&other.wait>READY_GOLF))))return 'turn';
 
     return aheadOf(g,groupReach(group.filter(other=>other.hole===g.hole),hole),hole).length?'clearance':'';
   }
@@ -1009,7 +1014,7 @@
     if(next===null)return false;
     if(!g.eventId){
       const end=courseEnd(g.hole);
-      if(next>end)return false;
+      if(next>end||!lightFor(g))return false;
       next=disasters.openIndex(next,end);
     }
     if(next<0||next>=s.holes.length)return false;
@@ -1189,7 +1194,7 @@
       feedback.stroke(g,hole,g.ball,land,clipped,g.lastSplash||!!lostIn,g.landing);
       if(!g.sunk&&g.swings+g.fieldNotes.penalties>=hole.par+6){g.pickedUp=true;g.sunk=true;p={...hole.pin}}
       g.shotCurve=shot.curve||(A.hash(g.id+g.swings,s.day+g.hole,217)-.5)*2;
-      g.shotDuration=g.shotClub==='putter'?2:A.distance(g.ball,g.landing)>6?5:4;
+      g.shotDuration=g.shotClub==='putter'?2:A.distance(g.ball,g.landing)>6?4:3;
       g.from={...g.ball};g.to=p;g.phase='shot';g.wait=g.shotDuration;return true;
     }
     if(g.phase==='shot'){
@@ -1208,7 +1213,7 @@
         g.travel={stage:g.phase,hole:g.hole,ride,toCup:!!g.sunk,from:{x:g.x,y:g.y},to:{...target},entry,exit,
           startClub:g.shotClub||'iron',endClub:guestClub(target,hole.pin),odometer:g.odometer||0};
       }
-      const normalSpeed=riding?(transfer?3.2:2.2):ride?1.26:transfer?.78:.50;
+      const normalSpeed=riding?(transfer?3.6:2.7):walkingCourse&&s.holes.length>=9?(transfer?2.2:1.5):ride?1.26:transfer?.78:.50;
       const hurry=g.regular==='bob'&&regulars.rush(g,feedback.survey.holes()[g.hole]);
       const speed=normalSpeed*(hurry?1.65:g.marshalPaceUntil>gameMinute()?1.25:1);
       const span=A.distance(g.travel.from,g.travel.to);
@@ -1233,7 +1238,7 @@
       }
       g.ball={x:g.x,y:g.y};
       if(g.teeGroup!=null&&g.phase==='transfer')g.wait=1;
-      else g.wait=riding?1+g.id%2:2+g.id%3;
+      else g.wait=riding?(lieAt(g.ball)==='green'?1:1+g.id%2):2+g.id%3;
       g.phase='ready';
     }
     return true;
@@ -1264,7 +1269,7 @@
     // The range has four bays, so only the first course warms up there.
     const warmup=!second&&!!drivingRange(),book=second?'lastBookedSecond':'lastBookedTee';
     const slot=s.minutes+(warmup||(!second&&s.practiceGreen)?TEE_INTERVAL:0);
-    if(slot>=1080||(s[book]?.day===s.day&&s[book].slot>=slot))return;
+    if(slot>LAST_TEE||(s[book]?.day===s.day&&s[book].slot>=slot))return;
     let count=GROUP_SIZE,demand=1;
     if(!privateClub){
       demand=.31+(rating()-4)*.18+(growing()?(fairFee()-s.fee)*.022:(28-s.fee)*.008+(Math.min(COURSE,s.holes.length)-9)*.014);
