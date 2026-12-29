@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-panel.js']='sig106';
+(window.FairBuild||={})['disaster-panel.js']='sig107';
 (() => {
   'use strict';
   const {types,protection,count}=window.FairDisasters;
