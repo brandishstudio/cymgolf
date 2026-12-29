@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig101';
+(window.FairBuild||={})['ui.js']='sig102';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -629,7 +629,7 @@
   }
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
-    if(SIG&&!S.round)return;
+    if(SIG&&!S.round){if(!moving)window.FairLandEdit?.tap(p);return}
     if(view.overview&&!editor.hole){
       if(moving)return;
       if(!A.valid(p.x,p.y)){notify('Choose a spot inside the property outline.');return}
@@ -1496,7 +1496,8 @@
     if(e.button!==0&&e.button!==1&&e.button!==2)return;
     e.preventDefault();el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(contacts.size===2){finishEdit();const [a,b]=[...contacts.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom:view.zoom,x:(a.x+b.x)*.5,y:(a.y+b.y)*.5};lastPointer=null;return}
+    if(contacts.size===2){finishEdit();const [a,b]=[...contacts.values()];window.FairLandEdit?.abort();pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom:view.zoom,x:(a.x+b.x)*.5,y:(a.y+b.y)*.5};lastPointer=null;return}
+    if(window.FairLandEdit?.down(e,view.point(e.clientX,e.clientY)))return;
     const move=!editor.armed&&!editor.hole&&!S.round&&!view.overview&&!editor.pan&&e.button===0&&!e.shiftKey;
     const pan=e.button!==0||e.shiftKey||editor.pan||move;
     const visitor=!view.overview&&!S.round&&!editor.hole&&e.button===0?view.guestAt(e.clientX,e.clientY,!editor.pan):null;
@@ -1516,6 +1517,7 @@
       view.setZoom(pinch.zoom*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(10,pinch.distance),{x:x-r.left,y:y-r.top});update();return;
     }
     const p=view.point(e.clientX,e.clientY);view.hover=p;
+    if(window.FairLandEdit?.dragging&&contacts.has(e.pointerId)){window.FairLandEdit.move(e,p);return}
     if(!lastPointer||lastPointer.id!==e.pointerId)return;
     const q=lastPointer,dx=e.clientX-q.x,dy=e.clientY-q.y;
     if(Math.hypot(e.clientX-q.startX,e.clientY-q.startY)>4)q.didMove=true;
@@ -1531,6 +1533,7 @@
   function release(e,cancel){
     contacts.delete(e.pointerId);
     if(pinch){if(contacts.size<2)pinch=null;lastPointer=null;finishEdit();return}
+    if(window.FairLandEdit?.dragging){if(cancel)window.FairLandEdit.abort();else window.FairLandEdit.up(e,view.point(e.clientX,e.clientY));if(e.pointerType==='touch')view.hover=null;return}
     const q=lastPointer;if(!q||q.id!==e.pointerId)return;
     if(!cancel&&q.visitor&&!q.didMove)guestDialog(q.visitor);
     else if(!cancel&&q.inspect&&!q.didMove)onMapPoint(view.point(e.clientX,e.clientY),null);
@@ -1630,7 +1633,7 @@
     if(!document.hidden&&SIG){
       // Nothing here but golf. The ace card is the one celebration that can open.
       if(G.celebrationPending()&&!view.flight&&!mcDlg.open&&!dlg.open){const now=G.celebrationNow();if(now?.tier==='card')openMomentCard(now)}
-      else if(!sigSeen&&!S.round&&!view.flight&&!dlg.open&&!mcDlg.open){sigSeen=true;SIG.intro()}
+      else if(!window.FairLandEdit&&!sigSeen&&!S.round&&!view.flight&&!dlg.open&&!mcDlg.open){sigSeen=true;SIG.intro()}
     }else if(!document.hidden){
       if(G.namePending()&&!dlg.open&&!S.round)nameDialog();
       else if(G.charterPending()&&!dlg.open&&!S.round)charterDialog();
@@ -1696,5 +1699,6 @@
     if(cz&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.casino.force(cz)){history.replaceState(null,'',location.pathname);if(cz==='ready')casinoDialog()}
     const cs=new URLSearchParams(location.search).get('controversy-start');
     if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}
+  window.FairLandEdit?.start({G,view,open:modal,sound,play(from){sigSeen=true;startRound(from);if(S.round){S.round.end=S.holes.length-1;G.save();update()}sigNote()}});
   requestAnimationFrame(frame);
 })();

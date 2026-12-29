@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig101';
+(window.FairBuild||={})['view.js']='sig102';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1058,7 +1058,7 @@
       if(this.overview)return;
       const before=this.camera(),at=anchor||{x:this.width*.5,y:(this.height+10)*.5};
       const wx=(at.x-before.tx)/before.scale,wy=(at.y-before.ty)/before.scale;
-      this.zoom=A.clamp(Math.round(value*100)/100,this.minimumZoom(),2.5);
+      this.zoom=A.clamp(Math.round(value*100)/100,this.minimumZoom(),this.maxZoom||2.5);
       const after=this.camera();this.pan.x+=at.x-(wx*after.scale+after.tx);this.pan.y+=at.y-(wy*after.scale+after.ty);
       this.clampPan();this.draw(performance.now());
     }

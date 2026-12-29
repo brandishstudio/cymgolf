@@ -1,4 +1,4 @@
-(window.FairBuild||={})['signature.js']='sig101';
+(window.FairBuild||={})['signature.js']='sig102';
 /* Signature courses: real routings to play, never to build on. Opening /play/?signature=<id> loads one in place of
    the player's club. It has its own storage, so the club's save is never read into it or written from it.
    Loaded after analytics.js and before engine.js, which asks for state() instead of reading the club save.
@@ -196,6 +196,11 @@ window.FairSignature = (() => {
         x += dx; y += dy;
       }
     }
+    // Hand edits (signature-edit.js): brush strokes as [ground, width, steps], laid over everything traced.
+    for (const [v, r50, ...l] of D.paint || []) {
+      let x = l[0] / 50, y = l[1] / 50; const R = r50 / 50 * S, dab = (px, py) => { const X = (px - P.minX) * S, Y = (py - P.minY) * S; for (let r = Math.max(0, Math.floor(Y - R)); r <= Math.min(H - 1, Y + R); r++) for (let q = Math.max(0, Math.floor(X - R)); q <= Math.min(W - 1, X + R); q++) if ((q + .5 - X) ** 2 + (r + .5 - Y) ** 2 <= R * R) cells[r * W + q] = v };
+      dab(x, y); for (let i = 2; i < l.length; i += 2) { const dx = l[i] / 50, dy = l[i + 1] / 50, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) * S / 2)); for (let k = 1; k <= n; k++) dab(x + dx * k / n, y + dy * k / n); x += dx; y += dy }
+    }
     const at = (x, y) => { const q = Math.floor((x - P.minX) * S), r = Math.floor((y - P.minY) * S); return q < 0 || r < 0 || q >= W || r >= H ? 0 : cells[r * W + q] };
     // Where the water starts past the edge of the land, carry the shoreline on, so the map card has somewhere to go.
     const dry = !!c.dry, line = dry ? [0] : D.shore, sea0 = line.findIndex(v => v < 99); const shore = line.map((v, i) => v < 99 ? v : line[sea0] + (sea0 - i) * 1.25);
@@ -274,14 +279,23 @@ window.FairSignature = (() => {
       // Greens sit on level ground, blended into what's around them.
       for (const l of D.lines) { const [px, py] = l[l.length - 1], m = rawHeight(px, py) + .8; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = 1 - step(1.7, 4, Math.hypot(x0 + i - px, y0 + j - py)); if (k > 0) z[j * w + i] = lerp(z[j * w + i], m, k * .85) } }
       for (let n = 0; n < 12; n++) for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const q = j * w + i, lo = Math.min(z[q - 1], z[q + 1], z[q - w], z[q + w]), hi = Math.max(z[q - 1], z[q + 1], z[q - w], z[q + w]); z[q] = Math.max(hi - g.steep, Math.min(lo + g.steep, z[q])) }
+      // Water painted by hand: flat where the ground nearly is, otherwise it runs down the slope like the creek.
+      const painted = (x, y, more) => (D.paint || []).some(([v, r, ...l]) => { if (v !== 9) return false; let a = 0, b = 0; for (let i = 0; i < l.length; i += 2) { a += l[i]; b += l[i + 1]; if (Math.hypot(a / 50 - x, b / 50 - y) < r / 50 + more) return true } return false });
       // A pond is flat, at the lowest height of its own ground.
       if (D.pond) { let low = 99; const wet = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + i, y = y0 + j; if ([[0, 0], [.7, 0], [-.7, 0], [0, .7], [0, -.7]].some(([a, b]) => at(x + a, y + b) === 9)) { wet.push(j * w + i); low = Math.min(low, z[j * w + i]) } } if (!c.flow) for (const q of wet) z[q] = low;
         // On a hill, each pond gets its own level and a creek follows the ground down.
-        else { const on = new Set(wet), was = z.slice(); while (on.size) { const [first] = on, body = [first]; on.delete(first); for (let n = 0; n < body.length; n++) for (const q of [body[n] - 1, body[n] + 1, body[n] - w, body[n] + w]) if (on.delete(q)) body.push(q); const lo = Math.min(...body.map(q => was[q])), hi = Math.max(...body.map(q => was[q])); for (const q of body) { let m = lo; if (body.length > 60 || hi - lo > 9) { m = was[q]; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) m = Math.min(m, was[q + b * w + a]) } z[q] = m } } } }
+        else { const on = new Set(wet), was = z.slice(); while (on.size) { const [first] = on, body = [first]; on.delete(first); for (let n = 0; n < body.length; n++) for (const q of [body[n] - 1, body[n] + 1, body[n] - w, body[n] + w]) if (on.delete(q)) body.push(q); const lo = Math.min(...body.map(q => was[q])), hi = Math.max(...body.map(q => was[q])), made = body.some(q => painted(x0 + q % w, y0 + Math.floor(q / w), .2)); for (const q of body) { let m = lo; if (made && hi - lo > 6) { z[q] = was[q] - 1; continue } if (body.length > 60 || hi - lo > 9) { m = was[q]; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) m = Math.min(m, was[q + b * w + a]) } z[q] = m } } } }
+      // Water somebody painted on a slope gets gentle banks instead of a pit.
+      if ((D.paint || []).some(p => p[0] === 9)) {
+        const work = []; for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) if (painted(x0 + i, y0 + j, 1.2)) work.push(j * w + i);
+        for (let n = 0; n < work.length && n < 60000; n++) { const q = work[n]; for (const o of [q - 1, q + 1, q - w, q + w]) if (z[o] > z[q] + g.steep) { z[o] = z[q] + g.steep; const i = o % w; if (i > 0 && i < w - 1 && o > w && o < w * (h - 1)) work.push(o) } }
+      }
       heights = {}; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) heights[(x0 + i) + ',' + (y0 + j)] = Math.round(z[j * w + i] * 100) / 100;
       return { ...heights };
     }
-    function scenery(add) {
+    function scenery(put) {
+      const cut = new Set(D.cut || []), add = (x, y, ...o) => { if (!cut.has(A.key(x, y))) put(x, y, ...o) };
+      for (const [x, y, kind, size] of D.plant || []) put(x, y, kind, size, Math.floor(x) * 7 + Math.floor(y) * 3 + 900);
       for (const [x, y, kind] of c.extras || []) add(x, y, kind, 1, 0);
       for (let j = P.minY; j < P.maxY; j++) for (let i = P.minX; i < P.maxX; i++) {
         const x = i + .2 + A.hash(i, j, c.seed + 1) * .6, y = j + .2 + A.hash(i, j, c.seed + 2) * .6, k = at(x, y), d = play(x, y), r = A.hash(i, j, c.seed + 3), v = i * 7 + j * 3 + 900;
@@ -335,9 +349,10 @@ window.FairSignature = (() => {
       const mph = Math.round(c.wind.lo + A.hash(s.day, 2, 73) * c.wind.hi + A.hash(s.day, n, 74) * 4), names = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'];
       return { x: Math.cos(angle), y: Math.sin(angle), mph, gust: false, direction: names[(Math.round(angle / (Math.PI / 4)) + 16) % 8] };
     }
-    return { id: c.id, parcel: Object.freeze({ ...P }), lines: D.lines, inside, shoreX, material, elevations, scenery, wind, side, wild: c.wild, mountains: !!c.mountains, peaks: !!c.peaks, caddie: !!c.caddie };
+    return { id: c.id, parcel: c.fixed ||= Object.freeze({ ...P }), cells, differs: (o, x, y) => { const q = (x - P.minX) * S, r = (y - P.minY) * S; for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) { const n = (r + b) * W + q + a; if (cells[n] !== o.cells[n]) return true } return false }, lines: D.lines, inside, shoreX, material, elevations, scenery, wind, side, wild: c.wild, mountains: !!c.mountains, peaks: !!c.peaks, caddie: !!c.caddie };
   }
 
+  const reshape = () => A.setOwn(shapes[course.id] = shape(course));
   if (course) A.setOwn(shape(course));
 
   // ---- The state engine.js runs on. Only the round in progress is remembered between visits.
@@ -506,5 +521,5 @@ window.FairSignature = (() => {
   }
   // Gus's line on each tee.
   const note = i => course?.notes[i] || '';
-  return Object.freeze({ active: course ? course.id : null, course, COURSES, state, save, shot, earn, results, intro, lobby, setup, has, note, map, plaque, record, book });
+  return Object.freeze({ reshape, active: course ? course.id : null, course, COURSES, state, save, shot, earn, results, intro, lobby, setup, has, note, map, plaque, record, book });
 })();
