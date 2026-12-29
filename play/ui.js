@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig126';
+(window.FairBuild||={})['ui.js']='sig127';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['away.js']='sig126';
+(window.FairBuild||={})['away.js']='sig127';
 /* While you were away. The club keeps earning for a few real days after the player leaves, and the
    course wears down the whole time. Coming back opens Gus's report with a repair bill (away-alert in
    ui.js). Time is real days between saves; game days don't pass and nothing is ever lost for good.
@@ -239,19 +239,18 @@
   }
   // The wildlife and leftovers on a neglected course, drawn by view.js: [{x,y,paint(c,p,t)}].
   const box=(c,p,f)=>(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(p.x)+(f<0?-dx-w:dx),Math.round(p.y)+dy,w,h)};
-  function goose(flip,seed){return (c,p,t)=>{const peck=Math.sin(t/700+seed)>.55,b=box(c,p,flip);
-    b(-4,0,9,1,'#4f6a4888');b(-4,-4,8,4,'#f6f5dd');b(-5,-4,1,2,'#d9d8bd');b(-3,-3,5,1,'#dcdabf');
-    if(peck){b(3,-3,3,2,'#f6f5dd');b(5,-2,2,2,'#343335');b(7,-1,2,1,'#d39b57')}else{b(2,-8,2,5,'#f6f5dd');b(2,-9,3,2,'#343335');b(5,-8,2,1,'#d39b57')}
-    b(-1,0,1,1,'#544843')}}
   function sleepingDeer(c,p,t){const br=Math.sin(t/900)>0?0:1,b=box(c,p,1);
     b(-9,0,19,2,'#4f6a4888');b(-8,-6+br,14,6-br,'#a9744a');b(-6,-7+br,10,1,'#b98558');b(-9,-5,2,3,'#f4ead2');b(-6,-1,12,2,'#8c5c39');b(-4,-5+br,1,1,'#e8d2ad');b(-1,-4+br,1,1,'#e8d2ad');b(2,-5+br,1,1,'#e8d2ad');
     b(5,-8,3,5,'#a9744a');b(6,-10,6,4,'#b98558');b(11,-8,2,2,'#5b3c28');b(9,-9,2,1,'#5b3c28');b(5,-12,2,3,'#8c5c39');
     const z=t/1400%1;c.globalAlpha=1-z;b(13,-14-Math.round(z*7),3,1,'#ffffff');b(14,-13-Math.round(z*7),1,1,'#ffffff');b(13,-12-Math.round(z*7),3,1,'#ffffff');c.globalAlpha=1}
-  function scene(G){
+  function scene(G,clock=0){
     const a=G.away,s=G.s,st=a.stageOf(a.drawnAverage());if(st<2)return [];
     const out=[],holes=s.holes.filter(h=>a.wearOf(h.id)>.2).sort((x,y)=>a.wearOf(y.id)-a.wearOf(x.id));if(!holes.length)return out;
     const first=holes.find(h=>h.id===s.holes[0].id)||holes[0],flock=st>=4&&holes.length>1?holes.find(h=>h!==first):holes[0];
-    if(flock)for(const [n,dx,dy,f] of [[0,.7,.2,1],[1,-.6,.5,-1],[2,.1,-.8,1],[3,-.9,-.3,1]].slice(0,st>2?4:2))out.push({x:flock.pin.x+dx,y:flock.pin.y+dy,paint:goose(f,n*2)});
+    if(flock)for(const [n,dx,dy] of [[0,1,.3],[1,-.9,.8],[2,.2,-1.1],[3,-1.2,-.5]].slice(0,st>2?4:2)){
+      const g=window.FairGoose.stroll(clock,n+4,.4);
+      out.push({x:flock.pin.x+dx+g.x,y:flock.pin.y+dy+g.y,paint:(c,p,t,turn=0)=>window.FairGoose.draw(c,Math.round(p.x),Math.round(p.y),{...g,heading:g.heading+turn*Math.PI/2})});
+    }
     if(st>=4)out.push({x:first.pin.x-.45,y:first.pin.y+.75,paint:sleepingDeer});
     if(st>=3){
       const h=holes[Math.min(1,holes.length-1)],l=a.lineOf(h),k=l[Math.floor((l.length-1)/2)],q=l[Math.floor((l.length-1)/2)+1]||k;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig126';
+(window.FairBuild||={})['disaster-view.js']='sig127';
 (() => {
   'use strict';
   const A=window.FairWorld;
@@ -114,8 +114,15 @@
     }
     if(!incident.repair&&['boar','goose'].includes(incident.id)){
       for(let i=0;i<Math.min(3,cells.length);i++){
-        const tile=cells[i],t=clock/780+i*2,x=tile.x+Math.sin(t)*.34,y=tile.y+Math.cos(t)*.30;
-        items.push({kind:incident.id==='boar'?'incident-boar':'incident-goose',x,y,depth:depth(x,y)+.18,phase:t});
+        const tile=cells[i];
+        if(incident.id==='goose'){
+          // Spread round the middle of the flock's patch, so each one has room to turn.
+          const mid=incident.center||cells[0],at=i*2.1+.4;
+          const g=window.FairGoose.stroll(clock,i);
+          items.push({...g,kind:'incident-goose',x:mid.x+Math.cos(at)*1.05+g.x,y:mid.y+Math.sin(at)*1.05+g.y,depth:depth(mid.x+Math.cos(at)*1.05+g.x,mid.y+Math.sin(at)*1.05+g.y)+.18,heading:g.heading+turn*Math.PI/2});continue;
+        }
+        const t=clock/780+i*2,x=tile.x+Math.sin(t)*.34,y=tile.y+Math.cos(t)*.30;
+        items.push({kind:'incident-boar',x,y,depth:depth(x,y)+.18,phase:t});
       }
     }
     if(incident.repair){
@@ -139,10 +146,7 @@
       line(c,x+2,y-9,x+7,y-3+step*2,'#b27a4f',1);
       c.fillStyle='#ced7ba';c.fillRect(x+6,y-4+step*2,3,2);
     }else if(item.kind==='incident-goose'){
-      c.fillStyle='#587455';c.fillRect(x-4,y,9,2);
-      c.fillStyle='#f6f5dd';c.fillRect(x-4,y-4,8,4);c.fillRect(x+2,y-8-step,2,6);
-      c.fillStyle='#343335';c.fillRect(x+2,y-9-step,3,2);c.fillStyle='#d39b57';c.fillRect(x+5,y-8-step,2,1);
-      c.fillStyle='#544843';c.fillRect(x-1+step,y,1,2);
+      window.FairGoose.draw(c,x,y,item);
     }else{
       c.fillStyle='#473628';c.fillRect(x-5,y-6,10,5);c.fillRect(x+3,y-5,5,4);c.fillRect(x-3+step,y-2,2,3);c.fillRect(x+2-step,y-2,2,3);
       c.fillStyle='#896047';c.fillRect(x-4,y-7,7,2);c.fillRect(x+3,y-8,2,3);c.fillRect(x+7,y-4,2,2);

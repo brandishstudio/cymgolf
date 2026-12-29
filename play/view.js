@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig126';
+(window.FairBuild||={})['view.js']='sig127';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1332,7 +1332,7 @@
       }
       items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:0});
       // Leftovers and locals on a neglected course, and the mower putting it right.
-      if(G.away)for(const it of window.FairAway.scene(G))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
+      if(G.away)for(const it of window.FairAway.scene(G,this.worldTime))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
       if(this.site)this.site.items(items,depth);
       const drive=performance.now();if(this.mower||this.mowing)this.mowing=window.FairMower.follow(this.mowing,this.mower,drive);
@@ -1512,7 +1512,7 @@
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')wildlife(c,p,item);
         else if(item.kind==='site')item.paint(c,p);
-        else if(item.kind==='away')item.paint(c,p,this.worldTime);
+        else if(item.kind==='away')item.paint(c,p,this.worldTime,turn);
         else if(item.kind==='you')youMark(c,Math.round(item.px),Math.round(item.py));
         else if(item.kind==='vines')vines(c,p);
         else if(item.kind==='mower')window.FairMower.draw(c,p,this.mowing,performance.now(),ground,turn,s.terrain==='links');
