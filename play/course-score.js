@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig109';
+(window.FairBuild||={})['course-score.js']='sig111';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the
@@ -94,6 +94,7 @@
     const noise=game.casino?.noise()||0,all=[...items,...routing];
     return {items,routing,noise,points:all.reduce((n,i)=>n+(i.counts?i.points:0),0)-noise,possible:all.reduce((n,i)=>n+i.points,0)};
   }
+  const PERFECT=80;
   function calculate(game){
     const {s,feedback}=game,report=feedback.report(),m=measure(game),reviews=m.reviews,plans=m.plans;
     const confidence=Math.min(1,m.people/8,reviews.length/12);
@@ -183,7 +184,11 @@
     const locked=s.holes.length<9,since=Number.isFinite(s.ratingSince)?s.ratingSince:s.day;
     const cap=Math.min(100,50+4*Math.max(0,s.holes.length-9)+2*Math.max(0,s.day-since));
     const extras=attractions(game);
-    const score={total:locked?null:Math.min(100,Math.min(raw,cap)+extras.points),raw,cap,extras,locked,capped:!locked&&raw>cap,
+    // Points past 90 count half, and a perfect 100 needs every score at 80 or better, so bonus points can't
+    // carry a course the whole way. A rescued course (clubs.js) also drags its old reputation along.
+    const sum=Math.min(raw,cap)+extras.points,weak=factors.filter(f=>Math.round(f.value)<PERFECT).sort((a,b)=>a.value-b.value);
+    const top=Math.min(weak.length?99:100,sum>90?Math.floor(90+(sum-90)/2):sum),old=game.clubs?.penalty()||0;
+    const score={total:locked?null:Math.max(1,top-old),old,sum,weak:weak.map(f=>({key:f.key,name:f.name,value:Math.round(f.value)})),raw,cap,extras,locked,capped:!locked&&raw>cap,
       provisional:confidence<1||!days.length,estimated,factors,patterns,backups,courseWait,m,incident};
     // Five to eight holes: Gus's unofficial estimate. It grows with the course and stays under the first
     // official rating, which starts with a ceiling of 50, so opening the ninth hole never drops the number.
@@ -287,6 +292,8 @@
       scenery:'Give golfers something to remember: frame a fairway with trees beside it, or add a landmark where a hole has none.',
       service:'Check the back of the round. Golfers past hole 8 get hungry, and long walks between holes need a path.'
     };
+    // Near the top, the score that's holding back a perfect 100 comes first.
+    if(score.total>=90&&weakest.value<PERFECT)return {kind:'general',text:weakest.name+' is at '+Math.round(weakest.value)+' and needs to reach '+PERFECT+' for a perfect 100. '+tips[weakest.key]};
     // On the first rating the design evidence names a hole when it can.
     const first=score.changes.find(c=>c.first&&c.fix);
     // A landmark the club can pay for with money to spare is a sure gain.
@@ -369,7 +376,9 @@
       (score.challenge?'<p class="rating-challenge"><b>Challenge:</b> '+score.challenge.text+'. <span>'+(score.challenge.streak||0)+' of '+score.challenge.need+' days</span> · Club award $'+(score.challenge.reward||500)+'</p>':'')+'</section>':'';
     return '<section class="rating-brief"><div class="rating-number">'+window.FairBoard.html(String(score.total))+'<small>/ 100</small></div><div><h3>'+lead+'</h3><p>'+
       (score.provisional?'Some inputs are still estimated. It firms up as golfers finish holes and days close.':'Based on golfer reviews, play, your books and what golfers notice.')+'</p>'+
-      (score.capped?'<p class="rating-limit">Your scores below average '+Math.round(score.raw)+'. New courses are capped, and today’s cap is '+score.cap+(score.extras.points>0?' (plus '+score.extras.points+' in bonus points)':'')+'. It goes up 2 points a day and 4 for each new hole.</p>':'')+'</div></section>'+
+      (score.capped?'<p class="rating-limit">Your scores below average '+Math.round(score.raw)+'. New courses are capped, and today’s cap is '+score.cap+(score.extras.points>0?' (plus '+score.extras.points+' in bonus points)':'')+'. It goes up 2 points a day and 4 for each new hole.</p>':'')+
+      (score.old?'<p class="rating-limit">The course’s old reputation is taking '+score.old+' points off. Each job on the rescue plan gives some back.</p>':'')+
+      (score.sum>90?'<p class="rating-limit">Past 90, points count half. '+(score.weak.length?'A perfect 100 also needs every score below at '+PERFECT+' or better. Still short: '+score.weak.map(w=>w.name.toLowerCase()+' ('+w.value+')').join(', ')+'.':'Every score below is at '+PERFECT+' or better, so 100 is open to you.')+'</p>':'')+'</div></section>'+
       changes+next+extrasHtml(score)+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }

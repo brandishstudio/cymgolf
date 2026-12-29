@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig109';
+(window.FairBuild||={})['assets/sprites.js']='sig111';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';

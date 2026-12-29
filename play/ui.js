@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig109';
+(window.FairBuild||={})['ui.js']='sig111';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -304,17 +304,17 @@
   }
   function objective(){
     const e=$('#objective'),g=G.goal(),r=S.round;
-    const key=r?['r',r.hole,r.strokes,r.scores.length].join():g?[g.text,g.value,g.left,G.club.unlocked()].join():'done';
+    const key=r?['r',r.hole,r.strokes,r.scores.length].join():g?[g.text,g.value,g.plan&&g.note,g.left,G.club.unlocked()].join():'done';
     if(objectiveKey===key)return;objectiveKey=key;
     if(r){
       const score=r.scores.reduce((n,v)=>n+v.strokes-v.par,0);
       e.innerHTML='<div class="goal-top">'+ico('score')+'<span>Your score</span><span class="reward">'+fmtScore(score)+'</span></div><h3>'+r.strokes+' '+(r.strokes===1?'stroke':'strokes')+' on this hole</h3><div class="progress-row"><div class="progress-track"><span style="width:'+100*r.scores.length/(r.end-r.start+1)+'%"></span></div><small>'+r.scores.length+' / '+(r.end-r.start+1)+' played</small></div>';
     }else if(g){
-      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">+'+cash(g.reward)+(!G.club.unlocked()?' at 9 holes':'')+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
+      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">'+(g.plan?'':'+'+cash(g.reward)+(!G.club.unlocked()?' at 9 holes':''))+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
     }else e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button></div><h3>Every objective complete</h3><div class="progress-row"><small>Your course is an 18-hole club.</small></div>';
     window.FairIcons.paint(e);
   }
-  const goalCount=g=>g.money?cash(g.value)+' / '+cash(g.target):g.value.toLocaleString('en-US')+' / '+g.target.toLocaleString('en-US');
+  const goalCount=g=>g.plan?g.note:g.money?cash(g.value)+' / '+cash(g.target):g.value.toLocaleString('en-US')+' / '+g.target.toLocaleString('en-US');
   // The committee's weekly goal sits at the top of the objectives.
   function weekHtml(){
     const g=G.weekly?.current();if(!g)return '';
@@ -328,7 +328,7 @@
   }
   $('#objective').addEventListener('click',e=>{
     if(!e.target.closest('[data-objectives]'))return;
-    modal('objectives','Club objectives','trophy','<div id="objective-week"></div><p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
+    modal('objectives','Club objectives','trophy',''+(S.rescue?'<div class="nx-link"><span><b>The rescue plan</b>'+(G.clubs.left()?G.clubs.left()+' of 4 jobs to go':'All four jobs done')+'</span><button class="primary yellow" data-next="plan">Open the plan</button></div>':'')+(S.next&&!G.clubs.finished()?'<div class="nx-link"><span><b>The road to the casino</b>'+G.clubs.road().filter(x=>!x.done).length+' steps to go</span><button class="secondary" data-next="road-open">See the steps</button></div>':'')+'<div id="objective-week"></div><p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
     dlg.dataset.page='objectives';refreshObjectives();
   });
   let previewId=0,previewTimer=0,inboxVersion=-1;
@@ -492,6 +492,16 @@
     modal('notices','Club noticeboard','club',body);dlg.dataset.noticeDay=S.day;
   }
   $('#noticeboard').addEventListener('click',notices);
+  if(!window.FairSignature?.active)window.FairClubs.setup({G,open:modal,sound,update,notify,tip:t=>setTip(t),sample:()=>callSample||(msPreview&&msDlg.open&&!!msData),
+    // The choice screens live in the celebration window. Closing it settles the celebration that opened it.
+    done(){if(msDlg.open)closeMilestone('close')},
+    call(){
+      const was=msDlg.open;stopConfetti?.();stopConfetti=null;closeDialog();callSample=was&&msPreview;if(!was){msData=null;msPreview=true}
+      msDlg.innerHTML=window.FairClubs.callHtml(G,callSample);window.FairClubs.paint(G,msDlg);if(!msDlg.open)msDlg.showModal();
+      msDlg.scrollTop=0;msDlg.querySelector('[data-next="take"]').focus({preventScroll:true});msDlg.scrollTop=0;sound('click');
+    },
+    error(t){notify(t)},repairs(){awayHoles()},
+    step(id){closeDialog();if(id==='land')landOffer();else if(id==='hole')newHole();else if(id==='rating')courseScoreDialog();else casinoDialog();update()}});
   window.FairSuggest.setup({G,open:modal});window.FairSignature?.setup({G,open:modal,sound,tee(from,to){closeDialog();sigSeen=true;startRound(from);if(S.round){S.round.end=to;G.save();update()}sigNote()}});$('#tell-gus').addEventListener('click',()=>window.FairSuggest.box());
   // What the new hole did for the green fee, on clubs whose fee grows with the course.
   function feeLine(f){return !f||f.to===f.from?'':f.moved?' Your green fee goes up to '+cash(f.to)+'.':' Golfers would now pay about '+cash(f.to)+'. Your green fee is '+cash(f.fee)+'.'}
@@ -658,7 +668,7 @@
     if(!now.counts)return now.name+' placed, but it’s too far from a hole to count. Within '+A.sceneryRange.landmark+' tiles of one it adds '+pts+' to your rating.';
     const total=currentCourseScore().total;
     if(total===null)return now.name+' placed. It adds '+pts+' to your course rating, which opens at nine holes.';
-    return now.name+' placed. '+(total>was?'Your course rating went from '+was+' to '+total+'.':'It adds '+pts+' to your course rating.');
+    return now.name+' placed. '+(total>was?'Your course rating went from '+was+' to '+total+'.':currentCourseScore().sum>90?'That’s worth '+pts+' in your rating, and points past 90 count half.':'It adds '+pts+' to your course rating.');
   }
   function onMapPoint(p,group,moving=false){
     if(editor.pan)return;
@@ -809,10 +819,10 @@
   }
   function startOverDialog(){
     const name=safe(S.name||'this club');
-    modal('start-over','Start a new club?','flag','<p>This permanently deletes <b>'+name+'</b>, including its course, club funds, members, scorecards and history. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep '+name+'</button><button class="secondary danger" data-start-over="confirm">Delete and start over</button></div>');
+    modal('start-over',S.rescue?'Start this rescue over?':'Start a new club?','flag',S.rescue?'<p>This takes <b>'+name+'</b> back to the day you took it on, overgrown and in debt. Your other club isn’t touched. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep going</button><button class="secondary danger" data-start-over="confirm">Start it over</button></div>':'<p>This permanently deletes <b>'+name+'</b>, including its course, club funds, members, scorecards and history. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep '+name+'</button><button class="secondary danger" data-start-over="confirm">Delete and start over</button></div>');
   }
   function charterDialog(){
-    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>Start with 30 members paying $20 per game day, or $600 daily. Dues are collected when you open and each morning. Membership adjusts with the club rating, up to 60 members. You can change the dues once every 10 days.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
+    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>'+(S.rescue?'Start with the '+window.FairClubs.here.members+' members who never left, paying $20 per game day. More join as the place improves. This is the harder way to save it, since it loses money at first.':'Start with 30 members paying $20 per game day, or $600 daily.')+' Dues are collected when you open and each morning. Membership adjusts with the club rating, up to 60 members. You can change the dues once every 10 days.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
   }
   // A short story screen before the landscape choice, once per new game.
   let storySeen=false;
@@ -879,7 +889,7 @@
     if(!panels[helpTab])helpTab='build';
     modal('help','How to play','help','<div class="hp-tabs" role="tablist" aria-label="Topics">'+Object.entries(panels).map(([id,[name]])=>'<button role="tab" id="hp-t-'+id+'" aria-controls="hp-'+id+'" data-help-tab="'+id+'">'+name+'</button>').join('')+'</div>'+
       '<div class="hp-panels">'+Object.entries(panels).map(([id,[,html]])=>'<div class="hp-panel" role="tabpanel" id="hp-'+id+'" aria-labelledby="hp-t-'+id+'">'+html+'</div>').join('')+'</div>'+
-      '<div class="actions hp-actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="secondary" data-start-over="ask">Start a new club</button></div>');
+      '<div class="actions hp-actions"><button class="primary yellow" data-dialog="close">Back to the course</button><button class="secondary" data-start-over="ask">'+(S.rescue?'Start this rescue over':'Start a new club')+'</button></div>');
     showHelp(helpTab);
   }
   function showHelp(id){
@@ -1160,7 +1170,7 @@
     update();
   });
   // Nine-hole celebration. ?milestone-preview=nine shows it without touching the save.
-  const msDlg=$('#milestone-alert');let msPreview=false,stopConfetti=null;
+  const msDlg=$('#milestone-alert');let msPreview=false,stopConfetti=null,callSample=false;
   msDlg.addEventListener('cancel',e=>{e.preventDefault();closeMilestone()});
   function courseCenter(){
     const pts=S.holes.flatMap(h=>[h.tee,h.pin]);if(!pts.length)return {x:0,y:0};
@@ -1201,6 +1211,8 @@
     if(id==='hole4')return {id,day:S.day,preview:true,hole:h.id,yards:h.yards,par:h.par};
     if(id==='eighteen'){const holes=Array.from({length:18},(_,i)=>({id:i+1,par:S.holes[i]?.par||[4,3,5,4,4,3,4,5,4][i%9]}));return {id,day:S.day,preview:true,yards:6420,par:holes.reduce((a,x)=>a+x.par,0),holes}}
     if(id==='thirtysix'){const holes=Array.from({length:18},(_,i)=>({id:i+19,par:[4,4,3,5,4,3,4,4,5][i%9]}));return {id,day:S.day,preview:true,yards:6610,par:holes.reduce((a,x)=>a+x.par,0),holes}}
+    if(id==='rescued')return {id,day:S.day,preview:true,days:41,visits:1630};
+    if(id==='whatsnext')return {id,day:S.day,preview:true};
     if(id==='rating100')return {id,day:S.day,preview:true,days:38,visits:Math.max(1240,S.totalVisits||0)};
     return {id:'nine',day:S.day,award:4000,preview:true};
   }
@@ -1233,7 +1245,8 @@
   }
   function closeMilestone(next){
     stopConfetti?.();stopConfetti=null;msDlg.close();opDlg.close();
-    const data=msData,wasPreview=msPreview;msData=null;
+    const data=msData,wasPreview=msPreview;msData=null;callSample=false;
+    if(!wasPreview&&['rating100','whatsnext'].includes(data?.id)&&!S.next)G.clubs.choose(null);
     if(!wasPreview&&data?.id==='hole4')try{window.FairTrack?.hole4(next==='play'?'play_chosen':'build_chosen')}catch{}
     if(msPreview){msPreview=false;history.replaceState(null,'',location.pathname)}else G.closeCelebration();
     update();if(next==='operations')operationsDialog();if(next==='casino')casinoDialog();
@@ -1728,11 +1741,12 @@
   }
   else if(S.holes.length<9)setTip('Next up: build hole '+(S.holes.length+1)+'. Tap Add a hole to pick a tee and a flag.');
   update();
+  if(S.rescue&&S.day<3)setTip('Open the menu for the rescue plan. Fixing the overgrown holes first makes everything else easier.');
   if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
-    {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100'].includes(id))openMilestone(id)}
+    {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100','whatsnext','rescued'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
       const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='campaign'?'Local ad':id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,line:'Golfers went from 48 to 57 a day.',days:7,text:'Serve 25 grill meals this week',names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}

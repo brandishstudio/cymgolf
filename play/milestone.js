@@ -1,4 +1,4 @@
-(window.FairBuild||={})['milestone.js']='sig109';
+(window.FairBuild||={})['milestone.js']='sig111';
 /* Nine-hole celebration. Shown once, full screen, when the ninth hole opens.
    The clock holds (G.celebrationPending) until the player closes it. */
 (() => {
@@ -57,6 +57,19 @@
       intro:d=>'<p class="ms-lead ms-score"><b data-count="100">0</b><small>/ 100</small></p>',
       ask:'Gus says',body:(G,d)=>'<blockquote class="ms-quote">“You did it. This is the course I always knew this place could be.”</blockquote>'+
         '<ul class="ms-stats"><li style="--i:0"><b data-count="'+(d.days||1)+'">0</b><span>days since nine holes</span></li><li style="--i:1"><b data-count="'+G.s.holes.length+'">0</b><span>holes</span></li><li style="--i:2"><b data-count="'+(d.visits||0)+'">0</b><span>golfers welcomed</span></li></ul>',
+      actions:'<button class="secondary" data-milestone="close">Decide later</button>',after:G=>window.FairClubs.choicesHtml(G)},
+    // For clubs that got to 100 before there was a choice.
+    whatsnext:{tag:'What’s next',label:'Your course',head:G=>'What’s left after 100?',intro:()=>'',
+      ask:'Gus says',body:()=>'<blockquote class="ms-quote">“You already built the best course I’ve ever mowed. So I’ve been thinking. Also, my phone won’t stop ringing.”</blockquote>',
+      actions:'<button class="secondary" data-milestone="close">Decide later</button>',after:G=>window.FairClubs.choicesHtml(G)},
+    // The first look at a rescue, and the day its last job is done.
+    rescue:{tag:'Day one',label:'Ballymuckle Golf Links, badly overgrown',head:G=>'Welcome to '+esc(G.s.name.replace(/ Golf Links$/,'')),intro:()=>'',
+      ask:'Fintan says',body:G=>'<blockquote class="ms-quote">“Mind the deer. She was here before the bank was. The land’s grand, I’ll swear to that. It’s everything I did to it that’s the trouble.”</blockquote>'+
+        '<p class="ms-text">You’ve got '+G.money(G.s.cash)+' in the till, '+G.money(G.clubs.book.debt)+' owed and four jobs to do. Until they’re done, the old reputation takes '+G.clubs.penalty()+' points off the course rating.</p><ul class="nx-jobs">'+G.clubs.jobs().map(j=>'<li><b>'+esc(j.text)+'</b><small>'+esc(j.how)+'</small></li>').join('')+'</ul>',
+      actions:'<button class="primary" data-milestone="close">Let’s get to work</button>'},
+    rescued:{tag:'Rescued',label:'Your rescued course',head:G=>esc(G.s.name)+' is saved!',
+      intro:d=>'<p class="ms-lead">Day <b>'+(d.days||1)+'</b> · <b>'+(d.visits||0).toLocaleString('en-US')+'</b> golfers since you took over</p>',
+      ask:'Fintan says',body:()=>'<blockquote class="ms-quote">“I walked all nine this morning and never once lost sight of the fairway. My father would’ve asked what I did with the money.”</blockquote><p class="ms-text">The bank is paid, the golfers are back and the old reputation is gone. From here, it’s your course. Take it all the way to 100.</p>',
       actions:'<button class="primary" data-milestone="close">Back to the course</button>'}
   };
   function screenHtml(G,data){
@@ -66,7 +79,7 @@
       '<div class="da-body ms-'+(data.id==='thirtysix'?'eighteen':data.id)+'"><div class="da-tag ms-tag ms-pop">'+sc.tag+'</div>'+
       '<h2 id="ms-heading" class="ms-pop">'+sc.head(G,data)+'</h2>'+sc.intro(data)+
       '<h3 class="da-ask">'+sc.ask+'</h3>'+sc.body(G,data)+
-      '<div class="ms-actions">'+sc.actions+'</div>'+
+      (sc.after?sc.after(G):'')+'<div class="ms-actions">'+sc.actions+'</div>'+
       '<p class="da-note">'+(data.preview?'This is a preview. Nothing changes in your game.':'The game is paused until you close this.')+'</p></div>';
   }
   // Numbers tick up from zero.
@@ -115,7 +128,8 @@
         // Searchlights over the roof.
         c.save();c.translate(W/2+side*26,H*.62);c.rotate(Math.sin(t*sp+side*2)*.6);c.fillStyle='rgba(255,244,200,.13)';c.beginPath();c.moveTo(-1,0);c.lineTo(-13,-90);c.lineTo(13,-90);c.lineTo(1,0);c.closePath();c.fill();c.restore();
       }
-      if(data.id==='eighteen'||data.id==='thirtysix'||data.id==='casino'){
+      if(data.id==='rescue')return;
+      if(data.id==='eighteen'||data.id==='thirtysix'||data.id==='casino'||data.id==='rescued'){
         if(t%22===0)rockets.push({x:20+Math.random()*(W-40),y:H+2,vy:-(1.5+Math.random()*.5),fuse:26+Math.random()*14,c:colors[Math.floor(Math.random()*colors.length)]});
         for(const r of rockets){r.y+=r.vy;r.vy+=.02;r.fuse--;px(r.x,r.y,'#fff3c4',2);px(r.x,r.y+2,'#e8c37c',1);px(r.x+.5,r.y+4,'rgba(232,195,124,.5)',1);if(r.fuse<=0){burst(r.x,r.y,36,[r.c,'#fff3c4',r.c]);r.dead=true}}
         for(let i=rockets.length-1;i>=0;i--)if(rockets[i].dead)rockets.splice(i,1);
