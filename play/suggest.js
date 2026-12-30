@@ -1,4 +1,4 @@
-(window.FairBuild||={})['suggest.js']='sig132';
+(window.FairBuild||={})['suggest.js']='sig133';
 /* Tell Gus: the suggestion box, and one question after a player's first finished round.
    Notes go to /api/suggest (worker.js). No name, email, club name or save data is sent. */
 window.FairSuggest = (() => {

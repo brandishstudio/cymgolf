@@ -349,6 +349,8 @@ Buildings in detail (live since December 30, 2026, merged from `preview/building
 - `buildings-demo.html` and `buildings-demo.json` (an 18-hole club with all eleven) are only on that branch, in their own commit, never on main. The film stage needs `buildings.js` before `sprites.js` if clips are refilmed.
 - Tests: `/tmp/bl.py <repo> <png> <scale> <kinds>` (sheet, fine), `/tmp/bll.py` (plain grid), `/tmp/bc.py` (on a course), `/tmp/bd.py` (range golfers, paint times), `/tmp/mkb.py` (builds the demo club). First paint is 5 to 18 ms a building.
 
+Clear tile in Shape land (December 30, 2026, on `preview/clear-tile`, Brent's request): `kitOf('erase')` returns `shape` and `crewKit()` puts it right after Rough. Its `tab` is still `scenery` in `world.js`, so it clears one tile at a time and the brush buttons give way to its one-line hint while it's picked. Test: `/tmp/ct2.py`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.

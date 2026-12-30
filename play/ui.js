@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig132';
+(window.FairBuild||={})['ui.js']='sig133';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -79,7 +79,8 @@
   const crew=()=>document.body.classList.contains('crew');
   const narrow=()=>window.matchMedia('(max-width:700px)').matches;
   const KITS=[['shape','Shape land'],['plant','Plant'],['facility','Place facilities'],['route','Route a hole']];
-  function kitOf(id){const t=A.tools[id];return t.tab==='terrain'?(t.prop?'plant':'shape'):'facility'}
+  // Clear tile sits with the ground tools, though it still works one tile at a time, like scenery.
+  function kitOf(id){const t=A.tools[id];return id==='erase'?'shape': t.tab==='terrain'?(t.prop?'plant':'shape'):'facility'}
   function kitArt(k){
     if(k==='shape')return 'fairway';if(k==='route')return 'green';if(k==='facility')return 'bench';
     return Object.keys(A.tools).find(id=>kitOf(id)==='plant'&&A.toolAllowed(S.terrain,id))||'oak';
@@ -113,9 +114,10 @@
       body=routeTiles();
     }else{
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id)&&(id!=='mow'||G.away.worn().length));
+      if(kit==='shape')tools.splice(tools.indexOf('rough')+1,0,tools.splice(tools.indexOf('erase'),1)[0]);
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
         return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':t.prize?'Prize':cash(t.cost))+(am?' · '+(st.owned?'Built':st.unlocked?'Unlocked':'Locked'):'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
-      if(kit==='shape')ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
+      if(kit==='shape'&&!(armed&&editor.tool==='erase'))ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       else if(armed){
         const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
         ctx='<div class="kit-ctx"><small>'+safe(am?(st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.next+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles.'+(am.campaign?(st.owned?'':st.unlocked?' It’s already paid for.':' The campaign runs from the Clubhouse.'):' Upkeep '+cash(am.upkeep)+'/day.'+(st.owned?'':' Adds '+A.tools[editor.tool].rating+' points to your course rating.')):editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':A.toolHint(S.terrain,editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
@@ -124,7 +126,7 @@
     const tool=A.tools[editor.tool];
     const strip='<div class="kit-strip"><button class="kit-handle" data-act="kit-open" aria-label="Open the grounds kit">Grounds kit <i aria-hidden="true">▴</i></button>'+
       '<span class="kit-active">'+(armed?'<canvas width="40" height="25" data-art="'+editor.tool+'" aria-hidden="true"></canvas><b>'+safe(A.toolName(S.terrain,editor.tool))+'</b><small>'+cash(tool.cost)+'</small>':'<b>Move around</b>')+'</span>'+
-      (armed&&kitOf(editor.tool)==='shape'?brushButtons():'')+(armed?'<button class="kit-icon" data-act="undo" aria-label="Undo last edit">'+ico('undo')+'</button><button class="kit-done" data-act="move-mode">Done</button>':'')+'</div>';
+      (armed&&kitOf(editor.tool)==='shape'&&editor.tool!=='erase'?brushButtons():'')+(armed?'<button class="kit-icon" data-act="undo" aria-label="Undo last edit">'+ico('undo')+'</button><button class="kit-done" data-act="move-mode">Done</button>':'')+'</div>';
     const head='<div class="kit-head"><b>Grounds kit</b>'+(editor.kitStep==='tools'?'<button class="kit-back" data-act="kit-back">‹ All tools</button>':'')+
       '<button class="kit-move'+(armed?'':' active')+'" data-act="move-mode" aria-pressed="'+!armed+'">'+ico('hand')+'<span>Move around</span></button><button class="kit-close" data-act="kit-close" aria-label="Close the grounds kit">▾</button></div>';
     const sheet='<div class="kit-sheet">'+head+cats+'<div class="kit-body">'+body+ctx+'</div></div>';
