@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-alert.js']='sig129';
+(window.FairBuild||={})['disaster-alert.js']='sig130';
 /* Full-screen disaster announcement. When a disaster starts, the clock holds
    (G.disasterAlertPending) until the player picks emergency repair, standard
    repair or defer. The picture is a snapshot of the real course view, centered

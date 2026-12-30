@@ -1,4 +1,4 @@
-(window.FairBuild||={})['crew.js']='sig129';
+(window.FairBuild||={})['crew.js']='sig130';
 /* Grounds-crew interface shell: club plate with Menu, full-bleed course, grounds kit dock.
    Runs before ui.js so the first render already uses the new layout. */
 (() => {
@@ -69,6 +69,8 @@
       return;
     }
     if (e.target.closest('[data-tour-start]')) { setMenu(false); window.FairUI?.course(); setTimeout(() => window.FairTour?.start(), 150); return }
+    // The goal here is a copy of the objective card, so pass its link on to the real one.
+    if (e.target.closest('[data-objectives]')) { setMenu(false); $('#objective [data-objectives]')?.click(); return }
     if (e.target.closest('button')) setTimeout(() => setMenu(false), 0);
   });
   document.addEventListener('click', e => { if (!menu.hidden && !plate.contains(e.target)) setMenu(false) }, true);
