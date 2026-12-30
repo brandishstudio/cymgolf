@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig131';
+(window.FairBuild||={})['assets/sprites.js']='sig132';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -105,7 +105,12 @@
   const tint = (c, k) => { const v = rgba(c), f = n => Math.max(0, Math.min(255, Math.round(((v >>> n) & 255) * k))); return (f(0) | f(8) << 8 | f(16) << 16 | (v & 0xff000000)) >>> 0 };
   class FineRaster extends Raster {
     constructor(w, h, x = 0, y = 0) { super(w * 2, h * 2, x * 2, y * 2); this.R = 2 }
-    put(x, y, col) { x += this.x; y += this.y; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.pixels[x + y * this.w] = col }
+    // See-through colors blend with whatever is already painted there, and stay see-through over bare ground.
+    put(x, y, col) {
+      x += this.x; y += this.y; if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = x + y * this.w, a = col >>> 24, under = this.pixels[i];
+      if (a === 255 || under >>> 24 !== 255) { this.pixels[i] = col; return }
+      const f = n => Math.round((((col >>> n) & 255) * a + ((under >>> n) & 255) * (255 - a)) / 255); this.pixels[i] = (f(0) | f(8) << 8 | f(16) << 16 | 0xff000000) >>> 0;
+    }
     dot(x, y, c) { this.box(Math.round(x), Math.round(y), 1, 1, c) }
     box(x, y, w, h, c) {
       const col = rgba(c), l = Math.round(x * 2), t = Math.round(y * 2), r = Math.round((x + w) * 2), b = Math.round((y + h) * 2);
@@ -544,38 +549,6 @@
     p.line(-5,-6,5,-3,'#bd9663');
   }
 
-  function restroom(p) {
-    shadow(p,1,0,10,3);
-    p.poly([[-8,-13],[1,-9],[1,0],[-8,-4]],'#e1d3b2');
-    p.poly([[1,-9],[9,-13],[9,-4],[1,0]],'#b7c9ae');
-    p.poly([[3,-8],[8,-10],[8,-4],[3,-2]],'#437a73');
-    p.line(6,-6,6,-6,'#e8d699');
-    p.poly([[-10,-13],[-2,-18],[10,-14],[2,-9]],'#5c8780');
-    p.line(-9,-13,2,-9,'#80a59a');
-    p.line(2,-9,10,-13,'#375f5a');
-    p.poly([[-7,-11],[-2,-9],[-2,-5],[-7,-7]],'#447b75');
-    p.line(-5,-9,-4,-9,'#fbf5df');
-    p.line(-5,-7,-4,-7,'#fbf5df');
-  }
-  function kiosk(p) {
-    shadow(p,2,0,10,3);
-    p.poly([[-8,-3],[-1,0],[8,-4],[8,-11],[-1,-15],[-8,-12]],'#b59d72');
-    p.poly([[-8,-12],[-1,-9],[-1,0],[-8,-3]],'#e8cea0');
-    p.poly([[-1,-9],[8,-13],[8,-4],[-1,0]],'#c7ba88');
-    p.poly([[-6,-10],[-2,-9],[-2,-6],[-6,-7]],'#577c70');
-    p.poly([[0,-8],[7,-11],[7,-7],[0,-4]],'#557267');
-    p.line(-8,-6,-1,-3,'#f6dfab');p.line(-1,-3,8,-7,'#ede1b4');
-    p.line(-4,-6,-4,-2,'#b49366');p.line(4,-5,4,-2,'#a78f68');
-    p.poly([[-10,-12],[-1,-17],[10,-13],[1,-8]],'#a4674d');
-    p.poly([[-10,-13],[-2,-18],[1,-15],[-7,-11]],'#cf7757');
-    p.poly([[-7,-11],[1,-15],[4,-14],[-4,-10]],'#f4d6a1');
-    p.poly([[-4,-10],[4,-14],[7,-14],[-1,-9]],'#cf7757');
-    p.poly([[-1,-9],[7,-14],[10,-13],[2,-8]],'#f1d29c');
-    p.line(-10,-12,-1,-8,'#b37055');p.line(1,-8,10,-12,'#995d48');
-    p.line(-2,-18,8,-14,'#f4d6a1');
-    p.line(0,-18,0,-22,'#67796a');p.poly([[1,-22],[6,-21],[1,-19]],'#d67e59');
-  }
-
   function sprinkler(p,v,anim) {
     shadow(p,1,0,4,1.3);p.oval(0,0,2.7,1.1,'#59796a');p.line(0,-1,0,-3,'#aabcb0');p.line(-2,-3,2,-3,'#d1d6be');
     const shift=anim%2;
@@ -684,84 +657,6 @@
     p.box(-2,-6,3,7,'#606d64');p.box(-6,-27,13,2,'#465d60');
     p.box(-4,-32,9,5,'#596e6e');p.box(-3,-31,7,3,'#e9b75f');p.box(-3+f,-31,2,3,'#fff4ae');
     p.poly([[-6,-32],[0,-37],[6,-32]],'#a84f42');p.dot(0,-38,'#554b40');
-  }
-  function amenityBuilding(p,roof,wall,height=24){
-    shadow(p,0,6,35,12);
-    p.poly([[-31,-1],[0,14],[32,-2],[1,-17]],'#c7ba91');
-    p.poly([[-24,-6],[0,6],[25,-7],[1,-19]],'#f2e3bb');
-    p.poly([[-24,-6],[-24,-height],[0,-height+12],[0,6]],wall);
-    p.poly([[0,6],[0,-height+12],[25,-height],[25,-7]],'#b7b38f');
-    p.poly([[-27,-height],[0,-height-14],[28,-height],[1,-height+14]],roof);
-    p.line(-27,-height,0,-height-14,'#ead5a1');
-    for(let i=0;i<3;i++){
-      const x=-20+i*7,y=-height+7+i*3;
-      p.poly([[x,y],[x+4,y+2],[x+4,y+8],[x,y+6]],'#6c9994');
-      p.poly([[4+i*7,-height+16-i*3],[8+i*7,-height+14-i*3],[8+i*7,-height+20-i*3],[4+i*7,-height+22-i*3]],'#557a75');
-    }
-    p.poly([[-3,5],[-3,-7],[2,-5],[2,7]],'#526e5d');
-    p.line(-23,-6,0,6,'#f6e8c5');
-  }
-  function bar(p){
-    amenityBuilding(p,'#9b553d','#dbbd89',20);
-    for(const [x,y] of [[-22,5],[19,6]]){
-      p.line(x,y,x,y-13,'#725c43');
-      p.poly([[x-9,y-12],[x,y-17],[x+9,y-12],[x,y-8]],'#3e886c');
-      p.line(x-7,y-12,x,y-15,'#aad69d');
-      p.oval(x,y,5,2,'#9a7950');
-      p.box(x-6,y+3,3,3,'#f0d49a');p.box(x+4,y+2,3,3,'#f0d49a');
-    }
-    p.box(-7,-30,15,6,'#315e45');p.line(-4,-27,4,-27,'#e7d590');
-  }
-  function drivingRange(p){
-    shadow(p,0,6,49,16);
-    p.poly([[-47,-3],[4,21],[48,-1],[-4,-25]],'#537b45');
-    p.poly([[-40,-3],[5,16],[42,-1],[-3,-20]],'#8fbc63');
-    for(let i=0;i<4;i++)p.line(-29+i*13,-13+i*6,-39+i*13,-8+i*6,'#bed58c');
-    for(const [x,y] of [[-44,-2],[-3,-23],[44,-2]]){
-      p.line(x,y,x,y-27,'#607b6b');
-    }
-    p.line(-44,-29,-3,-50,'#9bb2a0');p.line(-3,-50,44,-29,'#9bb2a0');
-    for(let i=1;i<7;i++){
-      p.line(-44+i*6,-29-i*3,-44+i*6,-4-i*3,'#91ab91');
-      p.line(-3+i*6,-50+i*3,-3+i*6,-24+i*3,'#91ab91');
-    }
-    p.poly([[-38,1],[-8,15],[-8,5],[-38,-9]],'#d7c89f');
-    p.poly([[-41,-10],[-10,4],[1,-2],[-30,-17]],'#446955');
-    for(let i=0;i<4;i++){
-      p.line(-35+i*8,-6+i*4,-35+i*8,3+i*4,'#faf1d0');
-      p.oval(-22+i*10,-4+i*3,2,1,'#f5efcb');
-    }
-    p.oval(19,-1,5,2,'#ead282');p.oval(19,-1,2,1,'#84a35e');
-  }
-  function ballroom(p){
-    amenityBuilding(p,'#526b82','#eee1c1',29);
-    p.poly([[-18,-30],[0,-46],[19,-29],[0,-21]],'#899dab');
-    p.line(0,-46,0,-50,'#e6cf82');p.oval(0,-50,2,2,'#f3d38a');
-    for(let i=0;i<3;i++){
-      p.line(-20+i*8,-18+i*4,-20+i*8,-1+i*4,'#fff1d2');
-    }
-    p.poly([[-8,7],[0,11],[12,5],[4,1]],'#f4e8ca');
-    p.line(-8,9,0,13,'#b5a88c');
-    p.oval(-27,5,4,2,'#a9697f');p.oval(26,0,4,2,'#a9697f');
-  }
-  function spa(p){
-    amenityBuilding(p,'#779b8d','#ddd4b3',18);
-    p.poly([[-30,3],[-9,13],[8,5],[-13,-5]],'#f0e6c8');
-    p.poly([[-26,3],[-9,11],[4,5],[-13,-3]],'#62bdb8');
-    p.line(-23,3,-10,9,'#b8e9dc');p.line(-17,2,-8,6,'#c5ebe0');
-    p.line(22,4,22,-12,'#577952');p.oval(22,-15,7,5,'#78a76b');
-    p.line(-28,-12,-28,-22,'#73905d');p.oval(-28,-25,5,4,'#8eb273');
-  }
-  function lodge(p){
-    amenityBuilding(p,'#76513f','#c5a278',34);
-    p.poly([[-26,-33],[0,-50],[29,-34],[1,-20]],'#665047');
-    p.line(-26,-33,0,-50,'#b99871');
-    p.box(13,-49,6,13,'#a99983');p.box(12,-51,8,3,'#c3b49b');
-    for(let i=0;i<3;i++){
-      p.poly([[-20+i*7,-25+i*3],[-16+i*7,-23+i*3],[-16+i*7,-17+i*3],[-20+i*7,-19+i*3]],'#f5d58d');
-    }
-    p.poly([[-16,2],[0,10],[26,-3],[10,-11]],'#9e8159');
-    p.line(-16,-4,0,4,'#e3d0a2');p.line(0,4,26,-9,'#e3d0a2');
   }
   function drone(p,v,frame){
     p.line(-9,-7,9,1,'#5a756d');p.line(9,-7,-9,1,'#5a756d');
@@ -898,29 +793,6 @@
     p.box(bx,by,2,2,'#e6f06a');p.box(cx,cy,2,2,'#e6f06a');p.box(dx,dy,2,2,'#e6f06a');
     for(const [u,w] of [[-2.42,1.42],[2.42,-1.42],[-2.42,-1.42]]){const [x,y]=q(u,w,2);p.line(x,y,x,y-20,'#75868a');p.box(x-2,y-22,5,2,'#f6efc6')}
     block(p,-1.3,1.33,-.5,1.47,3,'#9c6b45','#7c5232','#6a4528',2);
-  }
-  function simulator(p,v,f){
-    slab(p,1.5,1.5,'#cfc7b0','#a89d80','#8d8268');
-    block(p,-1.2,-1.25,1.15,.75,24,'#43525f','#e8e2d1','#c4bda7',2);
-    quad(p,-1.28,-1.33,1.23,.83,'#4d5e6d',26);p.poly([q(-1.28,.83,26),q(1.23,.83,26),q(1.23,.83,23),q(-1.28,.83,23)],'#33414c');p.poly([q(1.23,.83,26),q(1.23,-1.33,26),q(1.23,-1.33,23),q(1.23,.83,23)],'#283540');
-    // Solar panels and a vent on the flat roof.
-    for(let i=0;i<3;i++)block(p,-.95+i*.6,-.95,-.5+i*.6,-.3,2,'#2d4f7c','#7d8a94','#66727b',26);
-    block(p,.55,.05,.95,.45,4,'#aab4b8','#8d989d','#75808a',26);
-    // The big front window: a screen inside with a fairway on it.
-    const L=(a,b)=>q(a,.75,b);
-    p.poly([L(-1.02,5),L(.42,5),L(.42,21),L(-1.02,21)],'#22303a');
-    p.poly([L(-.96,6),L(.36,6),L(.36,20),L(-.96,20)],'#8fcbe4');
-    p.poly([L(-.96,6),L(.36,6),L(.36,13),L(-.3,15),L(-.96,12)],'#6fae58');
-    p.poly([L(-.42,6),L(.12,6),L(-.08,13.5),L(-.2,13.8)],'#a5d274');
-    p.line(...L(-.13,13.5),...L(-.13,18),'#fdf8e6');{const [x,y]=L(-.13,18);p.box(x+1,y,3,2,'#df5b48')}
-    {const t=[0,.34,.67,1][f],[x,y]=L(-.3+t*.17,8+Math.sin(t*2.6)*9);p.box(x,y,2,2,'#ffffff')}
-    p.line(...L(-.72,20),...L(-.9,6),'#d3eef7');
-    p.poly([L(.62,2),L(.98,2),L(.98,15),L(.62,15)],'#39505d');p.poly([L(.67,3),L(.93,3),L(.93,14),L(.67,14)],f%2?'#ffe9ae':'#ffe3a0');
-    p.poly([q(1.15,.3,8),q(1.15,-.9,8),q(1.15,-.9,18),q(1.15,.3,18)],'#39505d');p.poly([q(1.15,.22,9),q(1.15,-.82,9),q(1.15,-.82,17),q(1.15,.22,17)],'#ffdf98');
-    p.line(...q(1.15,-.3,9),...q(1.15,-.3,17),'#39505d');
-    // A player taking a swing out front, and planters.
-    person(p,-.35,1.12,'#e2705a');{const [x,y]=q(-.35,1.12,2);p.line(x+2,y-5,x+6,y-(f<2?9:1),'#e9eef0')}
-    for(const u of [-1.2,1.05]){block(p,u,1.05,u+.3,1.3,3,'#5b8c4c','#a86f4a','#8c5a3a',2);const [x,y]=q(u+.15,1.17,5);p.oval(x,y-2,4,3,'#79ab5c')}
   }
   function par3(p,v,f){
     slab(p,3.5,2.5,'#7fae57','#7b8a4e','#66743f',1);
@@ -1129,22 +1001,23 @@
     p.poly([[-16,-7],[11,-17],[17,-12],[-3,0]],'#cf9a5f');p.poly([[-16,-7],[-3,0],[-3,3],[-16,-4]],'#8a5a34');p.poly([[-3,0],[17,-12],[17,-9],[-3,3]],'#6b4527');p.line(-11,-6,12,-15,'#e2b27a');p.line(-7,-3,14,-13,'#a5683a');
     p.poly([[1,-8],[5,-11],[9,-10],[6,-7]],'#4a7d43');p.line(2,-8,7,-10,'#8fb56f');
   }
-  const painters={home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,simulator,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,bar,drivingRange,ballroom,spa,lodge,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,kiosk,restroom,sprinkler,flag,tee,ball};
+  const built=window.FairBuildings({q,quad,edge,block,slab,person,parasol,hash});
+  const painters={...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
-  const bounds={
+  const bounds={...built.bounds,
     home:[44,40,21,31],sigacorn:[40,46,17,38],sigbench:[46,46,21,36],ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],
     drone:[36,28,18,14],
-    casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],simulator:[74,66,37,44],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
-    bar:[86,82,43,57],drivingRange:[112,86,56,59],ballroom:[86,86,43,60],spa:[86,78,43,53],lodge:[86,88,43,62],
+    casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
+    
     flamingo:[36,36,17,30],saucer:[39,29,19,24],gumball:[26,39,12,34],beacon:[27,45,12,40],
     atm:[24,31,11,27],piggy:[48,39,21,33],waterfall:[38,36,18,29],duckling:[36,28,16,23],windmill:[36,40,17,34],
     oak:[34,40,16,35],pine:[33,45,15,40],birch:[28,40,13,36],bush:[22,15,10,11],rock:[25,15,11,11],
     reeds:[19,18,9,14],flowers:[21,15,10,11],
     hawthorn:[26,24,12,20],cypress:[36,34,14,30],palm:[34,48,16,44],cactus:[22,25,10,22],creosote:[22,15,10,12],gorse:[26,17,12,13],marram:[20,18,9,16],clubhouse:[91,78,44,67],
-    bench:[22,17,10,12],kiosk:[29,30,13,25],restroom:[28,25,13,20],sprinkler:[29,15,14,11],flag:[15,23,3,19],tee:[19,13,9,8],ball:[8,7,3,4]
+    bench:[22,17,10,12],sprinkler:[29,15,14,11],flag:[15,23,3,19],tee:[19,13,9,8],ball:[8,7,3,4]
   };
   const aliases={tree:'oak',sand:'bunker',pond:'water',grass:'rough',flower:'flowers',hut:'kiosk',treeOak:'oak',treePine:'pine'};
 
@@ -1153,11 +1026,12 @@
     if(!painters[kind])return null;
     const limit=varying[kind]||1;
     const v=((Math.floor(Number(variant)||0)%limit)+limit)%limit;
-    const f=['casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
+    const f=[...built.animated,'casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
     const key=kind+':'+v+':'+f+(R>1?':fine':'');
     if(sprites.has(key))return sprites.get(key);
     const [w,h,x,y]=bounds[kind], p=new (R>1?FineRaster:Raster)(w,h,x,y);
     painters[kind](p,v,f);
+    if(R>1)built.more[kind]?.(p,v,f);
     const result={canvas:p.canvas(),x,y,w,h}; sprites.set(key,result);
     return result;
   }

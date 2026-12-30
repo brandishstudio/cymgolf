@@ -339,6 +339,16 @@ Menu goal (December 30, 2026, live, merged from `preview/boars`, Brent: the butt
 
 Divots (December 30, 2026, on `preview/divots`, Brent asked what the brown things on the fairways were): `divotArt(lean,back,n)` in `view.js` draws each one as a scrape on the fine grid with torn turf ahead of it, leaning along the hole's tee to green line, in place of brown blocks. `drawWear` sets `view.divotsSeen` (in the middle of the screen, zoomed to 1.4 or closer), and the frame loop has Gus explain them once per club (`S.seen.divots`), older clubs included. Test: `/tmp/dv.py`.
 
+Buildings in detail (December 30, 2026, on `preview/buildings`, which also holds the divots; Brent: more fidelity and detail on the ballroom, spa, lodge, simulator and the other buildings): `play/assets/buildings.js` (`FairBuildings(kit)`, loaded before `sprites.js`, which passes in `q`, `quad`, `edge`, `block`, `slab`, `person`, `parasol` and `hash`, and merges what comes back into its painters and bounds).
+- **Redrawn from scratch:** ballroom, spa, lodge, bar, drivingRange, simulator, kiosk (snack hut), restroom. The first five now animate too (four frames).
+- **Extra detail over the old art:** `more` (pool, courts, par3, grandstand, helipad, casino), painted after the main painter on the fine grid only.
+- **Helpers:** `masonry`, `boards`, `slats`, `shingles` (eave a to b, ridge d to c), `pane` (windows, `LIT` or `DAY`), `pavers`, `planks`, `shrub`, `hedge`, `topiary`, `lamp`, `rail`, `puffs`, `table`, `lights`, `words`. Walls at a fixed v face left and are lit; walls at a fixed u face right and are in shade. On a steep gable don't draw the far slope: it faces away from the viewer.
+- **Range bays** have to stay at u -1.55 + .78 a bay, v .95, where `engine.js` stands the golfers, and nothing can be roofed there since golfers draw on top.
+- `FineRaster.put` now blends see-through colors onto what's already painted; before, they punched holes in it.
+- Check both grids after a change: the plain one has its own path through the helpers and crashed once.
+- `buildings-demo.html` and `buildings-demo.json` (an 18-hole club with all eleven) are only on that branch, in their own commit, never on main. The film stage needs `buildings.js` before `sprites.js` if clips are refilmed.
+- Tests: `/tmp/bl.py <repo> <png> <scale> <kinds>` (sheet, fine), `/tmp/bll.py` (plain grid), `/tmp/bc.py` (on a course), `/tmp/bd.py` (range golfers, paint times), `/tmp/mkb.py` (builds the demo club). First paint is 5 to 18 ms a building.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.
