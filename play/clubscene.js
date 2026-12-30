@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig135';
+(window.FairBuild||={})['clubscene.js']='sig136';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -106,6 +106,25 @@
     onY(c, .03, a, b, z0 + 1.8, z1 - 1.8, ['#a9d3df', '#f3c98a', '#b7d8e4'][k % 3]); onY(c, .035, a, b, z0 + 1.8, z0 + 3.6, ['#6fb05a', '#7fa65f', '#5f9f4e'][k % 3]);
     onY(c, .04, m - .05, m + .05, z0 + 3, z0 + 6, ['#d0453a', '#2c4a78', '#f2c24a'][k % 3]); onY(c, .045, m - .04, m + .04, z0 + 6, z0 + 7.2, '#d9a57c');
   }
+  // A plaque with the course's crest for each signature course finished, spread along the wall behind the desk. The fewer
+  // there are, the bigger they hang. The crest is doubled up twice before it's leaned onto the wall, so its pixels stay even.
+  const PLAQUES = [['mutt', 'plaque3', '#5a3a22', '#e9f1ee'], ['abandon', 'plaque2', '#4c4238', '#fbeccf'], ['mourneview', 'plaque', '#7a4c2b', '#eef3f6'], ['moraga', 'plaque4', '#2f4a33', '#f6f1df']], crests = {};
+  function crestOf(id) {
+    if (crests[id]) return crests[id];
+    const k = window.FairSignature?.COURSES?.[id]; if (!k || !window.FairLogo) return null;
+    const small = document.createElement('canvas'), big = document.createElement('canvas'); small.width = small.height = 64; big.width = big.height = 256;
+    window.FairLogo.paint(small, { name: k.name, terrain: k.terrain, logo: k.logo }); const x = big.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(small, 0, 0, 256, 256); return crests[id] = big;
+  }
+  function hangPlaques(c, o) {
+    const own = PLAQUES.filter(p => o[p[1]]), n = own.length; if (!n) return;
+    const A0 = 3.8, A1 = 7.76, gap = .07, w = Math.min(1.3, (A1 - A0 - gap * (n - 1)) / n), h = w * 14.2, z0 = 25.6 - h / 2, x0 = (A0 + A1 - n * w - (n - 1) * gap) / 2;
+    own.forEach(([id, , wood, mat], i) => {
+      const a = x0 + i * (w + gap), b = a + w, e = w * .06, top = z0 + h; onY(c, .015, a + .05, b + .05, z0 - .7, top - .7, '#00000026'); onY(c, .02, a, b, z0, top, wood); onY(c, .024, a, b, top - .5, top, '#ffffff38'); onY(c, .025, a + e, b - e, z0 + e * 12, top - e * 12, '#d9b25a'); onY(c, .03, a + e * 1.5, b - e * 1.5, z0 + e * 18, top - e * 18, mat);
+      const cw = w * .8, ch = cw * 12.3, cx = a + (w - cw) / 2, cz = top - e * 18 - .15, q = P(cx, .035, cz), img = crestOf(id);
+      if (img) { c.save(); c.transform(cw * HW / 256, cw * HH / 256, 0, ch / 256, q.x, q.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0); c.restore() }
+      onY(c, .04, a + w * .24, b - w * .24, z0 + e * 21, z0 + e * 21 + 1.1, '#c49d3f'); onY(c, .045, a + w * .3, b - w * .3, z0 + e * 21 + .4, z0 + e * 21 + .7, '#7a5a1c');
+    });
+  }
   function house(c, o) {
     // Raised deck: coursed stone, a slate rim, then the wood floor.
     const DX = W + .65, DY = H + .65; box(c, -T, -T, DX, DY, 9, '#4f6a66', '#e0d0ac', '#c9b88f', -9);
@@ -133,26 +152,7 @@
       onY(c, .02, 4.3, 6.7, 15.5, 33, '#8a5a36'); onY(c, .025, 4.36, 6.64, 16.2, 32.3, '#b98350'); onY(c, .03, 4.44, 6.56, 17, 31.5, '#f3e6c4');
       const m = (x, z) => P(x, .035, z); poly(c, [m(4.6, 20), m(4.7, 29), m(5.4, 30.5), m(6.3, 29.4), m(6.45, 21), m(5.6, 18.4)], '#8fc06a'); poly(c, [m(5.1, 21), m(5.5, 22.4), m(5.9, 21), m(5.6, 19.8)], '#5aa8c8'); [[4.75, 27, 5.2, 28.5], [5.4, 28.6, 6.2, 28], [6.25, 26.6, 6.1, 23], [4.8, 25, 4.95, 21.6], [5.3, 25.8, 5.8, 24.4]].forEach(([a, b, d, e], i) => { line(c, m(a, b), m(d, e), '#c8e69a', 1.5); const p = m(d, e); dab(c, p, -.6, -2.4, .5, 2.4, '#5a3a22'); dab(c, p, -.1, -2.4, 1.4, .9, '#d0453a') });
     }
-    const hang = (from, to, f) => { const a = .72, b = to - a * from; c.save(); c.transform(a, (a - 1) / 2, 0, 1, b * HW, b * HH); f(); c.restore() }; // narrowed a little so all four fit between the menu and the ATM
-    if (o.plaque) hang(4.7, 5.38, () => {
-      onY(c, .03, 4.7, 5.8, 14.5, 27, '#7a4c2b'); onY(c, .035, 4.78, 5.72, 15.5, 26, '#f4ecd2'); onY(c, .04, 4.85, 5.65, 19, 25, '#a8cbd6');
-      const m = z => P(4.85, .045, z), pk = (x, z) => P(x - .35, .045, z); poly(c, [m(20.6), pk(5.42, 23.8), pk(5.6, 21.8), pk(5.75, 23), pk(6, 20.6)], '#6d7f96');
-      onY(c, .05, 4.85, 5.65, 19.6, 20.8, '#7fa65f'); onY(c, .05, 4.85, 5.65, 19, 19.7, '#4f93a6'); onY(c, .05, 5.0, 5.5, 16.8, 17.5, '#8a6844');
-    });
-    if (o.plaque2) hang(3.5, 4.51, () => {
-      onY(c, .03, 3.5, 4.6, 14.5, 27, '#4c4238'); onY(c, .035, 3.58, 4.52, 15.5, 26, '#f4ecd2'); onY(c, .04, 3.65, 4.45, 19, 25, '#f3c98a');
-      onY(c, .045, 3.65, 4.45, 19, 21.4, '#3f7f97'); onY(c, .05, 4.15, 4.27, 21.4, 23, '#fff3c4'); poly(c, [P(3.65, .05, 19), P(3.65, .05, 22.8), P(3.93, .05, 22.6), P(4.03, .05, 19)], '#7fa65f'); onY(c, .05, 3.8, 4.3, 16.8, 17.5, '#7d6a55');
-    });
-    if (o.plaque3) hang(2.52, 3.78, () => {
-      onY(c, .03, 2.52, 3.42, 14.5, 26, '#5a3a22'); onY(c, .035, 2.59, 3.35, 15.4, 25.1, '#f4ecd2'); onY(c, .04, 2.65, 3.29, 18.6, 24.4, '#a9d3df');
-      const v = (x, z) => P(x, .045, z); poly(c, [v(2.72, 19.8), v(2.97, 23.8), v(3.24, 19.8)], '#6f7f95'); poly(c, [v(2.87, 22.3), v(2.97, 23.8), v(3.08, 22.3)], '#fbfbf6');
-      onY(c, .05, 2.65, 3.29, 18.6, 19.9, '#4f8a55'); onY(c, .05, 2.75, 3.2, 16.4, 17.1, '#8f6238');
-    });
-    if (o.plaque4) hang(5.9, 6.25, () => {
-      onY(c, .03, 5.9, 6.8, 14.5, 26, '#2f4a33'); onY(c, .035, 5.97, 6.73, 15.4, 25.1, '#f4f2ea'); onY(c, .04, 6.03, 6.67, 18.6, 24.4, '#b7d8e4');
-      const v = (x, z) => P(x, .045, z); poly(c, [v(6.03, 18.6), v(6.03, 20), v(6.25, 20.9), v(6.45, 20.4), v(6.67, 20.8), v(6.67, 18.6)], '#d0ac50');
-      onY(c, .05, 6.32, 6.38, 20, 21.8, '#5a3a22'); onY(c, .055, 6.17, 6.53, 21.4, 23, '#3d6b3a'); onY(c, .055, 6.24, 6.46, 22.6, 23.7, '#4a7d43'); onY(c, .05, 6.13, 6.57, 16.4, 17.1, '#4a6b4a');
-    });
+    hangPlaques(c, o);
     // Fireplace: brick, a stone surround and a heavy mantel, with logs stacked beside it.
     box(c, 8.4, 0, 9.7, .55, WALL - 2, '#b9b5ab', '#b0aba0', '#958f84'); for (let r = 0; r < 13; r++) for (let i = 0; i < 7; i++) { const a = 8.4 + (i + r % 2 * .5) * .2; if (a >= 9.68) break; onY(c, .555, a + .012, Math.min(9.7, a + .19), .4 + r * 2.9, 2.9 + r * 2.9, ['#b8b2a6', '#a59f93', '#c4beb2', '#aca69a', '#999387'][Math.floor(hash(i, r + 80) * 5)]) }
     onY(c, .56, 8.58, 9.52, 0, 16.5, '#8d877c'); onY(c, .565, 8.66, 9.44, 1.5, 15, '#1f1a18'); onY(c, .57, 8.66, 9.44, 11, 15, '#2f2724'); box(c, 8.3, 0, 9.8, .72, 2.4, '#9a6238', '#7a4a2a', '#5f3a20', 18); box(c, 8.36, 0, 9.74, .64, 1, '#8a5a36', '#6e4426', '#5a341c', 17); box(c, 8.5, .55, 9.6, .85, .8, '#a59f93', '#8d877c', '#7e786e');
@@ -260,7 +260,8 @@
 
   function moving(c, t, guests, out, o) {
     const A = window.FairArt;
-    [[P(4.05, .03, 34), 1], [P(7.95, .03, 34), 2], [P(.03, 3.7, 34), 3]].forEach(([p, k]) => { glow(c, { x: p.x, y: p.y + 2 }, 12, .2 + .05 * Math.sin(t / 420 + k), '#ffe3a0'); dab(c, p, -.5, -2, 1, 2, '#5a3a22'); dab(c, p, -2.5, 0, 5, 4, '#f2a33a'); dab(c, p, -1.5, 1, 2, 2, '#ffd27a'); dab(c, p, -2.8, -.4, 5.6, .8, '#5a3a22') });
+    const LZ = o.plaque || o.plaque2 || o.plaque3 || o.plaque4 ? 39.4 : 34; // the lamps go up over the plaques
+    [[P(4.05, .03, LZ), 1], [P(7.95, .03, LZ), 2], [P(.03, 3.7, 34), 3]].forEach(([p, k]) => { glow(c, { x: p.x, y: p.y + 2 }, 12, .2 + .05 * Math.sin(t / 420 + k), '#ffe3a0'); dab(c, p, -.5, -2, 1, 2, '#5a3a22'); dab(c, p, -2.5, 0, 5, 4, '#f2a33a'); dab(c, p, -1.5, 1, 2, 2, '#ffd27a'); dab(c, p, -2.8, -.4, 5.6, .8, '#5a3a22') });
     const fl = 1 + Math.sin(t / 90) * .25 + Math.sin(t / 37) * .15, fb = P(9.05, .58, 2.6); dab(c, fb, -5, -1, 10, 1.6, '#5a3a22'); dab(c, fb, -4, -2.2, 8, 1.4, '#7a4a2a');
     [[-3, 5.5, '#e8722e', 3], [0, 8.5, '#e8722e', 4.4], [3, 6, '#e8722e', 3], [-1.4, 5.2, '#f5c86f', 2.4], [1.2, 6, '#f5c86f', 2.4], [0, 3.6, '#fff3cc', 1.8]].forEach(([x, h, f, w], i) => { const H = h * (fl + Math.sin(t / 60 + i * 2) * .12); poly(c, [{ x: fb.x + x - w / 2, y: fb.y - 1.5 + x * .3 }, { x: fb.x + x + Math.sin(t / 120 + i) * .8, y: fb.y - 1.5 - H + x * .3 }, { x: fb.x + x + w / 2, y: fb.y - 1.5 + x * .3 }], f) }); glow(c, P(9.05, 1.5), 32, .12 + .04 * Math.sin(t / 70), '#f5a04a');
     for (let i = 0; i < 4; i++) { const k = (t / 2800 + i / 4) % 1, p = P(9.05 - k * .5, -.6 - k * .7, WALL + 5 + 24 + k * 34), r = 2 + k * 4; c.save(); c.globalAlpha = .7 * (1 - k); dab(c, p, -r, -r, r * 2, r * 2, '#eef0ea'); dab(c, p, -r, r * .4, r * 2, r * .6, '#d9ddd6'); c.restore() }
@@ -289,7 +290,7 @@
   function flagpole(c, t) { const pole = P(5.6, -1.3); dab(c, pole, -.5, -WALL - 40, 1.5, WALL + 40, '#efe9da'); dab(c, pole, -1, -WALL - 42, 2.5, 2, '#e2b44a'); const wave = Math.sin(t / 260) * 1.5, ft = pole.y - WALL - 40; poly(c, [{ x: pole.x + 1, y: ft }, { x: pole.x + 16, y: ft + 3 + wave }, { x: pole.x + 15, y: ft + 7 + wave }, { x: pole.x + 1, y: ft + 9 }], '#d9533a'); c.fillStyle = '#b8402c'; c.fillRect(pole.x + 1, ft + 6, 14, 1.5) }
 
   // Things you can tap when the picture is open full size: which screen each one leads to, and where its label sits.
-  const PINS = [['operations', 'Operations', 5.25, 1.9, 24], ['marketing', 'Marketing', 6.95, 2.0, 21], ['facilities', 'Facilities', 11.0, 3.45, 17], ['feedback', 'Golfer feedback', 0, 6.1, 34], ['events', 'Events', 3.85, 6.55, 26], ['course-rating', 'Course rating', 10.9, 0, 41], ['objectives', 'Objectives', 10.9, .6, -1, 14], ['disaster', 'Disasters', 8.12, .9, 12]];
+  const PINS = [['operations', 'Operations', 5.25, 1.9, 24], ['marketing', 'Marketing', 6.95, 2.0, 21], ['facilities', 'Facilities', 11.0, 3.45, -13, 7], ['feedback', 'Golfer feedback', 0, 6.1, 34], ['events', 'Events', 3.85, 6.55, 26], ['course-rating', 'Course rating', 10.9, 0, 41], ['objectives', 'Objectives', 11.35, .6, -1, 14], ['disaster', 'Disasters', 8.12, .9, 12]];
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d'), FLAGS = ['atm', 'links', 'shop', 'grill', 'policy', 'plaque', 'plaque2', 'plaque3', 'plaque4'];
     const o = { plant: opts.plant || 'oak' }; for (const k of FLAGS) o[k] = !!opts[k];
