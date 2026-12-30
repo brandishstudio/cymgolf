@@ -1183,7 +1183,7 @@
         const a=ground(hole.tee.x,hole.tee.y),b=ground(hole.pin.x,hole.pin.y),dx=b.x-a.x,dy=b.y-a.y,lean=Math.abs(dy)<Math.abs(dx)*.2?0:dx*dy>0?1:2;
         for(const [x,y] of l){
           const p=ground(x,y),sx=p.x*cam.scale+cam.tx,sy=p.y*cam.scale+cam.ty;if(sx<-8||sy<-8||sx>w+8||sy>h+8)continue;
-          c.drawImage(divotArt(lean,dx<0,Math.round(x*10+y*7)%3),Math.round(p.x*2)/2-2.5,Math.round(p.y*2)/2-1.5,5,3);
+          c.drawImage(divotArt(lean,dx<0,Math.abs(Math.round(x*10+y*7))%3),Math.round(p.x*2)/2-2.5,Math.round(p.y*2)/2-1.5,5,3);
           if(sx>w*.12&&sx<w*.88&&sy>h*.2&&sy<h*.65)seen++;
         }
       }
