@@ -1,8 +1,10 @@
 // CymGolf Worker. Serves the static site and one small endpoint that writes a
 // single line of golfer chatter with Workers AI. The game always has an authored
 // line ready, so any failure here just means the authored line is used.
-const MODEL='@cf/meta/llama-3.2-3b-instruct';
-const ALLOWED=/^https:\/\/(www\.)?cymgolf\.com$/;
+// Tried in order: the second one only runs if the first fails, for example because Cloudflare has retired it (that
+// happened to the first model on December 22, 2026). Both think before answering unless told not to.
+const MODELS=['@cf/qwen/qwen3.8-27b','@cf/google/gemma-4-26b-a4b-it'];
+const ALLOWED=/^https:\/\/((www\.)?cymgolf\.com|[a-z0-9-]+-cymgolf\.brent-25b\.workers\.dev)$/;
 
 const clip=(v,n)=>String(v??'').replace(/[\u0000-\u001f]/g,' ').slice(0,n);
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
@@ -18,17 +20,17 @@ async function chatter(request,env){
   const reply=b.replyingTo&&typeof b.replyingTo==='object'?`\nYou are answering ${clip(b.replyingTo.name,60)}, who just said: "${clip(b.replyingTo.line,140)}"`:'';
   const system='You write one line of spoken chatter for a golfer in a cozy golf course management game. '+
     'Reply with the line only: one sentence, under 15 words, plain words, no quotation marks, no emojis, no hashtags, no swearing. '+
-    'Stay in character. Talk about what just happened, nothing else. Do not mention scores or numbers unless they are in the facts. Do not narrate actions.';
+    'Stay in character. Talk about what just happened, nothing else. Dry, friendly humor is welcome. Do not mention scores or numbers unless they are in the facts. Do not narrate actions. '+
+    'You get a sample line for tone only: make a different joke and do not reuse its wording.';
   const user=`Character: ${clip(b.name,60)}, ${clip(b.character,200)}\nHow their round is going: ${clip(b.mood,120)}\nWhat just happened: ${clip(b.event,240)}${reply}`+
     (recent.length?`\nThe group already said (don't repeat): ${recent.join(' | ')}`:'')+
-    (b.example?`\nThe kind of line we want, but say it your own way: ${clip(b.example,140)}`:'');
-  try{
-    const out=await env.AI.run(MODEL,{messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:40,temperature:.8});
-    const line=clip(out?.response,200).split('\n')[0].trim();
-    return json({line:line||null});
-  }catch(e){
-    return json({line:null,error:'model unavailable'},200);
-  }
+    (b.example?`\nSample line, for tone only: ${clip(b.example,140)}`:'');
+  for(const model of MODELS)try{
+    const out=await env.AI.run(model,{messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:40,temperature:.8,chat_template_kwargs:{enable_thinking:false}});
+    const line=clip(out?.choices?.[0]?.message?.content??out?.response,200).split('\n')[0].trim();
+    if(line)return json({line});
+  }catch(e){console.error('chatter',model,String(e?.message||e).slice(0,200))}
+  return json({line:null,error:'model unavailable'},200);
 }
 
 // Tell Gus: saves a player's note, or their answer to the question after a first round, in D1 (binding FEEDBACK).

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig137';
+(window.FairBuild||={})['engine.js']='sig138';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -89,7 +89,7 @@
     tv:{buzz:()=>!!venues?.buzz(),talk:t=>venues?.talk(t)},
     behind:g=>s.guests.some(o=>o.hole===g.hole&&o!==g&&(g.teeGroup==null||o.teeGroup!==g.teeGroup)&&o.teeHold==='clearance')
   });
-  if(/(^|\.)cymgolf\.com$/.test(location.hostname)||window.__chatterEndpoint)chatter.configure({fetch:payload=>
+  if(/(^|\.)cymgolf\.com$|-cymgolf\.brent-25b\.workers\.dev$/.test(location.hostname)||window.__chatterEndpoint)chatter.configure({fetch:payload=>
     fetch(window.__chatterEndpoint||'/api/chatter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
       .then(r=>r.ok?r.json():null).then(j=>j&&typeof j.line==='string'?j.line:null).catch(()=>null)});
   let contro=null,venues=null,casino=null,clubs=null,checkingAway=true;
