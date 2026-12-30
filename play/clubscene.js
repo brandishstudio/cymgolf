@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig134';
+(window.FairBuild||={})['clubscene.js']='sig135';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -29,13 +29,13 @@
   const glow = (c, p, r, a, col) => { c.save(); c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.ellipse(p.x, p.y, r, r * .6, 0, 0, 7); c.fill(); c.restore() };
 
   // Where people stand, and the nearest corner of the walkways (NODES) for each spot.
-  const NODES = { shop: [1.45, 2.3], bar: [2.6, 3.0], a: [2.3, 3.35], b: [4.7, 3.2], c: [7.0, 3.15], fire: [8.6, 2.35], case: [10.6, 1.5], d: [9.6, 3.2], hall: [7.75, 4.4], door: [2.2, 6.15], front: [5, 6.2], pool: [7.75, 6.1], end: [9.6, 6.45], bags: [1.3, 4.7], far: [11.45, 4.35], far2: [11.45, 6.2] };
+  const NODES = { shop: [1.45, 2.3], bar: [2.6, 3.0], a: [2.3, 3.35], b: [4.7, 3.2], c: [7.0, 3.15], fire: [8.6, 2.85], case: [10.6, 1.5], d: [9.6, 3.2], hall: [7.75, 4.4], door: [2.2, 6.15], front: [5, 6.2], pool: [7.75, 6.1], end: [9.6, 6.45], bags: [1.3, 4.7], far: [11.45, 4.35], far2: [11.45, 6.2] };
   const EDGES = [['shop', 'a'], ['bar', 'a'], ['bar', 'b'], ['a', 'b'], ['b', 'c'], ['c', 'fire'], ['fire', 'case'], ['c', 'd'], ['fire', 'd'], ['d', 'case'], ['c', 'hall'], ['d', 'hall'], ['hall', 'pool'], ['pool', 'front'], ['front', 'door'], ['door', 'bags'], ['bags', 'a'], ['pool', 'end'], ['end', 'far2'], ['far2', 'far'], ['far', 'd']];
   const SPOTS = [
     { x: 1.2, y: 1.5, face: Math.PI, n: 'shop' }, { x: 1.25, y: 2.75, face: Math.PI, n: 'shop' },
     { x: 4.7, y: 2.75, face: -Math.PI / 2, n: 'b' }, { x: 5.7, y: 2.8, face: -Math.PI / 2, n: 'b' },
     { x: 5.0, y: 3.55, face: Math.PI / 2, n: 'b' }, { x: 8.0, y: 5.2, face: 0, n: 'hall' },
-    { x: 8.75, y: 1.55, face: -Math.PI / 2, n: 'fire' }, { x: 1.2, y: 4.95, face: Math.PI, n: 'bags' },
+    { x: 8.7, y: 2.65, face: -Math.PI / 2, n: 'fire' }, { x: 1.2, y: 4.95, face: Math.PI, n: 'bags' },
     { x: 2.2, y: 6.35, face: Math.PI / 2, n: 'door' }, { x: 10.9, y: 1.3, face: -Math.PI / 2, n: 'case' },
     { x: 9.5, y: 6.45, face: -Math.PI / 2, n: 'end' }, { x: 10.05, y: 3.35, face: 0, n: 'd' },
     { x: .85, y: 6.1, face: Math.PI, n: 'door' }, { x: 4.6, y: 6.0, face: 0, n: 'front' }, { x: 11.45, y: 5.5, face: Math.PI, n: 'far2' }
@@ -229,8 +229,11 @@
       const m = P(4.85, 4.5, 5.8); dab(c, m, -2, -.6, 4, 1.6, '#8fcbe4'); dab(c, m, -1.4, -.2, 1.8, .5, '#fffdf2'); const g = P(4.9, 4.84, 5.8); dab(c, g, -.6, -2, 1.3, 2, '#e9b64c'); dab(c, g, -.6, -2.5, 1.3, .6, '#fffdf2');
     });
     add(7.5 + 3.9, () => { const p = P(7.5, 3.95); dab(c, p, -2.4, -1, 4.8, 1.4, '#4a3a2a'); dab(c, p, -.4, -19, .9, 18, '#6d5a45'); poly(c, [{ x: p.x - 4, y: p.y - 18 }, { x: p.x - 2.4, y: p.y - 24 }, { x: p.x + 2.4, y: p.y - 24 }, { x: p.x + 4, y: p.y - 18 }], '#f7e2b0'); dab(c, p, -3.8, -18.8, 7.6, .9, '#e0bd78'); glow(c, { x: p.x, y: p.y - 14 }, 13, .16 + .03 * Math.sin(t / 500), '#ffe3a0') });
-    // A club dog, asleep by the fire.
-    add(9.2 + 1.75, () => { const p = P(9.15, 1.75), b = still ? 0 : (Math.sin(t / 900) + 1) * .35; c.fillStyle = '#c98a3e'; c.beginPath(); c.ellipse(p.x, p.y - 2.6 - b * .5, 6.6, 3.2 + b * .5, .12, 0, 7); c.fill(); c.fillStyle = '#e0a656'; c.beginPath(); c.ellipse(p.x - .8, p.y - 3.6 - b, 5, 2, .12, 0, 7); c.fill(); dab(c, p, 4, -5.4, 4.2, 3.6, '#d99a4c'); dab(c, p, 7.6, -4, 1.8, 1.8, '#e9b978'); dab(c, p, 8.8, -4.2, .8, .8, '#2a211b'); dab(c, p, 4.2, -4.8, 1.8, 3.2, '#a86b2e'); dab(c, p, 6.4, -4.2, .9, .4, '#5a3a1a'); dab(c, p, -8.8, -2, 4, 1.4, '#e0a656'); dab(c, p, 1, -.8, 4.6, 1.2, '#e9b978') });
+    // Penny, the golden retriever, asleep by the fire. Every so often she lifts her head, looks around and wags her tail.
+    add(9.2 + 1.75, () => {
+      const p = P(8.95, 1.6), q = still ? 0 : t / 1000 % 22, up = Math.max(0, Math.min(1, (q - 13) / .7, (21 - q) / .9)), wag = up === 1 ? Math.sin(t / 95) > 0 ? 1 : -1 : 0;
+      c.save(); c.translate(p.x, p.y); c.scale(K, K); window.FairAnimals?.draw(c, 0, 0, { animal: 'retriever', moving: false, heading: -.45, dip: 1 - up, breath: still ? 0 : (Math.sin(t / 900) + 1) / 2, look: up ? Math.sin((q - 14) * 1.1) * .7 + .35 : 0, flick: wag }); c.restore();
+    });
     // Trophy case: one for every objective the club has finished.
     add(10.9 + .25, () => {
       box(c, 10.05, 0, 11.75, .62, 27, '#9a6238', '#5f3a20', '#4c2c17'); onY(c, .625, 10.13, 11.67, 7.4, 25.6, '#3a2a30'); onY(c, .63, 10.13, 11.67, 24.4, 25.6, '#ffe9b0'); onY(c, .64, 10.13, 11.67, 16, 16.8, '#c9e3e8'); onY(c, .63, 10.13, 11.67, 7.4, 8.2, '#c9e3e8'); for (const x of [10.1, 10.95]) { onY(c, .63, x + .05, x + .75, 1.4, 6, '#7a4a2a'); const q = P(x + .4, .64, 3.8); dab(c, q, -.6, -.6, 1.2, 1.2, '#e2b44a') }
