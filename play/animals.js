@@ -1,4 +1,4 @@
-(window.FairBuild||={})['animals.js']='sig134';
+(window.FairBuild||={})['animals.js']='sig135';
 /* The wildlife: deer, foxes, rabbits, hares, jackrabbits, lizards, ducks, gulls, hawks and the small hidden ones.
    Built from the same 3D model kit as the geese, boars, golfers and carts (FairGolfArt in assets/golfers.js), so they
    turn with the camera and catch the light. Drawing only: world.js and chatter.js say where they are.
@@ -146,6 +146,24 @@ window.FairAnimals = (() => {
     both(m, [at(-2.8, 0, .2), at(-4.9, 0, 1.6), at(-4.4, 0, 0), at(-4.9, 0, -1.5)], OR); both(m, [at(-1, 0, 1), at(1, 0, 1.3), at(.2, 0, 2.3), at(-1, 0, 2)], OR); for (const side of [-1, 1]) m.dot(at(2.2, side * .7, .25), .24, INK);
   }
 
+  /* ---- Penny, the clubhouse golden retriever: lying down, head on her paws or up for a look around (dip 1 is asleep). ---- */
+  function retriever(m, k, o) {
+    const GOLD = 'dc9f48', DEEP = 'a9682a', PALE = 'fae3b4', FACE = 'efbd6c', b = o.breath * .22, up = 1 - o.dip, at = (f, s, z) => [f, s, z + b * Math.max(0, 1 - Math.abs(f) / 5)];
+    m.shadow(7, 3);
+    // A feathered tail curled along her side, which wags when she's awake.
+    const w = o.flick * 1.5; m.tube([-4.6, .4, 1.6], [-6.8, 1.6 + w, 1.2], .85, 1.15, GOLD); m.tube([-6.8, 1.6 + w, 1.2], [-7.6, 3.6 + w * 1.6, 1], 1.15, .8, PALE); m.tube([-7.6, 3.6 + w * 1.6, 1], [-7.2, 5 + w * 1.8, .9], .8, .3, PALE);
+    loft(m, k, [[-5.2, .9, .8, 1.7], [-4.2, 2.2, 1.8, 2.1], [-2, 2.35, 2.1, 2.4], [1, 2.15, 2.25, 2.6], [3, 1.9, 2.3, 2.9], [4.2, 1.1, 1.4, 3.3]], at, (u, i) => u < -.35 ? PALE : u > .8 ? DEEP : GOLD);
+    for (const side of [-1, 1]) {
+      m.tube([-3.2, side * 1.9, 2], [-1.2, side * 2.6, 1.3], 1.5, 1, GOLD); m.tube([-1.2, side * 2.6, 1], [-3.2, side * 2.9, .5], .7, .5, DEEP); m.tube([-3.2, side * 2.9, .5], [-1.8, side * 3, .45], .5, .5, PALE);
+      m.tube([3, side * 1.3, 2.2], [3.9, side * 1.4, .8], 1, .7, GOLD); m.tube([3.9, side * 1.4, .7], [7, side * 1.1, .55], .65, .55, GOLD); m.dot([7.3, side * 1.1, .55], .7, PALE);
+    }
+    // Chest ruff, collar, then a broad head with soft hanging ears.
+    const P = [mix(6.2, 5.6, up), 0, mix(2.5, 7.8, up)], cl = Math.cos(o.look * up), sl = Math.sin(o.look * up), h = (f, s, z) => [P[0] + f * cl - s * sl, f * sl + s * cl, P[2] + z];
+    m.tube(at(3.5, 0, 2.4), [mix(4.6, 4.6, up), 0, mix(2, 4, up)], 1.6, 1.4, PALE); m.tube(at(3.2, 0, 3.4), h(-.3, 0, -.2), 1.7, 1.25, GOLD); m.tube(h(-1.25, 0, -.75), h(-.85, 0, -.6), 1.55, 1.5, '2f7f86');
+    m.tube(h(-.3, 0, .1), h(.9, 0, .15), 1.55, 1.45, FACE); m.tube(h(1.3, 0, -.4), h(3.4, 0, -.65), 1, .78, PALE); m.dot(h(3.95, 0, -.3), .62, INK);
+    for (const side of [-1, 1]) { m.tube(h(-.2, side * 1.35, .8), h(-.35, side * 1.9, -1.5), .65, .85, DEEP); if (up > .5) m.dot(h(1.5, side * .95, .6), .42, INK); else m.tube(h(1.35, side * .95, .3), h(1.9, side * .9, .2), .2, .2, '6b4320') }
+  }
+
   // Sprite sizes, model scale and leg swing (units each way); the swing sets how far one stride carries it.
   const KIND = {
     deer: { paint: deer, G: 1.02, size: [84, 84, 40, 60], swing: 2.7 }, fox: { paint: fox, G: 1.05, size: [72, 56, 38, 38], swing: 1.9 },
@@ -153,7 +171,8 @@ window.FairAnimals = (() => {
     lizard: { paint: lizard, G: 1, size: [54, 40, 30, 24], swing: 1.1 }, duck: { paint: duck, G: 1.05, size: [48, 44, 24, 28], swing: 1.4 },
     gull: { paint: bird, G: .92, size: [72, 60, 36, 40], swing: 1 }, hawk: { paint: bird, G: 1, size: [92, 72, 46, 48], swing: 1 },
     eagle: { paint: bird, G: .72, size: [92, 72, 46, 48], swing: 1 },
-    squirrel: { paint: squirrel, G: .9, size: [44, 48, 22, 32], swing: .8 }, frog: { paint: frog, G: 1.05, size: [46, 46, 23, 30], swing: 1 }, fish: { paint: fish, G: 1, size: [44, 44, 22, 30], swing: 1 }
+    squirrel: { paint: squirrel, G: .9, size: [44, 48, 22, 32], swing: .8 }, frog: { paint: frog, G: 1.05, size: [46, 46, 23, 30], swing: 1 }, fish: { paint: fish, G: 1, size: [44, 44, 22, 30], swing: 1 },
+    retriever: { paint: retriever, G: 1.05, size: [96, 80, 48, 50], swing: 1 }
   };
   const steps = (v, n) => Math.round((v || 0) * n) / n;
   /* o: animal, heading, moving, dist (tiles covered), phase (a running clock), kin (which one of the group),
@@ -163,7 +182,7 @@ window.FairAnimals = (() => {
     const kin = o.kin || 0, small = o.animal === 'deer' && kin === 2 ? .7 : o.animal === 'duck' && kin === 2 ? .62 : 1, G = K.G * small, still = o.moving === false;
     const cycle = o.cycle ?? (K.hop ? (o.dist || 0) / K.hop : (o.dist || 0) * TILE / (4 * K.swing * G)), frame = still ? 0 : Math.floor(((cycle % 1) + 1) % 1 * 8), ph = o.phase || 0;
     // Small idle habits: an ear or tail that flicks now and then, a look around while standing.
-    const q = { animal: o.animal, kin, G, frame, moving: !still, pose: o.pose || '', glide: !!o.glide, dip: steps(o.graze ? .9 + Math.sin(ph * .9) * .1 : 0, 4), flick: o.flick ?? (Math.sin(ph * .55 + kin * 2) > .8 ? 1 : 0), look: steps(o.look ?? (still && !o.graze && !K.hop ? Math.sin(ph * .16 + kin) * .7 : 0), 3), breath: steps(o.breath, 2), air: steps(o.air, 4), pitch: steps(o.pitch, 4) };
+    const q = { animal: o.animal, kin, G, frame, moving: !still, pose: o.pose || '', glide: !!o.glide, dip: o.animal === 'retriever' ? steps(o.dip, 4) : steps(o.graze ? .9 + Math.sin(ph * .9) * .1 : 0, 4), flick: o.flick ?? (Math.sin(ph * .55 + kin * 2) > .8 ? 1 : 0), look: steps(o.look ?? (still && !o.graze && !K.hop ? Math.sin(ph * .16 + kin) * .7 : 0), 3), breath: steps(o.breath, 2), air: steps(o.air, 4), pitch: steps(o.pitch, 4) };
     const art = window.FairGolfArt, img = art.sprite(['animal', q.animal, kin, frame, still ? 0 : 1, q.pose, q.glide ? 1 : 0, q.dip, q.flick, q.look, q.breath, q.air, q.pitch].join(), K.size, o.heading || 0, (m, k) => { grow(m, G); K.paint(m, k, q) });
     art.stamp(c, img, x, y, 1);
   }

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['logo.js']='sig134';
+(window.FairBuild||={})['logo.js']='sig135';
 /* Club logos. A logo is drawn from a seed, the club name and the landscape, so
    only the seed is saved (s.logo.seed). Everything is original pixel art on a
    64 x 64 grid: an emblem, a layout and the club's initials. */
