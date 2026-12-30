@@ -1,4 +1,4 @@
-:root{--build-crew:sig127}
+:root{--build-crew:sig128}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1005,7 +1005,10 @@ body.m-layout.plan-view .map-foot .tool-chip{display:none}
 .fc-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--wl)}.fc-row:last-child{border:0}
 .fc-row dt{color:var(--wt)}.fc-row dd{margin:0;text-align:right;font:400 20px/1.25 Big,sans-serif;color:#fff}
 .fc-row.up dd,.fc-line .up{color:#ffe88a}.fc-row.down dd,.fc-line .down{color:#ffb469}
-#dialog .fc p.fc-verdict{padding:6px 10px;margin-top:8px;background:#d5e6f5;color:#16223a!important}.fc .secondary{margin-top:10px}
+.fc .secondary{margin-top:12px}
+.fc-pay{margin-top:12px;padding:10px 12px;background:var(--wd);border:1px solid var(--wl)}#dialog .fc-pay h4{margin:0 0 6px;font:400 22px/1.15 Big,sans-serif;color:#ffe88a}.fc-pay p{margin:6px 0 0;color:#fff}#dialog .fc-pay p.fc-note{margin-top:8px;font-size:15px;color:var(--wt)}
+.fc-bar{display:block;height:14px;background:#14100c;border:1px solid #14100c;box-shadow:0 0 0 1px var(--wl)}.fc-bar i{display:block;height:100%;background:#f5a12c;box-shadow:inset 0 3px 0 #ffd596}.fc-bar.done i{background:#3aa68c;box-shadow:inset 0 3px 0 #8fdcc8}
+#dialog .fc-mini{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:15px}.fc-mini .fc-bar{flex:none;width:64px;height:8px}.fc-mini .fc-bar i{box-shadow:none}
 .fc-head{margin:0 0 8px}.fc+.fc-head{margin-top:20px}.fc-list{display:grid;gap:4px}
 #dialog .fc-line{display:grid;grid-template-columns:46px minmax(0,1fr) repeat(3,84px);gap:10px;align-items:center;width:100%;padding:5px 12px;text-align:left;background:var(--wc);border:1px solid var(--wl);color:#fff}
 #dialog button.fc-line:hover{background:var(--wd)}#dialog .fc-line[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f5a12c}

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig127';
+(window.FairBuild||={})['engine.js']='sig128';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -98,7 +98,7 @@
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
     coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>{contro?.eventDone(e);venues?.eventDone(e)},tvReason:()=>venues?.tvReason()||'',tvFee:()=>venues?.tvFee()||0,lessonHold:()=>contro?.lessonHold()||0,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
-  venues=window.FairVenues.create(s,{demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,rating:()=>rating(),trouble:()=>!!disasters.book.active,
+  venues=window.FairVenues.create(s,{demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // The casino campaign and its nights (casino.js). It plays with its own bankroll, never club funds.
   casino=window.FairCasino.create(s,{money,earn,spend,message,note,rating:()=>rating(),celebrate:(id,data)=>celebrate(id,data),touch:map=>touch(map),
@@ -195,7 +195,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',campaign:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',paidoff:'toast',campaign:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;

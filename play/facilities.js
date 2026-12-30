@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facilities.js']='sig127';
+(window.FairBuild||={})['facilities.js']='sig128';
 /* Club facilities: tap one on the course and the clubhouse opens on what it earns and costs.
    The daily books are kept in venues.js (books, closeDay); this file finds the tapped building and draws the page. */
 (() => {
@@ -44,10 +44,23 @@
     const row = (k, v, cls = '') => '<div class="fc-row' + (cls ? ' ' + cls : '') + '"><dt>' + k + '</dt><dd>' + v + '</dd></div>';
     const title = x => A.amenities[x.kind]?.name || (x.kind === 'kiosk' ? 'Snack hut' : 'Restroom') + (x.count > 1 ? 's' : ''), net = x => x.kind === 'restroom' ? -x.upkeep : x.yesterday == null ? null : x.yesterday - x.upkeep;
     const tone = n => n == null ? '' : n < 0 ? 'down' : 'up';
+    const plural = (n, w) => n.toLocaleString('en-US') + ' ' + w + (n === 1 ? '' : 's'), percent = y => y.paid ? 100 : Math.min(99, Math.floor(y.share * 100));
+    const bar = y => '<span class="fc-bar' + (y.paid ? ' done' : '') + '" role="img" aria-label="' + percent(y) + '% earned back"><i style="width:' + percent(y) + '%"></i></span>';
+    // How much of the price it has earned back and, once that's done, what it has made since.
+    const payback = x => {
+      const y = x.pay, them = x.kind === 'kiosk';
+      const head = y.paid ? 'Paid off ' + (y.paid.about ? 'around' : 'on') + ' day ' + y.paid.day : percent(y) + '% paid off';
+      const line = y.paid ? (y.profit >= 0 ? cash(y.profit) + ' in profit since then.' : 'It has slipped ' + cash(-y.profit) + ' behind since then.')
+        : y.wait > 0 ? 'Counted from day ' + y.since + '. After ' + plural(y.wait, 'more day') + ' of records, the club can estimate what it earned before that.'
+        : y.net <= 0 ? 'It costs more to run than it has brought in so far.'
+        : cash(y.net) + ' of ' + cash(y.price) + ' earned back. About ' + plural(y.left, 'more day') + ' at this pace.';
+      return '<section class="fc-pay"><h4>' + head + '</h4>' + bar(y) + '<p>' + line + '</p><dl>' + row(y.since ? 'Took in since day ' + y.since : 'Took in, all time', (y.guess ? 'about ' : '') + cash(y.took)) + row('Upkeep paid', '−' + cash(y.ran)) + row('Cost to build' + (them && x.count > 1 ? ', all ' + x.count : ''), '−' + cash(y.price)) +
+        row(y.profit >= 0 ? 'Total profit' : 'Still to earn back', y.profit >= 0 ? signed(y.profit) : cash(-y.profit), y.profit >= 0 ? 'up' : '') + '</dl>' +
+        (y.guess ? '<p class="fc-note">Daily records start on day ' + y.guess + '. The days before that are estimated from its average since.</p>' : '') + '</section>';
+    };
+    const mini = x => { const y = x.pay; return !y ? '' : '<small class="fc-mini">' + bar(y) + (y.paid ? 'Paid off' + (y.profit > 0 ? ', ' + signed(y.profit) + ' profit' : '') : percent(y) + '% paid off') + '</small>' };
     const card = x => {
-      const a = A.amenities[x.kind], free = x.kind === 'restroom', n = net(x), away = x.cost - x.net;
-      let verdict = '';
-      if (x.full && x.days) verdict = away <= 0 ? 'It has paid for itself.' : x.net > 0 ? 'At this pace it pays for itself in about ' + Math.ceil(away / (x.net / x.days)).toLocaleString('en-US') + ' more days.' : 'It costs more to run than it has brought in so far.';
+      const a = A.amenities[x.kind], free = x.kind === 'restroom', n = net(x);
       return '<article class="facility fc" data-facility="' + x.kind + '"><canvas data-art="' + x.kind + '" width="184" height="144" aria-hidden="true"></canvas><div class="fc-body"><h3>' + title(x) + (x.count > 1 ? ' <small>' + x.count + ' built</small>' : '') + '</h3><p>' + HOW[x.kind] + '</p><dl>' +
         // The original five and the simulator are paid when the day closes, so show what they have coming.
         (free ? '' : x.tonight != null ? row(x.guests ? 'Earned so far today' : 'Expected tonight', cash(x.tonight)) : row('Taken today', cash(x.today))) +
@@ -55,16 +68,16 @@
         row('Upkeep a day', cash(x.upkeep)) +
         (free ? '' : row('Yesterday', n == null ? 'Not recorded yet' : cash(x.yesterday) + ' in, ' + signed(n) + ' net', tone(n))) +
         (x.lessons == null ? '' : row('Lessons today', cash(x.lessons))) +
-        (a && x.days ? row(x.full ? 'Net since it opened' : 'Net since day ' + x.from, signed(x.net), tone(x.net)) : '') +
-        (a ? row('Cost to build', cash(x.cost)) : '') + '</dl>' + (verdict ? '<p class="fc-verdict">' + verdict + '</p>' : '') +
+        (a && !x.pay ? row('Cost to build', cash(x.cost)) : '') + '</dl>' + (x.pay ? payback(x) : '') +
         '<button class="secondary" data-facility-show="' + x.kind + '">Show on the course</button></div></article>';
     };
     const picked = list.find(x => x.kind === focus), known = list.every(x => net(x) != null);
     // Every building in one list. Tapping a row puts that building at the top.
-    const line = x => { const n = net(x); return '<button class="fc-line" data-facility-pick="' + x.kind + '" aria-pressed="' + (x === picked) + '"><canvas data-art="' + x.kind + '" width="92" height="72" aria-hidden="true"></canvas><b>' + title(x) + '</b><span><small>Took in</small>' + (x.kind === 'restroom' ? cash(0) : x.yesterday == null ? '·' : cash(x.yesterday)) + '</span><span><small>Upkeep</small>' + cash(x.upkeep) + '</span><span class="' + tone(n) + '"><small>Net</small>' + (n == null ? '·' : signed(n)) + '</span></button>' };
+    const line = x => { const n = net(x); return '<button class="fc-line" data-facility-pick="' + x.kind + '" aria-pressed="' + (x === picked) + '"><canvas data-art="' + x.kind + '" width="92" height="72" aria-hidden="true"></canvas><b>' + title(x) + mini(x) + '</b><span><small>Took in</small>' + (x.kind === 'restroom' ? cash(0) : x.yesterday == null ? '·' : cash(x.yesterday)) + '</span><span><small>Upkeep</small>' + cash(x.upkeep) + '</span><span class="' + tone(n) + '"><small>Net</small>' + (n == null ? '·' : signed(n)) + '</span></button>' };
+    const paying = list.filter(x => x.pay), done = paying.filter(x => x.pay.paid).length;
     const sum = f => list.reduce((n, x) => n + (f(x) || 0), 0), total = sum(net);
     return (picked ? card(picked) : '') + '<h3 class="fc-head">All facilities, yesterday</h3><div class="fc-list">' + list.map(line).join('') +
-      '<div class="fc-line fc-total"><b>Total</b><span><small>Took in</small>' + (known ? cash(sum(x => x.yesterday)) : '·') + '</span><span><small>Upkeep</small>' + cash(sum(x => x.upkeep)) + '</span><span class="' + (known ? tone(total) : '') + '"><small>Net</small>' + (known ? signed(total) : '·') + '</span></div></div>';
+      '<div class="fc-line fc-total"><b>Total' + (paying.length ? '<small>' + done + ' of ' + paying.length + ' paid off</small>' : '') + '</b><span><small>Took in</small>' + (known ? cash(sum(x => x.yesterday)) : '·') + '</span><span><small>Upkeep</small>' + cash(sum(x => x.upkeep)) + '</span><span class="' + (known ? tone(total) : '') + '"><small>Net</small>' + (known ? signed(total) : '·') + '</span></div></div>';
   }
   window.FairFacilities = Object.freeze({ at, built, html });
 })();

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig127';
+(window.FairBuild||={})['venues.js']='sig128';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -40,26 +40,60 @@
     // What each building took and cost since it opened (or since this record began, on an older save).
     const sameBuild=(l,p)=>l&&l.built===(p.builtDay??0)+'/'+(p.builtMinute??0);
     function record(kind,amount){const t=v.today ||= {};t[kind]=(t[kind]||0)+amount}
+    // One building's (or the snack huts') price and daily upkeep.
+    const HUTS='kiosk',huts=()=>Object.values(s.props).filter(p=>p?.kind===HUTS).length;
+    const terms=kind=>kind===HUTS?{price:A.tools.kiosk.cost*huts(),upkeep:6*huts()}:{price:A.amenities[kind].cost,upkeep:A.amenities[kind].upkeep};
+    // Buildings older than these books: their earlier days are estimated from the recorded average, once there are
+    // enough recorded days to trust. Tournament and helicopter money comes in lumps, so those wait longer.
+    const SURE={grandstand:14,helipad:6},sure=kind=>SURE[kind]||3;
+    function earlier(kind,l,p){
+      if(l.prior)return l.prior;
+      const days=kind===HUTS||l.full?0:Math.max(0,l.from-(p?.builtDay??l.from));
+      if(!days)return {days:0,in:0,cost:0};
+      return l.days>=sure(kind)?{days,in:Math.round(l.in/l.days*days),cost:terms(kind).upkeep*days}:null;
+    }
+    const netOf=(l,e)=>l.in-l.cost+(e?e.in-e.cost:0);
+    // For a building that paid itself off before anyone was counting: roughly which day that was.
+    function around(kind,l,e,p){
+      const days=l.days+e.days,per=netOf(l,e)/days,first=l.from-e.days;
+      return Math.min(s.day,first+Math.max(0,Math.ceil(terms(kind).price/per)-1));
+    }
     function closeBooks(){
       const life=v.life ||= {};
-      for(const [kind,a] of Object.entries(A.amenities)){
-        if(a.campaign)continue;
-        const p=find(kind);if(!p){delete life[kind];continue}
-        if(!sameBuild(life[kind],p))life[kind]={built:(p.builtDay??0)+'/'+(p.builtMinute??0),from:s.day,full:p.builtDay===s.day,in:0,cost:0,days:0};
-        const l=life[kind];l.in+=v.today?.[kind]||0;l.cost+=a.upkeep;l.days++;
+      for(const kind of [...Object.keys(A.amenities),HUTS]){
+        if(A.amenities[kind]?.campaign)continue;
+        const hut=kind===HUTS,p=find(kind);if(!p){delete life[kind];continue}
+        if(hut?!life[kind]:!sameBuild(life[kind],p))life[kind]={built:hut?HUTS:(p.builtDay??0)+'/'+(p.builtMinute??0),from:s.day,full:!hut&&p.builtDay===s.day,in:0,cost:0,days:0};
+        const l=life[kind],{price,upkeep}=terms(kind),had=!!l.prior,past=l.days>0&&netOf(l,l.prior)>=price;
+        l.in+=hut?api.taken('snacks'):v.today?.[kind]||0;l.cost+=upkeep;l.days++;
+        const e=earlier(kind,l,p);if(e)l.prior=e;
+        // More huts cost more, so they can owe again.
+        if(hut&&l.paid&&netOf(l,e)<price)delete l.paid;
+        if(!e||l.paid||netOf(l,e)<price)continue;
+        // Say so on the day it happens, but not for one that was already past it when the counting began.
+        if(past||(!had&&e.days))l.paid={day:around(kind,l,e,p),about:true};
+        else{l.paid={day:s.day};api.celebrate?.('paidoff',{kind,name:hut?'Snack huts':A.amenities[kind].name,many:hut,price,days:l.days+e.days})}
       }
+    }
+    // Where a building stands: all it took in and cost, how much of its price is earned back, and any profit past that.
+    function payback(kind,l,p){
+      if(!l)return null;
+      const {price}=terms(kind),e=earlier(kind,l,p),days=l.days+(e?.days||0),took=l.in+(e?.in||0),ran=l.cost+(e?.cost||0),net=took-ran;
+      const paid=l.paid||(e&&net>=price&&days?{day:around(kind,l,e,p),about:true}:null);
+      return {price,took,ran,net,days,paid,profit:net-price,share:A.clamp(net/price,0,1),from:l.from-(e?.days||0),guess:e?.days?l.from:0,since:!e||kind===HUTS?l.from:0,wait:e?0:sure(kind)-l.days,
+        left:!paid&&e&&net>0?Math.ceil((price-net)/(net/days)):null};
     }
     // Everything the Facilities page shows about one kind of building. yesterday is null when it wasn't recorded.
     function books(kind){
       const a=A.amenities[kind],own=Object.values(s.props).filter(p=>p?.kind===kind);
       if(!a){
         const last=s.finished?.[0],hut=kind==='kiosk';
-        return {count:own.length,today:hut?api.taken('snacks'):0,yesterday:hut&&last?.receipts?last.receipts.snacks||0:null,upkeep:own.length*(hut?6:1),cost:0,net:0,days:0};
+        return {count:own.length,today:hut?api.taken('snacks'):0,yesterday:hut&&last?.receipts?last.receipts.snacks||0:null,upkeep:own.length*(hut?6:1),cost:0,net:0,days:0,pay:hut?payback(HUTS,v.life?.[HUTS],own[0]):null};
       }
       const p=own[0]||{},l=sameBuild(v.life?.[kind],p)?v.life[kind]:null,opened=!(p.builtDay>=s.day);
       const tonight=!a.venue?api.settles(kind):kind==='simulator'?Math.round(RULES.simulator.players*RULES.simulator.per*quality()*(api.trouble()?RULES.simulator.closed:1)):null;
       return {count:1,today:v.today?.[kind]||0,yesterday:opened&&(l||a.venue)?v.last?.[kind]||0:null,upkeep:a.upkeep,cost:a.cost,tonight,
-        guests:!a.venue?[Math.min(a.capacity,api.demand()),a.capacity]:null,from:l?.from,full:!!l?.full,days:l?.days||0,net:l?l.in-l.cost:0,
+        guests:!a.venue?[Math.min(a.capacity,api.demand()),a.capacity]:null,pay:payback(kind,l,p),
         lessons:kind==='drivingRange'&&api.lessons()?api.taken('lessons'):null};
     }
     function closeDay(){
