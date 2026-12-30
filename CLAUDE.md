@@ -8,6 +8,8 @@ Brent tests and approves changes himself. When he says go, test the change in a 
 
 Branch pushes build a Cloudflare preview at https://<branch with slashes as dashes>-cymgolf.brent-25b.workers.dev, so `preview/controversies` is https://preview-controversies-cymgolf.brent-25b.workers.dev (don't add another `preview-` in front). They used to fail until December 20, 2026, when the `previews` block (with the AI binding) was added to `wrangler.jsonc`. The build log is readable in Brent's Cloudflare dashboard; the Cloudflare connector can't read build logs.
 
+Social briefs (Brent, December 30, 2026): he has a separate social media manager, Dash, who works from Muse, and Brent relays between us. When something player-facing goes live and it's funny, shows real play or shows the care in the game, write a short brief for Dash and give it to Brent with the it's-live message. Say so plainly when an update isn't worth a post. Each brief has what you see, the game's exact lines, why it could work, a suggested shape and what Dash should weigh in on. The running file is `/home/claude/social/moments/cymgolf-moments-for-dash.md` (outside the repo). Only live features, no fixes, and no comparing invented courses or characters to real ones. Dash's notes are suggestions; Brent decides what gets made.
+
 ## Hosting and deploys
 
 The repo is brandishstudio/cymgolf on GitHub (public). Cloudflare Workers Builds deploys every push to main to the Worker named `cymgolf`. The name in `wrangler.jsonc` has to stay `cymgolf` or the build fails. The Worker (`worker.js`) serves static files from the repo root and answers `/api/chatter`, and `.assetsignore` keeps the config, the README and this file off the public site.
