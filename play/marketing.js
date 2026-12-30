@@ -1,4 +1,4 @@
-(window.FairBuild||={})['marketing.js']='sig133';
+(window.FairBuild||={})['marketing.js']='sig134';
 /* Marketing: what decides how many members or golfers a club draws, and campaigns that bring in more for a while.
    State is in s.marketing. engine.js calls morning(), closeDay() and the booking hooks (crowd, fee, free, guests).
    Everything a campaign reports is measured from the club's own days, never made up. */

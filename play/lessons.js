@@ -1,4 +1,4 @@
-(window.FairBuild||={})['lessons.js']='sig133';
+(window.FairBuild||={})['lessons.js']='sig134';
 /* Gus's lessons: the first holes of a new club, one small job at a time.
    Each lesson is a card in the middle of the screen (the clock stops while it's open), then a strip above
    the grounds kit that keeps saying what to do until it's done. Progress is s.lessons = {on, at, seen}.

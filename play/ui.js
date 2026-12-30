@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig133';
+(window.FairBuild||={})['ui.js']='sig134';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -758,7 +758,7 @@
     delete dlg.dataset.page;activeDialog=which;dlg.dataset.win=which;nav(which==='club'?'club':which==='score'?'score':'course');
     // Only the clubhouse and scorecard become full screens; every other dialog keeps the centered paper card.
     if(crew()&&(which==='club'||which==='score'))dlg.dataset.crew=which;else delete dlg.dataset.crew;
-    if(crew()&&which==='club')body='<div class="cc-wrap"><div class="cc-scene"><canvas id="cc-art" width="312" height="228" aria-hidden="true"></canvas></div><div class="cc-ledger">'+body+'</div></div>';
+    if(crew()&&which==='club')body='<div class="cc-wrap"><div class="cc-scene"><div class="cc-dim" data-club-shrink></div><div class="cc-stage"><canvas id="cc-art" width="524" height="428" aria-hidden="true"></canvas><div class="cc-pins" hidden></div><button class="cc-grow" aria-label="Look inside the clubhouse" title="Look inside"><i aria-hidden="true"></i></button></div></div><div class="cc-ledger">'+body+'</div></div>';
     $('#dialog-content').innerHTML='<div class="dialog-title">'+ico(icon)+'<h2 id="dialog-heading">'+title+'</h2><button class="dialog-close" data-dialog="close" aria-label="Close dialog">'+ico('close')+'</button></div><div class="dialog-body">'+body+'</div>';
     paintTools(dlg);if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
     const art=$('#cc-art');if(art)clubScene(art);
@@ -778,7 +778,7 @@
       S.firstPraise=true;G.save();
     },20000);
   }
-  dlg.addEventListener('cancel',event=>{if(S.terrainPending)event.preventDefault();else finishWelcome()});
+  dlg.addEventListener('cancel',event=>{if(shrinkRoom&&dlg.querySelector('.cc-scene.open')){event.preventDefault();shrinkRoom();return}if(S.terrainPending)event.preventDefault();else finishWelcome()});
   function closeDialog(){finishWelcome();if(dlg.open)dlg.close();activeDialog='';nav('course')}
   dlg.addEventListener('close',()=>{if(!dlg.open){activeDialog='';nav('course')}});
   const clubNames=['Bogey Pines','The Divot Ranch','Shady Acres','Pine Hollow','Fore Seasons','The Mulligan Club','Fairway to Heaven','The Sand Trap'];
@@ -927,7 +927,7 @@
     const all=[...dlg.querySelectorAll('[data-help-tab]')],to=all[(all.indexOf(b)+d+all.length)%all.length];e.preventDefault();showHelp(to.dataset.helpTab);to.focus();
   });
   function clubScene(canvas){
-    if(window.FairClubScene){const plant=kitArt('plant');window.FairClubScene.mount(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined})});return}
+    if(window.FairClubScene){const plant=kitArt('plant');clubRoom(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,...clubLife()})});return}
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,art=window.FairArt;c.imageSmoothingEnabled=false;
     c.fillStyle='#8fbf63';c.fillRect(0,0,W,H);
     for(let i=0;i<60;i++){c.fillStyle=i%2?'#86b75a':'#9ac86c';c.fillRect((i*53)%W,(i*37)%H,6,2)}
@@ -937,6 +937,42 @@
     [[30,70],[320,60],[44,200],[300,210],[150,40],[250,36]].forEach(([x,y],i)=>art.draw(c,i%2?plant:(A.toolAllowed(S.terrain,'oak')?'oak':plant),x,y,1.4,i%4));
     art.draw(c,'clubhouse',W*.5,H*.7,2.4,0);
     [[W*.34,H*.86,1],[W*.39,H*.9,4],[W*.68,H*.84,7]].forEach(([x,y,v],i)=>art.draw(c,'golfer',x,y,1.6,v,{action:'rest',heading:i?2.5:.6,phase:0}));
+  }
+  // What the room shows about this club: a crowd that grows with it, a trophy for each objective, the rating, and the
+  // buildings on the scale model. Worked out at most once a second, since the picture asks every frame.
+  let lifeAt=0,life={};
+  function clubLife(){
+    const now=performance.now();if(lifeAt&&now-lifeAt<1000)return life;lifeAt=now;
+    const score=S.holes.length>=9?currentCourseScore():null;
+    return life={crowd:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0};
+  }
+  // The clubhouse picture opens to fill the screen (tap it, or the corner button) and shrinks back with Esc, the X or a
+  // tap outside. Open, the things in the room lead to the clubhouse pages, and on phones the picture drags.
+  let shrinkRoom=null;
+  function clubRoom(canvas,opts){
+    const stage=canvas.closest('.cc-stage'),scene=stage?.parentElement,pins=stage?.querySelector('.cc-pins'),grow=stage?.querySelector('.cc-grow');let spots=[],drag=null,moved=false;
+    lifeAt=0;shrinkRoom=null;
+    const room=window.FairClubScene.mount(canvas,{...opts,placed(list){spots=list;for(const p of list){const b=pins.querySelector('[data-pin="'+p.id+'"]');if(b)b.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)'}}});
+    if(!stage)return;
+    const go=id=>{if(id==='objectives'){closeDialog();$('#objective [data-objectives]')?.click();return}pins.querySelector('[data-pin="'+id+'"]')?.click()};
+    const set=on=>{
+      if(on===scene.classList.contains('open'))return;sound('click');scene.classList.toggle('open',on);room.open(on);pins.hidden=!on;
+      grow.setAttribute('aria-label',on?'Close the big picture':'Look inside the clubhouse');grow.title=on?'Close':'Look inside';
+      if(on&&!pins.firstChild)pins.innerHTML=window.FairClubScene.pins.filter(([id])=>id!=='facilities'||window.FairFacilities.built(G).length).map(([id,label])=>'<button data-pin="'+id+'"'+(id==='objectives'?'':' data-dialog="'+id+'"')+'>'+label+'</button>').join('');
+      shrinkRoom=on?()=>set(false):null;grow.focus({preventScroll:true});
+    };
+    grow.onclick=e=>{e.stopPropagation();set(!scene.classList.contains('open'))};
+    scene.querySelector('.cc-dim').onclick=e=>{e.stopPropagation();set(false)};
+    pins.addEventListener('click',e=>{if(e.target.dataset.pin==='objectives'){e.stopPropagation();go('objectives')}});
+    canvas.onpointerdown=e=>{moved=false;if(!shrinkRoom)return;drag={x:e.clientX,y:e.clientY,far:0};canvas.setPointerCapture?.(e.pointerId)};
+    canvas.onpointermove=e=>{
+      if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.far+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.far>8)moved=true;room.slide(dx,dy);return}
+      if(shrinkRoom)canvas.style.cursor=hit(e)?'pointer':'';
+    };
+    canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+    // The things themselves can be tapped too, not only their labels.
+    const hit=e=>{const b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,near=1;for(const p of spots){if(!pins.querySelector('[data-pin="'+p.id+'"]'))continue;const d=Math.hypot(x-p.x,y-p.my)/p.r;if(d<near){near=d;best=p.id}}return best};
+    canvas.onclick=e=>{e.stopPropagation();if(!shrinkRoom){set(true);return}if(moved)return;const id=hit(e);if(id)go(id)};
   }
   function crewToday(){
     const priv=S.charter?.mode==='private';
@@ -1057,7 +1093,7 @@
   czDlg.addEventListener('click',e=>{const b=e.target.closest('[data-casino]');if(b&&!b.disabled)casinoAction(b.dataset.casino,true)});
   document.addEventListener('click',e=>{if(e.target.closest('[data-open-casino]'))casinoDialog()});
   function clubTabs(current){
-    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],...(window.FairFacilities.built(G).length?[['facilities','Facilities']]:[]),['marketing','Marketing'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
+    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],...(window.FairFacilities.built(G).length?[['facilities','Facilities']]:[]),['marketing','Marketing'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'"'+(id==='disaster'&&G.disasters.book.active?' class="needs" title="Something needs attention"':'')+'>'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
     return '<div class="club-tabs" role="group" aria-label="Clubhouse sections">'+[['course-rating','Course rating'],['feedback','Golfer feedback'],['operations','Club operations'],['marketing','Marketing'],['events','Tournaments'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
   }
   function refreshDisaster(force=false){

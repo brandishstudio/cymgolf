@@ -351,6 +351,15 @@ Buildings in detail (live since December 30, 2026, merged from `preview/building
 
 Clear tile in Shape land (December 30, 2026, on `preview/clear-tile`, Brent's request): `kitOf('erase')` returns `shape` and `crewKit()` puts it right after Rough. Its `tab` is still `scenery` in `world.js`, so it clears one tile at a time and the brush buttons give way to its one-line hint while it's picked. Test: `/tmp/ct2.py`.
 
+Clubhouse picture (December 30, 2026, on `preview/clubhouse`, Brent: more detail, and tap to expand): `play/clubscene.js` was redrawn with a 12 × 7 tile room (was 9 × 6), which replaces the coordinates under Grounds-crew interface and Clubhouse grill above.
+- **Layers:** `grounds` and `house` never move, so each is painted once to its own canvas per size (`layers`, keyed on scale and options); `furniture` and people are drawn every frame. `kit` is still shared with `casinoscene.js`.
+- **People** walk the `NODES`/`EDGES` graph between `SPOTS`. Keep new furniture off those lines.
+- **Live values** come from `clubLife()` in `ui.js`: `crowd` (3 to 10, from members or golfers on the course), `trophies` (one per finished objective, 14 at most), `rating` (the frame over the case) and `built` (buildings on the scale model).
+- **Expanding:** `clubRoom()` in `ui.js`. `.cc-scene` keeps its place while `.cc-stage` goes fixed; `mount()` returns `{stop, slide, open}`. Esc, the X or a click outside shrinks it (`shrinkRoom`), and a second Esc closes the clubhouse. On phones the picture is wider than the screen and drags.
+- **Tap targets:** `PINS` in `clubscene.js` (page, label, x, y, label height, tap height). The trophy case goes to Objectives, since the trophies are finished objectives, and the leaderboard easel goes to Events.
+- Above 700px `.cc-entries` (the list of links on Today) is hidden because the tabs do the same job; phones hide the tabs and keep the list. The Disasters tab gets an orange dot while one is active.
+- Test: `/tmp/ch.py [dmnlsf]`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.
