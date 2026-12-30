@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig130';
+(window.FairBuild||={})['view.js']='sig131';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -684,6 +684,19 @@
       c.fillStyle=i%2?'#a75137':'#b98b47';c.fillRect(x+1,y-5,3,2);
     }
   }
+  // Divots on a grid twice as fine as the course: D rim, S soil, L dry soil, G torn grass, W its lit edge.
+  const DIVOTS=[
+    [['..........','.DDDD.....','DSSSL..GW.','.SLSS.GG..','..........','..........'],['..........','..DDD.....','.DSSSL.W..','..LSS.GGW.','..........','..........'],['..........','.DDDDD....','.SSLSS..W.','..SSL..GG.','..........','..........']],
+    [['.DD.......','DSSD......','.SLSS.W...','..SSL.GG..','.......G..','..........'],['.DD.......','.SSDD.....','..SLSS....','...SL..GW.','.......G..','..........'],['..D.......','.DSSD.....','..SSLS.GW.','....SS..G.','..........','..........']],
+    [['..........','.......GW.','...DD..G..','.DSSLS....','.SLSS.....','..........'],['.......W..','......GG..','..DDS.....','.DSLS.....','.SSS......','..........'],['..........','.....D.GW.','..DSSL..G.','.DSLSS....','..SS......','..........']]];
+  const divotSheets=new Map(),DIVOT_TONES={D:'#7f9544',S:'#978953',L:'#aea367',G:'#6e9440',W:'#cfe392'};
+  function divotArt(lean,back,n){
+    const key=lean+'|'+back+'|'+n;if(divotSheets.has(key))return divotSheets.get(key);
+    const e=document.createElement('canvas');e.width=10;e.height=6;const x=e.getContext('2d');
+    // Playing toward the left of the screen, the same scrape is turned end for end.
+    DIVOTS[lean][n].forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.')return;x.fillStyle=DIVOT_TONES[ch];x.fillRect(back?9-i:i,back?5-j:j,1,1)}));
+    divotSheets.set(key,e);return e;
+  }
   function drawDock(c){
     const a=proj(10.1,13.0),b=proj(12.4,13.0),d=proj(10.1,13.55),e=proj(12.4,13.55);
     for(const p of [b,e,d]) {c.fillStyle='#827553';c.fillRect(p.x|0,p.y|0,2,4)}
@@ -1163,7 +1176,18 @@
       const spots=(pts,a,b)=>{for(const l of Object.values(pts()))for(const [x,y] of l){
         const p=ground(x,y),sx=p.x*cam.scale+cam.tx,sy=p.y*cam.scale+cam.ty;if(sx<-4||sy<-4||sx>w+4||sy>h+4)continue;
         c.fillStyle=a;c.fillRect(Math.round(p.x),Math.round(p.y),2,1);c.fillStyle=b;c.fillRect(Math.round(p.x),Math.round(p.y)+1,1,1)}};
-      spots(q.marks,'#7f9c4f','#e3f0b0');spots(q.divots,'#a98a56','#8a6d42');
+      spots(q.marks,'#7f9c4f','#e3f0b0');
+      // Divots: a shallow scrape along the line of play, with the torn turf lying just ahead of it.
+      let seen=0;for(const [id,l] of Object.entries(q.divots())){
+        const hole=G.s.holes.find(k=>k.id===+id);if(!hole||!l.length)continue;
+        const a=ground(hole.tee.x,hole.tee.y),b=ground(hole.pin.x,hole.pin.y),dx=b.x-a.x,dy=b.y-a.y,lean=Math.abs(dy)<Math.abs(dx)*.2?0:dx*dy>0?1:2;
+        for(const [x,y] of l){
+          const p=ground(x,y),sx=p.x*cam.scale+cam.tx,sy=p.y*cam.scale+cam.ty;if(sx<-8||sy<-8||sx>w+8||sy>h+8)continue;
+          c.drawImage(divotArt(lean,dx<0,Math.round(x*10+y*7)%3),Math.round(p.x*2)/2-2.5,Math.round(p.y*2)/2-1.5,5,3);
+          if(sx>w*.12&&sx<w*.88&&sy>h*.2&&sy<h*.65)seen++;
+        }
+      }
+      this.divotsSeen=cam.scale>=1.4?seen:0;
       if(q.icy()){c.fillStyle='#eaf4fb';c.globalAlpha=.3;const x0=-cam.tx/cam.scale,y0=-cam.ty/cam.scale;
         c.globalCompositeOperation='source-atop';c.fillRect(x0,y0,w/cam.scale,h/cam.scale);c.globalCompositeOperation='source-over';c.globalAlpha=1}
     }

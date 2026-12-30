@@ -337,6 +337,8 @@ Animals in 3D (December 30, 2026, live, merged from `preview/boars`, Brent: rebu
 
 Menu goal (December 30, 2026, live, merged from `preview/boars`, Brent: the button did nothing): `#cm-goal` in the Menu is a copy of `#objective`, so listeners on the original never hear it. `crew.js` passes the Club objectives click on. Do the same for any other button added to that card. Test: `/tmp/mo.py`.
 
+Divots (December 30, 2026, on `preview/divots`, Brent asked what the brown things on the fairways were): `divotArt(lean,back,n)` in `view.js` draws each one as a scrape on the fine grid with torn turf ahead of it, leaning along the hole's tee to green line, in place of brown blocks. `drawWear` sets `view.divotsSeen` (in the middle of the screen, zoomed to 1.4 or closer), and the frame loop has Gus explain them once per club (`S.seen.divots`), older clubs included. Test: `/tmp/dv.py`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig130';
+(window.FairBuild||={})['ui.js']='sig131';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1746,6 +1746,10 @@
       else if(G.celebrationPending()&&!lessons.open&&!lessons.first&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!G.logoPending()){
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
+      }
+      // Gus explains divots the first time a few are in view.
+      if(view.divotsSeen>=3&&!S.seen?.divots&&!S.round&&!editor.hole&&!view.overview&&!view.site&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('gus-strip')&&!document.body.classList.contains('guiding')){
+        S.seen=S.seen||{};S.seen.divots=1;G.save();setTip('Those scrapes on the fairway are divots, turf that golfers knock loose. About a fifth of them grow back every night.');
       }
       if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t?.id==='secondBusiness'&&lessons.on)G.closeToast();else if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       if(G.casinoPending()&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.controversyPending()&&!G.logoPending()&&!S.round)openCasinoAlert();
