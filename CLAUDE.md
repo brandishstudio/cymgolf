@@ -326,7 +326,7 @@ Nine more controversies (live since December 29, 2026, merged from `preview/nine
 - **Not simulated:** the tip split, the forum turnout, the noticeboard and members' opinions, and whether the pro's apology lands are rolled from the day, not counted.
 - `soldout` waits for three morning groups before it reports. `?controversy-preview=<id>` and `?controversy-start=<id>` work for all of them. `stories-demo.html` and `stories-demo.json` are only on that branch, never on main. Tests: `/tmp/st.py '[[save, mode, days, pick, terrain, id]]'` (playtest with every follow-up printed), `/tmp/stui.py` (screens and the course), `/tmp/artshot.py`.
 
-Animals in 3D (December 30, 2026, on `preview/boars`, Brent: rebuild the boars like the geese, then every animal in the game): two new files on the `FairGolfArt` model kit, loaded after `goose.js` and before `disaster-view.js`.
+Animals in 3D (December 30, 2026, live, merged from `preview/boars`, Brent: rebuild the boars like the geese, then every animal in the game): two new files on the `FairGolfArt` model kit, loaded after `goose.js` and before `disaster-view.js`.
 - **`play/boar.js`** (`FairBoar`): `draw(c,x,y,{pose,heading,phase,mix,nudge,clods,look,piglet})` with poses trot, stand and root, and `family(clock)`, five animals as offsets from the damage's center: a boar alone and a sow with three striped piglets following her path a beat behind. Coats are gray-brown on purpose, so they show against the mud. The Wildlife fencing card stands one in front of the fence (a goose's black neck vanished on the dark card).
 - **`play/animals.js`** (`FairAnimals`): `draw(c,x,y,{animal,heading,...})` for deer (kin 0 buck, 1 doe, 2 fawn), fox, rabbit, hare, jackrabbit, lizard, duck (kin 0 drake, 1 hen, 2 duckling), gull, hawk, eagle, squirrel, frog and fish. `wild(c,p,item)` draws what `wildlifeAt` and `sightingsAt` return, including bird shadows and duck wakes. `toward(dx,dy)` turns a screen direction into a heading. This replaces the flat drawings, `STRIDE` and sprite mirroring in `view.js` described under Animal animation. `view.faces` now keeps each animal's last ground heading, and the camera turn is added when drawing.
 - Leg cycles still run on ground covered: one stride is 4 × `swing` × `G` course pixels, and a hop is one tile, which matches `gaitAt`.
@@ -335,7 +335,7 @@ Animals in 3D (December 30, 2026, on `preview/boars`, Brent: rebuild the boars l
 - A new script has to go through `bump.py` before testing. Without its stamp the reload cover removes the page and every later error in the console comes from that.
 - Tests: `/tmp/as.py` (every animal), `/tmp/bs.py` (boars), `/tmp/an.py` (wildlife on all five landscapes), `/tmp/bg.py` (boars on the course), `/tmp/egg2.py`, `/tmp/mm.py`.
 
-Menu goal (December 30, 2026, on `preview/boars`, Brent: the button did nothing): `#cm-goal` in the Menu is a copy of `#objective`, so listeners on the original never hear it. `crew.js` passes the Club objectives click on. Do the same for any other button added to that card. Test: `/tmp/mo.py`.
+Menu goal (December 30, 2026, live, merged from `preview/boars`, Brent: the button did nothing): `#cm-goal` in the Menu is a copy of `#objective`, so listeners on the original never hear it. `crew.js` passes the Club objectives click on. Do the same for any other button added to that card. Test: `/tmp/mo.py`.
 
 ## Next up
 
