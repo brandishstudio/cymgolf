@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino.js']='sig136';
+(window.FairBuild||={})['casino.js']='sig137';
 /* The casino: a stretch goal for big, well-rated clubs. The player owns the house and never places a bet;
    golfers do the gambling. It starts as a campaign (site, promises, a vote, the money), then runs every night
    after the course closes and reports in the morning.
@@ -11,7 +11,7 @@
     study:5000,again:2000,wait:7,  // the study, a second campaign, and the wait before one
     days:10,debate:5,              // length of the campaign and the day of the debate
     cost:150000,partnerPays:75000,partnerCut:.4,
-    bankroll:25000,build:2,        // starting bankroll, full days of construction
+    bankroll:25000,build:7,        // starting bankroll, full days of construction
     staff:1500,sell:.4,            // nightly running costs, and what a sale pays back
     near:14,edge:20,clear:4,       // tiles from the clubhouse, and from any hole for the edge site
     noise:2,crowd:1.08,resign:{near:5,edge:2},

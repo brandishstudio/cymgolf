@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubs.js']='sig136';
+(window.FairBuild||={})['clubs.js']='sig137';
 /* More than one club. The first club keeps its own save, untouched. A rescue is a second club with a save of its
    own: somebody else's run-down course, a loan at the bank and four jobs that bring it back. Which club is open is
    kept in cymgolf.clubs, with a short summary of each one for the list and for the manager's daily share.
@@ -114,7 +114,7 @@ window.FairClubs = (() => {
         step('Pick a site and start the campaign', at >= 2 && c.phase !== 'failed', c.phase === 'failed' ? 'The vote failed. You can try again on day ' + c.retryDay + ' for ' + money(R.again) + '.' : 'Beside the clubhouse earns more. Out on the edge keeps the peace. The study costs ' + money(R.study) + '.', 'casino', 'Open the casino plan'),
         step('Win the vote', at >= 4, 'Ten days to win over ' + (priv ? 'your members' : 'the town') + '. You choose what to promise, and promises are for good.', 'casino', 'Open the casino plan', 0, 1, c.phase === 'campaign' ? 'Vote on day ' + c.voteDay : ''),
         step('Decide who pays for it', at >= 5, 'Put up ' + money(R.cost + R.bankroll) + ' yourself, or bring in a partner who pays half and keeps ' + Math.round(R.partnerCut * 100) + '% of the profit.', 'casino', 'Open the casino plan'),
-        step('Choose the spot and open the doors', at >= 6, 'It takes two full days to build, then it opens every night.', 'casino', 'Open the casino plan')
+        step('Choose the spot and open the doors', at >= 6, 'It takes a week to build, then it opens every night.', 'casino', 'Open the casino plan')
       ];
       return list;
     }

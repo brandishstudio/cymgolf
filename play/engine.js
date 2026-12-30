@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig136';
+(window.FairBuild||={})['engine.js']='sig137';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -195,7 +195,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',paidoff:'toast',campaign:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',paidoff:'toast',opened:'toast',campaign:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -317,19 +317,41 @@
     spend(cost);
     return reserved;
   }
+  // Worksites: what's being built, how far along it is and when it opens. A facility opens at the same time of day it was
+  // started, that many days later.
+  const DAY=600,siteOf=kind=>Object.values(s.props).find(p=>p?.kind==='worksite'&&p.makes===kind)||null;
+  const buildSpan=p=>p.kind==='casino'?{from:p.builtDay*DAY+(p.builtMinute||480),to:casino.opensOn()*DAY+1080}:{from:p.startDay*DAY+p.startMinute,to:(p.startDay+p.days)*DAY+p.startMinute};
+  function buildProgress(p){const {from,to}=buildSpan(p);return A.clamp((s.day*DAY+s.minutes+A.clamp(elapsed,0,1)-from)/(to-from),0,1)}
+  function buildLeft(p){
+    const day=p.kind==='casino'?casino.opensOn():p.startDay+p.days,n=Math.max(0,day-s.day);
+    return {day,days:n,short:n?n+(n===1?' day left':' days left'):'Opens today',long:n===0?'Opens later today':n===1?'Opens tomorrow':'Opens in '+n+' days, on day '+day};
+  }
+  const worksite=(kind,x,y,variant)=>({x,y,kind:'worksite',makes:kind,scale:1,variant,startDay:s.day,startMinute:s.minutes,days:A.buildDays[kind]});
+  function finishBuilds(){
+    let any=false;
+    for(const [k,p] of Object.entries(s.props)){
+      if(p?.kind!=='worksite'||(s.day-p.startDay)*DAY+s.minutes-p.startMinute<p.days*DAY)continue;
+      any=true;s.props[k]={x:p.x,y:p.y,kind:p.makes,scale:1,variant:p.variant,builtDay:s.day,builtMinute:s.minutes};
+      const name=A.tools[p.makes].name,small=!A.amenities[p.makes];
+      note('Club architect',name+' is finished and open.');
+      if(!small)message('Club architect',name+' is open.'+(p.makes==='grandstand'?' You can host the televised open now.':''),'operations',false);
+      celebrate('opened',{kind:p.makes,name,small,points:A.tools[p.makes].rating||0},{repeat:true});
+    }
+    if(any){touch(true);checkGoals();save()}
+  }
   function amenityStatus(kind){
     const a=A.amenities[kind];
     if(a.campaign)return casino.status();
     if(a.holes){
       const days=Number.isFinite(s.eighteenSince)?s.day-s.eighteenSince:0,holes=s.holes.length,open=holes>=a.holes&&days>=(a.days||0);
       const next=holes<a.holes?'Opens '+(a.days?a.days+' days after you have '+a.holes+' holes':'at '+a.holes+' holes')+'. '+holes+' of '+a.holes+' built so far':Math.min(days,a.days||0)+' of '+(a.days||0)+' days with 18 holes so far';
-      return {unlocked:!!s.amenityUnlocks[kind]||open,owned:Object.values(s.props).some(p=>p?.kind===kind),requirement:a.days?a.holes+' holes open for '+a.days+' days':a.holes+' holes',
+      return {unlocked:!!s.amenityUnlocks[kind]||open,owned:Object.values(s.props).some(p=>p&&(p.makes||p.kind)===kind),site:siteOf(kind),requirement:a.days?a.holes+' holes open for '+a.days+' days':a.holes+' holes',
         progress:Math.min(holes,a.holes)+'/'+a.holes+' holes'+(a.days?' · '+Math.min(days,a.days)+'/'+a.days+' days':''),next,share:a.days?Math.min(holes/a.holes,1)*.5+Math.min(days/a.days,1)*.5:Math.min(1,holes/a.holes)};
     }
     const unlocked=!!s.amenityUnlocks[kind]||(s.holes.length>=9&&((s.totalVisits||0)>=a.golfers||
       (s.charter.mode==='private'&&s.charter.members>=a.members)));
-    const owned=Object.values(s.props).some(p=>p?.kind===kind);
-    return {unlocked,owned,requirement:'9 holes and '+a.golfers+' golfer arrivals or '+a.members+' private members',
+    const owned=Object.values(s.props).some(p=>p&&(p.makes||p.kind)===kind);
+    return {unlocked,owned,site:siteOf(kind),requirement:'9 holes and '+a.golfers+' golfer arrivals or '+a.members+' private members',
       progress:s.holes.length+'/9 holes · '+s.totalVisits+'/'+a.golfers+' golfers · '+s.charter.members+'/'+a.members+' members',
       ...amenityProgress(a)};
   }
@@ -506,7 +528,7 @@
     touch(true);save();return true;
   }
   function upkeep(){
-    const improvements=Object.entries(s.props).filter(([,v])=>v);
+    const improvements=Object.entries(s.props).filter(([,v])=>v&&v.kind!=='worksite');
     return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+away.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?.upkeep??(p.kind==='kiosk'?6:1)),0);
   }
   function rating(){return feedback.rating()}
@@ -646,7 +668,7 @@
       for(const p of cells){
         const id=A.key(p.x,p.y);group.seen.add(id);group.entries.push(entry(p));s.props[id]=null;
       }
-      s.props[k]={x,y,kind,scale:1,variant:amenity.campaign?1:0,builtDay:s.day,builtMinute:s.minutes};
+      s.props[k]=amenity.campaign?{x,y,kind,scale:1,variant:1,builtDay:s.day,builtMinute:s.minutes}:worksite(kind,x,y,0);
       s.amenityUnlocks[kind]=true;group.cost+=needed;
       const reserved=needed?spendOnProject(kind,needed):0;
       if(reserved)group.projectRefunds[kind]=reserved;
@@ -660,16 +682,16 @@
     if(!terrain&&!clear&&surface==='water'&&!['waterfall','duckling','reeds'].includes(kind))return {error:'Scenery needs dry ground.'};
     // Overgrown ground that already is what the player picked still needs cutting back.
     if(((terrain&&surface===kind)||(clear&&surface==='rough'))&&!existing&&!(kind==='pot'&&s.pots?.[k])&&away.wearAt({x,y})>.02)return mowTile(x,y,group);
-    if((kind==='pot'&&s.pots?.[k]&&!existing)||(terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&existing?.kind===kind))return {skip:true};
+    if((kind==='pot'&&s.pots?.[k]&&!existing)||(terrain&&surface===kind&&!existing)||(clear&&!existing&&surface==='rough')||(!terrain&&(existing?.makes||existing?.kind)===kind))return {skip:true};
     // Clearing scenery the club bought is free and gives back 30% of its price, so
     // moving it means clearing it here and building it again somewhere else.
     // Amenity buildings count too. Generated trees and rocks were free, so no refund.
-    const was=existing?.kind&&A.tools[existing.kind],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop||A.amenities[existing.kind])&&existing.kind!=='erase';
+    const made=existing?.makes||existing?.kind,was=made&&A.tools[made],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop||A.amenities[made])&&existing.kind!=='erase';
     const refund=bought&&!A.amenities[existing.kind]?.campaign?Math.round(was.cost*SCENERY_REFUND):0;
     const cost=bought?0:tileCost(kind,x,y);
     if(s.cash<cost)return {error:'You need '+money(cost)+(kind==='path'&&surface==='water'?' to build a bridge tile.':' to build this tile.')};
     group.seen.add(k);group.entries.push(entry({x,y}));group.cost+=cost;
-    if(refund){group.refund=(group.refund||0)+refund;group.refunded=(group.refunded||[]).concat(existing.kind)}
+    if(refund){group.refund=(group.refund||0)+refund;group.refunded=(group.refunded||[]).concat(made)}
     if(terrain||clear){
       const wasBridge=!!s.bridges[k];
       if(kind==='path'&&(surface==='water'||wasBridge))s.bridges[k]=true;else delete s.bridges[k];
@@ -677,7 +699,7 @@
       s.tiles[k]=clear?(wasBridge?'water':'rough'):kind==='pot'?'bunker':kind;s.props[k]=null;
       if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
-    else {s.props[k]={x,y,kind,scale:1,variant:Math.floor(A.hash(x|0,y|0,25)*8)}}
+    else {const v=Math.floor(A.hash(x|0,y|0,25)*8);s.props[k]=A.buildDays[kind]?worksite(kind,x,y,v):{x,y,kind,scale:1,variant:v}}
     away.mow(x,y);
     spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:sandBeside(x,y)||group.entries[group.entries.length-1].tile==='bunker'?3:1));return {ok:true,refund};
   }
@@ -1347,7 +1369,7 @@
     }
   }
   function minute(){
-    if(s.minutes%10===0){checkFunds();checkMoments();try{weekly.tick()}catch(e){console.error(e)}}
+    if(s.minutes%10===0){finishBuilds();checkFunds();checkMoments();try{weekly.tick()}catch(e){console.error(e)}}
     s.minutes++;
     if(s.minutes>=1080){
       amenityIncome();venues.closeDay();
@@ -1731,6 +1753,6 @@
   checkingAway=false;
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
-  window.FairGame={get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
+  window.FairGame={buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
     clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

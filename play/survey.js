@@ -1,4 +1,4 @@
-(window.FairBuild||={})['survey.js']='sig136';
+(window.FairBuild||={})['survey.js']='sig137';
 /* Physical conditions along the holes. Rebuilt after a course edit, independent
    of past reviews. Distances stay in tiles until displayed in yards. */
 (() => {
@@ -32,7 +32,7 @@
       }
       // Anything the owner planted or placed for looks, on every landscape. Food, restrooms and buildings don't count.
       const planted=new Map();
-      for(const p of props)if(state.props[A.key(p.x,p.y)]&&!A.amenities[p.kind]&&!['kiosk','restroom'].includes(p.kind))planted.set(A.key(p.x,p.y),p);
+      for(const p of props)if(state.props[A.key(p.x,p.y)]&&!A.amenities[p.kind]&&!['kiosk','restroom','worksite'].includes(p.kind))planted.set(A.key(p.x,p.y),p);
       const cells=new Set(A.basePathCells);
       for(const [k,surface] of Object.entries(state.tiles)){
         if(surface==='path')cells.add(k);else cells.delete(k);

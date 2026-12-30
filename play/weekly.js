@@ -1,4 +1,4 @@
-(window.FairBuild||={})['weekly.js']='sig136';
+(window.FairBuild||={})['weekly.js']='sig137';
 /* The committee's weekly goal: one at a time from nine holes, picked from what this club actually does, worth
    about two days of its usual profit. Missing one costs nothing. State is in s.weekly; engine.js calls tick(),
    closeDay() and startDay(). */
@@ -14,7 +14,7 @@
     const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
     // How many a business sells on a usual day, from the closes on record. Null until there are two to compare.
     const perDay = id => { const l = w.log.filter(d => d.units?.[id] !== undefined); return l.length < 3 ? null : (l[0].units[id] - l.at(-1).units[id]) / (l[0].day - l.at(-1).day) };
-    const plants = () => Object.values(s.props || {}).filter(p => p && !A.amenities[p.kind]).length;
+    const plants = () => Object.values(s.props || {}).filter(p => p && !A.amenities[p.makes || p.kind] && p.kind !== 'worksite').length;
     const sales = (id, one, text, how) => ({ fits: () => trading(id) && (perDay(id) || 0) >= 4, target: () => to(perDay(id) * RULES.days * RULES.stretch, 5), text: n => text(n), read: () => sold(id), how, one });
     const KINDS = {
       golfers: { fits: () => days().length > 2, target: () => to(mean(days().map(d => d.visits)) * RULES.days * .99, 5), text: n => 'Welcome ' + n.toLocaleString('en-US') + ' golfers this week', read: () => s.totalVisits || 0, how: () => s.charter.mode === 'private' ? 'Lower dues or a campaign from the Marketing page bring more members.' : 'A lower green fee or a campaign from the Marketing page fills more tee times.' },

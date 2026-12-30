@@ -1,4 +1,4 @@
-(window.FairBuild||={})['actors.js']='sig136';
+(window.FairBuild||={})['actors.js']='sig137';
 /* Presentation of a golfer in world coordinates. One tile projects to an
    11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
 (() => {
@@ -44,8 +44,8 @@
       terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);greenTile=new Int8Array(b.width*b.height);wetTile=new Int8Array(b.width*b.height);
       // Which club building stands on each tile, so golfers and carts go around it. The range is walked on.
       buildings=new Uint8Array(b.width*b.height);let n=0;
-      for(const p of Object.values(game.s.props))if(p&&A.amenities[p.kind]&&p.kind!=='drivingRange'){
-        n++;for(const q of A.amenityCells(p.kind,p.x,p.y))if(A.valid(q.x,q.y))buildings[(Math.floor(q.y)-b.minY)*b.width+Math.floor(q.x)-b.minX]=n;
+      for(const p of Object.values(game.s.props))if(p&&A.amenities[p.makes||p.kind]&&p.kind!=='drivingRange'){
+        n++;for(const q of A.amenityCells(p.makes||p.kind,p.x,p.y))if(A.valid(q.x,q.y))buildings[(Math.floor(q.y)-b.minY)*b.width+Math.floor(q.x)-b.minX]=n;
       }
     }
     const index=p=>(Math.floor(p.y)-b.minY)*b.width+Math.floor(p.x)-b.minX;

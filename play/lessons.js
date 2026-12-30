@@ -1,4 +1,4 @@
-(window.FairBuild||={})['lessons.js']='sig136';
+(window.FairBuild||={})['lessons.js']='sig137';
 /* Gus's lessons: the first holes of a new club, one small job at a time.
    Each lesson is a card in the middle of the screen (the clock stops while it's open), then a strip above
    the grounds kit that keeps saying what to do until it's done. Progress is s.lessons = {on, at, seen}.
@@ -95,7 +95,7 @@ window.FairLessons = (() => {
   // Everything the owner has placed for looks beside one hole, by the same rule the rating uses.
   function beside(hole) {
     const plan = plans().find(p => p.h.id === hole.id), range = window.FairWorld.sceneryRange.view;
-    return Object.entries(S().props).filter(([, p]) => p && !window.FairWorld.amenities[p.kind] && !['kiosk', 'restroom'].includes(p.kind) && plan.stations.some(q => Math.hypot(q.x - p.x, q.y - p.y) <= range));
+    return Object.entries(S().props).filter(([, p]) => p && !window.FairWorld.amenities[p.kind] && !['kiosk', 'restroom', 'worksite'].includes(p.kind) && plan.stations.some(q => Math.hypot(q.x - p.x, q.y - p.y) <= range));
   }
   // Part of the nine-hole award, handed over early for a finished job.
   // Paid once per job, so a reload on the thank-you card doesn't pay again.

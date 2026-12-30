@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig136';
+(window.FairBuild||={})['view.js']='sig137';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -725,7 +725,7 @@
   class CourseView {
     constructor(el,opts){
       this.el=el;this.ctx=el.getContext('2d');this.opts=opts;this.zoom=.88;this.pan={x:0,y:0};this.hover=null;this.flight=null;this.lastRevision=-1;this.worldTime=0;this.previousPaint=0;this.guestHits=[];this.bubbleHit=null;this.width=0;this.height=0;this.t=0;this.frame=0;
-      this.kit={ground,inv,projectedBounds,depth,turn:()=>turn,unground:(x,y)=>groundPoint(x,y,(a,b)=>this.terrain.height(a,b))};this.site=null;
+      this.kit={ground,inv,projectedBounds,depth,turn:()=>turn,unground:(x,y)=>groundPoint(x,y,(a,b)=>this.terrain.height(a,b))};this.site=null;this.works=[];
       this.terrain=new TerrainLayer();this.overview=false;this.planCache=null;this.approach=null;
       G.onMapChange(region=>{this.terrain.invalidate(region);this.planCache=null});
       this.resize();this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(el);
@@ -824,6 +824,7 @@
           c.fillStyle={pine:'#739567',cypress:'#5f8a66',palm:'#6f9a58',gorse:'#b9a843',marram:'#c2b77c',creosote:'#9aa063',cactus:'#6f9d5e'}[p.kind]||'#88a475';c.fillRect(x-1,y-1,3,3);
           c.fillStyle='#9fb384';c.fillRect(x-2,y-1,2,2);
         }else if(p.kind==='home'){c.fillStyle='#7d6552';c.fillRect(x-3,y-2,6,4);c.fillStyle='#a58467';c.fillRect(x-3,y-2,6,2)
+        }else if(p.kind==='worksite'){c.fillStyle='#8a6040';const a=A.amenities[p.makes],n=a?Math.round(a.width*tile/2):2,m=a?Math.round(a.height*tile/2):2;c.fillRect(x-n,y-m,n*2,m*2);c.fillStyle='#f5a12c';c.fillRect(x-1,y-1,3,3)
         }else if(p.kind==='kiosk'||p.kind==='restroom'){c.fillStyle=p.kind==='restroom'?'#377770':'#ae8660';c.fillRect(x-2,y-2,4,4)}
       }
       this.planOutline=surveyOutline(b,A.valid);
@@ -1220,6 +1221,7 @@
       this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
+      for(const w of this.works)w.ground(c,now);
       if(!A.own())this.drawWear(c,cam,w,h);
       if(!G.s.terrain||G.s.terrain==='countryside'&&A.material(G.s,12,13)==='water')drawDock(c);
       if(G.s.practiceGreen)drawPracticeGreen(c,G.s.practiceGreen);
@@ -1249,6 +1251,7 @@
       if(G.away)for(const it of window.FairAway.scene(G,this.worldTime))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
       if(this.site)this.site.items(items,depth);
+      for(const w of this.works)w.items(items,depth);
       const drive=performance.now();if(this.mower||this.mowing)this.mowing=window.FairMower.follow(this.mowing,this.mower,drive);
       if(this.mowing&&!this.snapshotting)items.push({x:this.mowing.x,y:this.mowing.y,kind:'mower',depth:depth(this.mowing.x,this.mowing.y)+.3});
       // The ATM lives inside the clubhouse now (see clubscene.js), so it isn't drawn on the course.
@@ -1471,7 +1474,7 @@
         this.ring(c,at.x,at.y,10,'#294833');this.ring(c,at.x,at.y-1,10,'#ffe190');
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
-      observer=this.paceQuote(observer,said,spots,r||ed.hole||this.site);
+      observer=this.paceQuote(observer,said,spots,r||ed.hole||this.site||this.works.some(w=>w.quote()));
       thinker=observer||thinker;
       if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){
@@ -1481,7 +1484,8 @@
       c.restore();
       const vipLine=!this.snapshotting&&!window.FairTour?.active?.()&&!this.site&&this.vipQuote;
       if(vipLine){const v=ground(vipLine.x,vipLine.y);drawGolferQuote(c,{x:v.x*cam.scale+cam.tx,y:(v.y-20)*cam.scale+cam.ty},null,vipLine.text,w,h)}
-      const crewLine=!this.snapshotting&&this.site?.quote();
+      let crewLine=!this.snapshotting&&this.site?.quote();if(!crewLine&&!this.snapshotting&&!window.FairTour?.active?.())for(const w of this.works)if(crewLine=w.quote())break;
+      if(!r&&!this.snapshotting&&!this.site&&!window.FairTour?.active?.())for(const w of this.works)w.board(c,cam);
       if(crewLine)drawGolferQuote(c,{x:crewLine.p.x*cam.scale+cam.tx,y:(crewLine.p.y-18)*cam.scale+cam.ty},null,crewLine.text,w,h);
       if(observer){
         this.bubbleHit.quote=drawGolferQuote(c,this.bubbleHit,observer.g,observer.text,w,h);

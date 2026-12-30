@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubhouse.js']='sig136';
+(window.FairBuild||={})['clubhouse.js']='sig137';
 // The member dues slider, used on the Clubhouse page and in Operations. Rules are in engine.js (setDues).
 window.FairDues={
   forecast(G,dues){const cash=n=>G.money(n),n=G.membersAt(dues),now=G.s.charter.dues;
@@ -103,13 +103,13 @@ window.FairDues={
         (x.report?x.report.lines.map(l=>'<p>'+safe(l)+'</p>').join(''):'<p class="muted">Results on day '+x.due+'.</p>')+'</article>').join('')+'</section>';
     }
     function venueTakings(){
-      return window.FairFacilities.built(G).length?'<p><button class="secondary" data-dialog="facilities">See what each facility earns</button></p>':'';
+      return window.FairFacilities.any(G)?'<p><button class="secondary" data-dialog="facilities">See what each facility earns</button></p>':'';
     }
     function operations(){
       const amenities='<section><h3>Course amenities</h3><p>Unlock these in Scenery with golfer arrivals or private members. The bigger ones open with a full 18. Income rises with golfer reviews, and most of it follows daily visits or membership, whichever is higher. Limits apply per building.</p>'+venueTakings()+'<div class="feedback-entry">'+Object.entries(A.amenities).map(([id,a])=>{
         const status=G.amenityStatus(id);
         if(a.campaign)return '<p><b>'+a.name+'</b> · '+(status.owned?'Built':'The stretch goal')+'<br>'+(status.owned?'See the Casino section of the Clubhouse':status.next)+'.</p>';
-        return '<p><b>'+a.name+'</b> · '+(status.owned?'Built':status.unlocked?'Available in Scenery':'Locked')+'<br>'+status.progress+'<br>Build '+cash(a.cost)+' · Upkeep '+cash(a.upkeep)+'/day · '+(a.venue?(a.capacity?'Up to '+a.most+'/day':a.most):'Up to '+cash(a.capacity*a.rate)+'/day gross')+'</p>';
+        return '<p><b>'+a.name+'</b> · '+(status.site?'Under construction. '+G.buildLeft(status.site).long:status.owned?'Built':status.unlocked?'Available in Scenery':'Locked')+'<br>'+status.progress+'<br>Build '+cash(a.cost)+', '+A.buildDays[id]+' days · Upkeep '+cash(a.upkeep)+'/day · '+(a.venue?(a.capacity?'Up to '+a.most+'/day':a.most):'Up to '+cash(a.capacity*a.rate)+'/day gross')+'</p>';
       }).join('')+'</div></section>';
       const fees=s.charter?.mode==='private'?'<section class="green-fees"><h3>Private membership</h3><p><b>'+s.charter.members+'</b> members pay '+cash(s.charter.dues)+' each per game day. Collected today '+cash(book.today.dues)+'.</p>'+window.FairDues.html(G)+'<p>Foursomes tee off on a seven-minute schedule when there’s room. Membership adjusts daily with the club rating. Private service adds $120 to daily upkeep. Members expect better scenery and cart paths.</p></section>':'<section class="green-fees"><h3>Green fee</h3><p>Every seven minutes, up to four golfers can book a tee time. Higher green fees can mean fewer seats sold.</p>'+(G.growing()?'<p class="fair-fee">Golfers expect to pay about '+cash(G.fairFee())+' for '+s.holes.length+' holes. Each new hole up to nine raises that.</p>':'')+'<div class="fee-line"><label><span class="field-row"><span>Per golfer</span><span id="fee-value">'+cash(s.fee)+'</span></span><input id="fee" type="range" min="8" max="100" step="1" value="'+s.fee+'" aria-label="Green fee per golfer"></label><button class="secondary" data-dialog="fee">Set fee</button></div><p id="fee-response" aria-live="polite"></p></section>';
       const ledger='<section class="receipts"><h3>Today’s takings</h3><dl>'+Object.entries(B.receiptNames).filter(([k])=>!(B.links()&&k==='rental'&&!book.outlets.rental.owned)).map(([k])=>'<div><dt>'+B.receiptLabel(k)+'</dt><dd id="receipt-'+k+'">'+cash(book.today[k])+'</dd></div>').join('')+'</dl><small>Other income includes awards, refunds and earlier unitemized receipts.</small><p>Disaster repairs today '+span('disaster-expenses',cash(s.disasterRepairExpenses||0))+'</p></section>';

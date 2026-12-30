@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig136';
+(window.FairBuild||={})['course-score.js']='sig137';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the
@@ -340,7 +340,7 @@
   function extrasHtml(score){
     const x=score.extras,row=i=>{
       const st=window.FairWorld.amenities[i.kind]?window.FairGame.amenityStatus(i.kind):null;
-      const note=i.counts?'Counts':i.built?'Too far from a hole':st&&!st.unlocked?st.next:'$'+i.cost.toLocaleString('en-US');
+      const note=i.counts?'Counts':st?.site?'Under construction. '+window.FairGame.buildLeft(st.site).long:i.built?'Too far from a hole':st&&!st.unlocked?st.next:'$'+i.cost.toLocaleString('en-US');
       return '<li class="'+(i.counts?'on':i.built?'far':'')+'"><span class="re-pts">'+(i.counts?'✓ ':'')+'+'+i.points+'</span><span><b>'+i.name+'</b><small>'+note+'</small></span></li>';
     };
     // The casino earns money, not points, so its row says what it is and how to get there.

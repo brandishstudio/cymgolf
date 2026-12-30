@@ -1,4 +1,4 @@
-(window.FairBuild||={})['construction.js']='sig136';
+(window.FairBuild||={})['construction.js']='sig137';
 /* The construction crew. Confirming a hole builds it in the game right away (one charge, saved), and
    this plays about 20 seconds of work over it: stakes, bulldozers clearing to dirt, an excavator and
    dump truck, men with shovels, a roller, then a seeder that brings the finished hole in behind it.
@@ -383,7 +383,7 @@
     for(let n=0;n<hands;n++){const d=L*(n+1)/(hands+1),off=(n%2?-1:1)*1.75,p=along(d,off);hire({p,h:look(p,along(d,0)),act:n===1||(hands===1)?'lean':byHand?'rake':'dig',on:first(d)+.8,off:19.4,cheer:1})}
     const boss=along(L,-side*1.7);hire({p:boss,h:look(boss,hole.pin),act:'stand',on:1.2,off:19.6,boss:1,cheer:1});
     // Trees in the way tip over as the blade reaches them.
-    const now=new Set(A.props(s).map(p=>p.kind+p.x+','+p.y)),trees=prior.objects.filter(p=>!now.has(p.kind+p.x+','+p.y)&&!A.amenities[p.kind]).map(p=>{const [g,d]=near(p.x,p.y,line);return {...p,at:first(d)-.12+Math.min(.4,g*.15),dir:hash(p.x*9,p.y*7,3)>.5?1:-1}});
+    const now=new Set(A.props(s).map(p=>p.kind+p.x+','+p.y)),trees=prior.objects.filter(p=>!now.has(p.kind+p.x+','+p.y)&&!A.amenities[p.kind]&&p.kind!=='worksite').map(p=>{const [g,d]=near(p.x,p.y,line);return {...p,at:first(d)-.12+Math.min(.4,g*.15),dir:hash(p.x*9,p.y*7,3)>.5?1:-1}});
     const heaps=[{p:along(Math.max(1.6,L-1.2)-.1,1.15*side),grow:5,peak:7.6,gone:11.8,r:1},{p:along(Math.min(1.2,L/2),1.5),grow:4,peak:7,gone:12.4,r:.8}].filter(h=>dry(h.p.x,h.p.y));
 
     function items(list,depth){
@@ -538,5 +538,6 @@
       veil:(it,depth)=>it.projected&&Math.hypot(it.x-mid.x,it.y-mid.y)<4&&depth(it.x,it.y)>depth(mid.x,mid.y)-.6&&T<HIT+1.2?.22:1,
       touches:()=>false,hides:()=>false};
   }
-  window.FairSite={before,create,ceremony,TIME};
+  // Machines, people and soil colors, shared with facility-site.js.
+  window.FairSite={before,create,ceremony,TIME,kit:{SIZE,BIG,SUIT,BOSS,OLD,MASTER,SOIL,FLAT,rgb,smooth,clamp,hash,box,band,dozer,digger,truck,roller,seeder,worker,hand}};
 })();

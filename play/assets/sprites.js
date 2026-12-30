@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig136';
+(window.FairBuild||={})['assets/sprites.js']='sig137';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -744,7 +744,10 @@
     p.poly([q(-w,h),q(w,h),q(w,-h),q(w,-h,-3),q(w,h,-3),q(-w,h,-3)],'#294e452e');
     block(p,-w,-h,w,h,t,top,left,right);
   }
+  // Buildings going up are painted without their customers.
+  let empty=false;const vacant=on=>{empty=!!on};
   function person(p,u,v,shirt,z=2,skin='#d9a57c'){
+    if(empty)return;
     const [x,y]=q(u,v,z);
     if(p.R>1){
       // Shoes, two legs, arms, a face and hair. Hair and trousers vary with where they stand.
@@ -1027,7 +1030,7 @@
     const limit=varying[kind]||1;
     const v=((Math.floor(Number(variant)||0)%limit)+limit)%limit;
     const f=[...built.animated,'casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
-    const key=kind+':'+v+':'+f+(R>1?':fine':'');
+    const key=kind+':'+v+':'+f+(R>1?':fine':'')+(empty?':empty':'');
     if(sprites.has(key))return sprites.get(key);
     const [w,h,x,y]=bounds[kind], p=new (R>1?FineRaster:Raster)(w,h,x,y);
     painters[kind](p,v,f);
@@ -1259,5 +1262,5 @@
     const x=Math.floor(dx+m.x),y=Math.floor(dy+m.y);
     return x>=0&&y>=0&&x<m.w&&y<m.h&&m.d[(y*m.w+x)*4+3]>200;
   }
-  window.FairArt=Object.freeze({FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
+  window.FairArt=Object.freeze({vacant,FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
 })();

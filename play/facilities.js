@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facilities.js']='sig136';
+(window.FairBuild||={})['facilities.js']='sig137';
 /* Club facilities: tap one on the course and the clubhouse opens on what it earns and costs.
    The daily books are kept in venues.js (books, closeDay); this file finds the tapped building and draws the page. */
 (() => {
@@ -21,14 +21,14 @@
     restroom: 'Free to use, so it never earns. Golfers are glad it’s there.'
   };
   // Two pixels of slack, so thin flags and poles are easy to hit.
-  const touched = (o, x, y) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([i, j]) => window.FairArt.solid(o.kind, x + i, y + j, o.variant));
+  const touched = (o, x, y) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([i, j]) => window.FairArt.solid(o.makes || o.kind, x + i, y + j, o.variant));
   // The building under a tap, going by its painted pixels, so walls and roofs count and the grass around them doesn't.
   function at(view, s, p) {
     if (view.overview) return null;
     const q = view.forScreen(p), k = view.camera().scale;
     let hit = null, low = -Infinity;
     for (const o of [...A.props(s), { ...A.HOUSE, kind: 'clubhouse', scale: 1.18, variant: 0 }]) {
-      if (!A.amenities[o.kind] && !SMALL.includes(o.kind) && o.kind !== 'clubhouse') continue;
+      if (o.kind !== 'worksite' && !A.amenities[o.kind] && !SMALL.includes(o.kind) && o.kind !== 'clubhouse') continue;
       const v = view.forScreen(o), sc = (o.scale || 1) * k;
       if (v.y > low && touched(o, (q.x - v.x) / sc, (q.y - v.y) / sc)) { hit = o; low = v.y }
     }
@@ -37,9 +37,16 @@
   }
   const built = G => { const own = Object.values(G.s.props).filter(Boolean).map(p => p.kind); return [...Object.keys(A.amenities).filter(k => k !== 'casino' && own.includes(k)), ...SMALL.filter(k => own.includes(k))] };
 
+  const any = G => built(G).length > 0 || Object.values(G.s.props).some(p => p?.kind === 'worksite');
+
   function html(G, focus) {
     const s = G.s, cash = n => G.money(n), signed = n => n > 0 ? '+' + cash(n) : n < 0 ? '−' + cash(-n) : cash(0);
     const kinds = built(G), list = kinds.map(k => ({ kind: k, ...G.venues.books(k) }));
+    // Anything the crew is still building, soonest first.
+    const sites = Object.values(s.props).filter(p => p?.kind === 'worksite').sort((a, b) => a.startDay + a.days - b.startDay - b.days || G.buildProgress(b) - G.buildProgress(a));
+    const named = k => A.amenities[k]?.name || (k === 'kiosk' ? 'Snack hut' : 'Restroom');
+    const going = sites.length ? '<h3 class="fc-head">Under construction</h3><div class="fc-sites">' + sites.map(p => { const left = G.buildLeft(p), k = Math.floor(G.buildProgress(p) * 100); return '<article class="fc-site' + (focus === 'site:' + p.makes ? ' on' : '') + '"><canvas data-art="' + p.makes + '" width="92" height="72" aria-hidden="true"></canvas><div><b>' + named(p.makes) + '</b><small>' + left.long + '. ' + (p.days === 1 ? 'A one-day job.' : 'A ' + p.days + '-day job.') + ' It starts earning when it opens.</small><span class="fc-bar" role="img" aria-label="' + k + '% built"><i style="width:' + k + '%"></i></span></div></article>'.replace(' It starts earning when it opens.', p.makes === 'restroom' ? '' : ' It starts earning when it opens.') }).join('') + '</div>' : '';
+    if (!list.length && sites.length) return going;
     if (!list.length) return '<p>You haven’t built any facilities yet. They’re in the grounds kit under Place facilities.</p>';
     const row = (k, v, cls = '') => '<div class="fc-row' + (cls ? ' ' + cls : '') + '"><dt>' + k + '</dt><dd>' + v + '</dd></div>';
     const title = x => A.amenities[x.kind]?.name || (x.kind === 'kiosk' ? 'Snack hut' : 'Restroom') + (x.count > 1 ? 's' : ''), net = x => x.kind === 'restroom' ? -x.upkeep : x.yesterday == null ? null : x.yesterday - x.upkeep;
@@ -76,8 +83,8 @@
     const line = x => { const n = net(x); return '<button class="fc-line" data-facility-pick="' + x.kind + '" aria-pressed="' + (x === picked) + '"><canvas data-art="' + x.kind + '" width="92" height="72" aria-hidden="true"></canvas><b>' + title(x) + mini(x) + '</b><span><small>Took in</small>' + (x.kind === 'restroom' ? cash(0) : x.yesterday == null ? '·' : cash(x.yesterday)) + '</span><span><small>Upkeep</small>' + cash(x.upkeep) + '</span><span class="' + tone(n) + '"><small>Net</small>' + (n == null ? '·' : signed(n)) + '</span></button>' };
     const paying = list.filter(x => x.pay), done = paying.filter(x => x.pay.paid).length;
     const sum = f => list.reduce((n, x) => n + (f(x) || 0), 0), total = sum(net);
-    return (picked ? card(picked) : '') + '<h3 class="fc-head">All facilities, yesterday</h3><div class="fc-list">' + list.map(line).join('') +
+    return (picked ? card(picked) : '') + going + '<h3 class="fc-head">All facilities, yesterday</h3><div class="fc-list">' + list.map(line).join('') +
       '<div class="fc-line fc-total"><b>Total' + (paying.length ? '<small>' + done + ' of ' + paying.length + ' paid off</small>' : '') + '</b><span><small>Took in</small>' + (known ? cash(sum(x => x.yesterday)) : '·') + '</span><span><small>Upkeep</small>' + cash(sum(x => x.upkeep)) + '</span><span class="' + (known ? tone(total) : '') + '"><small>Net</small>' + (known ? signed(total) : '·') + '</span></div></div>';
   }
-  window.FairFacilities = Object.freeze({ at, built, html });
+  window.FairFacilities = Object.freeze({ at, built, any, html });
 })();

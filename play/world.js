@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig136';
+(window.FairBuild||={})['world.js']='sig137';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -845,6 +845,9 @@
     // The stretch goal. It has to be won and paid for first (casino.js), so placing it charges nothing.
     casino:{name:'Casino',cost:150000,width:5,height:5,upkeep:0,rate:0,capacity:0,venue:true,campaign:true,most:'its own bankroll, win or lose',description:'The stretch goal. Win a vote, settle the money and open the doors.'}
   };
+  // How many days each one takes to build, a day being the ten hours the club is open. Until then it's a 'worksite' prop
+  // (makes: what it will be), so nothing that looks for the finished building finds it.
+  const buildDays={kiosk:1,restroom:1,bar:2,drivingRange:3,courts:3,helipad:3,simulator:4,pool:4,spa:5,ballroom:6,grandstand:6,lodge:7,par3:7};
   function amenityCells(kind,x,y){
     const a=amenities[kind],cells=[],left=Math.floor(x)-Math.floor(a.width/2),top=Math.floor(y)-Math.floor(a.height/2);
     for(let j=0;j<a.height;j++)for(let i=0;i<a.width;i++)cells.push({x:left+i+.5,y:top+j+.5});
@@ -852,14 +855,16 @@
   }
   function amenityAt(s,x,y){
     return Object.values(s.props).find(p=>{
-      const a=p&&amenities[p.kind];
+      const a=p&&amenities[p.makes||p.kind];
       return a&&Math.abs(Math.floor(x)-Math.floor(p.x))<=Math.floor(a.width/2)&&Math.abs(Math.floor(y)-Math.floor(p.y))<=Math.floor(a.height/2);
     });
   }
+  const takes=kind=>buildDays[kind]?' Takes '+(buildDays[kind]===1?'a day':buildDays[kind]+' days')+' to build.':'';
+  for(const kind of ['kiosk','restroom'])tools[kind].hint+=takes(kind);
   for(const [kind,a] of Object.entries(amenities)){
     tools[kind]={name:a.name,cost:a.cost,tab:'scenery',prop:true,rating:ratingPoints[kind],
-      hint:a.campaign?a.description+' Needs 27 holes and a course rating of 85 to start. One per club.':a.holes?a.description+' Opens '+(a.days?'once 18 holes have been open for '+a.days+' days':'with 18 holes')+'. Costs $'+a.cost.toLocaleString('en-US')+'. Needs '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. One per club.':
-        a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles. Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. First-day income is prorated. '+scenicHint+' One per club.'};
+      hint:a.campaign?a.description+' Needs 27 holes and a course rating of 85 to start. One per club.':a.holes?a.description+' Opens '+(a.days?'once 18 holes have been open for '+a.days+' days':'with 18 holes')+'. Costs $'+a.cost.toLocaleString('en-US')+'. Needs '+a.width+' × '+a.height+' dry tiles.'+takes(kind)+' Upkeep $'+a.upkeep+'/day. One per club.':
+        a.description+' Unlock with 9 holes and either '+a.golfers+' lifetime golfer arrivals or '+a.members+' private members. Costs $'+a.cost.toLocaleString('en-US')+'. Reserve '+a.width+' × '+a.height+' dry tiles.'+takes(kind)+' Upkeep $'+a.upkeep+'/day. Gross income up to $'+a.rate*a.capacity+'/day, based on daily golfers or membership and club rating. The day it opens is prorated. '+scenicHint+' One per club.'};
   }
   function elevation(s,x,y){
     const z=s.elevation;if(!z)return 0;
@@ -880,5 +885,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();
