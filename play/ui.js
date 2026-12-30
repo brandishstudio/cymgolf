@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig128';
+(window.FairBuild||={})['ui.js']='sig129';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1068,7 +1068,7 @@
     const opened=[...mount.querySelectorAll('details[open]')].map(el=>el.id);
     const focused=mount.contains(document.activeElement)?document.activeElement:null;
     const top=dlg.scrollTop;
-    mount.innerHTML=window.FairDisasterPanel.build(G,safe);incidentStamp=stamp;mount.querySelectorAll('[data-protect-art]').forEach(c=>window.FairArt?.icon(c.getContext('2d'),c.dataset.protectArt,c.width,c.height));
+    mount.innerHTML=window.FairDisasterPanel.build(G,safe);incidentStamp=stamp;mount.querySelectorAll('[data-protect-art]').forEach(c=>{const x=c.getContext('2d');window.FairArt?.icon(x,c.dataset.protectArt,c.width,c.height);if(c.dataset.protectArt==='fence'){x.imageSmoothingEnabled=false;x.save();x.translate(104,88);x.scale(2,2);window.FairBoar.draw(x,0,0,{pose:'stand',heading:2.2});x.restore()}});
     for(const id of opened)$('#'+id).open=true;
     if(focused){
       const selector=focused.dataset.repair?'[data-repair="'+focused.dataset.repair+'"]':

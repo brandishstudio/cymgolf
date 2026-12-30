@@ -1,4 +1,4 @@
-(window.FairBuild||={})['away.js']='sig128';
+(window.FairBuild||={})['away.js']='sig129';
 /* While you were away. The club keeps earning for a few real days after the player leaves, and the
    course wears down the whole time. Coming back opens Gus's report with a repair bill (away-alert in
    ui.js). Time is real days between saves; game days don't pass and nothing is ever lost for good.
@@ -239,10 +239,9 @@
   }
   // The wildlife and leftovers on a neglected course, drawn by view.js: [{x,y,paint(c,p,t)}].
   const box=(c,p,f)=>(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(p.x)+(f<0?-dx-w:dx),Math.round(p.y)+dy,w,h)};
-  function sleepingDeer(c,p,t){const br=Math.sin(t/900)>0?0:1,b=box(c,p,1);
-    b(-9,0,19,2,'#4f6a4888');b(-8,-6+br,14,6-br,'#a9744a');b(-6,-7+br,10,1,'#b98558');b(-9,-5,2,3,'#f4ead2');b(-6,-1,12,2,'#8c5c39');b(-4,-5+br,1,1,'#e8d2ad');b(-1,-4+br,1,1,'#e8d2ad');b(2,-5+br,1,1,'#e8d2ad');
-    b(5,-8,3,5,'#a9744a');b(6,-10,6,4,'#b98558');b(11,-8,2,2,'#5b3c28');b(9,-9,2,1,'#5b3c28');b(5,-12,2,3,'#8c5c39');
-    const z=t/1400%1;c.globalAlpha=1-z;b(13,-14-Math.round(z*7),3,1,'#ffffff');b(14,-13-Math.round(z*7),1,1,'#ffffff');b(13,-12-Math.round(z*7),3,1,'#ffffff');c.globalAlpha=1}
+  function sleepingDeer(c,p,t,turn=0){
+    window.FairAnimals.draw(c,Math.round(p.x),Math.round(p.y),{animal:'deer',kin:1,moving:false,pose:'lie',phase:t/125,look:.35,breath:Math.sin(t/900)>0?1:0,heading:turn*Math.PI/2-.6});
+    const b=box(c,p,1),z=t/1400%1,n=-13-Math.round(z*7);c.globalAlpha=1-z;b(12,n-1,3,1,'#ffffff');b(13,n,1,1,'#ffffff');b(12,n+1,3,1,'#ffffff');c.globalAlpha=1}
   function scene(G,clock=0){
     const a=G.away,s=G.s,st=a.stageOf(a.drawnAverage());if(st<2)return [];
     const out=[],holes=s.holes.filter(h=>a.wearOf(h.id)>.2).sort((x,y)=>a.wearOf(y.id)-a.wearOf(x.id));if(!holes.length)return out;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig128';
+(window.FairBuild||={})['eggs.js']='sig129';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -180,7 +180,7 @@
       if (o.kind === 'cactus' && e?.blooms?.[key(o)] === s.day) { const p = ground(o.x, o.y), h = topOf(o); px(p.x - 1, p.y - h - 2, '#e88cb4', 3, 2); px(p.x, p.y - h - 3, '#f7c6dc'); px(p.x - 4, p.y - h * .6, '#f5d06b', 2, 2); px(p.x + 3, p.y - h * .7, '#e88cb4', 2, 2) }
       if (o.kind === 'beacon') {
         const p = ground(o.x, o.y), h = topOf(o);
-        if (e?.gulls?.[key(o)] === s.day) { px(p.x - 2, p.y - h - 2, '#ffffff', 4, 2); px(p.x + 1, p.y - h - 3, '#ffffff', 2, 1); px(p.x + 3, p.y - h - 2, '#e8b93f'); px(p.x - 1, p.y - h, '#c9d3bf', 1, 1) }
+        if (e?.gulls?.[key(o)] === s.day) { window.FairAnimals.draw(c, p.x, p.y - h + 1, { animal: 'gull', pose: 'perch', moving: false, phase: worldTime / 125, heading: -.5 }) }
         if (morning) { c.save(); c.globalAlpha = .28; c.fillStyle = '#fff3c4'; const a = worldTime / 900; const ly = p.y - h * .85; c.beginPath(); c.moveTo(p.x, ly); c.lineTo(p.x + Math.cos(a) * 46, ly + Math.sin(a) * 14 - 5); c.lineTo(p.x + Math.cos(a) * 46, ly + Math.sin(a) * 14 + 5); c.closePath(); c.fill(); c.restore() }
       }
     }
@@ -194,7 +194,8 @@
       if (f.kind === 'heart') { const y = p.y - f.h0 - 4 - u * 10; c.globalAlpha = 1 - u; px(p.x - 2, y, '#d9534a', 2, 2); px(p.x + 1, y, '#d9534a', 2, 2); px(p.x - 2, y + 2, '#d9534a', 5, 1); px(p.x - 1, y + 3, '#d9534a', 3, 1); px(p.x, y + 4, '#d9534a'); c.globalAlpha = 1 }
       if (f.kind === 'parade') {
         const from = ground(f.from.x, f.from.y), walk = Math.min(1, u / .55), back = u > .7 ? (u - .7) / .3 : 0, k = walk - back;
-        for (let d = 0; d < 4; d++) { const kk = Math.max(0, Math.min(1, k - d * .06)), x = from.x + (p.x - 10 - from.x) * kk + d * 0, y = from.y + (p.y + 3 - from.y) * kk + d * 3, hop = Math.floor(t / 120 + d) % 2; px(x + d * 5, y - 4 - hop, '#f5d06b', 4, 3); px(x + d * 5 + 3, y - 6 - hop, '#f5d06b', 2, 2); px(x + d * 5 + 5, y - 5 - hop, '#e07a2a') }
+        const way = back ? -1 : 1, h = window.FairAnimals.toward((p.x - 10 - from.x) * way || 1, (p.y + 3 - from.y) * way);
+        for (let d = 0; d < 4; d++) { const kk = Math.max(0, Math.min(1, k - d * .06)), x = from.x + (p.x - 10 - from.x) * kk + d * 6, y = from.y + (p.y + 3 - from.y) * kk + d * 3, going = u < .6 || back > 0; window.FairAnimals.draw(c, x, y, { animal: 'duck', kin: 2, pose: 'waddle', heading: h, moving: going, cycle: t / 420 + d * .3, look: going ? 0 : Math.sin(t / 300 + d) * .8, flick: 0 }) }
       }
       if (f.kind === 'beam') { c.save(); c.globalAlpha = .35 * Math.sin(u * Math.PI); c.fillStyle = '#c6f7a8'; c.beginPath(); c.moveTo(p.x - 4, p.y - f.h0 * .45); c.lineTo(p.x + 4, p.y - f.h0 * .45); c.lineTo(p.x + 12, p.y + 4); c.lineTo(p.x - 12, p.y + 4); c.closePath(); c.fill(); c.restore(); for (let k = 0; k < 5; k++) px(p.x - 8 + ((k * 7 + t / 40) % 16), p.y + 2 - ((t / 20 + k * 9) % 16), '#e9ffd8') }
       if (f.kind === 'alien') { const up = Math.min(1, u * 4) * (u > .8 ? (1 - u) * 5 : 1), y = p.y - f.h0 - 2 - up * 5, wave = Math.floor(t / 150) % 2; px(p.x - 2, y, '#7cd36b', 5, 4); px(p.x - 1, y + 1, '#1d2a20'); px(p.x + 1, y + 1, '#1d2a20'); px(p.x + 4 + wave, y - 2, '#7cd36b', 1, 3) }
@@ -204,12 +205,12 @@
       }
       if (f.kind === 'roll') { const x = p.x - 18 + u * 36, y = p.y + 4 - u * 2; px(x - 1, y - 1, '#22331f', 3, 3); px(x, y - 1, '#ffffff', 2, 2) }
       if (f.kind === 'arc') for (let k = 0; k < 10; k++) { const v = (u * 1.2 - k * .05); if (v < 0 || v > 1) continue; px(p.x + 6 + v * 14, p.y - f.h0 * .8 - Math.sin(v * Math.PI) * 22, '#bfe6f2', 2, 2) }
-      if (f.kind === 'fish') { const x = p.x - 6 + u * 12, y = p.y - 6 - Math.sin(u * Math.PI) * 18; px(x - 2, y, '#e07a2a', 5, 2); px(x + 3, y - 1, '#e07a2a', 1, 4); px(x - 1, y, '#ffd0a0'); if (u > .85) for (let k = 0; k < 4; k++) px(p.x + 6 + k * 2 - 3, p.y - 3 - (u - .85) * 30 * (k % 2 + 1), '#bfe6f2') }
+      if (f.kind === 'fish') { const x = p.x - 6 + u * 12, y = p.y - 6 - Math.sin(u * Math.PI) * 18; window.FairAnimals.draw(c, x, y + 6, { animal: 'fish', heading: -Math.PI / 4, pitch: Math.cos(u * Math.PI) * 1.1, cycle: t / 260, flick: 0, look: 0 }); if (u > .85) for (let k = 0; k < 4; k++) px(p.x + 6 + k * 2 - 3, p.y - 3 - (u - .85) * 30 * (k % 2 + 1), '#bfe6f2') }
       if (f.kind === 'rainbow') { c.save(); c.globalAlpha = .45 * Math.sin(Math.min(1, u * 1.4) * Math.PI); ['#d9534a', '#e8b93f', '#86c46a', '#6fb6c8', '#8e5aa8'].forEach((col, k) => { c.strokeStyle = col; c.lineWidth = 1.4; c.beginPath(); c.arc(p.x, p.y - 4, 20 - k * 1.5, Math.PI * 1.05, Math.PI * 1.95); c.stroke() }); c.restore() }
       if (f.kind === 'sweep') { c.save(); c.globalAlpha = .4 * Math.sin(u * Math.PI); c.fillStyle = '#fff3c4'; const a = u * Math.PI * 4; c.beginPath(); const ly = p.y - f.h0 * .85; c.moveTo(p.x, ly); c.lineTo(p.x + Math.cos(a) * 60, ly + Math.sin(a) * 18 - 6); c.lineTo(p.x + Math.cos(a) * 60, ly + Math.sin(a) * 18 + 6); c.closePath(); c.fill(); c.restore() }
       if (f.kind === 'petals') for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283, r = u * 10; c.globalAlpha = 1 - u; px(p.x + Math.cos(a) * r, p.y - f.h0 + Math.sin(a) * r * .6, k % 2 ? '#e88cb4' : '#f7c6dc', 2, 2); c.globalAlpha = 1 }
-      if (f.kind === 'critter') { const run = Math.max(0, (u - .25) / .75), x = p.x + 4 + run * 22, y = p.y + 2 + run * 6, peek = u < .25; if (f.lizard) { px(x, y, '#9a8a4a', 6, 2); px(x + 6, y, '#9a8a4a', 2, 1); px(x - 3, y + 1, '#9a8a4a', 3, 1); px(x + 1, y + 2, '#7a6a3a'); px(x + 4, y + 2, '#7a6a3a') } else { const hop = peek ? 0 : Math.abs(Math.sin(run * Math.PI * 4)) * 3; px(x, y - 3 - hop, '#6f9a58', 5, 3); px(x + 1, y - 4 - hop, '#e8f2c4'); px(x + 3, y - 4 - hop, '#e8f2c4') } }
-      if (f.kind === 'squirrel') { const run = u < .3 ? 0 : (u - .3) / .7, x = p.x + 3 + run * 4, y = p.y - f.h0 * .6 + run * f.h0 * .6, tail = Math.floor(t / 100) % 2; px(x, y, '#9a5a2e', 3, 4); px(x - 2, y - 2 - tail, '#b8743f', 2, 4); px(x + 1, y - 1, '#1d2a20') }
+      if (f.kind === 'critter') { const run = Math.max(0, (u - .25) / .75), x = p.x + 4 + run * 22, y = p.y + 2 + run * 6, peek = u < .25; const hop = peek ? 0 : Math.abs(Math.sin(run * Math.PI * 4)); window.FairAnimals.draw(c, x, y, f.lizard ? { animal: 'lizard', heading: -.25, moving: !peek, cycle: t / 260, flick: 0 } : { animal: 'frog', heading: -.25, moving: false, air: hop, flick: 0, look: 0 }) }
+      if (f.kind === 'squirrel') { const run = u < .25 ? 0 : Math.min(1, (u - .25) / .5), down = run >= 1; window.FairAnimals.draw(c, p.x + 3 + run * 4, p.y - f.h0 * .6 * (1 - run) + (down ? 2 : 0), { animal: 'squirrel', pose: down ? '' : 'climb', heading: down ? .2 : -.1, moving: run > 0 && !down, cycle: t / 240, flick: Math.floor(t / 180) % 2 * 2 - 1, look: 0 }) }
       if (f.kind === 'drop') { const y = p.y - f.h0 * .7 + Math.min(1, u / .5) * f.h0 * .7 - (u > .5 ? Math.abs(Math.sin((u - .5) * Math.PI * 3)) * 5 * (1 - u) : 0); px(p.x + 3, y - 1, '#22331f', 4, 4); px(p.x + 4, y, '#ffffff', 2, 2) }
     }
   }

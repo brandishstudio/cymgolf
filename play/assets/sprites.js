@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig128';
+(window.FairBuild||={})['assets/sprites.js']='sig129';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -834,10 +834,6 @@
     [5,9].forEach(h=>{p.line(-14,7-h,14,-7-h,'#c3c8cd');p.line(-14,8-h,14,-6-h,'#9aa0a6')});
     for(let x=-11;x<14;x+=5)p.line(x,6-x/2-4,x,6-x/2-9,'#c3c8cd');
     post(-14,7);
-    if(v)return;
-    const gx=5,gy=9;p.oval(gx+2,gy+1,6,2,'#294e452e');p.oval(gx+1,gy-2,5,2.5,'#7b7a74');p.oval(gx,gy-3,4,2,'#9c9b94');p.box(gx+4,gy-3,3,2,'#f4f1e6');
-    p.line(gx-3,gy-3,gx-4,gy-8,'#2a2a2a');p.line(gx-2,gy-3,gx-3,gy-8,'#2a2a2a');p.box(gx-6,gy-10,4,3,'#2a2a2a');p.dot(gx-5,gy-8,'#f4f1e6');p.box(gx-9,gy-9,3,1,'#e8a33a');p.dot(gx-5,gy-10,'#ffffff');
-    p.line(gx,gy,gx,gy+1,'#e8a33a');p.line(gx+2,gy,gx+2,gy+1,'#e8a33a');
   }
   // Facilities that open with a full 18 and after. q() is the course's own tile projection.
   const q=(u,v,z=0)=>[(u-v)*11,(u+v)*5.5-z];

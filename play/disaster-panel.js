@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-panel.js']='sig128';
+(window.FairBuild||={})['disaster-panel.js']='sig129';
 (() => {
   'use strict';
   const {types,protection,count}=window.FairDisasters;
@@ -30,7 +30,7 @@
     const defenses=Object.entries(protection).map(([id,option])=>{
       const on=d.book.protection[id]!==undefined,afford=game.s.cash>=(option.cost??option.daily);
       const price=option.daily?cash(option.daily)+' per game day':cash(option.cost)+' once';
-      return '<article>'+'<canvas class="protect-art" data-protect-art="'+({insurance:'policy',gate:'gate',camera:'securityCam',patrol:'guard',drainage:'drain',fence:'fence'}[id]||id)+'" width="80" height="50" aria-hidden="true"></canvas>'+'<h4>'+option.name+'</h4><p>'+option.detail+'</p><p><b>'+price+'</b>'+(on?' · Active':'')+'</p>'+
+      return '<article>'+'<canvas class="protect-art" data-protect-art="'+({insurance:'policy',gate:'gate',camera:'securityCam',patrol:'guard',drainage:'drain',fence:'fence'}[id]||id)+'" width="160" height="100" aria-hidden="true"></canvas>'+'<h4>'+option.name+'</h4><p>'+option.detail+'</p><p><b>'+price+'</b>'+(on?' · Active':'')+'</p>'+
         '<button class="secondary" data-protect="'+id+'" '+((on&&!option.daily)||(!on&&!afford)?'disabled':'')+'>'+
         (on?(option.daily?'Cancel plan':'Installed'):option.daily?'Start plan':'Install')+'</button></article>';
     }).join('');

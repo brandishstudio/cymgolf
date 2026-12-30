@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig128';
+(window.FairBuild||={})['disaster-view.js']='sig129';
 (() => {
   'use strict';
   const A=window.FairWorld;
@@ -113,17 +113,10 @@
       context.fillStyle='#a8341e';context.fillRect(Math.round(b.x)+2,Math.round(b.y)-3,1,1);
     }
     if(!incident.repair&&['boar','goose'].includes(incident.id)){
-      for(let i=0;i<Math.min(3,cells.length);i++){
-        const tile=cells[i];
-        if(incident.id==='goose'){
-          // Spread round the middle of the flock's patch, so each one has room to turn.
-          const mid=incident.center||cells[0],at=i*2.1+.4;
-          const g=window.FairGoose.stroll(clock,i);
-          items.push({...g,kind:'incident-goose',x:mid.x+Math.cos(at)*1.05+g.x,y:mid.y+Math.sin(at)*1.05+g.y,depth:depth(mid.x+Math.cos(at)*1.05+g.x,mid.y+Math.sin(at)*1.05+g.y)+.18,heading:g.heading+turn*Math.PI/2});continue;
-        }
-        const t=clock/780+i*2,x=tile.x+Math.sin(t)*.34,y=tile.y+Math.cos(t)*.30;
-        items.push({kind:'incident-boar',x,y,depth:depth(x,y)+.18,phase:t});
-      }
+      // Spread round the middle of the damage, so each one has room to turn.
+      const mid=incident.center||cells[0],put=(g,kind,dx=0,dy=0)=>{const x=mid.x+dx+g.x,y=mid.y+dy+g.y;items.push({...g,kind,x,y,depth:depth(x,y)+.18,heading:g.heading+turn*Math.PI/2})};
+      if(incident.id==='goose')for(let i=0;i<Math.min(3,cells.length);i++)put(window.FairGoose.stroll(clock,i),'incident-goose',Math.cos(i*2.1+.4)*1.05,Math.sin(i*2.1+.4)*1.05);
+      else for(const g of window.FairBoar.family(clock))put(g,'incident-boar');
     }
     if(incident.repair){
       const tile=cells[Math.floor(clock/3100)%cells.length],t=clock/470;
@@ -147,11 +140,7 @@
       c.fillStyle='#ced7ba';c.fillRect(x+6,y-4+step*2,3,2);
     }else if(item.kind==='incident-goose'){
       window.FairGoose.draw(c,x,y,item);
-    }else{
-      c.fillStyle='#473628';c.fillRect(x-5,y-6,10,5);c.fillRect(x+3,y-5,5,4);c.fillRect(x-3+step,y-2,2,3);c.fillRect(x+2-step,y-2,2,3);
-      c.fillStyle='#896047';c.fillRect(x-4,y-7,7,2);c.fillRect(x+3,y-8,2,3);c.fillRect(x+7,y-4,2,2);
-      c.fillStyle='#ecd4aa';c.fillRect(x+6,y-2,2,1);
-    }
+    }else window.FairBoar.draw(c,x,y,item);
   }
 
   // Protections the club has bought show up on the course: gates and a guard

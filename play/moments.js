@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig128';
+(window.FairBuild||={})['moments.js']='sig129';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -66,12 +66,10 @@
       else for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = (u - 60) * .5; px(cx + Math.cos(a) * r, cy + 6 + Math.sin(a) * r * .6, i % 2 ? '#f5d06b' : '#fff3c4') }
       if (kind === 'ace') { const p = (Math.sin(t * .12) + 1) / 2; c.fillStyle = '#f1d48a'; c.font = 'bold 10px monospace'; c.textAlign = 'center'; c.fillText('ACE', cx, 11 + p * 2) }
     } else if (kind === 'bird') {
-      const y = cy - 2 + Math.sin(t * .08) * 3, x = cx + Math.sin(t * .03) * 6, up = Math.floor(t / 8) % 2;
+      const y = cy - 2 + Math.sin(t * .08) * 3, x = cx + Math.sin(t * .03) * 6;
       c.fillStyle = '#9fd0e6'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(Math.round(w * .15 + Math.sin(t * .01) * 4), Math.round(h * .7), 10, 2); c.fillRect(Math.round(w * .7), Math.round(h * .25), 8, 2);
-      px(x - 3, y, '#7a4f2e', 7, 3); px(x + 3, y - 2, '#ffffff', 3, 3); px(x + 6, y - 1, '#e8b93f', 2, 1); px(x + 4, y - 2, '#1d2a20', 1, 1);
-      if (up) { px(x - 8, y - 5, '#a8743f', 6, 2); px(x + 1, y - 5, '#a8743f', 6, 2); px(x - 10, y - 7, '#5a3b26', 3, 2); px(x + 5, y - 7, '#5a3b26', 3, 2) }
-      else { px(x - 8, y + 2, '#a8743f', 6, 2); px(x + 1, y + 2, '#a8743f', 6, 2) }
-      px(x - 5, y + 1, '#ffffff', 3, 2); sparkle(cx - 14, cy - 8, 0); sparkle(cx + 15, cy + 6, 2);
+      c.save(); c.translate(Math.round(x), Math.round(y + 7)); c.scale(2, 2); window.FairAnimals.draw(c, 0, 0, { animal: 'eagle', heading: .35, moving: true, cycle: t / 40, look: 0, flick: 0 }); c.restore();
+      sparkle(cx - 14, cy - 8, 0); sparkle(cx + 15, cy + 6, 2);
     } else if (kind === 'coins') {
       for (let i = 0; i < 4; i++) { px(cx - 10, cy + 8 - i * 3, '#a8761c', 9, 3); px(cx - 10, cy + 8 - i * 3, '#e8b93f', 9, 2) }
       for (let i = 0; i < 2; i++) { px(cx + 1, cy + 8 - i * 3, '#a8761c', 9, 3); px(cx + 1, cy + 8 - i * 3, '#e8b93f', 9, 2) }

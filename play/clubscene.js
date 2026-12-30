@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig128';
+(window.FairBuild||={})['clubscene.js']='sig129';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {

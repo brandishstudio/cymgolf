@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig128';
+(window.FairBuild||={})['view.js']='sig129';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -692,112 +692,6 @@
       const p=proj(10.1+t,13),q=proj(10.1+t,13.55);line(c,p.x,p.y,q.x,q.y,'#d4b985');
     }
   }
-  function duck(c,x,y,phase,small){
-    x=Math.round(x);y=Math.round(y);
-    c.fillStyle='#8bc8b3';c.fillRect(x-9,y+1,5,1);c.fillRect(x-5,y+3,7,1);c.fillRect(x+3,y+2,3,1);
-    if(small){c.fillStyle='#866b40';c.fillRect(x-2,y-1,4,2);c.fillStyle='#e4bf72';c.fillRect(x+1,y-2,2,2);c.fillStyle='#c38249';c.fillRect(x+3,y-1,1,1);return}
-    c.fillStyle='#466e5e';c.fillRect(x-4,y-1,8,2);c.fillStyle='#c7b68d';c.fillRect(x-4,y-2,6,2);
-    c.fillStyle='#8f7759';c.fillRect(x-2,y-2,4,1);c.fillStyle='#ece1b5';c.fillRect(x+1,y-2,2,2);
-    c.fillStyle='#3a6c59';c.fillRect(x+2,y-4,3,3);c.fillStyle='#e9bd62';c.fillRect(x+5,y-3,2,1);
-    if(phase){c.fillStyle='#b6d8c0';c.fillRect(x-10,y,3,1)}
-  }
-  // Animals. Each is drawn facing right around (0,0) at its feet, then mirrored
-  // when it is heading left on screen. Leg swing follows the ground covered, so
-  // feet don't slide; birds flap on a timer.
-  const STRIDE={deer:1.1,fox:.8,rabbit:1,hare:1,jackrabbit:1,lizard:.45};
-  function legs(c,hips,feetY,swing,near,far){
-    // hips: [[x,y,pairSign],...]. Diagonal pairs move together, like a trot.
-    for(const [hx,hy,sign,isFar] of hips){
-      const off=Math.round(swing*sign);
-      line(c,hx,hy,hx+off,feetY,isFar?far:near);
-    }
-  }
-  function wildlife(c,p,item){
-    const {animal,height,phase}=item;
-    const x=Math.round(p.x),face=item.face||1;
-    const cyc=(item.dist||0)/(STRIDE[animal]||1),f=((cyc%1)+1)%1,wave=Math.sin(f*Math.PI*2),moving=item.moving!==false;
-    c.save();
-    if(height){
-      const y=Math.round(p.y-height),flap=Math.round(Math.sin(phase*1.4)*3);
-      c.translate(x,y);if(face<0)c.scale(-1,1);
-      const hawk=animal==='hawk',spread=hawk?7:5,color=hawk?'#594634':'#fbf5da';
-      line(c,-spread,-flap,-1,0,color);line(c,1,0,spread,-flap,color);
-      c.fillStyle=hawk?'#3f3326':'#52605a';c.fillRect(-2,0,4,1);c.fillRect(2,-1,1,1);
-      if(!hawk){c.fillStyle='#e0a040';c.fillRect(3,-1,1,1)}
-      c.restore();return;
-    }
-    const y=Math.round(p.y);
-    c.translate(x,y);if(face<0)c.scale(-1,1);
-    if(animal==='duck'){
-      const bob=Math.round(Math.sin(phase*.6))>0?0:1;
-      c.translate(0,bob);duck(c,0,0,Math.sin(phase)>0?1:0,true);
-      c.fillStyle='rgba(225,245,240,.55)';c.fillRect(-7,2,2,1);c.fillRect(-10,3,2,1);
-      c.restore();return;
-    }
-    if(animal==='deer'){
-      const swing=moving?wave*1.6:0,bob=moving&&Math.abs(wave)>.8?-1:0;
-      // Far legs first, in a darker brown, then body, then near legs.
-      legs(c,[[-4,-4+bob,-1,true],[3,-4+bob,1,true]],0,swing,'#59402c','#3f2d20');
-      c.translate(0,bob);
-      c.fillStyle='#745033';c.fillRect(-6,-9,10,5);
-      c.fillStyle='#a5784f';c.fillRect(-6,-9,9,2);
-      c.fillStyle='#f3ead6';c.fillRect(-7,-9,1,2);
-      if(item.graze){
-        c.fillStyle='#745033';c.fillRect(3,-8,2,3);c.fillRect(4,-6,3,2);
-        c.fillStyle='#5a3e27';c.fillRect(6,-5,2,1);c.fillStyle='#745033';c.fillRect(4,-8,1,1);
-      }else{
-        c.fillStyle='#745033';c.fillRect(2,-13,3,5);c.fillRect(3,-15,4,3);
-        c.fillStyle='#5a3e27';c.fillRect(7,-14,1,1);c.fillStyle='#745033';c.fillRect(3,-17,1,2);c.fillRect(5,-17,1,2);
-        c.fillStyle='#a5784f';c.fillRect(4,-13,3,1);
-      }
-      c.translate(0,-bob);
-      legs(c,[[-3,-4+bob,1,false],[2,-4+bob,-1,false]],0,swing,'#59402c','#3f2d20');
-      c.restore();return;
-    }
-    if(animal==='fox'){
-      const swing=moving?wave*1.3:0,bob=moving&&Math.abs(wave)>.75?-1:0,sway=Math.round(Math.sin(f*Math.PI*2+1)*(moving?1:.5));
-      legs(c,[[-3,-2+bob,-1,true],[2,-2+bob,1,true]],0,swing,'#3c2a1e','#2a1e15');
-      c.translate(0,bob);
-      c.fillStyle='#9e4e24';c.fillRect(-9,-6+sway,5,2);c.fillStyle='#f1e4c8';c.fillRect(-10,-6+sway,2,2);
-      c.fillStyle='#c0662f';c.fillRect(-4,-5,8,3);c.fillRect(3,-7,3,3);c.fillRect(3,-8,1,1);c.fillRect(5,-8,1,1);
-      c.fillStyle='#f1e4c8';c.fillRect(5,-5,2,1);c.fillRect(0,-3,3,1);c.fillStyle='#2a1e15';c.fillRect(6,-6,1,1);
-      c.translate(0,-bob);
-      legs(c,[[-2,-2+bob,1,false],[3,-2+bob,-1,false]],0,swing,'#3c2a1e','#2a1e15');
-      c.restore();return;
-    }
-    if(animal==='lizard'){
-      const w=moving?Math.round(wave):0;
-      c.fillStyle='#547640';c.fillRect(-3,-2,6,2);c.fillRect(3,-3,2,2);
-      line(c,-3,-1,-7,-2+w,'#547640');
-      c.fillStyle='#3f5c30';c.fillRect(-2+w,0,1,1);c.fillRect(2-w,0,1,1);c.fillRect(-2-w,-3,1,1);c.fillRect(2+w,-3,1,1);
-      c.fillStyle='#1f2a18';c.fillRect(4,-3,1,1);
-      c.restore();return;
-    }
-    // Rabbits, Irish hares and desert jackrabbits share a body; ears and coat differ.
-    const long=animal==='hare'||animal==='jackrabbit',coat=animal==='hare'?'#927657':animal==='jackrabbit'?'#a68f6a':'#786c58';
-    const ear=animal==='jackrabbit'?'#8c7655':coat;
-    if(moving){
-      // A hop: rise and stretch out, then tuck and land.
-      const lift=Math.round(Math.sin(f*Math.PI)*3),stretch=f<.5;
-      c.fillStyle='rgba(40,50,30,.18)';c.fillRect(-3,0,6,1);
-      c.translate(0,-lift);
-      c.fillStyle=coat;
-      if(stretch){c.fillRect(-4,-4,8,3);c.fillRect(3,-6,3,3);c.fillRect(-6,-2,3,1);c.fillRect(2,-2,2,1)}
-      else{c.fillRect(-3,-5,6,4);c.fillRect(2,-7,3,3);c.fillRect(-3,-1,3,1);c.fillRect(1,-1,2,1)}
-      const hx=stretch?4:3,hy=stretch?-6:-7;
-      c.fillStyle=ear;c.fillRect(hx-1,hy-(long?5:3),1,long?5:3);c.fillRect(hx,hy-(long?4:2),1,long?4:2);
-      c.fillStyle='#2a2218';c.fillRect(hx+1,hy+1,1,1);
-      c.fillStyle='#e9dec3';c.fillRect(stretch?-5:-4,stretch?-4:-4,2,2);
-    }else{
-      // Sitting up, ears high, with a small twitch.
-      const twitch=Math.sin(phase*.5)>.92?1:0;
-      c.fillStyle=coat;c.fillRect(-3,-5,6,5);c.fillRect(1,-8,4,4);c.fillRect(-4,-1,3,1);
-      c.fillStyle=ear;c.fillRect(2,-8-(long?6:4),1,long?6:4);c.fillRect(3+twitch,-8-(long?5:3),1,long?5:3);
-      c.fillStyle='#2a2218';c.fillRect(4,-7,1,1);
-      c.fillStyle='#e9dec3';c.fillRect(-4,-4,2,2);c.fillRect(1,-3,2,2);
-    }
-    c.restore();
-  }
   // The marker over the player's own golfer.
   const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function youMark(c,x,y){
@@ -1308,18 +1202,14 @@
       if(!G.s.terrain)for(let i=0;i<2;i++){
         const t=this.worldTime/23000,x=14.4+Math.sin(t)*.72-i*.12,y=12.7-Math.sin(t)*.38+i*.58;
         if(A.material(G.s,x,y)!=='water')continue;
-        const q=ground(x,y);duck(c,q.x,q.y,Math.sin(t*9)>0,i===1);
+        const q=ground(x,y);window.FairAnimals.wild(c,q,{animal:'duck',key:'dock-'+i,phase:this.worldTime/125,heading:Math.atan2(-Math.cos(t)*.38,Math.cos(t)*.72)+turn*Math.PI/2});
       }
       const s=G.s, r=s.round, ed=this.opts.editor();
-      // Face each animal the way it is heading on screen, which depends on how the view is turned.
+      // Face each animal the way it is heading. One that stops keeps the way it was facing.
       const faces=this.faces ||= {};
-      const facing=p=>{
-        const a=proj(p.x,p.y),b=proj(p.x+(p.vx||0),p.y+(p.vy||0)),dx=b.x-a.x;
-        if(Math.abs(dx)>.02)faces[p.key]=dx<0?-1:1;
-        return faces[p.key]||1;
-      };
-      let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,face:facing(p),kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
-      for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,face:facing(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
+      const headed=p=>{if(Math.hypot(p.vx||0,p.vy||0)>1e-4)faces[p.key]=Math.atan2(p.vy,p.vx);return (faces[p.key]||0)+turn*Math.PI/2};
+      let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,heading:headed(p),kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
+      for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,heading:headed(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
       window.FairDisasterView.protections(G,items,depth);
       for(const p of this.objects){
@@ -1510,7 +1400,7 @@
         let veil=this.site?.veil?.(item,depth)??1;
         if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(clear&&item.kind==='clubhouse'&&Math.abs(p.x-clear[0].x)<52&&p.y>clear[0].y&&p.y-clear[0].y<62)veil=.38;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
-        else if(item.kind==='wildlife')wildlife(c,p,item);
+        else if(item.kind==='wildlife')window.FairAnimals.wild(c,p,item);
         else if(item.kind==='site')item.paint(c,p);
         else if(item.kind==='away')item.paint(c,p,this.worldTime,turn);
         else if(item.kind==='you')youMark(c,Math.round(item.px),Math.round(item.py));
