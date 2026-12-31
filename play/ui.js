@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig152';
+(window.FairBuild||={})['ui.js']='sig9003';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1895,4 +1895,5 @@
     const cs=new URLSearchParams(location.search).get('controversy-start');
     if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}
   requestAnimationFrame(frame);
+  window.__view=view;window.__editor=editor;
 })();

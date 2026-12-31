@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig152';
+(window.FairBuild||={})['view.js']='sig9003';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -548,7 +548,7 @@
       // The rest are painted a few milliseconds a frame, nearest the middle first, over the plain ground already there.
       // Faster while the view holds still, lighter while it's being dragged.
       const spot=cam.tx+','+cam.ty+','+cam.scale,still=f.spot===spot;f.spot=spot;
-      const until=Math.max(start+(still?16:7),performance.now()+4);
+      const until=window.__filmFine?Infinity:Math.max(start+(still?16:7),performance.now()+4);
       while(performance.now()<until){
         if(f.job&&(f.job.revision!==f.edits||f.ready.has(f.job.key)))f.job=null;
         if(!f.job){const next=todo.find(([cx,cy])=>!f.ready.has(cx+','+cy));if(!next)break;f.job={key:next.join(),revision:f.edits,steps:f.paintSteps(...next)}}

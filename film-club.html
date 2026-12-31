@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CymGolf film club</title>
+<style>@font-face{font-family:Big;src:url(/play/assets/type/jersey-15.woff2)}body{margin:0;background:#1f3a5c;color:#fff;font:18px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:28px 18px 60px}h1,h2{color:#ffe88a;line-height:1.15}pre{background:#14253b;padding:14px;overflow:auto;font-size:14px;line-height:1.55}.go{display:inline-block;background:#f5a12c;color:#2b1500;padding:14px 22px;font-weight:700;font-size:20px;border:2px solid #14100c;cursor:pointer}td{padding:3px 14px 3px 0;vertical-align:top}</style></head><body><main>
+<h1>CymGolf film club</h1>
+<p>A finished 36-hole club for making short vignette movies of CymGolf. Money never runs out, every building is open with all its upgrades, and nothing interrupts a shot. It has nothing to do with real saves on cymgolf.com.</p>
+<p><button class="go" id="go">Open the film club</button></p>
+<h2>Making a shot</h2>
+<p>1. Pick a place, a zoom and a frame (9:16 for Reels and TikTok). 2. Pick where the camera moves to and for how many seconds. 3. Press Preview move, then Record. The clip downloads without any menus in it. Save a still downloads a picture of the same frame. Zoom 2 and 4 are the sharpest.</p>
+<p>Press H to hide or show all the menus. The normal game still works, so you can also build, plant, reroute holes or play a round yourself.</p>
+<h2>For an AI agent</h2>
+<p>If you can run JavaScript in the page, everything is on <code>window.Film</code>. Wait until <code>document.documentElement.dataset.film === "ready"</code>, then:</p>
+<pre>Film.help()                       // every command
+Film.places()                     // names you can use below
+Film.frame("9:16")                // 1080 x 1920 stills and clips
+Film.time("evening")              // morning, noon, afternoon, evening, night
+Film.go("casino", 4)
+Film.move({from:"clubhouse", to:"hole18", seconds:8, zoomFrom:4, zoomTo:2})
+Film.follow("golfer")
+Film.say("We're not counting that one.")
+Film.trouble("boar")              // "none" clears it
+Film.star("magnus")               // lands, plays three holes, gives a verdict
+Film.clean(true)                  // menus off, for screenshots
+await Film.record({from:"clubhouse", to:"hole18", seconds:8, name:"opening"})
+Film.still("poster")              // Film.still(false) returns the picture as a data URL</pre>
+<p>If you can't run JavaScript, the Film tools panel on the left does the same things. If you can't download files, use Hide all menus and take screenshots.</p>
+<h2>House rules for the movies</h2>
+<p>Show only what the game really does. Don't name real golfers, real clubs or other games. The voice is dry and short. Stars playing three holes and signed photos aren't in the public game yet, so check with Brent before using them.</p>
+</main><script>document.querySelector('#go').onclick=async e=>{e.target.textContent='Opening…';const s=await(await fetch('film-club.json')).json();s.away={...s.away,seen:Date.now()};s.next??={asked:1,path:'x'};s.paused=false;localStorage.removeItem('cymgolf.clubs');localStorage.setItem('fairway-club.pine-hollow.v1',JSON.stringify(s));sessionStorage.setItem('film',location.search.slice(1));location.href='/play/'};if(new URLSearchParams(location.search).has('auto'))document.querySelector('#go').click()</script></body></html>
