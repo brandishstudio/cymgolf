@@ -1,4 +1,4 @@
-(window.FairBuild||={})['actors.js']='sig148';
+(window.FairBuild||={})['actors.js']='sig149';
 /* Presentation of a golfer in world coordinates. One tile projects to an
    11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
 (() => {
@@ -225,6 +225,7 @@
   // Each golfer's look, stable for the visit (and for a regular, every visit): about one in nine is
   // left-handed, plus a body type, an outfit style and a color pick for the rig.
   function lookFor(g){
+    if(g.star)return {lefty:false,build:0,style:0,tone:0};
     let h=typeof g.regular==='string'?[...g.regular].reduce((a,ch)=>Math.imul(a^ch.charCodeAt(0),16777619)>>>0,2166136261):Math.imul((g.id|0)+0x9e37,2654435761)>>>0;
     h=Math.imul(h^(h>>>15),2246822519)>>>0;h=(h^(h>>>13))>>>0;
     return {lefty:h%9===0,build:(h>>>4)%6,style:(h>>>8)%8,tone:(h>>>12)%997};

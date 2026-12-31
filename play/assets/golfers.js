@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/golfers.js']='sig148';
+(window.FairBuild||={})['assets/golfers.js']='sig149';
 /* Small orthographic pixel sprites, posed in 3D before projection. The same
    ground axes as the course keep a shoe, clubhead or wheel on its line. */
 (() => {
@@ -385,7 +385,7 @@
       for(const side of [-2,0,2])m.box(at(-6.9,side,7.55),.8,.8,1.9,0,'e79d4b');
     }else bag(m,at(-7.58,.60,3.65),at(-8.22,.73,8.65),v);
     if(moving||service){
-      const skin=skins[v%skins.length],shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
+      const skin=outfit?.skin||skins[v%skins.length],shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
       const waist=at(-2.42,-1.48,5.73),chest=at(-2.05,-1.49,8.92);body(m,waist,chest,0,0,v);
       for(const side of [-1,1]){
         const hip=offset(waist,0,side*.63,0),knee=at(.04,-1.50+side*.65,5.45),foot=at(.71,-1.51+side*.65,3.6);
@@ -418,7 +418,7 @@
     // Walk stride amplitude in quarters (shortened first and last steps), and whether the bag is set down.
     const amp=mode==='walk'?Math.round(clamp(anim.amp??1,0,1)*4)/4:1,bagDown=!!anim.bag&&(mode==='swing'||mode==='address'||mode==='setup'||mode==='rest');
     // Per-golfer look: left-handed (mirrored), body type, outfit style and a wider color pick.
-    const star=kind==='star'?window.FairStars[anim.star]:null,person=kind==='golfer'||kind==='caddie',lefty=person&&!!anim.lefty,build=person?((anim.build|0)%BUILDS.length+BUILDS.length)%BUILDS.length:0;
+    const star=anim.star?window.FairStars[anim.star]:null,person=kind==='golfer'||kind==='caddie',lefty=person&&!!anim.lefty,build=person?((anim.build|0)%BUILDS.length+BUILDS.length)%BUILDS.length:0;
     const style=kind==='golfer'?((anim.style|0)%STYLES.length+STYLES.length)%STYLES.length:0,tone=kind==='golfer'&&anim.tone!=null?Math.abs(anim.tone|0)%997:v,carry=anim.carry!==false;
     const key=[kind,star?anim.star:'',tone,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0,lefty?1:0,build,style,carry?1:0].join('/');
     let slot=cache.get(key),fresh=slot===undefined;
@@ -433,7 +433,7 @@
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
       depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,star?star.tall:BUILDS[build][0]);
       look=STYLES[style];girth=star?star.girth:BUILDS[build][1];skinIndex=tone;carrying=carry;
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=star?star:kind==='caddie'?CADDIE:kind==='vip'?SUIT:kind==='dealer'?DEALER:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
+      if(kind==='cart'||kind==='beverageCart'){outfit=star;cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');outfit=null}else{outfit=star?star:kind==='caddie'?CADDIE:kind==='vip'?SUIT:kind==='dealer'?DEALER:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
       look=STYLES[0];girth=1;carrying=true;
       atlas.ctx.putImageData(image,sx,sy);
     }

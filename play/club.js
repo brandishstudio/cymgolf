@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig148';
+(window.FairBuild||={})['club.js']='sig149';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -57,7 +57,7 @@
       return '';
     }
     const activeRentals=()=>s.guests.filter(g=>g.rentedCart).length;
-    const activeCaddies=()=>s.guests.filter(g=>g.caddie).length;
+    const activeCaddies=()=>s.guests.filter(g=>g.caddie&&!g.star).length;
     // The Irish Links is walked: no cart rentals there, caddies instead.
     const links=()=>s.terrain==='links';
     // On the walked links Maya carries a cooler on foot instead of driving the beverage cart.
@@ -243,6 +243,7 @@
       const center=f.capacity*demand,low=Math.max(1,Math.floor(center-.6)),high=Math.min(f.capacity,Math.ceil(center+.7));
       let reason='';
       if(book.active)reason='A tournament is already in play.';
+      else if(api.starOut?.())reason=api.starOut()+' is out on the course. The event can tee off once they’ve flown home.';
       else if(api.hasClosures?.())reason='Reopen the damaged hole before hosting a tournament.';
       else if(s.requests?.booking?.id==='school'||s.requests?.active==='school')reason='The course is reserved for the school fundraiser.';
       else if(s.requests?.booking?.id==='charity')reason='The charity scramble tees off tomorrow. Host another event after it.';

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig148';
+(window.FairBuild||={})['course-score.js']='sig149';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the
@@ -93,6 +93,21 @@
     });
     const noise=game.casino?.noise()||0,all=[...items,...routing];
     return {items,routing,noise,points:all.reduce((n,i)=>n+(i.counts?i.points:0),0)-noise,possible:all.reduce((n,i)=>n+i.points,0)};
+  }
+  // One hole on its own, 0 to 100, with the thing that helps it most and the thing that hurts it most (starvisit.js).
+  function holeQuality(game,id){
+    const m=measure(game),h=m.holes[id];if(!h)return {value:60,good:'',bad:'',fix:''};
+    const walk=Math.min(40,Math.max(0,h.walk-4)*4.6*(1-.45*h.share)),cross=Math.min(40,h.cross*22),forced=Math.max(0,h.forced-.25)*55,crowded=h.blocked*70*.4;
+    const layout=clamp(96-walk-cross-(h.parRun?11:0)-forced+Math.min(6,h.choices*14)),scenery=clamp(58+h.framed*20+(h.dressed||0)*22-h.blocked*70),design=layout*.6+scenery*.4;
+    const active=game.disasters?.book.active,seen=game.feedback.book.history.filter(r=>r.hole===id&&(!(r.notes?.damage||r.reason==='damage')||active?.hole===id||!!game.away?.review(id))).slice(-14),people=new Set(seen.map(r=>r.guest)).size,mean=perGolferMean(seen,r=>r.overall);
+    const value=clamp(mean===null?design:design+(mean-design)*Math.min(1,people/6)*.55);
+    const said={};for(const r of seen)if(COMPLAINTS[r.reason]&&r.overall<76)said[r.reason]=(said[r.reason]||0)+1;
+    const [reason,n]=Object.entries(said).sort((a,b)=>b[1]-a[1])[0]||[];
+    const costs=[[walk*.6,'It’s a long walk to the tee.','long'],[cross*.6,'It crosses another fairway.','cross'],[forced*.6,'There’s no safe way to play it.','hard'],[h.parRun?6.6:0,'It plays like the two before it.','same'],[crowded,'Trees stand in the way of the shot.','trees'],
+      [n>=2?Math.min(14,n*3):0,n+' golfers '+(reason?COMPLAINTS[reason].label:'')+'.',reason],[Math.max(0,.45-h.framed-(h.dressed||0))*14+1,'There’s not much to look at.','plain']].sort((a,b)=>b[0]-a[0])[0];
+    const fix=costs[2]==='plain'?'Plant along hole '+id+' or put something worth seeing beside it.':COMPLAINTS[costs[2]].fix(id);
+    const good=people>=3&&mean>=80?'Golfers give it '+window.FairFeedback.stars(mean)+' stars.':h.choices>.25?'There’s a safe way to play it and a brave one.':(h.dressed||0)>.45?'Somebody cared about the planting.':h.framed>.35?'The trees frame it without crowding it.':'It plays cleanly from tee to green.';
+    return {value,design,mean,people,good,bad:costs[1],fix};
   }
   const PERFECT=80;
   function calculate(game){
@@ -382,5 +397,5 @@
       changes+next+extrasHtml(score)+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }
-  window.FairCourseScore={calculate,build,snapshot,attractions,COMPLAINTS};
+  window.FairCourseScore={calculate,holeQuality,build,snapshot,attractions,COMPLAINTS};
 })();

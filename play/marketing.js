@@ -1,4 +1,4 @@
-(window.FairBuild||={})['marketing.js']='sig148';
+(window.FairBuild||={})['marketing.js']='sig149';
 /* Marketing: what decides how many members or golfers a club draws, and campaigns that bring in more for a while.
    State is in s.marketing. engine.js calls morning(), closeDay() and the booking hooks (crowd, fee, free, guests).
    Everything a campaign reports is measured from the club's own days, never made up. */
@@ -39,7 +39,7 @@
         { key: 'casino', label: 'The casino', n: api.casinoMembers() }
       ];
       let want = list.reduce((n, f) => n + f.n, 0);
-      if (boost > .01) { const n = want * boost; list.push({ key: 'campaign', label: 'Your last campaign', n }); want += n }
+      if (boost > .01) { const n = want * boost; list.push({ key: 'campaign', label: m.liftBy && m.liftDay + 14 > s.day ? m.liftBy : 'Your last campaign', n }); want += n }
       const price = want * A.clamp(1 - (dues - 20) / 50, .12, 1.2) - want;
       list.push({ key: 'dues', label: 'Dues of ' + api.money(dues), n: price });
       return { list, want, total: want + price };
@@ -74,10 +74,16 @@
         { label: 'Green fee of ' + api.money(s.fee), n: pct((28 - s.fee) * .008) },
         { label: holes() + ' holes', n: pct((Math.min(18, holes()) - 9) * .014) }];
       const c = Math.round((crowd() - 1) * 100); if (c) list.push({ label: CAMPAIGNS[m.now.id].name, n: c });
+      const L = window.FairGame?.visits?.lifting(); if (L) { const all = api.pull(), n = Math.round((window.FairGame.visits.crowd(all) - 1) * 100); list.push({ label: L.name.split(' ')[0] + ' loved it, through day ' + L.to, n }); if (all > 1.005) list.push({ label: 'Everything drawing extra golfers, together', n: Math.round((all * window.FairGame.visits.crowd(all) - 1) * 100), sum: true }) }
       const wear = Math.round(api.wear() * -30); if (wear) list.push({ label: 'Overgrown holes', n: wear });
       return list;
     }
 
+    // A star who loved a private club (starvisit.js): enough extra pull for about n people to join, fading like a campaign.
+    function lift(n, label) {
+      const was = members(s.charter.dues), total = Math.max(5, factors(s.charter.dues, 0).total); m.boost = Math.min(RULES.most, m.boost + (n + .6) / total / RULES.fade); m.liftBy = label; m.liftDay = s.day;
+      return { n: Math.max(0, Math.min(n, members(s.charter.dues, m.boost * RULES.fade) - was)), capped: m.boost >= RULES.most };
+    }
     // Booking hooks.
     const evening = () => s.minutes >= RULES.evening;
     function crowd() {
@@ -172,7 +178,7 @@
         (m.past.length ? '<section class="mk-past"><h3>How they did</h3>' + m.past.map(p => '<article><h4>' + p.name + ' <small>Day ' + p.day + '</small></h4><p>' + p.lines.map(safe).join(' ') + '</p></article>').join('') + '</section>' : '');
     }
     const stamp = () => [s.day, s.charter.members, s.charter.dues, s.fee, s.holes.length, m.now?.id, m.past.length, Object.keys(CAMPAIGNS).map(k => s.cash >= CAMPAIGNS[k].cost(holes())).join(), s.finished?.length].join('|');
-    return { book: m, members, factors, settle, morning, crowd, fee, free, guest, status, launch, closeDay, html, stamp, room, RULES };
+    return { book: m, lift, members, factors, settle, morning, crowd, fee, free, guest, status, launch, closeDay, html, stamp, room, RULES };
   }
   window.FairMarketing = Object.freeze({ create, RULES, CAMPAIGNS });
 })();

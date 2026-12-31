@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig148';
+(window.FairBuild||={})['moments.js']='sig149';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -46,13 +46,19 @@
     critic: { tag: 'The Back Nine Review', title: d => d.gained && !d.lost ? (d.gained === 1 ? 'You won ' + esc(d.results.find(r => r.won && !r.had)?.award) : 'You won ' + d.gained + ' awards') : d.gained ? 'You won some and lost some' : d.lost === 1 ? 'You lost ' + esc(d.results.find(r => !r.won && r.had)?.award) : 'You lost ' + d.lost + ' awards',
       line: d => '<span class="mc-critic">' + d.results.map(r => '<span class="' + (r.won ? 'won' : r.had ? 'lost' : '') + '"><b>' + esc(r.award) + '</b><em>' + r.mine + ' to ' + r.theirs + '</em><small>' + (!r.club ? r.won ? 'The first club ever to win it' : 'Nobody has ever won it' : (r.won ? r.had ? 'Kept it from ' : 'Beat ' : r.had ? 'Lost it to ' : 'Stays with ') + esc(r.club)) + '. “' + esc(r.says) + '”</small></span>').join('') + '</span>', button: 'See you next time' },
     criticPass: { title: () => 'The critic came by', line: d => { const w = d.results.filter(r => r.won).length; return w === d.results.length ? 'You kept ' + (w === 1 ? 'your award.' : 'all ' + w + ' awards he checked.') : w ? 'You kept ' + w + ' and missed ' + (d.results.length - w) + '. See Facilities for his notes.' : 'No awards this time. See Facilities for his notes.' } },
+    starcoming: { title: d => esc(d.name) + ' is coming to play', line: d => 'Three holes, ' + esc(d.when) + '. You can pick one of them.' },
+    verdict: { tag: d => esc(d.name) + '’s verdict', title: d => window.FairStarVisit.WORD[d.result],
+      line: d => '<q class="mc-quote">' + esc(d.quote) + '</q><span class="mc-critic mc-verdict"><span class="won"><b>Best thing</b><small>' + esc(d.best) + '</small></span><span class="lost"><b>' + (d.result === 'loved' ? 'One small thing' : 'What hurt most') + '</b><small>' + esc(d.worst) + (d.result === 'loved' ? '' : ' ' + esc(d.fix)) + '</small></span></span>' +
+        '<span class="mc-gain">' + (d.gain ? d.gain.members != null ? d.gain.members.n > 0 ? 'Word gets around. ' + (['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][d.gain.members.n] || d.gain.members.n) + (d.gain.members.n === 1 ? ' person wants' : ' people want') + ' to join the club.' : 'Word gets around, but your club is already drawing everyone it can.'
+          : d.gain.crowd > 0 ? 'About ' + d.gain.crowd + '% more golfers want to play here through day ' + d.gain.to + '.' + (d.gain.others ? ' With everything else you have going, that’s ' + d.gain.all + '% in all.' : '') : 'You’re already drawing as many extra golfers as word of mouth can bring.'
+          : d.result === 'mixed' ? 'No harm done, and the tip’s the same.' : 'It costs you nothing, and the tip’s the same.') + '</span>', button: d => d.result === 'loved' ? 'Told you' : d.result === 'mixed' ? 'Fair enough' : 'Noted' },
     paidoff: { title: d => (d.many ? 'The snack huts have' : esc(d.name) + ' has') + ' paid for ' + (d.many ? 'themselves' : 'itself'), line: d => 'It took ' + d.days + (d.days === 1 ? ' day' : ' days') + ' to earn back $' + yd(d.price) + '. From here on it’s profit.' },
     campaign: { title: d => esc(d.name) + ' results', line: d => esc(d.line) + ' The rest is on the Marketing page.' },
     award: { title: d => '$' + yd(d.amount) + ' from the club committee', line: d => d.names.length > 1 ? 'You finished ' + d.names.length + ' objectives.' : 'Objective complete: ' + esc(d.names[0]) + '.' },
     results: { title: d => esc(d.name) + ' is over', line: d => esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first. ' : ' won. ') + 'The club ' + (d.net >= 0 ? 'made' : 'lost') + ' $' + yd(Math.abs(d.net)) + '.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', upgraded: 'wrench', critic: 'trophy', criticPass: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', upgraded: 'wrench', verdict: 'star', starcoming: 'star', critic: 'trophy', criticPass: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.
@@ -107,6 +113,12 @@
       c.fillStyle = '#9ad672'; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + 15, cy); c.lineTo(cx, cy + 7); c.lineTo(cx - 15, cy); c.closePath(); c.fill();
       for (const [sx, sy] of [[0, -gh / 2], [gw / 2, 0], [0, gh / 2], [-gw / 2, 0]]) { px(cx + sx, cy + sy - 6, '#f4efdc', 1, 6); px(cx + sx + 1, cy + sy - 6, '#e07a2a', 2, 2) }
       flag(cx + 3, cy + 2);
+    } else if (kind === 'star') {
+      // The visitor on a strip of grass, taking it the way they'd take it.
+      c.fillStyle = '#4f8a3c'; c.fillRect(0, h - 12, w, 12); c.fillStyle = '#66a34b'; for (let i = -1; i < w / 12; i += 2) c.fillRect(i * 12 + 4, h - 12, 12, 12);
+      const cheer = d.result === 'loved' && window.FairStars[d.star].cheer !== 'none', big = h > 40 ? 2 : 1; c.save(); c.translate(cx, h - 6); c.scale(big, big);
+      window.FairGolfArt.draw(c, 'star', 0, 0, 1, 0, cheer ? { action: 'cheer', heading: .5, phase: (t % 130) / 130, star: d.star } : { action: 'walk', amp: 0, carry: false, heading: d.result === 'not' ? 2.6 + Math.sin(t * .03) * .2 : .5 + Math.sin(t * .03) * .4, phase: 0, star: d.star }); c.restore();
+      if (d.result === 'loved') { sparkle(cx - 26, 14, 0); sparkle(cx + 27, 10, 2) }
     } else if (kind === 'badge') {
       const r = 15 + Math.sin(t * .08) * .8; c.fillStyle = '#a8761c'; c.beginPath(); c.arc(cx, cy, r + 2, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1f3d2c'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#f1d48a'; c.font = 'bold 13px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(d?.rating || 80), cx, cy + 1);
@@ -126,7 +138,7 @@
   // Centered card. The game stays paused until it's closed.
   function card(dialog, data, onClose) {
     const def = DEFS[data.id]; if (!def) return onClose();
-    dialog.innerHTML = '<div class="mc-art"><canvas aria-hidden="true"></canvas></div><div class="mc-body"><div class="mc-tag">' + def.tag + (data.preview ? ' · Preview' : '') + '</div>' +
+    dialog.innerHTML = '<div class="mc-art"><canvas aria-hidden="true"></canvas></div><div class="mc-body"><div class="mc-tag">' + (typeof def.tag === 'function' ? def.tag(data) : def.tag) + (data.preview ? ' · Preview' : '') + '</div>' +
       '<h2 id="mc-heading">' + def.title(data) + '</h2><p>' + def.line(data) + '</p>' +
       (data.choices ? '<div class="mc-choices">' + data.choices.map(o => '<button class="mc-choice" data-pick="' + o.id + '"' + (o.off ? ' disabled' : '') + '><b>' + esc(o.label) + '</b><span>' + esc(o.price) + '</span><small>' + esc(o.note) + '</small></button>').join('') + '</div>' : '') +
       '<button class="' + (data.choices || data.accept ? 'secondary' : 'primary') + '" data-moment="close">' + (typeof def.button === 'function' ? def.button(data) : def.button) + '</button>' + (data.accept ? '<button class="primary" data-pick="yes">' + esc(data.accept) + '</button>' : '') + '</div>';
@@ -153,5 +165,5 @@
     return close;
   }
   const showing = () => !!toastEl;
-  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, vote: 1, critic: 1, ace: 1 })[id] ? 'card' : 'toast' });
+  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, vote: 1, critic: 1, verdict: 1, ace: 1 })[id] ? 'card' : 'toast' });
 })();
