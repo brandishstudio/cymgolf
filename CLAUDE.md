@@ -426,7 +426,8 @@ CymFeed (first version, December 31, 2026, on `preview/cymfeed`, built on `previ
 - **Penny** posts "Slept by the fire." every third night, word for word, and always gets the most likes. Keep it that way. Her picture is `FairClubScene.closeup`.
 - **Pictures** are in IndexedDB (`cymfeed`, newest 60 in the browser), never in the save. `develop()` takes them when the view is free, with `view.snapshot(...,{ratio,quick})`; `quick` skips waiting for the fine ground, which cost up to a second in software rendering (now about 60 to 200 ms).
 - **Snap a moment:** the camera button (`#snap`), the feed page, or the card for the player's own hole in one. `body.snapping` hides the interface and the clock holds. The caption comes from someone in the picture, or the player writes it (90 characters). It stays in this browser.
-- **Share:** a 1080 × 1350 card. Phones with file sharing get their own share menu; everything else saves the picture and copies the caption. Nothing posts by itself.
+- **Look** (Brent, after his first try): rounded navy posts on an off-white page, no See it button, and a like moves the count by exactly one (everyone else's show at the next refresh).
+- **Share IRL:** a 1080 × 1350 card. Phones with file sharing get their own share menu; everything else saves the picture and copies the caption. Nothing posts by itself.
 - Not built: polls after a ruling, throwbacks, Year at the Club, a 9:16 card, analytics events.
 - `?feed=open` and `?feed=ace` work on any host but cymgolf.com. `cymfeed-demo.html` and `.json` are only on that branch, in their own commit, never on main. The film stage needs `feed.js` after `starvisit.js` and `feed-panel.js` before `ui.js`.
 - Tests: `/tmp/cfsim.py <save>:<days>:<mode>` (prints every post), `/tmp/cfui.py d|m`, `/tmp/cface.py` (demo page, ace, retake, round), `/tmp/cfhitch.py` (picture time), `/tmp/cfdemo.py` (builds the demo).

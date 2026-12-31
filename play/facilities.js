@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facilities.js']='sig159';
+(window.FairBuild||={})['facilities.js']='sig160';
 /* Club facilities: tap one on the course and the clubhouse opens on what it earns and costs.
    The daily books are kept in venues.js (books, closeDay); this file finds the tapped building and draws the page. */
 (() => {

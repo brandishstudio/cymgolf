@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig159';
+(window.FairBuild||={})['ui.js']='sig160';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1466,7 +1466,6 @@
   function feedBadge(){const b=$('#cm-feed b');if(b&&G.feed){const n=G.feed.unread();b.hidden=!n;b.textContent=n}}
   if(!SIG){
     window.FairFeedPanel.setup({G,view,sound,modal:(id,title,body,ready)=>{modal(id,title,'view',body);ready(dlg)},close:closeDialog,clear(){closeDialog();if(view.overview)view.setOverview(false);if(!S.round)resetBuild();update()},club:()=>({...clubLife(),plant:S.terrain==='desert'?'palm':'oak'}),
-      look(p){closeDialog();if(view.overview)view.setOverview(false);if(!S.round)resetBuild();view.workAt(p);view.feedbackSpot={...p,until:performance.now()+6000};el.focus({preventScroll:true});update()},
       posted(){feedDialog();update()},told(text,b){const r=b?.closest('.cf-post')?.querySelector('.cf-acts');if(r){r.querySelector('.cf-told')?.remove();const m=document.createElement('span');m.className='cf-told';m.setAttribute('role','status');m.textContent=text;r.append(m)}else notify(text)}});
     dlg.addEventListener('click',e=>{const box=$('#feed-content');if(box?.contains(e.target))window.FairFeedPanel.click(e,box);else if(activeDialog==='snap')window.FairFeedPanel.composeClick(e)});
     dlg.addEventListener('close',()=>{if(!dlg.open&&window.FairFeedPanel.writing)setTimeout(()=>{if(!dlg.open)window.FairFeedPanel.drop()},0)});

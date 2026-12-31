@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig159';
+(window.FairBuild||={})['feed-panel.js']='sig160';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -67,7 +67,7 @@ window.FairFeedPanel = (() => {
   function postHtml(p, fresh) {
     const F = G.feed, c = F.comments(p), n = F.likes(p);
     return '<article class="cf-post' + (p.id > fresh ? ' new' : '') + '" data-post="' + p.id + '"><header><canvas class="cf-face" data-face="' + p.id + '" aria-hidden="true"></canvas><div><b>' + esc(p.who.n) + '</b><small>' + esc(F.when(p)) + '</small></div></header><p class="cf-text' + (p.text.length < 70 ? ' big' : '') + '">' + (p.quote ? '“' + esc(p.text) + '”' : esc(p.text)) + '</p>' +
-      '<div class="cf-pic" data-pic="' + p.id + '" hidden></div><div class="cf-tags">' + tagRow(p) + '</div><div class="cf-acts"><button class="cf-like" data-feed-like="' + p.id + '" aria-pressed="' + !!p.me + '" aria-label="' + (p.me ? 'Unlike' : 'Like') + ', ' + count(n) + ' likes">' + heart + '<span>' + count(n) + '</span></button>' + (p.at && p.who.s !== 'penny' ? '<button data-feed-look="' + p.id + '">See it</button>' : '') + '<button data-feed-share="' + p.id + '">Share</button></div>' +
+      '<div class="cf-pic" data-pic="' + p.id + '" hidden></div><div class="cf-tags">' + tagRow(p) + '</div><div class="cf-acts"><button class="cf-like" data-feed-like="' + p.id + '" aria-pressed="' + !!p.me + '" aria-label="' + (p.me ? 'Unlike' : 'Like') + ', ' + count(n) + ' likes">' + heart + '<span>' + count(n) + '</span></button>' + '<button data-feed-share="' + p.id + '">Share IRL</button></div>' +
       (c.length ? '<ul class="cf-says">' + c.map(x => '<li><b>' + esc(x.who.n) + '</b> ' + esc(x.x) + '</li>').join('') + '</ul>' : '') + '</article>';
   }
   const stamp = () => [G.feed.book.seq, filter, G.s.day, Math.floor(G.s.minutes / 10), !!G.s.night].join();
@@ -91,8 +91,8 @@ window.FairFeedPanel = (() => {
   function click(e, mount) {
     const t = e.target.closest('button'); if (!t) return false; const d = t.dataset;
     if ('feedTag' in d) { filter = d.feedTag; ui.sound('click'); mount.innerHTML = html(); paint(mount); mount.closest('dialog')?.scrollTo?.(0, 0); mount.querySelector('.cf-filter [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true }
-    if (d.feedLike) { const p = G.feed.like(+d.feedLike); ui.sound('click'); const n = count(G.feed.likes(p)); t.setAttribute('aria-pressed', !!p.me); t.setAttribute('aria-label', (p.me ? 'Unlike, ' : 'Like, ') + n + ' likes'); t.querySelector('span').textContent = n; return true }
-    if (d.feedLook) { const p = G.feed.book.posts.find(p => p.id === +d.feedLook); if (p?.at) { ui.sound('click'); ui.look(p.at) } return true }
+    if (d.feedLike) { const p = G.feed.like(+d.feedLike), was = +t.querySelector('span').textContent.replace(/\D/g, ''); ui.sound('click'); // Only this tap counts now. Likes from everyone else show at the next refresh.
+      const n = count(was + (p.me ? 1 : -1)); t.setAttribute('aria-pressed', !!p.me); t.setAttribute('aria-label', (p.me ? 'Unlike, ' : 'Like, ') + n + ' likes'); t.querySelector('span').textContent = n; return true }
     if (d.feedShare) { share(+d.feedShare, t); return true }
     if ('feedSnap' in d) { ui.sound('click'); snap(); return true }
     return false;
