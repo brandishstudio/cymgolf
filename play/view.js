@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig148';
+(window.FairBuild||={})['view.js']='sig162';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -987,6 +987,8 @@
     setOverview(value){
       this.overview=value;this.hover=null;this.bubbleHit=null;this.guestHits=[];this.draw(performance.now());
     }
+    // Ease the camera toward a moving golfer. k is how much of the way to go this frame.
+    drift(p,k){const q=ground(p.x,p.y),c=this.camera().scale;this.pan.x+=((313-q.x)*c-this.pan.x)*k;this.pan.y+=((184-q.y)*c-this.pan.y)*k;this.clampPan()}
     focusOn(p,zoom=this.zoom){
       this.zoom=A.clamp(zoom,this.minimumZoom(),2.5);
       const q=ground(p.x,p.y),k=this.camera().scale;
@@ -994,18 +996,18 @@
     }
     // Render one frame centered on a spot and return a copy of it, then put the
     // camera back. Used for the disaster announcement's picture.
-    snapshot(center,{scale=4.2,width=720,marks=[]}={}){
+    snapshot(center,{scale=4.2,width=720,marks=[],ratio=.5,quick=false}={}){
       const keep={zoom:this.zoom,pan:{...this.pan},overview:this.overview,hover:this.hover};
       // Same on-screen size on every device, past the normal zoom limit if needed.
-      const shown=Math.min(width,this.width);this.snapshotting=true;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
+      const shown=Math.min(width,this.width);this.snapshotting=true;this.hasty=quick;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
       const q=ground(center.x,center.y),k=this.camera().scale;this.pan={x:(313-q.x)*k,y:(184-q.y)*k};
       this.draw(performance.now());
-      const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w/2),this.height),cx=this.width/2,cy=(this.height+10)/2;
+      const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w*ratio),this.height),cx=this.width/2,cy=(this.height+10)/2;
       const out=document.createElement('canvas');out.width=Math.round(w*d);out.height=Math.round(h*d);
       out.getContext('2d').drawImage(this.el,Math.round((cx-w/2)*d),Math.round((cy-h/2)*d),out.width,out.height,0,0,out.width,out.height);
       // Where given course points land in the picture, as fractions of its width and height.
       out.marks=marks.map(p=>{const q=this.forScreen(p);return {x:(q.x-(cx-w/2))/w,y:(q.y-(cy-h/2))/h}});
-      this.snapshotting=false;Object.assign(this,keep);this.draw(performance.now());
+      this.snapshotting=this.hasty=false;Object.assign(this,keep);this.draw(performance.now());
       return out;
     }
     workAt(p){
@@ -1219,7 +1221,7 @@
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
       if(A.own()?.mountains||A.own()?.peaks)drawMountains(c);
       const dense=cam.scale*this.dpr;this.close=dense>=art.FINE;art.zoom(dense);
-      this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting);
+      this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting&&!this.hasty);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
       for(const w of this.works)w.ground(c,now);
@@ -1331,9 +1333,9 @@
         items.push({x:pad.x,y:pad.y,kind:'site',depth:lift>.06?Infinity:depth(pad.x,pad.y)+.4,paint:c=>window.FairHelicopter.draw(c,sx,sy-2-way.height-(lift?Math.sin(this.worldTime/190)*1.2:0),{heading:way.heading+q,lean:way.lean,speed:lift?1:heli.idle,spin:lift?this.worldTime/230:heli.idle*heli.idle*2.4,blink:this.worldTime%900<180})});
         if(heli.vip){
           // The visitor steps down, walks to dry ground beside the pad, has a look round and walks back for the flight home.
-          const spot=[[1.95,.7],[.7,1.95],[1.95,-.7],[-.7,1.95],[-1.95,.7],[-.7,-1.95]].map(([u,v])=>({x:pad.x+u,y:pad.y+v})).find(p=>A.valid(p.x,p.y)&&A.material(s,p.x,p.y)!=='water'&&!A.amenityAt(s,p.x,p.y)&&!s.props[A.key(p.x,p.y)]&&!A.baseProps[A.key(p.x,p.y)])||{x:pad.x+1.3,y:pad.y+1.1};
+          const spot=A.padSpot(s,pad);
           const from={x:pad.x+.25,y:pad.y+.75},far=Math.hypot(spot.x-from.x,spot.y-from.y),TAKES=5,k=Math.max(0,Math.min(1,heli.out/TAKES,heli.left/TAKES)),going=heli.left<TAKES,x=from.x+(spot.x-from.x)*k,y=from.y+(spot.y-from.y)*k,star=heli.star&&window.FairStars[heli.star],along=Math.atan2(spot.y-from.y,spot.x-from.x)+(going?Math.PI:0);
-          const cheering=star&&star.cheer!=='none'&&heli.out>6.2&&heli.out<9.4,anim=k<1?{action:'walk',carry:false,amp:Math.min(1,k*8+.2,(1-k)*8+.2),heading:along+q,phase:k*far*(going?-1:1)/.7}:cheering?{action:'cheer',heading:.6,phase:(heli.out-6.2)/3.2}:star?{action:'walk',amp:0,carry:false,heading:.6+Math.sin(this.worldTime/2600)*.5,phase:0}:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true};
+          const cheering=star&&!heli.play&&star.cheer!=='none'&&heli.out>6.2&&heli.out<9.4,anim=k<1?{action:'walk',carry:false,amp:Math.min(1,k*8+.2,(1-k)*8+.2),heading:along+q,phase:k*far*(going?-1:1)/.7}:cheering?{action:'cheer',heading:.6,phase:(heli.out-6.2)/3.2}:star?{action:'walk',amp:0,carry:false,heading:.6+Math.sin(this.worldTime/2600)*.5,phase:0}:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true};
           items.push({x,y,kind:star?'star':'vip',scale:window.FairMotion.guestScale,variant:0,depth:Math.max(depth(x,y),depth(pad.x,pad.y)+.5)+.1,anim:star?{...anim,star:heli.star}:anim});
           if(heli.says)this.vipQuote={x,y,text:heli.says};
         }
@@ -1347,10 +1349,17 @@
         if(sx < -24*cam.scale||sx>w+24*cam.scale||sy < -9*cam.scale||sy>h+33*cam.scale)continue;
         const riding=pose.action==='ride';
         if(g.eventId&&!s.night){this.ring(c,gp.x,gp.y+1,riding?8:5,'#80643a');this.ring(c,gp.x,gp.y,riding?8:5,'#ffdb79')}
+        // A visiting star out on the course: their own look, a celebration after a good hole, and their lines always show.
+        const t0=s.day*1440+s.minutes+G.phaseProgress,joy=g.star&&g.cheer&&t0<g.cheer.until&&t0>=g.cheer.from;
+        if(joy){pose.action='cheer';pose.phase=Math.min(.99,(t0-g.cheer.from)/(g.cheer.until-g.cheer.from));pose.heading=.6-turn*Math.PI/2}
+        if(g.star&&pose.action==='rest'){pose.action='walk';pose.amp=0;pose.phase=0}
+        // Whoever the camera is following is never too quiet: their lines show when they say them.
+        if(g.id===this.followed){const own=window.FairRegulars.live(g,s.day*1440+s.minutes)||G.chatter.live(g)||G.feedback.liveShotRemark(g);if(own?.text)this.vipQuote={x:pose.x,y:pose.y,text:own.text}}
+        if(g.star&&G.chatter.live(g))this.vipQuote={x:pose.x,y:pose.y,text:G.chatter.live(g).text};
         const react=!riding&&(pose.action==='rest'||pose.action==='address')?G.chatter.pose(g):null;
         const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
         if(react)pose.action='rest';
-        items.push({x:pose.x,y:pose.y,kind:riding?'cart':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2,...(g.caddie?{carry:false,bag:false}:{})}});
+        items.push({x:pose.x,y:pose.y,kind:riding?'cart':g.star?'star':'golfer',regular:g.regular,prop:g.preShot?.type,gesture:react?.kind,variant:g.variant,scale:M.guestScale,depth:g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2:depth(pose.x,pose.y)+.04,anim:{...pose,heading:facing+turn*Math.PI/2,...(g.caddie||g.star&&!g.swings&&pose.action==='walk'&&!pose.amp?{carry:false,bag:false}:{}),...(g.star?{star:g.star}:{})}});
         if(g.caddie&&!riding&&!(g.phase||'').startsWith('range')&&!(g.phase||'').startsWith('putt')){
           // Links caddies walk a step behind and to the side, then stand off the golfer's shoulder for shots.
           // While the golfer settles in, the caddie walks around their side from a step behind to the spot
@@ -1370,7 +1379,7 @@
         }
         this.guestHits.push({x:sx,y:sy-7*cam.scale,w:Math.max(7,cam.scale*(riding?9:5)),h:Math.max(9,cam.scale*9),g});
         if(g.id===thoughtId)thinker={g,p:gp};
-        if(!r&&!ed.hole&&!s.night){
+        if(!r&&!ed.hole&&!s.night&&!g.star){
           const shot=G.feedback.liveShotRemark(g),landmark=G.feedback.liveRemark(g),damage=G.feedback.liveDamageRemark(g);
           const drone=g.droneDeliveredUntil>=s.day*1440+s.minutes;
           const regular=window.FairRegulars.live(g,s.day*1440+s.minutes),chat=G.chatter.live(g);
@@ -1382,7 +1391,7 @@
         }
       }
       // Closing time: golfers and carts head home, and nobody's out until morning.
-      if(s.night){const gone=new Set(['golfer','caddie','beverageCart','runner','marshal','airborne']);items=items.filter(i=>{if(!gone.has(i.kind)&&!(i.kind==='cart'&&i.anim))return true;i.fade=home;return home>0})}
+      if(s.night){const gone=new Set(['golfer','star','caddie','beverageCart','runner','marshal','airborne']);items=items.filter(i=>{if(!gone.has(i.kind)&&!(i.kind==='cart'&&i.anim))return true;i.fade=home;return home>0})}
       // Existing coverage only near the cursor, fading out, so picking scenery doesn't wash the whole course in blue.
       if(!r&&!ed.hole&&!ed.pan&&ed.armed&&this.hover&&A.tools[ed.tool]?.tab==='scenery'&&!['erase','restroom'].includes(ed.tool)){
         c.save();const hx=this.hover.x,hy=this.hover.y,R=7;
@@ -1493,7 +1502,7 @@
         this.ring(c,at.x,at.y,10,'#294833');this.ring(c,at.x,at.y-1,10,'#ffe190');
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
-      observer=this.paceQuote(observer,said,spots,r||ed.hole||this.site||this.works.some(w=>w.quote()));
+      observer=this.paceQuote(observer,said,spots,this.vipQuote||r||ed.hole||this.site||this.works.some(w=>w.quote()));
       thinker=observer||thinker;
       if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){

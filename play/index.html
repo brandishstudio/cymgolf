@@ -31,7 +31,7 @@
   // which version it is on its first line (bump.py). If any disagree with this page, nothing gets saved, a short message
   // covers the game, and the page reloads once the right files are there. After two minutes it plays with what it has.
   (()=>{
-    const BUILD='sig148',KEY='cymgolf.fresh',CLUB=['fairway-club.pine-hollow.v1','cymgolf.signature','cymgolf.clubs','cymgolf.club.ballymuckle'],set=Storage.prototype.setItem;
+    const BUILD='sig162',KEY='cymgolf.fresh',CLUB=['fairway-club.pine-hollow.v1','cymgolf.signature','cymgolf.clubs','cymgolf.club.ballymuckle'],set=Storage.prototype.setItem;
     let before=[];try{before=CLUB.map(k=>localStorage.getItem(k))}catch(e){}
     document.addEventListener('DOMContentLoaded',()=>{
       const have=window.FairBuild||{},look=getComputedStyle(document.documentElement),cid=new URLSearchParams(location.search).get('signature');
@@ -61,71 +61,76 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="club-layout-v42.css?v=sig148">
-  <link rel="stylesheet" href="crew.css?v=sig148">
-  <script defer src="assets/buildings.js?v=sig148"></script>
-  <script defer src="assets/upgrades.js?v=sig148"></script>
-  <script defer src="assets/sprites.js?v=sig148"></script>
-  <script defer src="world.js?v=sig148"></script>
-  <script defer src="regulars.js?v=sig148"></script>
-  <script defer src="survey.js?v=sig148"></script>
-  <script defer src="feedback.js?v=sig148"></script>
-  <script defer src="club.js?v=sig148"></script>
-  <script defer src="disasters.js?v=sig148"></script>
-  <script defer src="chatter.js?v=sig148"></script>
-  <script defer src="logo.js?v=sig148"></script>
-  <script defer src="analytics.js?v=sig148"></script>
-  <script defer src="stories.js?v=sig148"></script>
-  <script defer src="controversy.js?v=sig148"></script>
-  <script defer src="controversy-art.js?v=sig148"></script>
-  <script defer src="away.js?v=sig148"></script>
-  <script defer src="upgrades.js?v=sig148"></script>
-  <script defer src="stars.js?v=sig148"></script>
-  <script defer src="venues.js?v=sig148"></script>
-  <script defer src="weekly.js?v=sig148"></script>
-  <script defer src="marketing.js?v=sig148"></script>
-  <script defer src="casino.js?v=sig148"></script>
-  <script defer src="casino-panel.js?v=sig148"></script>
-  <script defer src="clubs.js?v=sig148"></script>
-  <script>(()=>{const q=new URLSearchParams(location.search).get('signature')||'';if(/^[a-z]{2,20}$/.test(q))document.write('<script defer src="signature/'+q+'.js?v=sig148"><\/script>')})()</script>
-  <script defer src="signature.js?v=sig148"></script>
-  <script defer src="engine.js?v=sig148"></script>
-  <script defer src="actors.js?v=sig148"></script>
-  <script defer src="assets/golfers.js?v=sig148"></script>
-  <script defer src="story.js?v=sig148"></script>
-  <script defer src="icons.js?v=sig148"></script>
-  <script defer src="goose.js?v=sig148"></script>
-  <script defer src="boar.js?v=sig148"></script>
-  <script defer src="animals.js?v=sig148"></script>
-  <script defer src="disaster-view.js?v=sig148"></script>
-  <script defer src="construction.js?v=sig148"></script>
-  <script defer src="facility-site.js?v=sig148"></script>
-<script defer src="mower.js?v=sig148"></script>
-<script defer src="helicopter.js?v=sig148"></script>
-<script defer src="guard.js?v=sig148"></script>
-<script defer src="night.js?v=sig148"></script>
-<script defer src="view.js?v=sig148"></script>
-  <script defer src="report.js?v=sig148"></script>
-  <script defer src="ops-charts.js?v=sig148"></script>
-  <script defer src="facilities.js?v=sig148"></script>
-  <script defer src="clubhouse.js?v=sig148"></script>
-  <script defer src="course-score.js?v=sig148"></script>
-  <script defer src="disaster-panel.js?v=sig148"></script>
-  <script defer src="disaster-alert.js?v=sig148"></script>
-  <script defer src="milestone.js?v=sig148"></script>
-  <script defer src="moments.js?v=sig148"></script>
-  <script defer src="eggs.js?v=sig148"></script>
-  <script defer src="practice.js?v=sig148"></script>
-  <script defer src="vista.js?v=sig148"></script>
-  <script defer src="clubscene.js?v=sig148"></script>
-  <script defer src="casinoscene.js?v=sig148"></script>
-  <script defer src="tour.js?v=sig148"></script>
-  <script defer src="lessons.js?v=sig148"></script>
-  <script defer src="crew.js?v=sig148"></script>
-  <script defer src="suggest.js?v=sig148"></script>
-  <script defer src="names.js?v=sig148"></script>
-  <script defer src="board.js?v=sig148"></script>
-  <script defer src="ui.js?v=sig148"></script>
+  <link rel="stylesheet" href="club-layout-v42.css?v=sig162">
+  <link rel="stylesheet" href="crew.css?v=sig162">
+  <script defer src="assets/buildings.js?v=sig162"></script>
+  <script defer src="assets/upgrades.js?v=sig162"></script>
+  <script defer src="assets/sprites.js?v=sig162"></script>
+  <script defer src="world.js?v=sig162"></script>
+  <script defer src="regulars.js?v=sig162"></script>
+  <script defer src="survey.js?v=sig162"></script>
+  <script defer src="feedback.js?v=sig162"></script>
+  <script defer src="club.js?v=sig162"></script>
+  <script defer src="disasters.js?v=sig162"></script>
+  <script defer src="chatter.js?v=sig162"></script>
+  <script defer src="logo.js?v=sig162"></script>
+  <script defer src="analytics.js?v=sig162"></script>
+  <script defer src="stories.js?v=sig162"></script>
+  <script defer src="controversy.js?v=sig162"></script>
+  <script defer src="controversy-art.js?v=sig162"></script>
+  <script defer src="away.js?v=sig162"></script>
+  <script defer src="upgrades.js?v=sig162"></script>
+  <script defer src="stars.js?v=sig162"></script>
+  <script defer src="venues.js?v=sig162"></script>
+  <script defer src="weekly.js?v=sig162"></script>
+  <script defer src="marketing.js?v=sig162"></script>
+  <script defer src="starvisit.js?v=sig162"></script>
+  <script defer src="feed.js?v=sig162"></script>
+  <script defer src="casino.js?v=sig162"></script>
+  <script defer src="casino-panel.js?v=sig162"></script>
+  <script defer src="clubs.js?v=sig162"></script>
+  <script>(()=>{const q=new URLSearchParams(location.search).get('signature')||'';if(/^[a-z]{2,20}$/.test(q))document.write('<script defer src="signature/'+q+'.js?v=sig162"><\/script>')})()</script>
+  <script defer src="signature.js?v=sig162"></script>
+  <script defer src="engine.js?v=sig162"></script>
+  <script defer src="actors.js?v=sig162"></script>
+  <script defer src="assets/golfers.js?v=sig162"></script>
+  <script defer src="story.js?v=sig162"></script>
+  <script defer src="icons.js?v=sig162"></script>
+  <script defer src="goose.js?v=sig162"></script>
+  <script defer src="boar.js?v=sig162"></script>
+  <script defer src="animals.js?v=sig162"></script>
+  <script defer src="disaster-view.js?v=sig162"></script>
+  <script defer src="construction.js?v=sig162"></script>
+  <script defer src="facility-site.js?v=sig162"></script>
+<script defer src="mower.js?v=sig162"></script>
+<script defer src="helicopter.js?v=sig162"></script>
+<script defer src="guard.js?v=sig162"></script>
+<script defer src="night.js?v=sig162"></script>
+<script defer src="view.js?v=sig162"></script>
+  <script defer src="report.js?v=sig162"></script>
+  <script defer src="ops-charts.js?v=sig162"></script>
+  <script defer src="facilities.js?v=sig162"></script>
+  <script defer src="clubhouse.js?v=sig162"></script>
+  <script defer src="course-score.js?v=sig162"></script>
+  <script defer src="disaster-panel.js?v=sig162"></script>
+  <script defer src="disaster-alert.js?v=sig162"></script>
+  <script defer src="milestone.js?v=sig162"></script>
+  <script defer src="moments.js?v=sig162"></script>
+  <script defer src="eggs.js?v=sig162"></script>
+  <script defer src="practice.js?v=sig162"></script>
+  <script defer src="vista.js?v=sig162"></script>
+  <script defer src="clubscene.js?v=sig162"></script>
+  <script defer src="casinoscene.js?v=sig162"></script>
+  <script defer src="tour.js?v=sig162"></script>
+  <script defer src="lessons.js?v=sig162"></script>
+  <script defer src="crew.js?v=sig162"></script>
+  <script defer src="suggest.js?v=sig162"></script>
+  <script defer src="names.js?v=sig162"></script>
+  <script defer src="board.js?v=sig162"></script>
+  <script defer src="starphoto.js?v=sig162"></script>
+  <script defer src="starvisit-panel.js?v=sig162"></script>
+<script defer src="feed-panel.js?v=sig162"></script>
+<script defer src="ui.js?v=sig162"></script>
 </head>
 <body>
 <header class="mast">
@@ -172,6 +177,7 @@
             <button id="zoom-out" class="camera-button" title="Zoom out" aria-label="Zoom out"><i class="ico" data-icon="minus"></i></button>
             <button id="zoom-label" title="Return to the clubhouse view" aria-label="Return to the clubhouse view">100%</button>
             <button id="zoom-in" class="camera-button" title="Zoom in" aria-label="Zoom in"><i class="ico" data-icon="plus"></i></button>
+            <button id="snap" class="camera-button snap" title="Snap a moment for CymFeed" aria-label="Snap a moment for CymFeed"><i class="ico" data-icon="camera"></i></button>
             <button id="fit" class="camera-button fit" title="Fit whole course" aria-label="Fit whole course"><i class="ico" data-icon="fit"></i></button>
           </div>
         </div>

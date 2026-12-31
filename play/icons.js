@@ -1,4 +1,4 @@
-(window.FairBuild||={})['icons.js']='sig148';
+(window.FairBuild||={})['icons.js']='sig162';
 (() => {
   'use strict';
   const dark='#294833',deep='#183b2b',leaf='#76a85c',light='#c3d880',cream='#fff3c7',gold='#f4bf5e',copper='#c17a42',coral='#e67e54';
@@ -23,6 +23,10 @@
       rows([[13,4,6,8],[19,5,4,6],[23,6,3,4],[26,7,3,2]],'#e78750');
       rows([[13,4,5,2],[18,5,4,2],[22,6,3,1]],'#ffc16a');rect(12,2,2,2,'#ffe9b8');
       rows([[20,18,4,6],[19,19,6,4]],'#ffefbf');rect(22,22,3,1,'#b3bc80');rect(18,24,6,1,'#73874e');
+    }else if(name==='camera'){
+      rect(1,5,16,10);rect(6,3,6,2);rect(2,6,14,8,cream);rect(6,6,6,8);rect(5,7,8,6);rect(7,7,4,6,leaf);rect(6,8,6,4,leaf);rect(7,8,2,2,cream);rect(14,7,1,1);
+    }else if(name==='feed'){
+      rect(1,2,16,11);rect(2,3,14,9,cream);rect(4,13,3,3);rect(4,12,3,2,cream);rect(4,5,7,1);rect(4,7,10,1);rect(4,9,5,1);rect(12,4,2,2,leaf);
     }else if(name==='keeper'){
       // Gus himself (story.js), close up.
       rect(0,0,48,48,'#cfe0a4');window.FairStory?.portrait(g,true);

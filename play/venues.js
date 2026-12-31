@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig148';
+(window.FairBuild||={})['venues.js']='sig162';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -18,6 +18,7 @@
   const GRIPES=['The grass was a bit loud.','I asked for still water. This one moved.','My caddie made eye contact.','The sunset was fine. I’ve seen better ones.','Your lake is too wet.','I counted three clouds. I was promised none.',
     'The birds were off key again.','I had to walk nearly forty feet.','The flags were waving at other people.','Who picked this shade of green?','The bunkers have sand in them.','I waited almost a minute for my parking space.'];
   const TALK=['They filmed the big tournament right here. I’m standing where the winner stood.','I saw this green on TV. It looked easier.','My brother-in-law swears he was in the grandstand on Sunday.','I’d like it noted that the pros missed this one too.','Do I look up here for the cameras? Are they gone?'];
+  const AWAY=1e5;
   function create(s,api){
     const v=s.venues ||= {};v.last ||= {};
     const find=kind=>Object.values(s.props).find(p=>p?.kind===kind);
@@ -120,6 +121,12 @@
     }
     const buzz=()=>s.day<=(v.talkUntil??-1);
     const talk=t=>buzz()?TALK[Math.floor(A.hash(t,s.day,977)*TALK.length)]:null;
+    // A playing visit keeps the helicopter on the pad until the star is back.
+    function fly({star,day,start}){
+      const roll=n=>A.hash(day,(s.mapSeed||1)+n,983),R=now('helipad');(v.stars||=[]).push(star);if(v.stars.length>6)v.stars.shift();
+      v.heli={day,start,star,play:true,vip:STARS[star].name,line:0,gripe:'',tip:Math.round((R.tipLo+roll(4)*(R.tipHi-R.tipLo))/50)*50};
+    }
+    const stayOf=h=>h.play?h.leave==null?AWAY:h.leave-h.start-RULES.helipad.fly:RULES.helipad.stay;
     // The helicopter: due every few days, lands for a while, leaves a tip and a complaint.
     function tick(){
       if(s.minutes%60===0)hour(s.minutes/60);
@@ -131,34 +138,36 @@
         const day=v.heliDay==null?s.day+(s.minutes>930?1:0):Math.max(s.day,v.heliDay+wait),roll=n=>A.hash(day,(s.mapSeed||1)+n,983);
         let start=600+Math.floor(roll(1)*300);
         if(day===s.day&&start<=s.minutes)start=s.minutes+4;
-        const recent=v.stars||=[],pool=Object.keys(STARS).filter(id=>!recent.includes(id)),star=pool[Math.floor(roll(2)*pool.length)];recent.push(star);if(recent.length>6)recent.shift();
+        // Now and then the visitor stays for three holes (starvisit.js).
+        const play=api.visits()?.claim(day,R.lo);if(play){fly(play);return}
+        const recent=v.stars||=[],pool=Object.keys(STARS).filter(id=>!recent.includes(id)&&id!==api.visits()?.book.visit?.star),star=pool[Math.floor(roll(2)*pool.length)];recent.push(star);if(recent.length>6)recent.shift();
         v.heli={day,start,star,vip:STARS[star].name,line:Math.floor(roll(5)*STARS[star].lines.length),gripe:GRIPES[Math.floor(roll(3)*GRIPES.length)],tip:Math.round((R.tipLo+roll(4)*(R.tipHi-R.tipLo))/50)*50};
       }
-      const h=v.heli;
+      const h=v.heli;R.stay=stayOf(h);
       if(s.day>h.day){v.heliDay=h.day;v.heli=null;return}
       if(s.day!==h.day)return;
       const t=s.minutes-h.start;
       if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip}}
       if(t>=R.fly+R.stay&&!h.paid){
         h.paid=true;const tip=Math.round(h.tip*bonus('helipad')*quality()/50)*50;pay('helipad',tip);
-        api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip and one note: “'+h.gripe+'”','operations');
+        api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip'+(h.play?h.quote?'. On the way out: “'+h.quote+'”':'.':' and one note: “'+h.gripe+'”'),h.play?'starvisit':'operations');
       }
       if(t>R.fly*2+R.stay){v.heliDay=h.day;v.heli=null}
     }
     // Where the helicopter is right now, for the course view. lift is 0 on the pad and 1 far off.
     function helicopter(progress=0){
-      const h=v.heli,pad=find('helipad'),R=RULES.helipad;if(!h||!pad||h.day!==s.day)return null;
+      const h=v.heli,pad=find('helipad');if(!h||!pad||h.day!==s.day)return null;const R={...RULES.helipad,stay:stayOf(h)};
       const t=s.minutes+progress-h.start;if(t<0||t>R.fly*2+R.stay)return null;
       const lift=t<R.fly?1-t/R.fly:t>R.fly+R.stay?(t-R.fly-R.stay)/R.fly:0;
       const idle=Math.max(0,1-Math.min(t-R.fly,R.fly+R.stay-t)/3);
-      return {pad,idle,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,name:h.vip,star:STARS[h.star]?h.star:null,
+      return {pad,idle,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2&&!h.away,play:!!h.play,name:h.vip,star:STARS[h.star]?h.star:null,
         // Minutes since they stepped out, and until they have to be back on board.
-        out:t-R.fly-2,left:R.fly+R.stay-2-t,says:t>R.fly+8&&t<R.fly+20?STARS[h.star]?.lines[h.line]||h.gripe:t>R.fly+32&&t<R.fly+43?h.gripe:null};
+        out:t-R.fly-2,left:R.fly+R.stay-2-t,says:h.play?h.leave!=null&&h.quote&&t<R.fly+R.stay-3?h.quote:null:t>R.fly+8&&t<R.fly+20?STARS[h.star]?.lines[h.line]||h.gripe:t>R.fly+32&&t<R.fly+43?h.gripe:null};
     }
     // What each building took yesterday and has taken today, for Club operations.
     const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;
     const report=()=>Object.keys(RULES).filter(has).map(kind=>({kind,name:A.amenities[kind].name,today:v.today?.[kind]||0,yesterday:v.last?.[kind]||0}));
-    return {tick,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,record,books,book:v,nextTv};
+    return {tick,fly,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,record,books,book:v,nextTv};
   }
   window.FairVenues=Object.freeze({create,RULES,GRIPES,TALK});
 })();

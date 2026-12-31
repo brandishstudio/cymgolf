@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig148';
+(window.FairBuild||={})['ui.js']='sig162';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -36,7 +36,7 @@
     try{
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
       audioCtx??=new AC();audioCtx.resume().catch(()=>{});
-      const sets={build:[370,490],award:[440,550,660,880],swing:[240,130],putt:[620,910],click:[390],dig:[98,74],error:[170,132]};
+      const sets={snap:[1240,520],build:[370,490],award:[440,550,660,880],swing:[240,130],putt:[620,910],click:[390],dig:[98,74],error:[170,132]};
       const values=sets[kind]||sets.click,now=audioCtx.currentTime;
       for(const [i,f] of values.entries()){
         const o=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=now+i*.052;
@@ -175,7 +175,7 @@
     const r=S.round;
     if(!r||r.status!=='holed'||view.flight||G.requests.active==='school'){onward=null;return}
     const key=r.hole+':'+r.strokes;if(onward?.key!==key)onward={key,left:3000,held:false,shown:0};
-    if(onward.held||view.overview||lastPointer||G.celebrationPending()||document.querySelector('dialog[open]'))return;
+    if(onward.held||window.FairFeedPanel.snapping||view.overview||lastPointer||G.celebrationPending()||document.querySelector('dialog[open]'))return;
     onward.left-=delta*1000;
     if(onward.left<=0){onward=null;stepRound();return}
     const n=Math.ceil(onward.left/1000);if(n!==onward.shown){onward.shown=n;const b=panel.querySelector('[data-act=advance]');if(b)b.innerHTML=nextLabel()}
@@ -338,7 +338,7 @@
   function openMessages(){
     const items=G.inbox.messages;
     const rows=items.map(m=>{
-      const label=m.action==='notices'?'Open noticeboard':m.action==='operations'?'View club operations':m.action==='marketing'?'Open marketing':m.action==='disaster'?'Open disaster report':m.action==='casino'?'Open the casino plan':'Read hole feedback';
+      const label=m.action==='notices'?'Open noticeboard':m.action==='operations'?'View club operations':m.action==='marketing'?'Open marketing':m.action==='disaster'?'Open disaster report':m.action==='casino'?'Open the casino plan':m.action==='starvisit'?'See the visit':'Read hole feedback';
       return '<article class="club-text"><small>Day '+m.day+' · '+safe(m.time)+(m.read?'':' · New')+'</small><h3>'+safe(m.sender)+'</h3><p>'+safe(m.text)+'</p><button class="secondary" data-message-action="'+safe(m.action)+'">'+label+'</button>'+
         (m.action==='disaster'&&G.disasters.book.active?.day===m.day?' <button class="secondary" data-dialog="show-incident">Show damage on course</button>':'')+'</article>';
     }).join('');
@@ -347,6 +347,7 @@
     hideMessage();G.save();updateBadge();
   }
   function updateBadge(){
+    feedBadge();
     const count=G.inbox.messages.filter(m=>!m.read).length;
     $('#unread').hidden=!count;$('#unread').textContent=count;
     $('#messages').setAttribute('aria-label','Club messages, '+count+' unread');
@@ -438,6 +439,7 @@
       if(dlg.dataset.page==='facilities')refreshFacilities();
       if(dlg.dataset.page==='events')refreshEvents();
       if(dlg.dataset.page==='casino')refreshCasino();
+      if(dlg.dataset.page==='feed'&&$('#feed-content'))window.FairFeedPanel.refresh($('#feed-content'));
     }
     panelRender();objective();window.FairIcons.paint();loadGolfSounds();
   }
@@ -967,7 +969,7 @@
   function clubLife(){
     const now=performance.now();if(lifeAt&&now-lifeAt<1000)return life;lifeAt=now;
     const score=S.holes.length>=9?currentCourseScore():null;
-    return life={crowd:S.night?0:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0,awards:G.upgrades.held().length};
+    return life={crowd:S.night?0:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0,awards:G.upgrades.held().length,photos:window.FairStarPhoto.list(G).slice(0,2).map(([id])=>window.FairStarPhoto.image(G,view,id))};
   }
   // The clubhouse picture opens to fill the screen (tap it, or the corner button) and shrinks back with Esc, the X or a
   // tap outside. Open, the things in the room lead to the clubhouse pages, and on phones the picture drags.
@@ -981,7 +983,7 @@
     const set=on=>{
       if(on===scene.classList.contains('open'))return;sound('click');scene.classList.toggle('open',on);room.open(on);pins.hidden=!on;
       grow.setAttribute('aria-label',on?'Close the big picture':'Look inside the clubhouse');grow.title=on?'Close':'Look inside';
-      if(on&&!pins.firstChild)pins.innerHTML=window.FairClubScene.pins.filter(([id])=>id!=='facilities'||window.FairFacilities.any(G)).map(([id,label])=>'<button data-pin="'+id+'"'+(id==='objectives'?'':' data-dialog="'+id+'"')+'>'+label+'</button>').join('');
+      if(on&&!pins.firstChild)pins.innerHTML=window.FairClubScene.pins.filter(([id])=>id==='starvisit'?window.FairStarPhoto.list(G).length:id!=='facilities'||window.FairFacilities.any(G)).map(([id,label])=>'<button data-pin="'+id+'"'+(id==='objectives'?'':' data-dialog="'+id+'"')+'>'+label+'</button>').join('');
       shrinkRoom=on?()=>set(false):null;grow.focus({preventScroll:true});
     };
     grow.onclick=e=>{e.stopPropagation();set(!scene.classList.contains('open'))};
@@ -1007,7 +1009,7 @@
     const soon=!nine&&window.FairMilestone?'<p class="cc-next">'+(S.holes.length<5?'<b>At five holes:</b> your first business.':S.holes.length<6?'<b>At six holes:</b> your first tee sponsor.':S.holes.length<7?'<b>At seven holes:</b> a second business.':'<b>At nine holes:</b> tournaments, your course rating and more.')+'</p><details class="cc-soon"><summary>Unlocks at 9 holes <small>('+S.holes.length+' of 9 open)</small></summary><ul>'+window.FairMilestone.unlocksFor(S.terrain).map(u=>'<li>'+safe(u[1])+'</li>').join('')+'</ul></details>':'';
     modal('club','Clubhouse','club',clubTabs('today')+'<div class="cc-today"><h3>Today <small>Day '+S.day+'</small></h3><dl class="cc-rows">'+
       row('Club funds',cash(S.cash))+row('Today\u2019s visits',S.visits)+row('Rounds played',S.rounds)+(priv?row('Members',S.charter.members)+row('Dues per member',cash(S.charter.dues))+row('Dues collected today',cash(G.club.book.today.dues||0)):row('Green fee',cash(S.fee)))+'</dl>'+fee+
-      '<div class="cc-entries">'+entry('operations','Operations','Staff, businesses and finances')+(window.FairFacilities.any(G)?entry('facilities','Facilities','What each building earns and costs'):'')+entry('marketing','Marketing',!nine?'Opens at 9 holes':G.marketing.book.now?window.FairMarketing.CAMPAIGNS[G.marketing.book.now.id].name+' is on':priv?'Bring in more members':'Bring in more golfers')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
+      '<div class="cc-entries">'+entry('feed','CymFeed',G.feed.unread()?G.feed.unread()+' new':'What golfers are posting')+entry('operations','Operations','Staff, businesses and finances')+(window.FairFacilities.any(G)?entry('facilities','Facilities','What each building earns and costs'):'')+entry('marketing','Marketing',!nine?'Opens at 9 holes':G.marketing.book.now?window.FairMarketing.CAMPAIGNS[G.marketing.book.now.id].name+' is on':priv?'Bring in more members':'Bring in more golfers')+(G.visits.book.log.length?entry('starvisit','Visiting stars','Verdicts and signed photos'):'')+entry('feedback','Golfer feedback','What golfers say about each hole')+entry('events','Events',nine?'Tournaments and bookings':'Tournaments open at 9 holes')+entry('course-rating','Course rating',nine?'Your score out of 100':'Opens at 9 holes')+entry('disaster','Disasters',G.disasters.book.active?'Something needs attention':'All clear')+(casinoShown()?entry('casino','Casino',({locked:'The last big thing to build',ready:'The town might go for it',campaign:'Vote on day '+G.casino.book.voteDay,failed:'The vote failed',won:'You won. Settle the money',signed:'Under way',open:G.casino.book.dark?'Dark until you refill it':'Open every night'})[G.casino.book.phase]):'')+'</div>'+soon+'</div>');
     dlg.dataset.page='today';
   }
   let scoreView='round';
@@ -1116,7 +1118,7 @@
   czDlg.addEventListener('click',e=>{const b=e.target.closest('[data-casino]');if(b&&!b.disabled)casinoAction(b.dataset.casino,true)});
   document.addEventListener('click',e=>{if(e.target.closest('[data-open-casino]'))casinoDialog()});
   function clubTabs(current){
-    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],...(window.FairFacilities.any(G)?[['facilities','Facilities']]:[]),['marketing','Marketing'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'"'+(id==='disaster'&&G.disasters.book.active?' class="needs" title="Something needs attention"':'')+'>'+label+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
+    if(crew())return '<div class="club-tabs crew-tabs" role="group" aria-label="Clubhouse sections">'+[['today','Today'],['operations','Operations'],...(window.FairFacilities.any(G)?[['facilities','Facilities']]:[]),['marketing','Marketing'],['feed','CymFeed'],['feedback','Golfer feedback'],['events','Events'],['course-rating','Course rating'],['disaster','Disasters'],...(casinoShown()?[['casino','Casino']]:[])].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'"'+(id==='disaster'&&G.disasters.book.active?' class="needs" title="Something needs attention"':'')+'>'+label+(id==='feed'&&current!=='feed'&&G.feed.unread()?' <span class="cf-new">'+G.feed.unread()+'</span>':'')+'</button>').join('')+'</div>'+(current!=='today'?'<button class="cc-back" data-dialog="today">‹ Back to clubhouse</button>':'');
     return '<div class="club-tabs" role="group" aria-label="Clubhouse sections">'+[['course-rating','Course rating'],['feedback','Golfer feedback'],['operations','Club operations'],['marketing','Marketing'],['events','Tournaments'],['disaster','Disasters']].map(([id,label])=>'<button data-dialog="'+id+'" aria-pressed="'+(current===id)+'">'+label+'</button>').join('')+'</div>';
   }
   function refreshDisaster(force=false){
@@ -1273,10 +1275,13 @@
       if(best)Object.assign(extra,{sponsor:best.deal.name,fee:cash(best.deal.fee),hole:best.h.id,accept:'Sign for '+cash(best.deal.fee)});
     }
     // A passed vote can go straight to picking a spot for the building.
+    // Your own hole in one can go straight to CymFeed.
+    if(data.id==='ace'&&!preview&&!SIG&&data.hole)extra.accept='Snap it for CymFeed';
     if(data.id==='vote'&&data.passed&&!preview&&crew()&&A.amenities[data.project]&&S.cash>=A.tools[data.project].cost)extra.accept='Pick a spot';
     const answer=pick=>{
       if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();
-      if(pick&&data.id==='vote'){if(view.overview)view.setOverview(false);resetBuild();editor.kit='facility';editor.tool=data.project;editor.tab=A.tools[data.project].tab;editor.armed=true;editor.sheet='closed';setTip(A.toolHint(S.terrain,data.project));sound('click')}
+      if(pick&&data.id==='ace'){const h=S.holes.find(h=>h.id===data.hole);window.FairFeedPanel.snap({ace:true,hole:h,at:h?.pin})}
+      else if(pick&&data.id==='vote'){if(view.overview)view.setOverview(false);resetBuild();editor.kit='facility';editor.tool=data.project;editor.tab=A.tools[data.project].tab;editor.armed=true;editor.sheet='closed';setTip(A.toolHint(S.terrain,data.project));sound('click')}
       else if(pick&&!preview){
         const r=data.id==='firstBusiness'?B.openOutlet(pick):B.signSponsor(extra.hole);
         if(r.ok){sound('award');const m=data.id==='firstBusiness'?B.outletName(pick)+' is open for business. Set its price in Club operations.':extra.sponsor+' signed for hole '+extra.hole+'. '+extra.fee+' is in your club funds.';notify(m);setTip(m)}
@@ -1454,13 +1459,40 @@
   function guestDialog(g){
     const h=S.holes[g.hole];if(!h)return;
     const character=window.FairRegulars.get(g);
-    modal('guest',safe(g.name),'course','<div class="subhead">'+safe(G.feedback.profile(g).name)+(g.eventId&&G.club.book.active?' · '+safe(G.club.formats[G.club.book.active.kind].name):'')+'</div><h3>“'+safe(G.thought(g).text)+'”</h3>'+(character?'<p>'+safe(character.bio)+'</p>':'')+'<p>'+(g.phase.startsWith('putt')?'On the practice putting green.':g.phase.startsWith('range')?'Warming up before the opening tee.':'Playing hole '+h.id+', '+safe(h.name)+'.')+'</p>'+(g.teeGroupSize?'<p>'+G.formatTime(g.teeTime)+' tee time · '+g.teeGroupSize+' '+(g.teeGroupSize===1?'golfer':'golfers')+'</p>':'')+'<div class="dialog-stats"><div class="dialog-stat"><small>Lie</small><b>'+safe(A.lies[A.material(S,g.ball.x,g.ball.y)]||'Rough')+'</b></div><div class="dialog-stat"><small>Shots on hole</small><b>'+g.swings+'</b></div><div class="dialog-stat"><small>Holes played</small><b>'+g.legs+'</b></div></div><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button>');
+    modal('guest',safe(g.name),'course','<div class="subhead">'+safe(G.feedback.profile(g).name)+(g.eventId&&G.club.book.active?' · '+safe(G.club.formats[G.club.book.active.kind].name):'')+'</div><h3>“'+safe(G.thought(g).text)+'”</h3>'+(character?'<p>'+safe(character.bio)+'</p><p><button class="primary yellow" data-follow-golfer="'+safe(String(g.id))+'">Follow</button></p>':'')+'<p>'+(g.phase.startsWith('putt')?'On the practice putting green.':g.phase.startsWith('range')?'Warming up before the opening tee.':'Playing hole '+h.id+', '+safe(h.name)+'.')+'</p>'+(g.teeGroupSize?'<p>'+G.formatTime(g.teeTime)+' tee time · '+g.teeGroupSize+' '+(g.teeGroupSize===1?'golfer':'golfers')+'</p>':'')+'<div class="dialog-stats"><div class="dialog-stat"><small>Lie</small><b>'+safe(A.lies[A.material(S,g.ball.x,g.ball.y)]||'Rough')+'</b></div><div class="dialog-stat"><small>Shots on hole</small><b>'+g.swings+'</b></div><div class="dialog-stat"><small>Holes played</small><b>'+g.legs+'</b></div></div><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button>');
+  }
+  // CymFeed (feed.js and feed-panel.js): the page, and Snap a moment from the camera tools, the Menu or a hole in one.
+  function feedDialog(){modal('club','Clubhouse','club',clubTabs('feed')+'<div id="feed-content"></div>');dlg.dataset.page='feed';window.FairFeedPanel.open($('#feed-content'),true);feedBadge()}
+  function feedBadge(){const b=$('#cm-feed b');if(b&&G.feed){const n=G.feed.unread();b.hidden=!n;b.textContent=n}}
+  if(!SIG){
+    window.FairFeedPanel.setup({G,view,sound,modal:(id,title,body,ready)=>{modal(id,title,'view',body);ready(dlg)},close:closeDialog,clear(){closeDialog();if(view.overview)view.setOverview(false);if(!S.round)resetBuild();update()},club:()=>({...clubLife(),plant:S.terrain==='desert'?'palm':'oak'}),
+      posted(){feedDialog();update()},told(text,b){const r=b?.closest('.cf-post')?.querySelector('.cf-acts');if(r){r.querySelector('.cf-told')?.remove();const m=document.createElement('span');m.className='cf-told';m.setAttribute('role','status');m.textContent=text;r.append(m)}else notify(text)}});
+    dlg.addEventListener('click',e=>{const box=$('#feed-content');if(box?.contains(e.target))window.FairFeedPanel.click(e,box);else if(activeDialog==='snap')window.FairFeedPanel.composeClick(e)});
+    dlg.addEventListener('close',()=>{if(!dlg.open&&window.FairFeedPanel.writing)setTimeout(()=>{if(!dlg.open)window.FairFeedPanel.drop()},0)});
+    $('#snap').onclick=()=>window.FairFeedPanel.snap();document.addEventListener('click',e=>{if(e.target.closest('#cm-feed'))feedDialog()});
+  }else $('#snap').hidden=true;
+  // A star from the helicopter who plays three holes (starvisit.js): the page, and a camera that stays with them.
+  function starDialog(){const top=dlg.open&&activeDialog==='starvisit'?dlg.scrollTop:0;modal('starvisit','Visiting stars','trophy',window.FairStarPanel.html(G));window.FairStarPanel.paint(dlg);window.FairStarPhoto.paint(dlg,G,view);dlg.scrollTop=top}
+  // Follow: the camera stays with a star ('star') or one of the regulars (their guest id) until it's stopped or dragged.
+  let following=false,trail='';
+  const followed=()=>following&&following!=='star'?S.guests.find(g=>g.id===following)||null:null;
+  function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.phaseProgress);return h?.play?h.pad:null}
+  function followSpot(){if(following==='star')return starSpot();const g=followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
+  function follow(who){following=who;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
+  const followStar=()=>follow(following?false:'star');
+  function whereabouts(g){const h=S.holes[g.hole],tee=!g.swings;return g.phase.startsWith('putt')?'On the putting green':g.phase.startsWith('range')?'Warming up on the range':!h?'Just arriving':g.phase==='transfer'?'On the way to hole '+h.id:g.phase==='regroup'?'Finished hole '+h.id:'Hole '+h.id+(tee?', on the tee':', '+g.swings+(g.swings===1?' shot':' shots')+' so far')}
+  function starSync(delta){
+    if(following){const p=followSpot(),gone=!p&&following!=='star'||S.night;if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else view.drift(p,1-Math.exp(-delta*5));if(!following)trail=''}
+    view.followed=followed()?.id??null;
+    const fan=followed();window.FairStarPanel.chip({G,following,golfer:fan&&{g:fan,text:whereabouts(fan)},hide:S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),
+      onOpen:()=>{sound('click');starDialog()},onFollow:()=>fan?follow(false):followStar(),onClose:()=>{const v=G.visits.book.visit;if(v)v.seen=true;sound('click');G.save()}});
   }
   function golfersDialog(){
     const where=g=>g.phase.startsWith('putt')?'Putting green':g.phase.startsWith('range')?'Warming up':S.holes[g.hole]?'Hole '+S.holes[g.hole].id:'Arriving';
     const list=(S.night?[]:S.guests).slice().sort((a,b)=>(a.phase.startsWith('putt')||a.phase.startsWith('range')?-1:a.hole)-(b.phase.startsWith('putt')||b.phase.startsWith('range')?-1:b.hole));
-    const rows=list.map(g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>').join('');
-    modal('golfers','Golfers on the course','guests','<p>'+(S.night?'Everyone’s gone home. The club opens at 8:00 AM.':S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
+    const known=list.filter(g=>window.FairRegulars.get(g)),row=g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>';
+    const rows=list.filter(g=>!known.includes(g)).map(row).join(''),fans=known.map(g=>'<div class="gr-known">'+row(g)+'<button class="primary yellow" data-follow-golfer="'+safe(String(g.id))+'" aria-label="Follow '+safe(g.name)+'">Follow</button></div>').join('');
+    modal('golfers','Golfers on the course','guests','<p>'+(S.night?'Everyone’s gone home. The club opens at 8:00 AM.':S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(fans?'<h3>Your regulars</h3><div class="golfer-list known">'+fans+'</div>'+(rows?'<h3>Everyone else</h3>':''):'')+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
   }
   function holeDialog(h){
     modal('hole','Hole '+String(h.id).padStart(2,'0'),'flag','<h3>'+safe(h.name)+'</h3>'+(G.disasters.closed(h.id)?'<p class="hole-closed">Closed for disaster repairs.</p>':'')+'<p>Par '+h.par+' · '+h.yards+' yards</p><p style="margin-top:8px">Your best score: '+(S.best[h.id]?S.best[h.id]+' strokes':'Unplayed')+'</p><div class="actions"><button class="primary yellow" data-play="'+S.holes.indexOf(h)+'" '+(G.disasters.closed(h.id)?'disabled':'')+'>'+ico('teeoff')+'Play this hole</button><button class="secondary" data-redo="'+S.holes.indexOf(h)+'" '+(G.disasters.book.active?.hole===h.id?'disabled':'')+'>Reroute · $350</button><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button></div>');
@@ -1479,6 +1511,9 @@
     if(e.target===dlg&&pressed===dlg){const r=dlg.getBoundingClientRect();if(!S.terrainPending&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom))closeDialog();return}
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.suggest){if(!b.disabled)window.FairSuggest.click(b);return}
+    if(b.dataset.starHole!=null){if(!b.disabled&&G.visits.setPick(Number(b.dataset.starHole))){sound('click');starDialog()}return}
+    if(b.dataset.followGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.followGolfer);closeDialog();if(g){follow(g.id);view.quoteNext=0}update();return}
+    if(b.dataset.starOpen!=null){starDialog();return}
     if(b.dataset.casino){if(!b.disabled)casinoAction(b.dataset.casino,false);return}
     if(b.dataset.watchGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.watchGolfer);closeDialog();if(g){const pose=window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime);view.workAt(pose||g);setTip(g.name+(g.phase.startsWith('putt')?' is on the putting green.':g.phase.startsWith('range')?' is warming up on the range.':' is on hole '+(S.holes[g.hole]?.id??g.hole+1)+'.')+' Tap them for details.')}update();return}
     if(b.dataset.story){storySeen=true;closeDialog();if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker();return}
@@ -1531,7 +1566,7 @@
     if(b.dataset.result){clubhouse.selectResult(Number(b.dataset.result));refreshEvents(true);return}
     if(b.dataset.messageAction){
       const target=b.dataset.messageAction;
-      if(target==='notices')notices();else if(target==='operations')operationsDialog();else if(target==='marketing')marketingDialog();else if(target==='disaster')disasterDialog();else if(target==='casino')casinoDialog();else clubDialog(Number(target.slice(5)));
+      if(target==='notices')notices();else if(target==='operations')operationsDialog();else if(target==='marketing')marketingDialog();else if(target==='disaster')disasterDialog();else if(target==='casino')casinoDialog();else if(target==='starvisit')starDialog();else clubDialog(Number(target.slice(5)));
       return;
     }
     switch(b.dataset.dialog){
@@ -1573,6 +1608,8 @@
       case 'course-rating':if(dlg.dataset.page!=='course-rating')courseScoreDialog();break;
       case 'feedback':if(dlg.dataset.page!=='feedback')clubDialog(b.hasAttribute('data-course-reviews')?0:reportHole);break;
       case 'operations':if(dlg.dataset.page!=='operations')operationsDialog();break;
+      case 'starvisit':starDialog();break;
+      case 'feed':if(dlg.dataset.page!=='feed')feedDialog();break;
       case 'facilities':if(dlg.dataset.page!=='facilities')facilitiesDialog();break;
       case 'marketing':if(dlg.dataset.page!=='marketing')marketingDialog();break;
       case 'find-spot':{
@@ -1643,7 +1680,7 @@
   }else if(e.target.id==='swing-mode'&&meterStart===null&&!view.flight){S.swingMode=e.target.value==='three'?'three':'two';G.save();update();if(typed)$('#swing-mode')?.focus({preventScroll:true})}else if(e.target.id==='club-select'){G.setClub(e.target.value);update()}else if(e.target.id==='power'){G.save();if(!typed)e.target.blur()}});
   panel.addEventListener('input',e=>{if(e.target.id==='power'){G.setPower(Number(e.target.value));$('#power-value').textContent=powerLabel();const target=$('#swing-target');if(target)target.style.left=S.round.power+'%';view.draw(performance.now())}});
   $('#nav-course').onclick=()=>{closeDialog();view.reset();update()};$('#nav-club').onclick=courseScoreDialog;$('#read-course-score').onclick=courseScoreDialog;$('#nav-score').onclick=scoreDialog;$('#help').onclick=()=>helpDialog();
-  $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
+  $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;if($('#cm-golfers'))$('#cm-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
   $('#start-round').onclick=()=>playRound();
   $('#course-incident').onclick=disasterDialog;
   $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};
@@ -1693,7 +1730,7 @@
     const q=lastPointer,dx=e.clientX-q.x,dy=e.clientY-q.y;
     if(Math.hypot(e.clientX-q.startX,e.clientY-q.startY)>4)q.didMove=true;
     if(q.didMove)holdOnward();
-    if(!view.overview&&q.pan&&q.didMove){view.pan.x+=dx;view.pan.y+=dy;view.clampPan()}
+    if(!view.overview&&q.pan&&q.didMove){following=false;view.pan.x+=dx;view.pan.y+=dy;view.clampPan()}
     else if(editGroup&&q.didMove){
       if(!q.applied){onMapPoint(view.point(q.startX,q.startY),editGroup,true);q.applied=true}
       const len=Math.hypot(dx,dy),steps=Math.min(60,Math.max(1,Math.ceil(len/Math.max(4,view.camera().scale*4))));
@@ -1834,7 +1871,8 @@
     if(!document.hidden){
       // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
       if(S.night&&lessons.pace>1&&G.sunrise())update();
-      if(activeDialog!=='welcome'&&!lessons.open&&G.tick(S.night?delta:delta*lessons.pace))update();
+      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&G.tick(S.night?delta:delta*lessons.pace))update();
+      if(!SIG){starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s in the Menu, and I’ve been told not to read the comments.')}}
       if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
       if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');
       onwardTick(delta);
@@ -1876,6 +1914,10 @@
     // Preview and local builds only: ?casino=<ready|debate|approved|rejected> jumps the campaign to that point.
     const cz=new URLSearchParams(location.search).get('casino');
     if(cz&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.casino.force(cz)){history.replaceState(null,'',location.pathname);if(cz==='ready')casinoDialog()}
+    // Preview and local builds only: ?star=<id>&verdict=<loved|mixed|not> flies a star in to play right now. &ahead=1 gives two days' notice.
+    // Preview and local hosts only: ?feed=open shows CymFeed, ?feed=ace celebrates a hole in one on the third.
+    {const q=new URLSearchParams(location.search).get('feed');if(q&&!SIG&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){history.replaceState(null,'',location.pathname);if(q==='open')feedDialog();else if(q==='ace'){const h=S.holes.find(h=>h.par===3)||S.holes[0];view.focusOn(h.pin,1.8);G.celebrate('ace',{hole:h.id,yards:h.yards},{repeat:true})}}}
+    {const q=new URLSearchParams(location.search),id=q.get('star');if(id&&!SIG&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){history.replaceState(null,'',location.pathname);const e=G.visits.force(id,q.get('verdict'),!!q.get('ahead'),q.get('back'));if(e)notify(e);else{S.paused=false;const p=Object.values(S.props).find(p=>p?.kind==='helipad');view.focusOn(p,1.4)}update()}}
     const cs=new URLSearchParams(location.search).get('controversy-start');
     if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}
   requestAnimationFrame(frame);

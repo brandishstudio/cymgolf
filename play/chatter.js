@@ -1,4 +1,4 @@
-(window.FairBuild||={})['chatter.js']='sig148';
+(window.FairBuild||={})['chatter.js']='sig162';
 /* Golfer reactions. The game decides when something happens and who notices it.
    Most reactions are a glance, a gesture or a short pause. A few become a line of
    dialogue, picked from authored lines or, when it answers in time, a small model.
@@ -351,7 +351,7 @@
       const t=now(),told=book.jokes ||= {};
       if(s.guests.some(g=>g.chatMoment?.topic==='joke'&&g.chatMoment.until>=t))return;
       const groups=new Map();
-      for(const g of s.guests)if(s.holes[g.hole]){const key=groupKey(g);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g)}
+      for(const g of s.guests)if(s.holes[g.hole]&&!g.star){const key=groupKey(g);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(g)}
       // Jokes that have waited longest since they were last seen go first.
       const ready=jokes.filter(j=>(j.again?t>=(told[j.id]?.seenAt||0)+j.again:told[j.id]?.day!==s.day)&&t>=(told[j.id]?.next||0)).sort((a,b)=>(b.first?1:0)-(a.first?1:0)||(told[a.id]?.day||0)-(told[b.id]?.day||0)||A.hash(a.id.length,t,911)-A.hash(b.id.length,t,911));
       for(const j of ready)for(const [key,group] of groups){
@@ -374,7 +374,7 @@
       const wind=A.windAt?.(s),gustNow=!!wind?.gust,gustStarted=gustNow&&lastGust===false;lastGust=gustNow;
       const seen=new Set();
       for(const g of s.guests){
-        if(g.hole==null||!s.holes[g.hole]||g.phase==='regroup'||g.phase==='rangePractice'||g.phase==='rangeWalk'||g.phase==='puttPractice'||g.phase==='puttWalk'||g.phase==='rangeQueue')continue;
+        if(g.star||g.hole==null||!s.holes[g.hole]||g.phase==='regroup'||g.phase==='rangePractice'||g.phase==='rangeWalk'||g.phase==='puttPractice'||g.phase==='puttWalk'||g.phase==='rangeQueue')continue;
         const key=groupKey(g);if(seen.has(key))continue;seen.add(key);
         const group=groupOf(g);if(!group.length)continue;
         const mem=memory(key);

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig148';
+(window.FairBuild||={})['world.js']='sig162';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -769,6 +769,10 @@
   // Where a round can start and finish: the clubhouse and, once it's open, the golf lodge.
   const CLUBHOUSE={kind:'clubhouse',name:'clubhouse',x:HOUSE.x,y:HOUSE.y,door:{x:HOUSE.x+1.65,y:HOUSE.y+1.70}};
   let baseList=null,baseProp=null,baseRevision;
+  // Dry, open ground beside the helipad, where visitors stand and head out from.
+  function padSpot(s,pad){
+    return [[1.95,.7],[.7,1.95],[1.95,-.7],[-.7,1.95],[-1.95,.7],[-.7,-1.95]].map(([u,v])=>({x:pad.x+u,y:pad.y+v})).find(p=>valid(p.x,p.y)&&material(s,p.x,p.y)!=='water'&&!amenityAt(s,p.x,p.y)&&!s.props[key(p.x,p.y)]&&!baseProps[key(p.x,p.y)])||{x:pad.x+1.3,y:pad.y+1.1};
+  }
   function homeBases(s=window.FairGame?.s){
     if(!s?.props||own)return [CLUBHOUSE];
     const revision=window.FairGame?.revision??null;
@@ -914,5 +918,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={NIGHT:60,buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,homeBases,homeBase,startBase,homeName,lodgeCarts,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={NIGHT:60,padSpot,HOUSE_DOOR:CLUBHOUSE.door,buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,homeBases,homeBase,startBase,homeName,lodgeCarts,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

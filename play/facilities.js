@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facilities.js']='sig148';
+(window.FairBuild||={})['facilities.js']='sig162';
 /* Club facilities: tap one on the course and the clubhouse opens on what it earns and costs.
    The daily books are kept in venues.js (books, closeDay); this file finds the tapped building and draws the page. */
 (() => {
@@ -16,7 +16,7 @@
     simulator: 'Opens in the evening, so it settles up when the day closes. It earns 50% more while a hole is closed.',
     par3: 'Families play it from 9 AM to 5 PM, plus groups your first tee has no room for.',
     grandstand: 'Earns only on tournament days. The televised open pays the most.',
-    helipad: 'A VIP lands every two or three days and leaves a tip.',
+    helipad: 'A visiting star lands every two or three days and leaves a tip. Once your course is rated 70, some of them stay to play three holes.',
     kiosk: 'Golfers get hungry from the ninth hole on, so huts sell on the back nine.',
     restroom: 'Free to use, so it never earns. Golfers are glad it’s there.'
   };
@@ -99,7 +99,7 @@
         (free ? '' : row('Yesterday', n == null ? 'Not recorded yet' : cash(x.yesterday) + ' in, ' + signed(n) + ' net', tone(n))) +
         (x.lessons == null ? '' : row('Lessons today', cash(x.lessons))) +
         (a && !x.pay ? row('Cost to build', cash(x.cost)) : '') + '</dl>' + (a && a.cost ? improve(x.kind) : '') + (x.pay ? payback(x) : '') +
-        '<button class="secondary" data-facility-show="' + x.kind + '">Show on the course</button></div></article>';
+        (x.kind === 'helipad' ? '<button class="secondary" data-star-open>Visiting stars</button> ' : '') + '<button class="secondary" data-facility-show="' + x.kind + '">Show on the course</button></div></article>';
     };
     const grill = U.open('grill') && focus === 'grill' ? '<article class="facility fc" data-facility="grill"><canvas data-art="clubhouse" width="184" height="144" aria-hidden="true"></canvas><div class="fc-body"><h3>Clubhouse grill' + pips('grill') + '</h3><p>Prices and meals are in Operations. The chef’s table is paid when the day closes.</p>' + (U.level('grill') ? '<dl>' + row('Chef’s table last night', U.book && s.upgrades.grill.last ? cash(s.upgrades.grill.last) : 'Not open yet') + row('Upkeep a day', cash(U.upkeep('grill'))) + '</dl>' : '') + improve('grill') + '</div></article>' : '';
     const picked = list.find(x => x.kind === focus), known = list.every(x => net(x) != null);

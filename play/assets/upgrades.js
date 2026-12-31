@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/upgrades.js']='sig148';
+(window.FairBuild||={})['assets/upgrades.js']='sig162';
 /* Facility upgrades, painted over the finished building (upgrades.js has their names, prices and what they do).
    Each facility has two: level 1 is laid over the building and level 2 goes on top of that. Same helpers and coordinates
    as buildings.js. under() draws first, for anything that stands behind the building. */

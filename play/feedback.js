@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feedback.js']='sig148';
+(window.FairBuild||={})['feedback.js']='sig162';
 /* One review per golfer per completed hole. Current plans and past rounds
    intentionally use separate data so a landscape edit cannot rewrite a review. */
 (() => {
@@ -45,7 +45,7 @@
   };
   const foodPrice=3,wholeWindow=48,holeWindow=24,historyLimit=384;
   const profileIndex=g=>[0,1,2,1,2,0,2,0,1][Math.abs(g.id)%9];
-  const profile=g=>groups[profileIndex(g)];
+  const profile=g=>g.star?window.FairGame.visits.profile(g):groups[profileIndex(g)];
   const stars=score=>Math.round((1+4*limit(score)/100)*10)/10;
   const avg=a=>a.length?a.reduce((n,v)=>n+v,0)/a.length:null;
   const yards=tile=>Math.round(tile*A.YARDS);
@@ -102,6 +102,7 @@
       c.foodDue=true;c.bought=true;c.cartServed=source==='cart';c.droneServed=source==='drone';c.turnServed=source==='turn';c.purchases++;g.sinceSnack=0;
     }
     function noticeScenery(g,c,position){
+      if(g.star)return;
       const now=s.day*1440+s.minutes;
       if(g.landmarkMoment?.until>=now||c.scenery?.length>=3)return;
       const landmark=survey.landmarkAt(position,c.scenery||[]);
@@ -114,7 +115,7 @@
       return moment?.hole===s.holes[g.hole]?.id&&moment.until>=s.day*1440+s.minutes?moment.text:null;
     }
     function queueShotReaction(g,hole,landing,surface,clipped){
-      delete g.pendingShotRemark;
+      delete g.pendingShotRemark;if(g.star)return;
       const start=A.distance(g.ball,hole.pin),finish=A.distance(landing,hole.pin);
       const miss=g.shotClub==='putter'&&start<=.24&&!g.sunk&&finish>0;
       const approach=start>=2.4&&surface==='green'&&finish<=.68;
@@ -139,7 +140,7 @@
     }
     function noticeDamage(g,c,point){
       const disaster=window.FairGame?.disasters;
-      if(!disaster)return;
+      if(!disaster||g.star)return;
       const hit=disaster.remark(g,c.hole,point);
       const now=s.day*1440+s.minutes;
       if(hit&&!c.damage){
@@ -156,7 +157,7 @@
     }
     function stroke(g,h,from,surface,clipped,penalty,to=h.pin){
       const c=card(g,h);noticeScenery(g,c,from);noticeDamage(g,c,from);noticeDamage(g,c,to);
-      if(!c.shots&&!liveDamageRemark(g)&&s.day*1440+s.minutes>=(book.nextDamageRemark||0)){
+      if(!g.star&&!c.shots&&!liveDamageRemark(g)&&s.day*1440+s.minutes>=(book.nextDamageRemark||0)){
         const memory=window.FairGame?.disasters.memory(g,h.id);
         if(memory){g.damageMoment={text:memory,until:s.day*1440+s.minutes+7,hole:h.id};book.nextDamageRemark=g.damageMoment.until+9}
       }
@@ -293,6 +294,7 @@
       reports.set(holeId,report);return report;
     }
     function thought(g){
+      if(g.star)return window.FairGame.visits.thought(g);
       const regular=window.FairRegulars.live(g,s.day*1440+s.minutes);if(regular)return regular;
       const shot=liveShotRemark(g);if(shot)return shot;
       const damage=liveDamageRemark(g);if(damage)return {icon:'flag',text:damage.text};

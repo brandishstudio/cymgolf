@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy.js']='sig148';
+(window.FairBuild||={})['controversy.js']='sig162';
 /* Clubhouse controversies. Each one interrupts play with a decision about how to run the club, then
    reports what happened after three completed game days. Everything lives in s.controversy so a reload
    keeps the decision, its dates and whether its costs were already charged. One appearance per story
@@ -139,7 +139,7 @@
     function storyLine(id, from) {
       const st = story(id); if (!st || !st.choice) return;
       const lines = (from || LINES[id])?.[st.choice]; if (!lines) return;
-      const g = s.guests.find(g => g.hole != null && !g.eventId && (!g.chatMoment || g.chatMoment.until < now()));
+      const g = s.guests.find(g => g.hole != null && !g.eventId && !g.star && (!g.chatMoment || g.chatMoment.until < now()));
       if (!g) return;
       const t = now(), text = lines[(s.day + s.minutes) % lines.length];
       g.chatMoment = { text, icon: 'flag', delay: t, until: t + 10, topic: 'story' };

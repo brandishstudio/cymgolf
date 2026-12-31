@@ -1,4 +1,4 @@
-(window.FairBuild||={})['guard.js']='sig148';
+(window.FairBuild||={})['guard.js']='sig162';
 /* The overnight security patrol. Nobody sees him during the day. After closing he leaves the clubhouse (or the lodge)
    with a flashlight, tries a few doors, checks a few greens and is back inside by sunrise. The Irish Links has a night
    watchman with a lantern instead. His round is worked out once a night from the day number, so nothing is saved.
