@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit-panel.js']='sig150';
+(window.FairBuild||={})['starvisit-panel.js']='sig152';
 /* What a playing visit looks like on screen: the chip at the top of the course, the page for choosing a hole and the
    last verdicts. The rules are in starvisit.js and the verdict card is in moments.js. */
 window.FairStarPanel = (() => {
@@ -40,6 +40,7 @@ window.FairStarPanel = (() => {
         out += '</div><div class="actions">' + (v.pick ? '<button class="secondary" data-star-hole="0">Let ' + p.them + ' choose</button>' : '') + '<button class="primary yellow" data-dialog="close">Done</button></div>';
       } else out += '<p>' + esc(G.visits.status()?.text || '') + '.</p>';
     }
+    const photos = window.FairStarPhoto.list(G); if (photos.length) out += '<h3>Signed photos</h3><div class="sv-photos">' + photos.map(([id, p]) => '<figure><canvas data-photo="' + id + '" width="360" height="440" role="img" aria-label="Signed photo of ' + esc(window.FairStars[id].name) + '"></canvas><figcaption><b>' + esc(window.FairStars[id].name) + '</b><small>Hole ' + p.hole + ', day ' + p.day + '</small></figcaption></figure>').join('') + '</div>';
     if (log.length) out += '<h3>Verdicts so far</h3>' + log.slice(0, 8).map(e => '<article class="sv-past ' + e.result + '"><h4>' + esc(e.name) + ' <small>Day ' + e.day + ', ' + V.named(e.holes) + '</small></h4><p><b>' + V.WORD[e.result] + '.</b> “' + esc(e.quote) + '”</p>' + (e.result === 'loved' ? '' : '<p>' + esc(e.worst) + ' ' + esc(e.fix) + '</p>') + '</article>').join('');
     return out || '<p>Nobody’s booked to play right now. Stars from the helicopter play three holes every so often once your course rating reaches ' + V.RULES.rating + '.</p>';
   }

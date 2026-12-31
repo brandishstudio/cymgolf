@@ -1,4 +1,4 @@
-:root{--build-crew:sig150}
+:root{--build-crew:sig152}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1075,3 +1075,5 @@ body.crew.star-chip #message-preview{top:122px}
 .sv-holes b{font:24px/1 Big,sans-serif}.sv-holes .in{outline:2px dashed #ffe88a;outline-offset:-5px}#app-dialog .sv-holes .on,.sv-holes button.on{background:#f5a12c!important;color:#2b1500!important;box-shadow:var(--down)!important}.sv-holes button:disabled{opacity:.5;cursor:default}.sv-holes small{font:15px Tiny,sans-serif}.sv-holes small.bad{color:#ffd45c}.sv-holes .on small.bad{color:#2b1500}
 .sv-past{background:var(--wc,#0003);border-left:4px solid #9aa;padding:8px 10px;margin:8px 0}.sv-past.loved{border-color:#ffd45c}.sv-past.not{border-color:#ffb469}.sv-past h4{margin:0}.sv-past p{margin:4px 0 0}
 .mc-quote{display:block;quotes:'“' '”';font:22px/1.15 Big,sans-serif;margin:2px 0 12px}.mc-verdict>span{grid-template-columns:minmax(0,1fr)}.mc-gain{display:block;margin-top:10px}
+.sv-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:8px 0 14px}.sv-photos figure{margin:0;min-width:0;max-width:300px}.sv-photos canvas{display:block;width:100%;height:auto;box-shadow:3px 4px 0 #0005}.sv-photos figcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px}
+@media(max-width:460px){.sv-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}

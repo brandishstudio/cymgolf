@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig150';
+(window.FairBuild||={})['moments.js']='sig152';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -49,7 +49,7 @@
     starcoming: { title: d => esc(d.name) + ' is coming to play', line: d => 'Three holes, ' + esc(d.when) + '. You can pick one of them.' },
     verdict: { tag: d => esc(d.name) + '’s verdict', title: d => window.FairStarVisit.WORD[d.result],
       line: d => '<q class="mc-quote">' + esc(d.quote) + '</q><span class="mc-critic mc-verdict"><span class="won"><b>Best thing</b><small>' + esc(d.best) + '</small></span><span class="lost"><b>' + (d.result === 'loved' ? 'One small thing' : 'What hurt most') + '</b><small>' + esc(d.worst) + (d.result === 'loved' ? '' : ' ' + esc(d.fix)) + '</small></span></span>' +
-        '<span class="mc-gain">' + (d.gain ? d.gain.members != null ? d.gain.members.n > 0 ? 'Word gets around. ' + (['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][d.gain.members.n] || d.gain.members.n) + (d.gain.members.n === 1 ? ' person wants' : ' people want') + ' to join the club.' : 'Word gets around, but your club is already drawing everyone it can.'
+        '<span class="mc-gain">' + (d.photo === 'new' ? 'A signed photo is going up in the clubhouse. ' : d.photo ? 'The photo in the clubhouse gets a new signature. ' : '') + (d.gain ? d.gain.members != null ? d.gain.members.n > 0 ? 'Word gets around. ' + (['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][d.gain.members.n] || d.gain.members.n) + (d.gain.members.n === 1 ? ' person wants' : ' people want') + ' to join the club.' : 'Word gets around, but your club is already drawing everyone it can.'
           : d.gain.crowd > 0 ? 'About ' + d.gain.crowd + '% more golfers want to play here through day ' + d.gain.to + '.' + (d.gain.others ? ' With everything else you have going, that’s ' + d.gain.all + '% in all.' : '') : 'You’re already drawing as many extra golfers as word of mouth can bring.'
           : d.result === 'mixed' ? 'No harm done, and the tip’s the same.' : 'It costs you nothing, and the tip’s the same.') + '</span>', button: d => d.result === 'loved' ? 'Told you' : d.result === 'mixed' ? 'Fair enough' : 'Noted' },
     paidoff: { title: d => (d.many ? 'The snack huts have' : esc(d.name) + ' has') + ' paid for ' + (d.many ? 'themselves' : 'itself'), line: d => 'It took ' + d.days + (d.days === 1 ? ' day' : ' days') + ' to earn back $' + yd(d.price) + '. From here on it’s profit.' },

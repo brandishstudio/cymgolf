@@ -1,4 +1,4 @@
-(window.FairBuild||={})['weekly.js']='sig150';
+(window.FairBuild||={})['weekly.js']='sig152';
 /* The committee's weekly goal: one at a time from nine holes, picked from what this club actually does, worth
    about two days of its usual profit. Missing one costs nothing. State is in s.weekly; engine.js calls tick(),
    closeDay() and startDay(). */

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig150';
+(window.FairBuild||={})['clubscene.js']='sig152';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -106,6 +106,10 @@
     onY(c, .03, a, b, z0 + 1.8, z1 - 1.8, ['#a9d3df', '#f3c98a', '#b7d8e4'][k % 3]); onY(c, .035, a, b, z0 + 1.8, z0 + 3.6, ['#6fb05a', '#7fa65f', '#5f9f4e'][k % 3]);
     onY(c, .04, m - .05, m + .05, z0 + 3, z0 + 6, ['#d0453a', '#2c4a78', '#f2c24a'][k % 3]); onY(c, .045, m - .04, m + .04, z0 + 6, z0 + 7.2, '#d9a57c');
   }
+  function signed(c, img, x0, z0) {
+    const w = .76, h = 11.4, a = x0 + .05, cw = w - .1, ch = h - 1.1, q = P(a, .035, z0 + h - .55); onY(c, .015, x0 + .04, x0 + w + .04, z0 - .5, z0 + h - .5, '#00000026'); onY(c, .02, x0, x0 + w, z0, z0 + h, '#c49d3f'); onY(c, .025, x0, x0 + w, z0 + h - .35, z0 + h, '#f1d27a');
+    c.save(); c.transform(cw * HW / img.width, cw * HH / img.width, 0, ch / img.height, q.x, q.y); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0); c.restore();
+  }
   // A plaque with the course's crest for each signature course finished, spread along the wall behind the desk. The fewer
   // there are, the bigger they hang. The crest is doubled up twice before it's leaned onto the wall, so its pixels stay even.
   const PLAQUES = [['mutt', 'plaque3', '#5a3a22', '#e9f1ee'], ['abandon', 'plaque2', '#4c4238', '#fbeccf'], ['mourneview', 'plaque', '#7a4c2b', '#eef3f6'], ['moraga', 'plaque4', '#2f4a33', '#f6f1df']], crests = {};
@@ -146,7 +150,8 @@
     const win = (pl, a, b) => { const f = pl === 'y' ? (a1, b1, z0, z1, col, d = 0) => onY(c, .02 + d, a1, b1, z0, z1, col) : (a1, b1, z0, z1, col, d = 0) => onX(c, .02 + d, a1, b1, z0, z1, col), m = (a + b) / 2; f(a - .06, b + .06, 14.5, 33, '#8a5a36'); f(a, b, 15.5, 32, '#fbf3de'); f(a + .07, b - .07, 16.3, 31.2, '#9fd8ee'); f(a + .07, b - .07, 27, 31.2, '#86c6e4'); f(a + .15, a + .45, 26, 27.6, '#f2fafc'); f(m, m + .4, 28, 29.2, '#f2fafc'); f(a + .07, b - .07, 16.3, 21, '#6fb05a'); f(a + .07, b - .07, 20.4, 22.2, '#4f8a4a'); f(m - .15, b - .2, 17, 19, '#a5d274'); f(m + .1, m + .14, 18.5, 23, '#fff'); f(m + .14, m + .3, 21.6, 23, '#e2705a');
       f(m - .03, m + .03, 16.3, 31.2, '#fbf3de'); f(a, b, 24.4, 25.2, '#fbf3de'); f(a - .14, a + .1, 15, 33, pl === 'y' ? '#4f86a8' : '#457a9b'); f(b - .1, b + .14, 15, 33, pl === 'y' ? '#4f86a8' : '#457a9b'); f(a - .08, a - .04, 15, 33, '#76a8c4'); f(b + .02, b + .06, 15, 33, '#76a8c4'); f(a - .22, b + .22, 33, 34, '#e2b44a'); f(a - .1, b + .1, 13.6, 14.6, '#fbeccb') };
     win('y', 1.15, 2.35); win('x', 4.05, 5.15);
-    photo(c, .15, .62, 24, 34, 0); photo(c, .15, .62, 13.8, 23, 1);
+    // The two newest signed photos from visiting stars hang in the corner, in place of the plain ones.
+    const pics = o.photos || []; pics[0] ? signed(c, pics[0], .1, 25.1) : photo(c, .15, .62, 24, 34, 0); pics[1] ? signed(c, pics[1], .1, 13.3) : photo(c, .15, .62, pics[0] ? 14.4 : 13.8, pics[0] ? 23.6 : 23, 1);
     // A framed plan of the course hangs mid-wall until there are plaques from the signature courses to take its place.
     if (!o.plaque && !o.plaque2 && !o.plaque3 && !o.plaque4) {
       onY(c, .02, 4.3, 6.7, 15.5, 33, '#8a5a36'); onY(c, .025, 4.36, 6.64, 16.2, 32.3, '#b98350'); onY(c, .03, 4.44, 6.56, 17, 31.5, '#f3e6c4');
@@ -301,7 +306,8 @@
   function flagpole(c, t) { const pole = P(5.6, -1.3); dab(c, pole, -.5, -WALL - 40, 1.5, WALL + 40, '#efe9da'); dab(c, pole, -1, -WALL - 42, 2.5, 2, '#e2b44a'); const wave = Math.sin(t / 260) * 1.5, ft = pole.y - WALL - 40; poly(c, [{ x: pole.x + 1, y: ft }, { x: pole.x + 16, y: ft + 3 + wave }, { x: pole.x + 15, y: ft + 7 + wave }, { x: pole.x + 1, y: ft + 9 }], '#d9533a'); c.fillStyle = '#b8402c'; c.fillRect(pole.x + 1, ft + 6, 14, 1.5) }
 
   // Things you can tap when the picture is open full size: which screen each one leads to, and where its label sits.
-  const PINS = [['operations', 'Operations', 5.25, 1.9, 24], ['marketing', 'Marketing', 6.95, 2.0, 21], ['facilities', 'Facilities', 11.0, 3.45, -13, 7], ['feedback', 'Golfer feedback', 0, 6.1, 34], ['events', 'Events', 3.85, 6.55, 26], ['course-rating', 'Course rating', 10.9, 0, 41], ['objectives', 'Objectives', 11.35, .6, -1, 14], ['disaster', 'Disasters', 8.12, .9, 12]];
+  const PINS = [['operations', 'Operations', 5.25, 1.9, 24], ['marketing', 'Marketing', 6.95, 2.0, 21], ['facilities', 'Facilities', 11.0, 3.45, -13, 7], ['feedback', 'Golfer feedback', 0, 6.1, 34], ['events', 'Events', 3.85, 6.55, 26], ['course-rating', 'Course rating', 10.9, 0, 41], ['objectives', 'Objectives', 11.35, .6, -1, 14], ['disaster', 'Disasters', 8.12, .9, 12], ['starvisit', 'Signed photos', .5, 0, 40, 25]];
+  let shots = 0;
   function mount(canvas, opts = {}) {
     const c = canvas.getContext('2d'), FLAGS = ['atm', 'links', 'shop', 'grill', 'chef', 'policy', 'plaque', 'plaque2', 'plaque3', 'plaque4'];
     const o = { plant: opts.plant || 'oak' }; for (const k of FLAGS) o[k] = !!opts[k];
@@ -318,9 +324,9 @@
     const frame = now => {
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now; fit();
-      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'chef', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built', 'awards']) o[k] = l[k] || 0; o.night = !!l.night; const n = o.night ? 0 : Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
+      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'chef', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built', 'awards']) o[k] = l[k] || 0; o.photos = l.photos || []; o.night = !!l.night; const n = o.night ? 0 : Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
       if (!still) { step(guests, dt, o.atm, o.grill); stepOut(out, dt) }
-      const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k + pan.x * dpr, cy = canvas.height / 2 - (VY + VH / 2) * k + pan.y * dpr, id = [k, o.plant, ...FLAGS.map(f => +o[f]), o.rating, o.awards].join();
+      const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k + pan.x * dpr, cy = canvas.height / 2 - (VY + VH / 2) * k + pan.y * dpr, id = [k, o.plant, ...FLAGS.map(f => +o[f]), o.rating, o.awards, (o.photos || []).map(p => p.id ||= 'sp' + ++shots)].join();
       if (id !== key) { key = id; layers = [paint(k, grounds), paint(k, house)] }
       const lay = l => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(l.L, Math.round(cx + l.x * k), Math.round(cy + l.y * k)) }, t = still ? 0 : now;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = '#8fbf63'; c.fillRect(0, 0, canvas.width, canvas.height);

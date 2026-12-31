@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig150';
+(window.FairBuild||={})['venues.js']='sig152';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -150,7 +150,7 @@
       if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip}}
       if(t>=R.fly+R.stay&&!h.paid){
         h.paid=true;const tip=Math.round(h.tip*bonus('helipad')*quality()/50)*50;pay('helipad',tip);
-        api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip'+(h.play?h.quote?' and a verdict: “'+h.quote+'”':'.':' and one note: “'+h.gripe+'”'),h.play?'starvisit':'operations');
+        api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip'+(h.play?h.quote?'. On the way out: “'+h.quote+'”':'.':' and one note: “'+h.gripe+'”'),h.play?'starvisit':'operations');
       }
       if(t>R.fly*2+R.stay){v.heliDay=h.day;v.heli=null}
     }

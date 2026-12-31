@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit.js']='sig150';
+(window.FairBuild||={})['starvisit.js']='sig152';
 /* A playing visit: now and then a star from the helicopter plays three holes and says what they think of the course.
    They join the course as a real golfer (g.star in s.guests), so every shot, wait and splash comes from the same
    simulation as everyone else's, but they stay out of the reviews, the scores and the books. State is in s.starVisit:
@@ -14,15 +14,19 @@ window.FairStarVisit = (() => {
     dot: { they: 'she', them: 'her', their: 'her', cares: 'short walks between holes', skill: { range: 1.02, spread: .7 }, warm: 0,
       say: { hello: ['Three holes. Keep up.'], water: ['I’ve outlived better golf balls than that one.', 'That pond’s had its lunch.'], sand: ['I should have brought a bucket.'], clip: ['Who put a tree there? Fire him.'], wait: ['I’m seventy-four. Let’s move it along.'],
         putt: ['Right in the heart. Write that down.', 'I could do that in slippers.'], drive: ['Still got it. Never lost it.'], close: ['That’ll do nicely.'], mess: ['My lawn looks better, and I’ve given up on my lawn.'], good: ['The tee’s right there. I like a course with manners.'], bad: ['I’d have packed a sandwich for this walk.'], skip: ['Skipping one? At my age that’s a gift.'], early: ['That’s enough for me. The light’s going.'] },
-      loved: ['My knees want to buy a house here.', 'Sixty years of golf, and this goes near the top.'], mixed: ['It’s nice. My sister’s nice, too.', 'I’d come back if somebody else drove.'], not: ['I’ve had better mornings at the dentist.', 'I was promised golf. I’ll wait.'] },
+      loved: ['My knees want to buy a house here.', 'Sixty years of golf, and this goes near the top.'], mixed: ['It’s nice. My sister’s nice, too.', 'I’d come back if somebody else drove.'], not: ['I’ve had better mornings at the dentist.', 'I was promised golf. I’ll wait.'],
+      bye: { loved: ['Save me a tee time. A morning one.', 'Tell the pilot to circle once. I want another look.'], mixed: ['I’ll send you a postcard. It’ll have notes.', 'Not bad. I’ve married worse.'], not: ['At least the helicopter has a seat.', 'I’ll be home by lunch. That’s something.'] } },
+    // Magnus is Scottish, and it should sound like it.
     magnus: { they: 'he', them: 'him', their: 'his', cares: 'long holes', skill: { range: 1.4, spread: 1.05 }, warm: 0,
-      say: { hello: ['Point me at something far away.'], water: ['The loch takes what it wants.', 'I’ve started a reef.'], sand: ['Fine. I’ll dig.'], clip: ['The tree started it.'], wait: ['I could have walked to the green and back.'],
-        putt: ['Small hole. Big day.', 'I can be gentle. Tell no one.'], drive: ['Somebody warn the next town.'], close: ['I meant to go past it.'], mess: ['I’ve seen battlefields in better shape.'], good: ['Now that’s a hole. I can’t see the end of it.'], bad: ['I could throw it there.'], skip: ['Closed? I’d have gone through.'], early: ['It’s getting dark. I only lose to the dark.'] },
-      loved: ['I hit it as hard as I could and it stayed on the property. Magnificent.', 'I’ll be telling my mother about this place.'], mixed: ['Good. I’d have liked it louder.', 'I’ve broken clubs over less. I’ve also broken them over more.'], not: ['Tell the pilot to keep it running.', 'I came a long way to be this calm.'] },
+      say: { hello: ['Right. Point me at somethin’ far away.'], water: ['The loch takes what it wants.', 'Och. That’s me started a reef.'], sand: ['Fine. I’ll dig, then.'], clip: ['Yon tree started it.'], wait: ['I could’ve walked tae the green and back by now.'],
+        putt: ['Wee hole. Big day.', 'I can be gentle. Dinnae tell a soul.'], drive: ['That’s gone a wee bit far, methinks.', 'Away ye go! Somebody warn the next village.'], close: ['I meant tae go past it.'], mess: ['I’ve seen battlefields in better nick.'], good: ['Now that’s a hole. I cannae see the end of it.'], bad: ['Och, I could throw it there.'], skip: ['Closed? I’d have gone straight through.'], early: ['It’s gettin’ dark. I only lose tae the dark.'] },
+      loved: ['I gave it everythin’ and it stayed on the property. Magnificent.', 'My mother’s goin’ tae hear about this place.'], mixed: ['Aye, it’s good. I’d have liked it louder.', 'I’ve broken clubs over less. I’ve broken them over more, mind.'], not: ['Tell the pilot tae keep her runnin’.', 'I came a long way tae be this calm.'],
+      bye: { loved: ['Haste ye back, they say. Aye, I will.', 'I’d stay, but I’m oot o’ golf balls.'], mixed: ['No’ bad. That’s high praise where I’m from.', 'I left a wee dent in your ball washer.'], not: ['The helicopter’s grand, I’ll say that.', 'Dinnae fash. I’ve seen worse. Once.'] } },
     odette: { they: 'she', them: 'her', their: 'her', cares: 'your weakest hole, because that’s the one she’ll remember', skill: { range: 1.15, spread: .45 }, warm: -5, worth: 2,
       say: { hello: ['Let’s get this over with.'], water: ['Wet.', 'The pond may keep it.'], sand: ['Beige.'], clip: ['The tree was in the way. So was the course.'], wait: ['I’m aging.'],
         putt: ['Obviously.', 'It had no choice.'], drive: ['Yes.'], close: ['Adequate.'], mess: ['No.'], good: ['This one may stay.'], bad: ['I’ve noticed this hole.'], skip: ['A mercy.'], early: ['The sun is leaving. I understand why.'] },
-      loved: ['I smiled. Nobody saw it, and nobody can prove it.', 'It was good. Don’t make a fuss.'], mixed: ['It has grass. I’ll give it that.', 'I’ve forgotten worse.'], not: ['No.', 'I’d rather not discuss it.'] }
+      loved: ['I smiled. Nobody saw it, and nobody can prove it.', 'It was good. Don’t make a fuss.'], mixed: ['It has grass. I’ll give it that.', 'I’ve forgotten worse.'], not: ['No.', 'I’d rather not discuss it.'],
+      bye: { loved: ['If anyone asks, I hated it.', 'You may tell people I was here.'], mixed: ['The helicopter was the right length.', 'We needn’t make this a habit.'], not: ['Fly faster.', 'Don’t wave.'] } }
   };
   const WORD = { loved: 'Loved it', mixed: 'Mixed', not: 'Not impressed' };
   const WATCH = { any: ['Is that {name}?', 'Don’t stare. Stare a little.', 'I’m going to act like I didn’t notice.', 'My wife is never going to believe this.', '{first} just nodded at me. I think.'] };
@@ -141,7 +145,7 @@ window.FairStarVisit = (() => {
     function back() { const v = book.visit; if (v) close(v, api.heli()) }
     function close(v, heli) {
       if (!v.result) judge(v); heli ||= api.heli();
-      if (heli?.play) { heli.away = false; heli.leave = Math.max(s.minutes + 7, heli.start + 20); heli.quote = v.quote }
+      if (heli?.play) { heli.away = false; heli.leave = Math.max(s.minutes + 7, heli.start + 20); heli.quote = v.bye }
       book.last.push(v.star); if (book.last.length > 8) book.last.shift();
       const r = clamp((api.courseRating() - RULES.rating) / 30, 0, 1); book.next = v.result ? v.day + clamp(RULES.gap[1] - Math.floor(r * 2.5 + roll(v.day, 7) * 2), ...RULES.gap) : s.day + 3; book.visit = null; api.save();
     }
@@ -184,7 +188,11 @@ window.FairStarVisit = (() => {
       if (!v.played.length) { v.quote = ''; api.message('Helipad', star(v.star).name + ' couldn’t get a hole in today. ' + cap(PLAY[v.star].they) + '’ll try again in a few days.', 'starvisit'); return }
       const r = score(v), p = PLAY[v.star], result = v.force || (r.total >= RULES.loved ? 'loved' : r.total >= RULES.mixed ? 'mixed' : 'not'), l = p[result], used = book.log.filter(x => x.star === v.star).map(x => x.quote);
       const fresh = l.filter(q => !used.includes(q)), pool = fresh.length ? fresh : l; v.result = result; v.quote = pool[Math.floor(roll(v.day, 13) * pool.length)];
+      // Something else to say at the helicopter, so the card and the goodbye never match.
+      v.bye = p.bye[result][Math.floor(roll(v.day, 17) * p.bye[result].length)];
       const entry = { day: s.day, star: v.star, name: star(v.star).name, result, quote: v.quote, holes: v.played.map(x => x.hole), scores: v.played.map(x => x.strokes), score: r.total, parts: r.parts, best: r.best, worst: r.worst.bad, hole: r.worst.hole || null, fix: r.worst.fix, early: !!v.early, forced: !!v.force };
+      // Loved it: a signed photo for the clubhouse, taken on the best of the holes. A second one replaces the first.
+      if (result === 'loved') { const had = (book.photos ||= {})[v.star], best = v.played.map(x => s.holes.find(h => h.id === x.hole)).filter(Boolean).sort((a, b) => quality(b).value - quality(a).value)[0]; book.photos[v.star] = { day: s.day, hole: best?.id || entry.holes[0], n: (had?.n || 0) + 1 }; entry.photo = had ? 'again' : 'new' }
       entry.gain = result === 'loved' ? reward(v, r.total) : null; book.log.unshift(entry); book.log.length = Math.min(book.log.length, RULES.keep);
       api.note('Helipad', entry.name + ' played ' + named(entry.holes) + '. ' + WORD[result] + '.'); api.celebrate('verdict', entry);
     }
@@ -205,7 +213,7 @@ window.FairStarVisit = (() => {
       if (v.status === 'booked') return v.day === s.day && s.minutes >= v.start - 2 ? { stage: 'landing', star: v.star, name: n, text: 'Landing at the helipad' } : { stage: 'booked', star: v.star, name: n, text: 'Plays here ' + when(v), seen: v.seen };
       if (!g) return null; const i = v.played.length + v.skipped.length + 1; return { stage: 'playing', star: v.star, name: n, text: g.homeward ? 'Heading back to the helicopter' : g.phase === 'transfer' ? 'On the way to hole ' + s.holes[g.hole].id : 'Hole ' + s.holes[g.hole].id + ', ' + Math.min(3, i) + ' of ' + v.route.length };
     }
-    function thought(g) { const m = g.chatMoment; return { icon: 'heart', text: m && m.until >= now() ? m.text : g.homeward ? book.log[0]?.quote || '' : star(g.star).tag + '.' } }
+    function thought(g) { const m = g.chatMoment; return { icon: 'heart', text: m && m.until >= now() ? m.text : g.homeward ? book.visit?.bye || '' : star(g.star).tag + '.' } }
     // Local and preview hosts: a visit right now, or with the two days' notice.
     function force(id, verdict, ahead) {
       if (!PLAY[id]) return 'That star doesn’t play yet. Try ' + Object.keys(PLAY).join(', ') + '.'; if (!pad()) return 'Build a helipad first.'; if (s.holes.length < 9) return 'Open nine holes first.';
