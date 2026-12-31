@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig143';
+(window.FairBuild||={})['engine.js']='sig144';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -331,17 +331,29 @@
   }
   const worksite=(kind,x,y,variant)=>({x,y,kind:'worksite',makes:kind,scale:1,variant,startDay:s.day,startMinute:s.minutes,days:A.buildDays[kind]});
   function finishBuilds(){
-    let any=false;
+    let any=false;const opened=[];
     for(const [k,p] of Object.entries(s.props)){
       if(p?.kind!=='worksite'||(s.day-p.startDay)*DAY+s.minutes-p.startMinute<p.days*DAY)continue;
       any=true;s.props[k]={x:p.x,y:p.y,kind:p.makes,scale:1,variant:p.variant,builtDay:s.day,builtMinute:s.minutes};
       const name=A.tools[p.makes].name,small=!A.amenities[p.makes];
       note('Club architect',name+' is finished and open.');
-      if(!small)message('Club architect',name+' is open.'+(p.makes==='grandstand'?' You can host the televised open now.':''),'operations',false);
+      if(!small)opened.push(p.makes);
       celebrate('opened',{kind:p.makes,name,small,points:A.tools[p.makes].rating||0},{repeat:true});
     }
     if(upgrades.finish())any=true;
-    if(any){touch(true);checkGoals();save()}
+    if(any){
+      touch(true);checkGoals();
+      // After the map update, so the lodge's message knows which courses it just took over.
+      for(const made of opened)message('Club architect',A.tools[made].name+' is open.'+(made==='grandstand'?' You can host the televised open now.':made==='lodge'?lodgeNews():''),'operations',false);
+      save();
+    }
+  }
+  // What opening the lodge changes, once a course or a nine already sits closer to it than to the clubhouse.
+  function lodgeNews(){
+    const by=i=>s.holes[i]&&A.startBase(s.holes[i].tee).kind==='lodge',one=by(0),two=splitCourses()&&by(COURSE);
+    const home=s.holes.filter(h=>A.comesHome(h)&&A.homeBase(h.pin).kind==='lodge').map(h=>h.id);
+    return (one&&two?' Both courses start there now.':two?' The second course starts there now, since it’s closer to hole 19.':one?' Rounds start there now, since it’s closer to hole 1.':' Golfers will start there when a first tee is closer to it than to the clubhouse.')+
+      (home.length?' Hole'+(home.length>1?'s ':' ')+home.join(' and ')+' finish'+(home.length>1?'':'es')+' beside it.':'');
   }
   function amenityStatus(kind){
     const a=A.amenities[kind];
@@ -882,7 +894,7 @@
     if(!redo&&s.holes.length===4)celebrate('hole4',{hole:h.id,yards:h.yards,par:h.par,fee:s.feeGrows&&s.fee===FAIR_FEE[3]?FAIR_FEE[4]:0});
     if(!redo&&s.holes.length===13)celebrate('thirteen',{hole:h.id,yards:s.holes.reduce((a,x)=>a+x.yards,0)});
     if(!redo&&s.holes.length===18)celebrate('eighteen',{yards:s.holes.reduce((a,x)=>a+x.yards,0),par:s.holes.reduce((a,x)=>a+x.par,0),holes:s.holes.map(x=>({id:x.id,par:x.par,yards:x.yards}))});
-    if(!redo&&s.holes.length===SECOND_COURSE_OPENS){celebrate('twentyseven',{});note('Clubhouse','The second course has its own tee sheet now.')}
+    if(!redo&&s.holes.length===SECOND_COURSE_OPENS){celebrate('twentyseven',{});note('Clubhouse','The second course has its own tee sheet now. It starts from the '+A.startBase(s.holes[COURSE].tee).name+'.')}
     if(!redo&&s.holes.length===MAX_HOLES){const back=s.holes.slice(COURSE);celebrate('thirtysix',{yards:back.reduce((a,x)=>a+x.yards,0),par:back.reduce((a,x)=>a+x.par,0),holes:back.map(x=>({id:x.id,par:x.par,yards:x.yards}))})}
     // A fee that was right for the old course moves up with it. One the player set themselves stays put.
     let feeStep=null;
@@ -949,8 +961,8 @@
     const here=before&&!own?walk(before.pin,tee):0,on=after&&!(splitCourses()&&at+1===COURSE)?walk(pin,after.tee):0;
     if(here)notes.push({kind:'walk',text:here+' yd walk from hole '+before.id+'’s green.'});
     if(on)notes.push({kind:'walk',text:on+' yd walk on to hole '+after.id+'.'});
-    // Every ninth hole can come home to the clubhouse. Good news, so it's kept apart from the warnings.
-    const id=at+1,home=id%9===0&&A.homeYards(pin)<=A.HOME_YD?{id,yards:A.homeYards(pin),points:id<=18?2:0}:null;
+    // Every ninth hole can come home to the clubhouse or the lodge. Good news, so it's kept apart from the warnings.
+    const id=at+1,home=id%9===0&&A.homeYards(pin)<=A.HOME_YD?{id,yards:A.homeYards(pin),at:A.homeName(pin),points:id<=18?2:0}:null;
     return {yards,notes,crosses,points,home};
   }
   function turnOf(tee,bend,pin){
@@ -1062,7 +1074,7 @@
   }
   const splitCourses=()=>s.holes.length>=SECOND_COURSE_OPENS;
   const courseEnd=index=>splitCourses()&&index<COURSE?COURSE-1:s.holes.length-1;
-  // The 9th green by the clubhouse: golfers with holes still to play can grab lunch from the grill.
+  // The 9th green by the clubhouse or the lodge: golfers with holes still to play can grab lunch from the grill.
   function turnStop(g,hole){
     if(!g.eventId&&!A.comesHome(hole)&&g.hole<courseEnd(g.hole))contro.turnBar(g);
     if(g.eventId||!A.comesHome(hole)||g.hole>=courseEnd(g.hole))return;
@@ -1079,14 +1091,15 @@
       next=disasters.openIndex(next,end);
     }
     if(next<0||next>=s.holes.length)return false;
-    g.hole=next;regulars.nextHole(g);
+    const played=s.holes[g.hole];g.hole=next;regulars.nextHole(g);
     g.phase='transfer';g.swings=0;g.teeHold='';g.travel=null;delete g.clearanceMinutes;delete g.teeWaitingSince;
-    // Lunch at the turn is picked up at the clubhouse door, when the next tee isn't a long way back from there.
-    const door=feedback.survey.holes()[0]?.incoming,walk=feedback.survey.holes()[next]?.walk??0;
+    // Lunch at the turn is picked up at the door of the clubhouse or lodge, when the next tee isn't a long way back from there.
+    const door=played&&A.homeBase(played.pin).door,walk=feedback.survey.holes()[next]?.walk??0;
     g.toGrill=!!g.turnMeal&&!!door&&A.distance(door,s.holes[next].tee)<=Math.max(walk+2,8)?{x:door.x+(g.id%2)*.26,y:door.y}:null;
     if(!g.toGrill)delete g.toGrill;delete g.turnMeal;
     return true;
   }
+  const WARMUP_REACH=12;
   const PRACTICE_BAYS=4, PRACTICE_MINUTES=4;
   function drivingRange(){
     return Object.values(s.props).find(prop=>prop?.kind==='drivingRange');
@@ -1133,7 +1146,8 @@
     const shouldPutt=green&&A.hash(g.teeGroup,s.day,247)<.75;
     const busy=shouldPutt&&s.guests.some(other=>other.teeGroup!==g.teeGroup&&other.puttVisit);
     g.travel=null;g.phase='transfer';
-    if(!shouldPutt||busy)return;
+    const base=A.startBase(s.holes[0].tee);
+    if(!shouldPutt||busy||(base.kind==='lodge'&&A.distance(green,base.door)>WARMUP_REACH))return;
     const angle=(((g.id-g.teeGroup)%4)*Math.PI)/2;
     const from={x:green.x+1.03*Math.cos(angle),y:green.y+1.03*Math.sin(angle)};
     const pin=A.practicePins(green)[(g.id-g.teeGroup+g.teeGroup%5)%5];
@@ -1330,8 +1344,10 @@
     // With a par-3 course, a group that would queue at the first tee plays there instead.
     if(waitingGroups.size>=Math.max(1,contro.startGroups()-(venues.has('par3')&&(second||!contro.frostQueue())?1:0))){if(!second)contro.refused(s.minutes);venues.overflow();return}
     // The range has four bays, so only the first course warms up there.
-    const warmup=!second&&!!drivingRange(),book=second?'lastBookedSecond':'lastBookedTee';
-    const slot=s.minutes+(warmup||(!second&&s.practiceGreen)?TEE_INTERVAL:0);
+    // From the lodge, golfers only warm up if the range or putting green is close by.
+    const base=A.startBase(s.holes[start].tee),handy=p=>!!p&&(base.kind==='clubhouse'||A.distance(p,base.door)<=WARMUP_REACH);
+    const warmup=!second&&handy(drivingRange()),book=second?'lastBookedSecond':'lastBookedTee';
+    const slot=s.minutes+(warmup||(!second&&handy(s.practiceGreen))?TEE_INTERVAL:0);
     if(slot>LAST_TEE||(s[book]?.day===s.day&&s[book].slot>=slot))return;
     let count=GROUP_SIZE,demand=1;
     if(!privateClub){

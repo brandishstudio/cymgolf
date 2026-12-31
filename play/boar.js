@@ -1,4 +1,4 @@
-(window.FairBuild||={})['boar.js']='sig143';
+(window.FairBuild||={})['boar.js']='sig144';
 /* The wild boars. Built from the same 3D model kit as the geese, golfers and carts (FairGolfArt in assets/golfers.js):
    grizzled grown-ups with a bristly back and tusks, and striped piglets. Drawing only.
    In the model, forward is f, sideways s and up z; `grow` is how many course pixels one unit covers. */

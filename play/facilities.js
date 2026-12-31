@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facilities.js']='sig143';
+(window.FairBuild||={})['facilities.js']='sig144';
 /* Club facilities: tap one on the course and the clubhouse opens on what it earns and costs.
    The daily books are kept in venues.js (books, closeDay); this file finds the tapped building and draws the page. */
 (() => {
@@ -10,7 +10,7 @@
     drivingRange: 'Golfers and members buy buckets. It settles up when the day closes.',
     ballroom: 'Receptions and private parties. It settles up when the day closes.',
     spa: 'Treatments, saunas and quiet afternoons. It settles up when the day closes.',
-    lodge: 'Overnight guests. It settles up when the day closes.',
+    lodge: 'Overnight guests, and a second place to start and finish a round. It settles up when the day closes.',
     pool: 'Open from noon to 5 PM. A busy course fills it.',
     courts: 'Open from 9 AM to 5 PM. It earns the same on a slow golf day.',
     simulator: 'Opens in the evening, so it settles up when the day closes. It earns 50% more while a hole is closed.',
@@ -36,6 +36,13 @@
     return hit || A.amenityAt(s, p.x, p.y) || null;
   }
   const built = G => { const own = Object.values(G.s.props).filter(Boolean).map(p => p.kind); return [...Object.keys(A.amenities).filter(k => k !== 'casino' && own.includes(k)), ...SMALL.filter(k => own.includes(k))] };
+
+  // Which rounds use the lodge right now, or what it would take.
+  function rounds(s, G) {
+    const by = i => s.holes[i] && A.startBase(s.holes[i].tee).kind === 'lodge', one = by(0), two = G.splitCourses() && by(18);
+    const home = s.holes.filter(h => A.comesHome(h) && A.homeBase(h.pin).kind === 'lodge').map(h => h.id), many = home.length > 1;
+    return (one && two ? 'Both courses start here.' : two ? 'The second course starts here.' : one ? 'Rounds start here.' : 'No round starts here yet. Put a first tee closer to it than to the clubhouse.') + (home.length ? ' Hole' + (many ? 's ' : ' ') + (many ? home.slice(0, -1).join(', ') + ' and ' : '') + home.at(-1) + (many ? ' finish' : ' finishes') + ' here.' : '');
+  }
 
   const any = G => built(G).length > 0 || Object.values(G.s.props).some(p => p?.kind === 'worksite') || G.upgrades.open('grill');
 
@@ -84,7 +91,7 @@
     const mini = x => { const y = x.pay; return !y ? '' : '<small class="fc-mini">' + bar(y) + (y.paid ? 'Paid off' + (y.profit > 0 ? ', ' + signed(y.profit) + ' profit' : '') : percent(y) + '% paid off') + '</small>' };
     const card = x => {
       const a = A.amenities[x.kind], free = x.kind === 'restroom', n = net(x);
-      return '<article class="facility fc" data-facility="' + x.kind + '"><canvas data-art="' + art(x.kind) + '" width="184" height="144" aria-hidden="true"></canvas><div class="fc-body"><h3>' + title(x) + pips(x.kind) + (x.count > 1 ? ' <small>' + x.count + ' built</small>' : '') + '</h3><p>' + HOW[x.kind] + '</p><dl>' +
+      return '<article class="facility fc" data-facility="' + x.kind + '"><canvas data-art="' + art(x.kind) + '" width="184" height="144" aria-hidden="true"></canvas><div class="fc-body"><h3>' + title(x) + pips(x.kind) + (x.count > 1 ? ' <small>' + x.count + ' built</small>' : '') + '</h3><p>' + HOW[x.kind] + (x.kind === 'lodge' ? ' ' + rounds(s, G) : '') + '</p><dl>' +
         // The original five and the simulator are paid when the day closes, so show what they have coming.
         (free ? '' : x.tonight != null ? row(x.guests ? 'Earned so far today' : 'Expected tonight', cash(x.tonight)) : row('Taken today', cash(x.today))) +
         (x.guests ? row('Guests today', x.guests[0] + ' of ' + x.guests[1]) : '') +

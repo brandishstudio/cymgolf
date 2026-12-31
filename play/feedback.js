@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feedback.js']='sig143';
+(window.FairBuild||={})['feedback.js']='sig144';
 /* One review per golfer per completed hole. Current plans and past rounds
    intentionally use separate data so a landscape edit cannot rewrite a review. */
 (() => {
@@ -189,6 +189,7 @@
       if(level<p.target-11)return 'easy';
       return 'fair';
     }
+    const back=r=>{const h=s.holes.find(h=>h.id===r.hole);return h?A.homeName(h.pin):'clubhouse'};
     function quote(r){
       const m=r.notes,kind=r.reason;
       if(kind==='damage')return m.damage;
@@ -196,8 +197,8 @@
       if(kind==='drone')return 'My lunch flew here. That’s more carry than I got off the tee.';
       if(kind==='cart')return 'Maya caught us with cold drinks and snacks just when we needed them.';
       if(kind==='turnmeal')return 'Lunch at the turn, ten steps from the green. That’s how it should work.';
-      if(kind==='turn')return 'Out and back to the clubhouse in nine. That’s a proper golf course.';
-      if(kind==='home')return 'I like a last hole that finishes at the clubhouse.';
+      if(kind==='turn')return 'Out and back to the '+back(r)+' in nine. That’s a proper golf course.';
+      if(kind==='home')return 'I like a last hole that finishes at the '+back(r)+'.';
       if(kind==='served')return 'The snack hut was right where I needed a break.';
       if(kind==='clips')return 'I caught a tree on the way in. That landing area could use a little air.';
       if(kind==='trees')return 'The trees crowd the line I wanted to play.';

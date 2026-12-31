@@ -1,4 +1,4 @@
-(window.FairBuild||={})['survey.js']='sig143';
+(window.FairBuild||={})['survey.js']='sig144';
 /* Physical conditions along the holes. Rebuilt after a course edit, independent
    of past reviews. Distances stay in tiles until displayed in yards. */
 (() => {
@@ -163,9 +163,9 @@
     }
     function inspect(h,index,lines){
       const line=lines[index],legs=line.slice(1).map((p,i)=>dist(line[i],p)),length=legs.reduce((n,l)=>n+l,0);
-      // From 27 holes the second course starts from the clubhouse, like the first.
+      // From 27 holes the second course has its own start. Each course starts from the clubhouse or the golf lodge, whichever is closer.
       const split=state.holes.length>=27,opens=!index||(split&&index===18);
-      const incoming=!opens?state.holes[index-1].pin:{x:A.HOUSE.x+1.65,y:A.HOUSE.y+1.70};
+      const incoming=!opens?state.holes[index-1].pin:{...A.startBase(h.tee,state).door};
       const link=pathLink(incoming,h.tee),walk=dist(incoming,h.tee);
       const n=Math.max(7,Math.min(34,Math.ceil(length*1.2))),map=land();
       let leg=0,start=0,risk=0,choice=0,forced=0,blocked=0,framed=0,clean=0,sidePath=0,details=0,dressed=0;

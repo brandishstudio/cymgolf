@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig143';
+(window.FairBuild||={})['ui.js']='sig144';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -145,14 +145,14 @@
     const yd=check?check.yards:0,par=yd<226?3:yd<440?4:5;
     const id=editor.redo<0?S.holes.length+1:S.holes[editor.redo].id,cost=editor.redo<0?G.HOLE_COST:350;
     let hint,warn=false,heads=false;
-    const nine=id%9===0,ring='the ring by the clubhouse'+(id<=18?' for +2 rating':'');
+    const nine=id%9===0,two=A.homeBases().length>1,ring=(two?'a ring by the clubhouse or lodge':'the ring by the clubhouse')+(id<=18?' for +2 rating':'');
     if(editor.routeMsg){hint=editor.routeMsg;warn=true}
-    else if(cur==='tee')hint=nine?'Choose a tee. If you can, finish in '+ring+'.':id%9===1&&id>1&&A.comesHome(S.holes[id-2])?'Choose a tee by the clubhouse, a short walk from hole '+(id-1)+'’s green.':'Choose a grassy tile for the tee.';
+    else if(cur==='tee')hint=nine?'Choose a tee. If you can, finish in '+ring+'.':id===19?'Choose a tee near the clubhouse'+(two?' or lodge':'')+'. The second course starts from '+(two?'the closer one':'there')+' once 27 holes are open.':id%9===1&&id>1&&A.comesHome(S.holes[id-2])?'Choose a tee by the '+A.homeName(S.holes[id-2].pin)+', a short walk from hole '+(id-1)+'’s green.':'Choose a grassy tile for the tee.';
     else if(cur==='bend')hint='Tap where the fairway turns, at least 100 yd from the tee.';
     else if(!pin)hint=editor.bend?'Place the flag at least 60 yd past the bend'+(nine?', ideally in '+ring:'')+'.':'Place the flag at least '+G.MIN_HOLE_YD+' yd from the tee'+(nine?', ideally in '+ring:'')+'.';
     else if(valid){
       const {notes,home}=G.routeNotes(editor.draft,editor.pin,editor.redo,editor.bend);heads=notes.length>0;
-      hint=yd+' yd · Par '+par+'. '+(home?'Comes home to the clubhouse'+(home.points?', +'+home.points+' rating':'')+'. ':'')+(heads?notes.map(n=>n.text).join(' ')+' You can still build it.':'Tap to move the flag, or confirm the route.');
+      hint=yd+' yd · Par '+par+'. '+(home?'Comes home to the '+home.at+(home.points?', +'+home.points+' rating':'')+'. ':'')+(heads?notes.map(n=>n.text).join(' ')+' You can still build it.':'Tap to move the flag, or confirm the route.');
     }
     else{hint=yd+' yd · '+check.fix;warn=true}
     const showDogleg=editor.dogleg||valid||(!guidedBuild&&S.guideDone!==false);
@@ -518,7 +518,7 @@
     const redo=editor.redo>=0?S.holes[editor.redo]:null,prior=window.FairSite?.before(G);
     const result=G.makeHole(editor.draft,pt,editor.redo,editor.bend);
     if(result.error){sound('error');if(crew()&&editor.hole){editor.routeMsg=result.error;update()}else notify(result.error);return false}
-    const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+feeLine(result.fee)+(A.comesHome(result.h)?' It finishes at the clubhouse'+(result.h.id<=18?', worth 2 rating points':'')+'.':'')+(result.award?' Club award +'+cash(result.award)+'.':'');
+    const finishedLesson=guidedBuild;resetBuild();view.hover=null;sound('award');const msg='Hole '+result.h.id+' is open! '+result.h.yards+' yd, par '+result.h.par+(result.h.dogleg?', dogleg '+result.h.dogleg:'')+'.'+feeLine(result.fee)+(A.comesHome(result.h)?' It finishes at the '+A.homeName(result.h.pin)+(result.h.id<=18?', worth 2 rating points':'')+'.':'')+(result.award?' Club award +'+cash(result.award)+'.':'');
       if(guided){S.guideDone=true;G.save();guideSync()}
       // The hole is already built and paid for; the crew plays over it, then the news comes out.
       buildSite(result.h,redo,prior,()=>{

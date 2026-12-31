@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig143';
+(window.FairBuild||={})['course-score.js']='sig144';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the
@@ -89,7 +89,7 @@
     // Out and in: the 9th and 18th greens finishing by the clubhouse. A bonus only, nothing is lost for a
     // course that turns somewhere else, and holes past 18 don't add more.
     const routing=[[9,'The 9th comes home'],[18,'The 18th comes home']].map(([id,name])=>{
-      const h=s.holes[id-1];return {kind:'home'+id,name,points:2,hole:id,built:!!h,yards:h?A.homeYards(h.pin):null,counts:A.comesHome(h)};
+      const h=s.holes[id-1];return {kind:'home'+id,name,points:2,hole:id,built:!!h,yards:h?A.homeYards(h.pin):null,at:h?A.homeName(h.pin):'clubhouse',counts:A.comesHome(h)};
     });
     const noise=game.casino?.noise()||0,all=[...items,...routing];
     return {items,routing,noise,points:all.reduce((n,i)=>n+(i.counts?i.points:0),0)-noise,possible:all.reduce((n,i)=>n+i.points,0)};
@@ -254,8 +254,8 @@
       if(won.length)out.push({key:'scenery',weight:20,text:'You added the '+named(won)+', worth '+count(sum(won),'rating point')+'.'});
       const come=r=>cur.extras.includes(r.kind),was=r=>prev.extras.includes(r.kind);
       for(const r of score.extras.routing){
-        if(come(r)&&!was(r))out.push({key:'layout',weight:20,text:'Hole '+r.hole+' finishes at the clubhouse, worth '+count(r.points,'rating point')+'.'});
-        if(!come(r)&&was(r))out.push({key:'layout',weight:20,text:'Hole '+r.hole+' no longer finishes at the clubhouse, which took away '+count(r.points,'rating point')+'.'});
+        if(come(r)&&!was(r))out.push({key:'layout',weight:20,text:'Hole '+r.hole+' finishes at the '+(r.at||'clubhouse')+', worth '+count(r.points,'rating point')+'.'});
+        if(!come(r)&&was(r))out.push({key:'layout',weight:20,text:'Hole '+r.hole+' no longer finishes at the clubhouse or lodge, which took away '+count(r.points,'rating point')+'.'});
       }
       if(lost.length)out.push({key:'scenery',weight:20,text:'You lost the '+named(lost)+', which took away '+count(sum(lost),'rating point')+'.'});
     }
@@ -300,7 +300,7 @@
     const pick=score.extras.items.filter(i=>!i.facility&&!i.counts&&(i.built||i.cost*2<=game.s.cash)).sort((a,b)=>b.built-a.built||b.points-a.points||a.cost-b.cost)[0];
     if(!first&&pick&&score.total<100)return {kind:'general',text:pick.built?'Your '+pick.name.toLowerCase()+' is too far from the holes to count. Place it within '+window.FairWorld.sceneryRange.landmark+' tiles of one and your rating goes up '+count(pick.points,'point')+'.':'A '+pick.name.toLowerCase()+' beside a hole adds '+count(pick.points,'point')+' to your rating for '+game.money(pick.cost)+'. '+tips[weakest.key]};
     const home=score.extras.routing.find(r=>r.built&&!r.counts);
-    if(!first&&home&&score.total<100&&game.s.cash>=700)return {kind:'general',text:'Hole '+home.hole+' ends '+home.yards+' yd from the clubhouse. Reroute it to finish within '+window.FairWorld.HOME_YD+' yd and your rating goes up '+count(home.points,'point')+'. It costs $350.'};
+    if(!first&&home&&score.total<100&&game.s.cash>=700)return {kind:'general',text:'Hole '+home.hole+' ends '+home.yards+' yd from the '+home.at+'. Reroute it to finish within '+window.FairWorld.HOME_YD+' yd and your rating goes up '+count(home.points,'point')+'. It costs $350.'};
     return {kind:'general',text:first?'Start with hole '+first.hole+'. '+first.fix:tips[weakest.key]};
   }
 
@@ -353,7 +353,7 @@
       den='<li class="re-casino'+(phase==='open'?' on':'')+'"><span class="re-pts">'+(x.noise?'\u2212'+x.noise:phase==='open'?'\u2713':'\u2605')+'</span><span><b>'+name+'</b><small>The last big thing a club can build. '+(priv?'Win a members\u2019 vote':'Win a town vote')+', then run the house while golfers gamble. Earns money every night, not rating points.</small><small class="re-step">'+steps+'</small></span></li>';
     }
     const home=x.routing.map(r=>'<li class="'+(r.counts?'on':'')+'"><span class="re-pts">'+(r.counts?'✓ ':'')+'+'+r.points+'</span><span><b>'+r.name+'</b><small>'+
-      (r.counts?r.yards+' yd from the clubhouse':r.built?'Ends '+r.yards+' yd away. Reroute it for $350':'Finish hole '+r.hole+' within '+window.FairWorld.HOME_YD+' yd of the clubhouse')+'</small></span></li>').join('');
+      (r.counts?r.yards+' yd from the '+r.at:r.built?'Ends '+r.yards+' yd from the '+r.at+'. Reroute it for $350':'Finish hole '+r.hole+' within '+window.FairWorld.HOME_YD+' yd of the clubhouse'+(window.FairWorld.homeBases().length>1?' or lodge':''))+'</small></span></li>').join('');
     return '<section class="rating-extras"><h3>Bonus points <span>'+(x.points<0?'':'+')+x.points+' of '+x.possible+'</span></h3><p>These go on top of your score, once each. Landmarks need to be within '+window.FairWorld.sceneryRange.landmark+' tiles of a hole.</p>'+(x.noise?'<p class="re-noise"><b>−'+x.noise+'</b> Casino noise beside the clubhouse</p>':'')+
       '<h4>Out and in</h4><ul>'+home+'</ul><h4>Landmarks</h4><ul>'+x.items.filter(i=>!i.facility).map(row).join('')+'</ul><h4>Facilities</h4><ul>'+x.items.filter(i=>i.facility).map(row).join('')+den+'</ul></section>';
   }

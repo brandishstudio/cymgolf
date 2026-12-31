@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig143';
+(window.FairBuild||={})['moments.js']='sig144';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -41,7 +41,7 @@
     weekly: { title: () => 'This week’s goal', line: d => esc(d.text.replace(/ this week$/, '')) + ' in ' + d.days + ' days for $' + yd(d.amount) + '.' },
     rescueJob: { title: d => 'Rescue plan: ' + esc(d.job), line: d => 'That’s ' + d.points + ' points back on the course rating. ' + d.left + (d.left === 1 ? ' job' : ' jobs') + ' to go.' },
     weeklyDone: { title: d => 'Weekly goal done: $' + yd(d.amount), line: d => 'It’s in club funds. The committee sets the next one on day ' + d.next + '.' },
-    opened: { title: d => esc(d.name) + ' is open', line: d => d.small ? 'The crew has packed up. That was quick.' : 'The crew has packed up and the doors are open.' + (d.points ? ' It’s worth ' + d.points + (d.points === 1 ? ' point' : ' points') + ' in your course rating.' : '') },
+    opened: { title: d => esc(d.name) + ' is open', line: d => d.small ? 'The crew has packed up. That was quick.' : 'The crew has packed up and the doors are open.' + (d.points ? ' It’s worth ' + d.points + (d.points === 1 ? ' point' : ' points') + ' in your course rating.' : '') + (d.kind === 'lodge' ? ' Golfers can start and finish rounds there.' : '') },
     upgraded: { title: d => esc(d.name) + ' is finished', line: d => esc(d.at) + (d.top ? ' has everything now. Nobody can say you held back.' : ' has one more upgrade to go.') },
     critic: { tag: 'The Back Nine Review', title: d => d.gained && !d.lost ? (d.gained === 1 ? 'You won ' + esc(d.results.find(r => r.won && !r.had)?.award) : 'You won ' + d.gained + ' awards') : d.gained ? 'You won some and lost some' : d.lost === 1 ? 'You lost ' + esc(d.results.find(r => !r.won && r.had)?.award) : 'You lost ' + d.lost + ' awards',
       line: d => '<span class="mc-critic">' + d.results.map(r => '<span class="' + (r.won ? 'won' : r.had ? 'lost' : '') + '"><b>' + esc(r.award) + '</b><em>' + r.mine + ' to ' + r.theirs + '</em><small>' + (!r.club ? r.won ? 'The first club ever to win it' : 'Nobody has ever won it' : (r.won ? r.had ? 'Kept it from ' : 'Beat ' : r.had ? 'Lost it to ' : 'Stays with ') + esc(r.club)) + '. “' + esc(r.says) + '”</small></span>').join('') + '</span>', button: 'See you next time' },

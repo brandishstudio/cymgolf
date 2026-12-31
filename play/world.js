@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig143';
+(window.FairBuild||={})['world.js']='sig144';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -766,8 +766,37 @@
   add(18.3,15.4,'rock',.73,1);
   Object.assign(legacyProps,baseProps);
   // Out and in: a 9th or 18th green this close to the clubhouse "comes home" (course-score.js, feedback.js).
-  const HOME_YD=180,homeYards=p=>Math.round(Math.hypot(p.x-HOUSE.x,p.y-HOUSE.y)*YARDS);
-  const comesHome=h=>!!h&&h.id%9===0&&homeYards(h.pin)<=HOME_YD;
+  // Where a round can start and finish: the clubhouse and, once it's open, the golf lodge.
+  const CLUBHOUSE={kind:'clubhouse',name:'clubhouse',x:HOUSE.x,y:HOUSE.y,door:{x:HOUSE.x+1.65,y:HOUSE.y+1.70}};
+  let baseList=null,baseProp=null,baseRevision;
+  function homeBases(s=window.FairGame?.s){
+    if(!s?.props||own)return [CLUBHOUSE];
+    const revision=window.FairGame?.revision??null;
+    if(baseList&&baseProp===s.props&&baseRevision===revision)return baseList;
+    baseProp=s.props;baseRevision=revision;baseList=[CLUBHOUSE];
+    const lodge=Object.values(s.props).find(p=>p?.kind==='lodge');
+    if(lodge){
+      // Golfers gather in front if there's room, otherwise on the nearest side with dry, open ground.
+      const spots=[[0,2.1],[2.1,0],[1.2,2.1],[2.1,1.2],[-1.2,2.1],[2.1,-1.2],[-2.1,0],[0,-2.1]].map(([dx,dy])=>({x:lodge.x+dx,y:lodge.y+dy}));
+      const dry=p=>valid(p.x,p.y)&&!['water','outside'].includes(material(s,p.x,p.y))&&!houseArea(p.x,p.y)&&!amenityAt(s,p.x,p.y);
+      const open=p=>dry(p)&&!s.props[key(p.x,p.y)]&&!baseProps[key(p.x,p.y)]&&!['green','fringe','bunker','tee'].includes(material(s,p.x,p.y))&&!s.holes.some(h=>Math.hypot(h.tee.x-p.x,h.tee.y-p.y)<1.3);
+      baseList.push({kind:'lodge',name:'golf lodge',x:lodge.x,y:lodge.y,door:spots.find(open)||spots.find(dry)||spots[0]});
+    }
+    return baseList;
+  }
+  const nearest=(p,list,at)=>list.reduce((a,b)=>Math.hypot(p.x-at(b).x,p.y-at(b).y)<Math.hypot(p.x-at(a).x,p.y-at(a).y)?b:a);
+  // Two parked carts near its door, only on open grass or path.
+  let cartSpots=null,cartsFor=null;
+  function lodgeCarts(s,base){
+    if(cartsFor===base)return cartSpots;cartsFor=base;
+    const {x,y}=base.door,free=p=>valid(p.x,p.y)&&['rough','fairway','path','fescue','heather'].includes(material(s,p.x,p.y))&&!amenityAt(s,p.x,p.y)&&!s.props[key(p.x,p.y)]&&!baseProps[key(p.x,p.y)]&&!s.holes.some(h=>Math.hypot(h.tee.x-p.x,h.tee.y-p.y)<1.2);
+    return cartSpots=[[1.1,.35],[1.9,.1],[-1.1,.35],[-1.9,.1],[.2,1.2],[1,1.2]].map(([dx,dy])=>({x:x+dx,y:y+dy})).filter(free).slice(0,2);
+  }
+  // The one a green finishes beside, and the one a first tee starts from.
+  const homeBase=(p,s)=>nearest(p,homeBases(s),b=>b),startBase=(tee,s)=>nearest(tee,homeBases(s),b=>b.door);
+  const homeName=(p,s)=>homeBase(p,s).name;
+  const HOME_YD=180,homeYards=(p,s)=>{const b=homeBase(p,s);return Math.round(Math.hypot(p.x-b.x,p.y-b.y)*YARDS)};
+  const comesHome=(h,s)=>!!h&&h.id%9===0&&homeYards(h.pin,s)<=HOME_YD;
   const sceneryRange={view:3.35,landmark:3.5,snack:2.65,restroom:4.5};
   const scenicHint=`Within ${sceneryRange.view} tiles of the hole’s route, this improves the scenery rating.`;
   const landmarkHint=` Raises your course rating when it stands within ${sceneryRange.landmark} tiles of a hole, and golfers who pass it will talk about it.`;
@@ -834,7 +863,7 @@
     drivingRange:{name:'Driving range',cost:6000,golfers:100,members:30,width:5,height:3,upkeep:80,rate:12,capacity:35,description:'Practice bays earn bucket fees from golfers and members.'},
     ballroom:{name:'Grand ballroom',cost:12500,golfers:175,members:40,width:3,height:3,upkeep:125,rate:18,capacity:45,description:'Host receptions and private functions as club demand grows.'},
     spa:{name:'Lakeside spa',cost:16000,golfers:250,members:45,width:3,height:3,upkeep:160,rate:22,capacity:40,description:'Earn from treatments, saunas and quiet afternoons.'},
-    lodge:{name:'Golf lodge',cost:22000,golfers:400,members:50,width:3,height:3,upkeep:220,rate:30,capacity:40,description:'Guest suites bring overnight golf income.'},
+    lodge:{name:'Golf lodge',cost:22000,golfers:400,members:50,width:3,height:3,upkeep:220,rate:30,capacity:40,description:'Guest suites bring overnight golf income. Golfers can start and finish rounds here too, so a second course doesn’t have to come back to the clubhouse.'},
     // These open with a full 18, or once 18 holes have been open for ten days. How each one earns is in venues.js.
     pool:{name:'Swimming pool',cost:18000,holes:18,width:3,height:3,upkeep:150,rate:20,capacity:45,venue:true,most:'$900',description:'Busiest in the afternoon. Private clubs also draw about 6 more members.'},
     courts:{name:'Tennis and pickleball',cost:15000,holes:18,width:5,height:3,upkeep:105,rate:17,capacity:40,venue:true,most:'$680',description:'Brings in people who don\u2019t golf, so it earns the same on a slow golf day. Private clubs also draw about 4 more members.'},
@@ -885,5 +914,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={NIGHT:60,buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={NIGHT:60,buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,homeBases,homeBase,startBase,homeName,lodgeCarts,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

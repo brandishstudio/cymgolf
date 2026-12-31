@@ -1,4 +1,4 @@
-(window.FairBuild||={})['chatter.js']='sig143';
+(window.FairBuild||={})['chatter.js']='sig144';
 /* Golfer reactions. The game decides when something happens and who notices it.
    Most reactions are a glance, a gesture or a short pause. A few become a line of
    dialogue, picked from authored lines or, when it answers in time, a small model.
@@ -136,7 +136,7 @@
   ];
   const AT_TURN={
     ate:['I’ve been smelling that grill since the 7th green.','Hot dog at the turn. That’s worth two strokes.','I played the front nine for this sandwich.'],
-    plain:['New nine, new me.','Front nine never happened. We start fresh here.','Back at the clubhouse already? I was just warming up.'],
+    plain:['New nine, new me.','Front nine never happened. We start fresh here.','Nine holes already? I was just warming up.'],
     finish:['Everyone on the patio is watching. No pressure.','I can see the patio from here. Swing easy.','Loser buys, and the bar is right there.']
   };
   const pickOf=(list,t)=>list[Math.floor(t/60)%list.length];
