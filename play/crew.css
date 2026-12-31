@@ -1,4 +1,4 @@
-:root{--build-crew:sig149}
+:root{--build-crew:sig150}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1068,6 +1068,7 @@ body.crew .night-chip{left:auto;right:12px}body.crew.night #message-preview{top:
 body.crew .star-visit{left:auto;right:12px;padding:6px 8px;gap:8px;align-items:center}.star-visit[hidden]{display:none!important}
 .star-visit canvas{width:34px;height:42px;image-rendering:pixelated;flex:none}.star-visit span{padding-bottom:0;min-width:150px}.star-visit small{display:block;font:15px Tiny,sans-serif}.star-visit .sv-x{flex:none;min-width:30px;padding:4px 8px}.star-visit [hidden]{display:none}
 body.crew.star-chip #message-preview{top:122px}
+@media(min-width:701px) and (max-width:1500px){body.crew.star-chip .moment-toast{margin-top:62px}}
 @media(max-width:700px){body.crew .star-visit{left:8px;right:8px}body.crew.star-chip #message-preview{top:126px}body.crew.star-chip .moment-toast,body.crew.star-chip .gb-bubble{margin-top:62px}}
 .sv-top{display:flex;gap:14px;align-items:center}.sv-top canvas{width:120px;height:132px;flex:none;image-rendering:pixelated;background:#4f8a3c;box-shadow:var(--down,none)}.sv-top h3{margin:0}.sv-tag{opacity:.85}.sv-route{margin:12px 0 8px}
 .sv-holes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.sv-holes button{display:grid;gap:0;justify-items:center;padding:7px 4px;min-height:64px;background:var(--wu);color:#fff;border:2px solid #14100c;box-shadow:var(--up);font:16px/1.1 Tiny,sans-serif;cursor:pointer}

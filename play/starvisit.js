@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit.js']='sig149';
+(window.FairBuild||={})['starvisit.js']='sig150';
 /* A playing visit: now and then a star from the helicopter plays three holes and says what they think of the course.
    They join the course as a real golfer (g.star in s.guests), so every shot, wait and splash comes from the same
    simulation as everyone else's, but they stay out of the reviews, the scores and the books. State is in s.starVisit:
@@ -42,10 +42,13 @@ window.FairStarVisit = (() => {
     function choose() { const all = Object.keys(PLAY), rest = book.last.slice(-Math.min(RULES.rest, all.length - 1)), pool = all.filter(id => !rest.includes(id)); return pool[Math.floor(roll(s.day, 3) * pool.length)] }
     const ready = () => s.holes.length >= 9 && !!s.charter.mode && s.holes.filter(h => !api.closed(h.id)).length >= 3;
     // Asked when the helicopter books its next flight for `day`. Returns a playing visit in its place, or null.
-    function claim(day) {
-      if (book.visit || !ready()) return null; book.next ??= s.day + RULES.first;
+    // every is how many days apart the helicopter comes: a daily pad keeps its ordinary visits until the day itself.
+    function claim(day, every = 2) {
+      const due = v => every < 2 && day < v.day ? null : { star: v.star, day: v.day, start: v.start };
+      if (book.visit) return book.visit.status === 'booked' && book.visit.day >= s.day ? due(book.visit) : null;
+      if (!ready()) return null; book.next ??= s.day + RULES.first;
       const when = Math.max(s.day + RULES.notice, book.next); if (when > day + 1 || api.courseRating() < RULES.rating) return null;
-      return reserve(choose(), when);
+      reserve(choose(), when); return due(book.visit);
     }
     function reserve(id, day) {
       const start = RULES.land[0] + Math.floor(roll(day, 5) * (RULES.land[1] - RULES.land[0]));
@@ -86,8 +89,8 @@ window.FairStarVisit = (() => {
     function tick() {
       const v = book.visit; if (!v) return; const heli = api.heli(), P = pad();
       if (v.status === 'booked') {
-        if (!P || !heli?.play) { book.visit = null; return }
-        if (s.day !== v.day) return;
+        if (!P || s.day > v.day) { book.visit = null; return }
+        if (s.day !== v.day || !heli?.play) return;
         // Never on a tournament day: they come the day after instead.
         if (s.minutes < heli.start && blocked()) { v.day++; heli.day++; if (!v.moved) api.message('Helipad', star(v.star).name + ' doesn’t like a crowd. With an event on today, ' + PLAY[v.star].they + '’ll come tomorrow.', 'starvisit', false); v.moved = (v.moved || 0) + 1; return }
         if (s.minutes >= heli.start + 14) { if (land(v)) heli.away = true; else { delete heli.play; book.visit = null; book.next = s.day + 3 } }

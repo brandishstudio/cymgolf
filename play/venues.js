@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig149';
+(window.FairBuild||={})['venues.js']='sig150';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -139,8 +139,8 @@
         let start=600+Math.floor(roll(1)*300);
         if(day===s.day&&start<=s.minutes)start=s.minutes+4;
         // Now and then the visitor stays for three holes (starvisit.js).
-        const play=api.visits()?.claim(day);if(play){fly(play);return}
-        const recent=v.stars||=[],pool=Object.keys(STARS).filter(id=>!recent.includes(id)),star=pool[Math.floor(roll(2)*pool.length)];recent.push(star);if(recent.length>6)recent.shift();
+        const play=api.visits()?.claim(day,R.lo);if(play){fly(play);return}
+        const recent=v.stars||=[],pool=Object.keys(STARS).filter(id=>!recent.includes(id)&&id!==api.visits()?.book.visit?.star),star=pool[Math.floor(roll(2)*pool.length)];recent.push(star);if(recent.length>6)recent.shift();
         v.heli={day,start,star,vip:STARS[star].name,line:Math.floor(roll(5)*STARS[star].lines.length),gripe:GRIPES[Math.floor(roll(3)*GRIPES.length)],tip:Math.round((R.tipLo+roll(4)*(R.tipHi-R.tipLo))/50)*50};
       }
       const h=v.heli;R.stay=stayOf(h);
