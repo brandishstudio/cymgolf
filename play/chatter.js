@@ -1,4 +1,4 @@
-(window.FairBuild||={})['chatter.js']='sig147';
+(window.FairBuild||={})['chatter.js']='sig148';
 /* Golfer reactions. The game decides when something happens and who notices it.
    Most reactions are a glance, a gesture or a short pause. A few become a line of
    dialogue, picked from authored lines or, when it answers in time, a small model.

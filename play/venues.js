@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig147';
+(window.FairBuild||={})['venues.js']='sig148';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -13,7 +13,8 @@
     grandstand:{season:14,tv:12000,perPoint:80,tickets:20,seats:40,talk:5},
     helipad:{lo:2,hi:3,tipLo:1500,tipHi:4000,fly:6,stay:50}
   };
-  const VIPS=['Sterling Vance','Beatrix Holloway','Chet Remington','Dame Philippa Crane','Lorenzo Bellini','Montgomery Pike','Vivienne St. Cloud','Thaddeus Boone'];
+  // The passengers are the visiting stars in stars.js. Nobody comes back until six others have been.
+  const STARS=window.FairStars||{};
   const GRIPES=['The grass was a bit loud.','I asked for still water. This one moved.','My caddie made eye contact.','The sunset was fine. I’ve seen better ones.','Your lake is too wet.','I counted three clouds. I was promised none.',
     'The birds were off key again.','I had to walk nearly forty feet.','The flags were waving at other people.','Who picked this shade of green?','The bunkers have sand in them.','I waited almost a minute for my parking space.'];
   const TALK=['They filmed the big tournament right here. I’m standing where the winner stood.','I saw this green on TV. It looked easier.','My brother-in-law swears he was in the grandstand on Sunday.','I’d like it noted that the pros missed this one too.','Do I look up here for the cameras? Are they gone?'];
@@ -130,7 +131,8 @@
         const day=v.heliDay==null?s.day+(s.minutes>930?1:0):Math.max(s.day,v.heliDay+wait),roll=n=>A.hash(day,(s.mapSeed||1)+n,983);
         let start=600+Math.floor(roll(1)*300);
         if(day===s.day&&start<=s.minutes)start=s.minutes+4;
-        v.heli={day,start,vip:VIPS[Math.floor(roll(2)*VIPS.length)],gripe:GRIPES[Math.floor(roll(3)*GRIPES.length)],tip:Math.round((R.tipLo+roll(4)*(R.tipHi-R.tipLo))/50)*50};
+        const recent=v.stars||=[],pool=Object.keys(STARS).filter(id=>!recent.includes(id)),star=pool[Math.floor(roll(2)*pool.length)];recent.push(star);if(recent.length>6)recent.shift();
+        v.heli={day,start,star,vip:STARS[star].name,line:Math.floor(roll(5)*STARS[star].lines.length),gripe:GRIPES[Math.floor(roll(3)*GRIPES.length)],tip:Math.round((R.tipLo+roll(4)*(R.tipHi-R.tipLo))/50)*50};
       }
       const h=v.heli;
       if(s.day>h.day){v.heliDay=h.day;v.heli=null;return}
@@ -149,7 +151,9 @@
       const t=s.minutes+progress-h.start;if(t<0||t>R.fly*2+R.stay)return null;
       const lift=t<R.fly?1-t/R.fly:t>R.fly+R.stay?(t-R.fly-R.stay)/R.fly:0;
       const idle=Math.max(0,1-Math.min(t-R.fly,R.fly+R.stay-t)/3);
-      return {pad,idle,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,talking:t>R.fly+8&&t<R.fly+22,gripe:h.gripe,name:h.vip};
+      return {pad,idle,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,name:h.vip,star:STARS[h.star]?h.star:null,
+        // Minutes since they stepped out, and until they have to be back on board.
+        out:t-R.fly-2,left:R.fly+R.stay-2-t,says:t>R.fly+8&&t<R.fly+20?STARS[h.star]?.lines[h.line]||h.gripe:t>R.fly+32&&t<R.fly+43?h.gripe:null};
     }
     // What each building took yesterday and has taken today, for Club operations.
     const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['report.js']='sig147';
+(window.FairBuild||={})['report.js']='sig148';
 /* The clubhouse notebook. All quotes and counts come from saved hole reviews. */
 (() => {
   'use strict';

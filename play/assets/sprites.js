@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig147';
+(window.FairBuild||={})['assets/sprites.js']='sig148';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -1034,7 +1034,7 @@
   const zoom=z=>{frameZoom=z};
   function draw(ctx,kind,x,y,scale=1,variant=0,anim=0) {
     if(!(scale>0))return;
-    if(kind==='golfer'||kind==='caddie'||kind==='vip'||kind==='cart'||kind==='beverageCart'){window.FairGolfArt.draw(ctx,kind,x,y,scale,variant,anim);return}
+    if(kind==='golfer'||kind==='caddie'||kind==='vip'||kind==='star'||kind==='cart'||kind==='beverageCart'){window.FairGolfArt.draw(ctx,kind,x,y,scale,variant,anim);return}
     const item=sprite(kind,variant,anim,density(ctx,scale)); if(!item)return;
     const original=ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled=false;

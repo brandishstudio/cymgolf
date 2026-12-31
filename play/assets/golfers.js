@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/golfers.js']='sig147';
+(window.FairBuild||={})['assets/golfers.js']='sig148';
 /* Small orthographic pixel sprites, posed in 3D before projection. The same
    ground axes as the course keep a shoe, clubhead or wheel on its line. */
 (() => {

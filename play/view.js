@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig147';
+(window.FairBuild||={})['view.js']='sig148';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1329,7 +1329,14 @@
         c.save();c.fillStyle='rgba(35,58,40,'+(.3*(1-lift*.75))+')';c.beginPath();c.ellipse(sx,sy+1,20*(1-lift*.3),9*(1-lift*.3),0,0,Math.PI*2);c.fill();c.restore();
         if(lift)window.FairHelicopter.wash(c,at.x,at.y,this.worldTime,1-lift/.12);
         items.push({x:pad.x,y:pad.y,kind:'site',depth:lift>.06?Infinity:depth(pad.x,pad.y)+.4,paint:c=>window.FairHelicopter.draw(c,sx,sy-2-way.height-(lift?Math.sin(this.worldTime/190)*1.2:0),{heading:way.heading+q,lean:way.lean,speed:lift?1:heli.idle,spin:lift?this.worldTime/230:heli.idle*heli.idle*2.4,blink:this.worldTime%900<180})});
-        if(heli.vip){const x=pad.x+1.9,y=pad.y+.7;items.push({x,y,kind:'vip',scale:window.FairMotion.guestScale,variant:0,depth:depth(x,y)+.1,anim:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true}});if(heli.talking)this.vipQuote={x,y,text:heli.gripe}}
+        if(heli.vip){
+          // The visitor steps down, walks to dry ground beside the pad, has a look round and walks back for the flight home.
+          const spot=[[1.95,.7],[.7,1.95],[1.95,-.7],[-.7,1.95],[-1.95,.7],[-.7,-1.95]].map(([u,v])=>({x:pad.x+u,y:pad.y+v})).find(p=>A.valid(p.x,p.y)&&A.material(s,p.x,p.y)!=='water'&&!A.amenityAt(s,p.x,p.y)&&!s.props[A.key(p.x,p.y)]&&!A.baseProps[A.key(p.x,p.y)])||{x:pad.x+1.3,y:pad.y+1.1};
+          const from={x:pad.x+.25,y:pad.y+.75},far=Math.hypot(spot.x-from.x,spot.y-from.y),TAKES=5,k=Math.max(0,Math.min(1,heli.out/TAKES,heli.left/TAKES)),going=heli.left<TAKES,x=from.x+(spot.x-from.x)*k,y=from.y+(spot.y-from.y)*k,star=heli.star&&window.FairStars[heli.star],along=Math.atan2(spot.y-from.y,spot.x-from.x)+(going?Math.PI:0);
+          const cheering=star&&star.cheer!=='none'&&heli.out>6.2&&heli.out<9.4,anim=k<1?{action:'walk',carry:false,amp:Math.min(1,k*8+.2,(1-k)*8+.2),heading:along+q,phase:k*far*(going?-1:1)/.7}:cheering?{action:'cheer',heading:.6,phase:(heli.out-6.2)/3.2}:star?{action:'walk',amp:0,carry:false,heading:.6+Math.sin(this.worldTime/2600)*.5,phase:0}:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true};
+          items.push({x,y,kind:star?'star':'vip',scale:window.FairMotion.guestScale,variant:0,depth:Math.max(depth(x,y),depth(pad.x,pad.y)+.5)+.1,anim:star?{...anim,star:heli.star}:anim});
+          if(heli.says)this.vipQuote={x,y,text:heli.says};
+        }
       }
       this.guestHits=[];this.bubbleHit=null;let thinker=null,observer=null;const said={},spots={};
       const thoughtId=!s.night&&!r&&!ed.hole&&s.guests.length&&this.worldTime%8000<5200?s.guests[(Math.floor(this.worldTime/8000)+1)%s.guests.length].id:-1;
