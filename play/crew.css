@@ -1,4 +1,4 @@
-:root{--build-crew:sig156}
+:root{--build-crew:sig159}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -635,7 +635,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   body.crew .camera-bar #zoom-label{font-size:11px;height:22px}
   body.crew .camera-bar #zoom-in{order:1}body.crew .camera-bar #zoom-label{order:2}body.crew .camera-bar #zoom-out{order:3}
   body.crew .camera-bar #fit{order:4;margin:0;border-left:0;border-top:1px solid var(--cr-line)}
-  body.crew .camera-bar #rotate-left{order:5;border-top:1px solid var(--cr-line)}body.crew .camera-bar #rotate-right{order:6}
+  body.crew .camera-bar #snap{order:0;border-bottom:1px solid var(--cr-line)}body.crew .camera-bar #rotate-left{order:5;border-top:1px solid var(--cr-line)}body.crew .camera-bar #rotate-right{order:6}
   body.crew .map-foot .tool-chip{display:none}
   body.crew #message-preview{top:64px}
 }
@@ -694,7 +694,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
 /* Brown: money and the clock */
 .crew-top,#dialog[data-page=operations],#dialog[data-page=facilities],#dialog[data-page=events]{--w:#8a5a17;--wc:#5b390c;--wu:#9b681d;--wd:#3b2405;--wh:#e0b05a;--wl:#4a2c07;--wt:#f6e0b4}
 /* Plum: the clubhouse */
-#dialog[data-crew=club]:not([data-page=operations]):not([data-page=facilities]):not([data-page=events]):not([data-page=disaster]){--w:#6b4680;--wc:#46295a;--wu:#7c5592;--wd:#301a40;--wh:#b894cb;--wl:#3a2150;--wt:#e8d6f2}
+#dialog[data-crew=club]:not([data-page=operations]):not([data-page=facilities]):not([data-page=events]):not([data-page=disaster]):not([data-page=feed]){--w:#6b4680;--wc:#46295a;--wu:#7c5592;--wd:#301a40;--wh:#b894cb;--wl:#3a2150;--wt:#e8d6f2}
 /* Blue: something happened */
 .disaster-alert,.moment-card,.opening-card,#dialog[data-page=disaster],#dialog[data-win=messages]{--w:#2b4f86;--wc:#1b3560;--wu:#3a619c;--wd:#122446;--wh:#8fb2e2;--wl:#142a50;--wt:#d3e1f7}
 #dialog[data-crew] .crew-plate{--w:#256d74;--wc:#17494f;--wu:#2f7f86;--wd:#0f353a;--wh:#7cc4c4;--wl:#103d43;--wt:#cdeaea}
@@ -1080,3 +1080,28 @@ body.crew.star-chip #message-preview{top:122px}
 .sv-past .sv-again{color:#ffe88a}
 .gr-known{display:flex;gap:6px;align-items:stretch}.gr-known .golfer-row{flex:1;min-width:0}.golfer-list.known{max-height:none;overflow:visible}
 .cm-more #cm-golfers{grid-column:1/-1}
+
+/* CymFeed (feed-panel.js): the club's own feed, in the blue news window. */
+#dialog[data-crew=club][data-page=feed],#dialog[data-win=snap]{--w:#2b4f86;--wc:#1b3560;--wu:#3a619c;--wd:#122446;--wh:#8fb2e2;--wl:#142a50;--wt:#d3e1f7}
+.cf{max-width:640px;min-width:0;margin:0 auto}#feed-content{min-width:0}.cf-top{display:flex;gap:14px;align-items:center;justify-content:space-between}.cf-top h3{margin:0;font:400 30px/1 Big,sans-serif;color:#ffe88a}.cf-top p{margin:4px 0 0;color:var(--wt)}.cf-top button{flex:none}
+.cf-filter{display:flex;width:0;min-width:100%;box-sizing:border-box;gap:6px;overflow-x:auto;margin:12px 0;padding:2px 2px 6px;scrollbar-width:thin}.cf-filter button{flex:none;min-height:34px;padding:4px 10px}#dialog .cf-filter button[aria-pressed=true]{background:#d5e6f5;color:#16223a!important;box-shadow:var(--down)}
+.cf-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.cf-post{background:var(--wc);box-shadow:var(--down);padding:12px;min-width:0}.cf-post.new{outline:2px solid #ffe88a}
+.cf-post header{display:flex;gap:10px;align-items:center}.cf-post header b{display:block;font:400 21px/1.1 Big,sans-serif;color:#ffe88a}.cf-post header small{font:16px/1.1 Tiny,sans-serif;color:var(--wt)}.cf-face{width:48px;height:48px;flex:none;image-rendering:pixelated;box-shadow:0 0 0 2px var(--wd)}
+#dialog .cf-text{margin:10px 0;font:400 20px/1.25 Tiny,sans-serif;color:#fff;overflow-wrap:anywhere}#dialog .cf-text.big{font:400 25px/1.15 Big,sans-serif}
+.cf-pic{margin:0 0 10px}.cf-pic canvas{display:block;width:100%;height:auto;box-shadow:0 0 0 2px var(--wd)}
+.cf-tags{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 8px}#dialog .cf-tag{display:inline-block;min-height:0;background:none!important;border:0!important;outline-offset:2px;box-shadow:none!important;padding:3px 0;font:18px/1.2 Tiny,sans-serif;color:#f5b95c!important;cursor:pointer}#dialog button.cf-tag:hover{text-decoration:underline}
+.cf-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cf-acts button{min-height:36px;padding:4px 12px}.cf-like{display:inline-flex;align-items:center;gap:7px}.cf-like svg{width:18px;height:16px;fill:none;stroke:currentColor;stroke-width:.9}.cf-like[aria-pressed=true] svg{fill:#ffe88a;stroke:#ffe88a}.cf-told{flex-basis:100%;color:#ffe88a}
+.cf-says{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--wl);display:grid;gap:5px;color:#fff;font:18px/1.25 Tiny,sans-serif}.cf-says b{font-weight:400;color:var(--wt)}
+.cf-new{display:inline-block;min-width:18px;padding:0 5px;background:#f5a12c;color:#2b1500!important;font:400 16px/18px Tiny,sans-serif;text-align:center}.cf-new[hidden]{display:none}.cm-feed .cf-new{margin-left:auto}.crew-menu .cm-feed{width:100%}
+/* Snap a moment: the viewfinder takes the screen and everything else steps aside. */
+body.snapping .crew-top,body.snapping .crew-plate,body.snapping .crew-dock,body.snapping .m-head,body.snapping .gus-bar,body.snapping .map-top,body.snapping .map-foot,body.snapping #star-chip,body.snapping .guide-chip,body.snapping .guide-done,body.snapping #message-preview,body.snapping #night-chip,body.snapping .moment-toast,body.snapping .notice{visibility:hidden!important}
+.snapper{position:fixed;inset:0;z-index:40;pointer-events:none}.sn-frame{position:absolute;box-shadow:0 0 0 9999px #0b1730a6}.sn-frame i{position:absolute;width:34px;height:34px;border:5px solid #ffe88a}.sn-frame i:nth-child(1){left:-5px;top:-5px;border-right:0;border-bottom:0}.sn-frame i:nth-child(2){right:-5px;top:-5px;border-left:0;border-bottom:0}.sn-frame i:nth-child(3){left:-5px;bottom:-5px;border-right:0;border-top:0}.sn-frame i:nth-child(4){right:-5px;bottom:-5px;border-left:0;border-top:0}
+.snapper.flash .sn-frame{background:#fff;animation:snFlash .26s forwards}@keyframes snFlash{to{background:#fff0}}@media(prefers-reduced-motion:reduce){.snapper.flash .sn-frame{animation:none;background:none}}
+.sn-bar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:0 12px}.sn-bar p{margin:0;color:#fff;font:19px/1.2 Tiny,sans-serif;text-align:center;text-shadow:1px 1px 0 #000}.sn-bar div{display:flex;gap:8px;pointer-events:auto}.sn-bar button{min-height:44px}.sn-bar .sn-zoom{width:44px;padding:0;font:28px/1 Big,sans-serif;color:#fff;background:var(--wu);border:2px solid #14100c;box-shadow:var(--up);cursor:pointer}
+.cf-compose{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.cf-compose h3{margin:0 0 6px;font:400 21px/1.1 Big,sans-serif;color:#ffe88a}.cf-shot{width:100%;height:auto;display:block;box-shadow:0 0 0 2px var(--wd)}
+.cf-who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}.cf-who button{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 3px}.cf-who canvas{width:44px;height:44px;image-rendering:pixelated}.cf-who span{font:15px/1.05 Tiny,sans-serif;overflow-wrap:anywhere;text-align:center}
+.cf-lines{display:grid;gap:6px}.cf-lines button{text-align:left;padding:8px 10px;font:18px/1.2 Tiny,sans-serif;white-space:normal;height:auto}#dialog .cf-compose [aria-pressed=true]{background:#d5e6f5!important;color:#16223a!important;box-shadow:var(--down)!important}#dialog .cf-compose [aria-pressed=true] *{color:#16223a!important}.cf-compose label{display:block;margin:10px 0 4px}.cf-compose input{width:100%;box-sizing:border-box;font-size:18px}
+@media(max-width:700px){.cf-compose{grid-template-columns:minmax(0,1fr);gap:12px}.cf-top p{font-size:17px}.cf-post{padding:10px}}
+.cf-more{margin-top:8px}
+.moment-card .mc-body>button+button{margin-top:10px}
+body.m-cam-open #star-chip,body.m-cam-open .gb-bubble{display:none!important}

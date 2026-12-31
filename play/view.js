@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig156';
+(window.FairBuild||={})['view.js']='sig159';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -996,18 +996,18 @@
     }
     // Render one frame centered on a spot and return a copy of it, then put the
     // camera back. Used for the disaster announcement's picture.
-    snapshot(center,{scale=4.2,width=720,marks=[]}={}){
+    snapshot(center,{scale=4.2,width=720,marks=[],ratio=.5,quick=false}={}){
       const keep={zoom:this.zoom,pan:{...this.pan},overview:this.overview,hover:this.hover};
       // Same on-screen size on every device, past the normal zoom limit if needed.
-      const shown=Math.min(width,this.width);this.snapshotting=true;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
+      const shown=Math.min(width,this.width);this.snapshotting=true;this.hasty=quick;this.overview=false;this.hover=null;this.zoom=scale*(shown/width)/this.baseScale();
       const q=ground(center.x,center.y),k=this.camera().scale;this.pan={x:(313-q.x)*k,y:(184-q.y)*k};
       this.draw(performance.now());
-      const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w/2),this.height),cx=this.width/2,cy=(this.height+10)/2;
+      const d=this.dpr||1,w=Math.min(width,this.width),h=Math.min(Math.round(w*ratio),this.height),cx=this.width/2,cy=(this.height+10)/2;
       const out=document.createElement('canvas');out.width=Math.round(w*d);out.height=Math.round(h*d);
       out.getContext('2d').drawImage(this.el,Math.round((cx-w/2)*d),Math.round((cy-h/2)*d),out.width,out.height,0,0,out.width,out.height);
       // Where given course points land in the picture, as fractions of its width and height.
       out.marks=marks.map(p=>{const q=this.forScreen(p);return {x:(q.x-(cx-w/2))/w,y:(q.y-(cy-h/2))/h}});
-      this.snapshotting=false;Object.assign(this,keep);this.draw(performance.now());
+      this.snapshotting=this.hasty=false;Object.assign(this,keep);this.draw(performance.now());
       return out;
     }
     workAt(p){
@@ -1221,7 +1221,7 @@
       c.save();c.translate(cam.tx,cam.ty);c.scale(cam.scale,cam.scale);
       if(A.own()?.mountains||A.own()?.peaks)drawMountains(c);
       const dense=cam.scale*this.dpr;this.close=dense>=art.FINE;art.zoom(dense);
-      this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting);
+      this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting&&!this.hasty);
       this.drawSurf(c,cam,w,h);
       if(this.site)this.site.ground(c,now);
       for(const w of this.works)w.ground(c,now);

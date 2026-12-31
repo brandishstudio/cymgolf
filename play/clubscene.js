@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig156';
+(window.FairBuild||={})['clubscene.js']='sig159';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -339,5 +339,12 @@
     raf = requestAnimationFrame(frame);
     return { stop: () => cancelAnimationFrame(raf), slide, open(on) { big = on; pan = { x: 0, y: 0 }; size = ''; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame) } };
   }
-  window.FairClubScene = Object.freeze({ mount, pins: PINS, kit: { K, ZK, P, hash, poly, box, onY, onX, line, glow, pot }, size: { width: VW, height: VH } });
+  // Penny by the fire, close up, for her posts on CymFeed.
+  function closeup(canvas, o) {
+    const c = canvas.getContext('2d'), k = canvas.width / 92, at = P(8.75, 1.35, 11), t = 4000; o = { photos: [], ...o }; c.save(); c.imageSmoothingEnabled = false; c.setTransform(k, 0, 0, k, canvas.width / 2 - at.x * k, canvas.height / 2 - at.y * k);
+    grounds(c, o); house(c, o); moving(c, t, [], { x: OUT[0].x, y: OUT[0].y, heading: 0, dist: 0, variant: 6, wait: 1 }, o);
+    if (o.night) { const f = P(8.6, 1.6), g = c.createRadialGradient(f.x, f.y, 10, f.x, f.y, 74); g.addColorStop(0, '#fff0d2'); g.addColorStop(.45, '#cfa79d'); g.addColorStop(1, '#4f5c9a'); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(-900, -900, 1800, 1800) }
+    c.restore();
+  }
+  window.FairClubScene = Object.freeze({ mount, closeup, pins: PINS, kit: { K, ZK, P, hash, poly, box, onY, onX, line, glow, pot }, size: { width: VW, height: VH } });
 })();

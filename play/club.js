@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig156';
+(window.FairBuild||={})['club.js']='sig159';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -228,7 +228,7 @@
       if(customer.phase==='shot')return;
       api.earn(job.price,'drone');api.spend(outlets.drone.supply);
       service.sales+=job.price;service.units++;service.todayUnits++;
-      api.serveSnack(customer,'drone');customer.droneOrder=false;customer.droneDeliveredUntil=now+8;
+      api.serveSnack(customer,'drone');api.fed?.(customer);customer.droneOrder=false;customer.droneDeliveredUntil=now+8;
       job.stage='return';
     }
     function netToDate(id){
