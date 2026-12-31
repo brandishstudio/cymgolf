@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit-panel.js']='sig9003';
+(window.FairBuild||={})['starvisit-panel.js']='sig9004';
 /* What a playing visit looks like on screen: the chip at the top of the course, the page for choosing a hole and the
    last verdicts. The rules are in starvisit.js and the verdict card is in moments.js. */
 window.FairStarPanel = (() => {

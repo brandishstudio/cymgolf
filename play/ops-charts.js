@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ops-charts.js']='sig9003';
+(window.FairBuild||={})['ops-charts.js']='sig9004';
 /* Charts for the Club operations screen. Plain SVG, no libraries.
    Colors: money in / profit #3aa68c, money out / loss #e5732f (checked for
    colorblind separation and contrast on the dialog background). Every mark has

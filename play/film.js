@@ -1,4 +1,4 @@
-(window.FairBuild||={})['film.js']='sig9003';
+(window.FairBuild||={})['film.js']='sig9004';
 /* The film club: camera and direction tools for making short movies. Only on the preview/film-club branch, never on main.
    Everything the panel does can also be called from the console as Film.*, listed by Film.help(). */
 (() => {
@@ -15,10 +15,13 @@
       if (s.cash < 9e6) s.cash = 9999999; if (s.away) s.away.seen = Date.now();
       s.celebrations = []; if (G.controversyPending()) s.controversy.pending = null; if (s.controversy) s.controversy.next = 1e9; if (G.visits?.book && !G.visits.book.visit) G.visits.book.next = 1e9;
       { const b = G.disasters.book; if (b.active && !b.active.film) { b.active = null; G.touch() } } if (s.weekly) s.weekly.next = 1e9;
-      if (st.held === 'night') { if (s.night) s.night.left = Math.max(s.night.left, 34) } else if (st.held != null) { if (s.night) G.sunrise(); if (s.minutes > st.held + 45) s.minutes = st.held }
+      if (st.held === 'night') { if (s.night) s.night.left = Math.max(s.night.left, 34) } else if (st.held != null) { if (s.night) G.sunrise(); if (s.minutes > st.held + 45 || s.minutes < st.held - 5) { s.minutes = st.held; s.lastBookedTee = null; s.lastBookedSecond = null } }
       for (const d of document.querySelectorAll('#away-alert[open],#disaster-alert[open],#milestone-alert[open],#moment-card[open],#controversy-alert[open]')) d.close();
     };
-    setInterval(keep, 250); keep();
+    // The course as it was when the page opened. Whenever it has emptied out in daylight, those golfers come back.
+    const crowd = s.guests.length > 20 ? JSON.stringify(s.guests) : null, first = { day: s.day, minutes: s.minutes };
+    const refill = () => { if (!crowd || s.night || s.guests.filter(g => !g.star).length >= 25) return; const shift = (s.day - first.day) * 1440 + s.minutes - first.minutes, stars = s.guests.filter(g => g.star); s.guests = [...stars, ...JSON.parse(crowd).filter(g => !g.star)]; for (const g of s.guests) { delete g.chatMoment; for (const k of ['teeWaitingSince', 'marshalPaceUntil']) if (g[k] != null) g[k] += shift } s.lastBookedTee = null; s.lastBookedSecond = null };
+    setInterval(() => { keep(); refill() }, 250); keep();
     // ---------- Places ----------
     const NAMES = { bar: 'Turn bar', drivingRange: 'Driving range', ballroom: 'Ballroom', spa: 'Spa', lodge: 'Golf lodge', pool: 'Pool', courts: 'Courts', simulator: 'Simulator', par3: 'Par-3 course', grandstand: 'Grandstand', helipad: 'Helipad', casino: 'Casino', windmill: 'Windmill', saucer: 'Flying saucer', beacon: 'Lighthouse', waterfall: 'Waterfall', flamingo: 'Flamingo fountain', gumball: 'Gumball machine', piggy: 'Piggy bank', duckling: 'Rubber duck' };
     const places = () => {
@@ -49,7 +52,7 @@
         st.follow = pick.id; const run = () => { if (st.follow !== pick.id) return; const g = s.guests.find(x => x.id === pick.id); if (!g) { st.follow = null; return } const p = window.FairMotion.guestAt(g, s, G.phaseProgress, view.worldTime) || g, t = ground(p), n = now(); aim({ x: n.g.x + (t.x - n.g.x) * .12, y: n.g.y + (t.y - 12 - n.g.y) * .12 }, zoom); requestAnimationFrame(run) }; const t = ground(pick); aim(t, zoom); run(); return 'Following ' + (pick.name || 'a golfer') + '.';
       },
       stop() { const m = st.moving; st.moving = null; st.follow = null; m?.done(false) },
-      time(t) { const v = TIMES[t] ?? t; if (v === 'night') { st.held = 'night'; if (!s.night) { s.minutes = 1079; G.tick(2) } if (s.night) s.night.left = 40 } else { st.held = +v; if (s.night) G.sunrise(); s.minutes = +v } G.save(); return F.where() },
+      time(t) { const v = TIMES[t] ?? t; if (v === 'night') { st.held = 'night'; if (!s.night) { s.minutes = 1079; G.tick(2) } if (s.night) s.night.left = 40 } else { st.held = +v; if (s.night) G.sunrise(); s.minutes = +v; refill() } G.save(); return F.where() },
       freeTime() { st.held = null }, pause(on = true) { s.paused = on }, speed(n) { s.speed = n; s.paused = false },
       frame(f) { if (!(f in FRAMES)) return Object.keys(FRAMES); st.frame = f; fit(); return f },
       clean(on = !st.clean) { st.clean = on; document.body.classList.toggle('film-clean', on); fit(); return on },
