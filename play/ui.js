@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig162';
+(window.FairBuild||={})['ui.js']='sig163';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -388,7 +388,7 @@
       notify('The damaged hole closed. Your completed scores were kept.');
     }
     if(req.active==='school')meterStart=null;
-    $('#noticeboard').textContent=req.offer?'New request · '+G.offers[req.offer].name:req.booking?'Booked · '+G.offers[req.booking.id].name:req.active?'Today · '+G.offers[req.active].name:'Club noticeboard';
+    $('#noticeboard').textContent=req.offer?'New request · '+G.offers[req.offer].name:req.booking?(req.booking.postponed?'Postponed · ':'Booked · ')+G.offers[req.booking.id].name:req.active?'Today · '+G.offers[req.active].name:'Club noticeboard';
     $('#open-label').textContent=S.night?'Opens at 8 AM':req.active==='school'?'School outing · private':req.active==='wildlife'&&S.minutes<720?'Opens at noon':incident?.closures.length?'Hole '+incident.hole+' closed':'Course open';
     if(activeDialog==='notices'&&Number(dlg.dataset.noticeDay)!==S.day)notices();
     window.FairBoard.set($('#cash'),cash(S.cash));window.FairBoard.set($('#guests'),S.night?0:S.guests.length);
@@ -487,7 +487,7 @@
       body='<div class="step-label">'+f.from+' · Reply on day '+req.issued+'</div><h3>'+f.name+'</h3><p>'+f.terms+'</p><div class="actions"><button class="primary yellow" data-answer="yes"'+ticket+'>'+f.label+'</button><button class="secondary" data-answer="no"'+ticket+'>Decline</button></div>';
     }else if(scheduled||req.active){
       const id=scheduled?.id||req.active;
-      body='<div class="step-label">'+(scheduled?'Booked for day '+scheduled.day:'In effect today')+'</div><h3>'+G.offers[id].name+'</h3><p>'+G.offers[id].terms.replace(/tomorrow/g,scheduled?'on day '+scheduled.day:'today').replace(/now /g,'')+'</p>';
+      body='<div class="step-label">'+(scheduled?.postponed?'Postponed until every hole is open':scheduled?.at&&scheduled.day===S.day?'Tees off today at '+G.formatTime(scheduled.at):scheduled?'Booked for day '+scheduled.day:'In effect today')+'</div><h3>'+G.offers[id].name+'</h3><p>'+G.offers[id].terms.replace(/tomorrow/g,scheduled?.postponed?'the morning it reopens':scheduled&&scheduled.day!==S.day?'on day '+scheduled.day:'today').replace(/now /g,'')+'</p>';
     }else if(!G.club.unlocked())body='<h3>Community requests open at nine holes</h3><p>'+S.holes.length+' of 9 holes open. Your first invitation will arrive by club text.</p>';
     else body='<h3>No requests today</h3><p>Local groups bring new proposals every few days.</p>';
     if(req.raised)body+='<p>Raised for the school: <b>'+cash(req.raised)+'</b></p>';
@@ -1148,7 +1148,7 @@
   }
   // Full-screen disaster announcement. Real incidents hold the clock until a
   // choice is made; ?disaster-preview=<type> shows one without touching the save.
-  const alertDlg=$('#disaster-alert');let alertPreview=null;
+  const alertDlg=$('#disaster-alert');let alertPreview=null,alertAt=0;
   alertDlg.addEventListener('cancel',e=>e.preventDefault());
   function openDisasterAlert(preview=null){
     const incident=preview||G.disasters.book.active;if(!incident)return;
@@ -1160,17 +1160,46 @@
     let shot;try{shot=view.snapshot(incident.center,{scale:4.2,width:768})}finally{book.active=real}
     const cv=alertDlg.querySelector('.da-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!alertDlg.open)alertDlg.showModal();
-    alertDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
+    if(window.FairIncidentStory.has(incident.id))gusOpens();
+    else alertDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
     sound('error');
   }
+  // Gus's two-moment stories. Focus goes to his line and the buttons wait half a second, so a tap or key meant for the
+  // course can't answer for the player.
+  // Once an answer lands, the rest of a double tap is dropped instead of reaching the course behind the window.
+  function dropTaps(){let until=Infinity;const stop=e=>{if(performance.now()<until){e.stopPropagation();e.preventDefault()}},types=['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','dblclick'];for(const t of types)addEventListener(t,stop,{capture:true,passive:false});requestAnimationFrame(()=>{until=performance.now()+350;setTimeout(()=>{for(const t of types)removeEventListener(t,stop,{capture:true})},400)})}
+  function gusOpens(){
+    alertAt=performance.now();alertDlg.scrollTop=0;window.FairStory.portrait(alertDlg.querySelector('.gs-say canvas').getContext('2d'));
+    alertDlg.querySelector('#da-heading').focus({preventScroll:true});
+  }
+  function openFollowUp(){
+    const incident=G.disasters.book.active;if(!G.disasters.followPending())return;
+    view.feedbackSpot=null;alertPreview=null;alertDlg.innerHTML=window.FairIncidentStory.followUp(G,incident);
+    const at=incident.story.branch==='ready'?incident.center:S.holes.find(h=>h.id===incident.hole)?.tee||incident.center;
+    const shot=view.snapshot(at,{scale:incident.story.branch==='ready'?4.2:3.2,width:768}),cv=alertDlg.querySelector('.da-scene');
+    cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
+    if(!alertDlg.open)alertDlg.showModal();
+    gusOpens();sound('click');
+  }
+  alertDlg.addEventListener('click',e=>{
+    const a=e.target.closest('[data-story-answer]');if(!a||performance.now()-alertAt<500)return;
+    const id=a.dataset.storyAnswer,incident=G.disasters.book.active,facts=G.incidentFacts(),error=G.answerIncident(id);
+    if(error&&G.disasters.followPending()){const box=alertDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
+    dropTaps();alertDlg.close();if(error)return;
+    sound('click');setTip(id==='reopen'?window.FairIncidentStory.closing(incident):window.FairIncidentStory.after(id,facts,incident.hole));
+    if(!S.round)view.focusOn(id==='reopen'||id==='rest'?incident.center:S.holes.find(h=>h.id===incident.hole).tee,1.5);
+    update();
+  });
   alertDlg.addEventListener('click',e=>{
     const b=e.target.closest('[data-alert-choice]');if(!b||b.disabled)return;
+    if(alertDlg.querySelector('.gs')&&performance.now()-alertAt<500)return;
     const mode=b.dataset.alertChoice;
     if(alertPreview){alertDlg.close();alertPreview=null;history.replaceState(null,'',location.pathname);return}
     const error=G.disasters.repair(mode);
     if(error){const box=alertDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
+    const gus=!!G.disasters.story();if(gus)dropTaps();
     G.announceDisaster();alertDlg.close();sound('click');
-    notify(mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
+    notify(gus?(mode==='defer'?'Repairs deferred.':mode==='emergency'?'Emergency crew booked.':'Standard repair booked.')+' Gus reports back at tomorrow’s opening.':mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
     showIncident();
   });
   // Gus's report after real days away (away.js). The clock holds until the player picks what to do.
@@ -1852,6 +1881,8 @@
         // Cards are small enough to show mid-round (a hole in one, say); full screens wait for the round to end.
         const now=G.celebrationNow();if(now?.tier==='card'){if(!dlg.open)openMomentCard(now)}else if(!S.round)openMilestone();
       }
+      // Gus's follow-up on a disaster. It holds the clock, so it opens on its own line, between shots if a round is going.
+      if(G.disasters.followPending()&&!alertDlg.open&&meterStart===null&&!view.flight&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!ctDlg.open&&!czDlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.logoPending())openFollowUp();
       // Gus explains divots the first time a few are in view.
       if(view.divotsSeen>=3&&!S.seen?.divots&&!S.round&&!editor.hole&&!view.overview&&!view.site&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('gus-strip')&&!document.body.classList.contains('guiding')){
         S.seen=S.seen||{};S.seen.divots=1;G.save();setTip('Those scrapes on the fairway are divots, turf that golfers knock loose. About a fifth of them grow back every night.');
@@ -1900,6 +1931,9 @@
   if(S.rescue&&S.day<3)setTip('Open the menu for the rescue plan. To cut back a hole yourself, pick Mow and drag along it.');
   if(S.terrainPending)storyScreen();
   else if(G.namePending()||G.logoPending()||G.charterPending()||S.welcomePending)afterSetupStep();
+  // Preview and local hosts only: ?lab=1 adds the controls for trying the disaster stories (disaster-lab.js), for this tab.
+  if(!SIG&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){let on=new URLSearchParams(location.search).has('lab');try{if(on){sessionStorage.removeItem('cymgolf.lab');history.replaceState(null,'',location.pathname)}on=on||!!sessionStorage.getItem('cymgolf.lab')}catch{}
+    if(on){const x=document.createElement('script');x.src='disaster-lab.js';document.body.append(x)}}
   {const pv=new URLSearchParams(location.search).get('disaster-preview'),T=window.FairDisasters.types;
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100','whatsnext','rescued'].includes(id))openMilestone(id)}

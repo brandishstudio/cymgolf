@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig162';
+(window.FairBuild||={})['club.js']='sig163';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -258,13 +258,14 @@
       const count=q.low+Math.floor(A.hash(s.day,book.sequence+1,183)*(q.high-q.low+1));
       return startEvent(kind,fee,count,q.cost);
     }
-    function schoolTournament(){return startEvent('school',0,12,0)}
-    function charityScramble(){return startEvent('charity',0,12,0)}
-    function startEvent(kind,fee,count,cost){
+    function schoolTournament(route){return startEvent('school',0,12,0,route)}
+    function charityScramble(route){return startEvent('charity',0,12,0,route)}
+    // route lists the holes (from 0) a shortened event plays, when one of its own is closed.
+    function startEvent(kind,fee,count,cost,route){
       if(!unlocked())return {error:lockMessage};
-      if(api.hasClosures?.())return {error:'Reopen the damaged hole before hosting a tournament.'};
+      if(!route&&api.hasClosures?.())return {error:'Reopen the damaged hole before hosting a tournament.'};
       const f=formats[kind],id=++book.sequence;
-      const event={id,kind,day:s.day,holes:f.holes,fee,hosting:f.hosting,purse:f.purse,entries:count*fee,field:[],scoresPosted:0,finished:0};
+      const plays=route||Array.from({length:f.holes},(_,i)=>i),event={id,kind,day:s.day,holes:plays.length,...(plays.length<f.holes?{route:plays}:{}),fee,hosting:f.hosting,purse:f.purse,entries:count*fee,field:[],scoresPosted:0,finished:0};
       book.active=event;book.lastHostDay=s.day;api.spend(cost);api.earn(event.entries,'events');
       const offset=Math.floor(A.hash(id,s.day,137)*entrants.length);
       // In the charity scramble the field plays as four teams (seat % 4); Rick plays for the sponsor's team.
@@ -272,7 +273,7 @@
       const regular=kind==='school'?null:kind==='charity'?'rick':kind==='invitational'||A.hash(id,s.day,622)<.72?'rick':A.hash(id,s.day,623)<.15?'steve':'nigel';
       for(let i=0;i<count;i++){
         // Spread the field around the course at the start. All play the same holes.
-        const start=Math.floor(i*f.holes/count),tee=s.holes[start].tee;
+        const start=plays[Math.floor(i*plays.length/count)],tee=s.holes[start].tee;
         const g=api.guest(s.nextGuest++,start,tee.x,tee.y,null);
         g.name=entrants[(offset+i)%entrants.length];g.eventId=id;g.wait=1+i%4;
         if(i===featureSeat&&regular)api.regulars.assign(s,g,regular,{event:true});
@@ -309,7 +310,8 @@
         if(event.kind==='charity')api.note('Tournament desk','Charity scramble finished. The prizes wait on the final scorecards.');
         else api.note('Tournament desk',formats[event.kind].name+' finished. '+names.join(' and ')+(names.length===1?' won':' tied for first')+'. Event net '+api.money(eventNet(event))+'.');
       }
-      return row.cards.length===event.holes?null:(g.hole+1)%event.holes;
+      if(row.cards.length===event.holes)return null;
+      return event.route?event.route[(event.route.indexOf(g.hole)+1)%event.route.length]:(g.hole+1)%event.holes;
     }
     return {book,eventNet,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,atTurn,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }

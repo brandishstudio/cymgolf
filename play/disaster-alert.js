@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-alert.js']='sig162';
+(window.FairBuild||={})['disaster-alert.js']='sig163';
 /* Full-screen disaster announcement. When a disaster starts, the clock holds
    (G.disasterAlertPending) until the player picks emergency repair, standard
    repair or defer. The picture is a snapshot of the real course view, centered
@@ -19,6 +19,7 @@
       status:closed?'Hole '+incident.hole+' is closed until it is repaired. Groups skip it.':'The hole stays open with temporary conditions until it is repaired.'};
   }
   function html(G,incident,preview){
+    if(window.FairIncidentStory.has(incident.id))return window.FairIncidentStory.announce(G,incident,preview,details(G,incident,preview));
     const money=G.money,{def,emergency,standard,where,status}=details(G,incident,preview),cash=G.s.cash;
     const card=(mode,title,plan,when)=>{
       const short=!preview&&cash<plan.cost;

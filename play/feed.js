@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig162';
+(window.FairBuild||={})['feed.js']='sig163';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
