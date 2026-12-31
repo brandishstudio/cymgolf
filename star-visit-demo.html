@@ -8,15 +8,16 @@ button{font:21px/1.05 Big,sans-serif;padding:12px 8px;border:2px solid #14100c;b
 button[aria-pressed=true]{background:#ffe88a;color:#2b1500;box-shadow:inset 2px 2px #a8860c}#go{width:100%;margin-top:22px;background:#f5a12c;color:#2b1500;font-size:27px;box-shadow:inset 2px 2px #ffcf83,inset -2px -2px #a8640c}
 </style>
 <main><h1>A star plays three holes</h1><p>Sample clubs, on this preview only. They replace whatever club this preview has saved. Your real club on cymgolf.com isn’t touched.</p>
-<h2>Who’s coming</h2><div class="row" data-k="star"><button value="dot">Dot</button><button value="magnus">Magnus</button><button value="odette">Odette</button></div>
+<h2>Who’s coming</h2><div class="row" data-k="star"><button value="dot">Dot</button><button value="magnus">Magnus</button><button value="odette">Odette</button><button value="otis">Otis</button><button value="quill">Quill</button><button value="bernie">Bernie</button><button value="sunny">Sunny</button><button value="kip">Kip</button><button value="juniper">Juniper</button><button value="rex">Rex</button><button value="priya">Priya</button></div>
 <h2>The verdict</h2><div class="row" data-k="verdict"><button value="">Let the course decide</button><button value="loved">Loved it</button><button value="mixed">Mixed</button><button value="not">Not impressed</button></div>
 <h2>The club</h2><div class="row" data-k="club"><button value="public">Public 18</button><button value="private">Private 18</button><button value="wild">Neglected 18</button><button value="big">Public 36</button><button value="links">Irish Links</button></div>
 <h2>When</h2><div class="row" data-k="ahead"><button value="">Landing now</button><button value="1">In two days, so I can pick a hole</button></div>
+<h2>First time or a return</h2><div class="row" data-k="back"><button value="">First visit</button><button value="not">Back after a fix</button></div>
 <button id="go">Open the club</button><p style="margin-top:14px">A visit takes about a minute and a half at normal speed. Tap Follow to stay with them.</p></main>
 <script>
-const pick={star:'dot',verdict:'',club:'public',ahead:''},show=()=>document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',pick[b.parentElement.dataset.k]===b.value));show();
+const pick={star:'dot',verdict:'',club:'public',ahead:'',back:''},show=()=>document.querySelectorAll('.row button').forEach(b=>b.setAttribute('aria-pressed',pick[b.parentElement.dataset.k]===b.value));show();
 document.querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.value!=null){pick[r.dataset.k]=e.target.value;show()}});
 document.querySelector('#go').onclick=async()=>{const s=await(await fetch({big:'star-visit-36.json',links:'star-visit-links.json'}[pick.club]||'star-visit-demo.json')).json();s.away={...s.away,seen:Date.now()};s.next??={asked:1,path:'x'};s.celebrations=[];s.celebrated={...s.celebrated,rating90:true};s.paused=false;s.speed=1;
 if(pick.club==='private')s.charter={...s.charter,mode:'private',members:48,dues:20};if(pick.club==='wild')s.away.wear=Object.fromEntries(s.holes.map(h=>[h.id,.75]));
-localStorage.removeItem('cymgolf.clubs');localStorage.setItem('fairway-club.pine-hollow.v1',JSON.stringify(s));location.href='/play/?star='+pick.star+(pick.verdict?'&verdict='+pick.verdict:'')+(pick.ahead?'&ahead=1':'')}
+localStorage.removeItem('cymgolf.clubs');localStorage.setItem('fairway-club.pine-hollow.v1',JSON.stringify(s));location.href='/play/?star='+pick.star+(pick.verdict?'&verdict='+pick.verdict:'')+(pick.ahead?'&ahead=1':'')+(pick.back?'&back=not':'')}
 </script></html>
