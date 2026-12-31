@@ -1,4 +1,4 @@
-(window.FairBuild||={})['board.js']='sig142';
+(window.FairBuild||={})['board.js']='sig143';
 /* Scoreboard number tiles. FairBoard.html(text) gives a row of tiles; FairBoard.set(el, text) updates a live one
    and flips only the digits that changed. Screen readers get the plain number. */
 (() => {
