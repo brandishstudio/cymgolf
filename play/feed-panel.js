@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig160';
+(window.FairBuild||={})['feed-panel.js']='sig161';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -164,12 +164,15 @@ window.FairFeedPanel = (() => {
     if (G.s.logo) { const l = document.createElement('canvas'); l.width = l.height = 64; window.FairLogo.paint(l, G.s); c.fillStyle = '#f3f5f7'; c.fillRect(44, CH - 107, 88, 88); c.drawImage(l, 50, CH - 101, 76, 76) } c.fillStyle = '#fff'; c.font = '42px Big'; c.fillText('CymFeed', 160, CH - 48); c.textAlign = 'right'; c.fillStyle = '#ffe88a'; c.fillText('cymgolf.com', CW - 48, CH - 48); c.textAlign = 'left'; return out;
   }
   const caption = p => (p.quote ? '“' + p.text + '” ' + p.who.n : p.text) + '\n\n' + [p.tag, p.extra].filter(Boolean).map(t => '#' + t).join(' ') + ' #CymGolf\ncymgolf.com';
+  // Something like cymfeed-the-mulligan-club-day-18-lou-quinn-47.png. The number at the end is the post's own, so no two match.
+  const slug = t => String(t).normalize('NFD').replace(/[\u0300-\u036f'’“”"]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/, '');
+  const fileName = p => ['cymfeed', slug(G.s.name || 'club'), 'day-' + Math.floor(p.t / 1440), slug(p.who.n), p.id].filter(Boolean).join('-') + '.png';
   async function share(id, button) {
-    const p = G.feed.book.posts.find(p => p.id === id); if (!p || busy) return; busy = true; button?.setAttribute('aria-busy', 'true');
+    const p = G.feed.book.posts.find(p => p.id === id); if (!p || busy) return; busy = true; button?.setAttribute('aria-busy', 'true'); const name = fileName(p);
     try {
-      const c = await card(p), blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], 'cymfeed.png', { type: 'image/png' });
+      const c = await card(p), blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], name, { type: 'image/png' });
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: caption(p) }); return } catch (e) { if (e.name === 'AbortError') return } }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cymfeed.png'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
       let copied = false; try { await navigator.clipboard.writeText(caption(p)); copied = true } catch {} ui.told('The picture’s saved' + (copied ? ' and the caption’s copied' : '') + '. It’s ready to post anywhere.', button);
     } catch (e) { console.error(e); ui.told('That picture didn’t come out. Try again in a moment.', button) } finally { busy = false; button?.removeAttribute('aria-busy') }
   }
