@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig152';
+(window.FairBuild||={})['engine.js']='sig155';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -116,6 +116,7 @@
     event:()=>!!club.book.active||requests.active==='school',heli:()=>venues.book.heli,fly:h=>venues.fly(h),behind:g=>s.guests.some(o=>o.hole===g.hole&&o.teeGroup!==g.teeGroup&&o.teeHold==='clearance'),
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}},quality:h=>window.FairCourseScore.holeQuality(window.FairGame,h.id),
     weak:()=>{const c=window.FairCourseScore.calculate(window.FairGame),f=c.factors.slice().sort((a,b)=>(a.value-75)*a.weight-(b.value-75)*b.weight)[0];return {name:f.name,hole:c.next?.hole||null,fix:c.next?.text||''}},
+    marks:id=>contro.marks?.()[id]?.length||0,wait:id=>window.FairCourseScore.holeWait(window.FairGame,id),grill:()=>!!club.book.outlets.grill?.owned,
     damage:id=>disasters.condition(id),wear:id=>away.left(id),scrapes:id=>(contro.divots?.()[id]?.length||0)+(contro.marks?.()[id]?.length||0),
     members:(n,label)=>marketing.lift(n,label),pull:()=>casino.crowd()*marketing.crowd()*upgrades.pull()*(venues.buzz()?1.15:1)});
   const offers={

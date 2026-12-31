@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig152';
+(window.FairBuild||={})['world.js']='sig155';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';

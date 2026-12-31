@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig152';
+(window.FairBuild||={})['course-score.js']='sig155';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the
@@ -109,6 +109,7 @@
     const good=people>=3&&mean>=80?'Golfers give it '+window.FairFeedback.stars(mean)+' stars.':h.choices>.25?'There’s a safe way to play it and a brave one.':(h.dressed||0)>.45?'Somebody cared about the planting.':h.framed>.35?'The trees frame it without crowding it.':'It plays cleanly from tee to green.';
     return {value,design,mean,people,good,bad:costs[1],fix};
   }
+  const holeWait=(game,id)=>measure(game).holes[id]?.wait??null;
   const PERFECT=80;
   function calculate(game){
     const {s,feedback}=game,report=feedback.report(),m=measure(game),reviews=m.reviews,plans=m.plans;
@@ -397,5 +398,5 @@
       changes+next+extrasHtml(score)+est+'<ul class="course-factors">'+factors+'</ul>'+
       '<p class="course-score-note">Financial health weighs cash reserves and whether regular income covers upkeep, staffing and supplies. Construction, awards, assessments and one-off events stay outside operating results.</p>';
   }
-  window.FairCourseScore={calculate,holeQuality,build,snapshot,attractions,COMPLAINTS};
+  window.FairCourseScore={calculate,holeQuality,holeWait,build,snapshot,attractions,COMPLAINTS};
 })();

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starphoto.js']='sig152';
+(window.FairBuild||={})['starphoto.js']='sig155';
 /* Signed photos of the visiting stars who loved the course: posed on one of the player's own holes, with a line and a
    signature. Drawn when they're looked at, so the save only holds who, when and where (starvisit.js, book.photos).
    The handwriting is the public Hershey script lettering, baked in by bake_sign.py. */
@@ -9,7 +9,15 @@ window.FairStarPhoto = (() => {
   const HAND = {
     dot: { note: 'Best lawn in the business.', name: 'Dot Pumphrey', size: 1.75, slant: -.05, ink: '#5b3a8c', anim: { action: 'cheer', phase: .5 }, dot: true },
     magnus: { note: 'Tae my favourite wee course.', name: 'Magnus', size: 2.55, slant: -.07, ink: '#1c2f63', anim: { action: 'cheer', phase: .5 }, line: true },
-    odette: { note: 'Fine.', name: 'O.', size: 3, slant: 0, ink: '#17181c', anim: { action: 'walk', amp: 0, phase: 0 } }
+    odette: { note: 'Fine.', name: 'O.', size: 3, slant: 0, ink: '#17181c', anim: { action: 'walk', amp: 0, phase: 0 } },
+    otis: { note: 'The foot and I thank you.', name: 'Otis Grady', size: 2, slant: -.1, ink: '#2c5a4a', anim: { action: 'cheer', phase: .5 }, extra: 'slide' },
+    quill: { note: 'A statistically lovely course.', name: 'Q. Abernathy', size: 1.5, slant: 0, ink: '#6a3b1e', anim: { action: 'cheer', phase: .5 }, extra: 'curve' },
+    bernie: { note: 'Great place. When do we eat?', name: 'Bernie', size: 2.7, slant: -.09, ink: '#14606a', anim: { action: 'cheer', phase: .5 }, line: true },
+    sunny: { note: 'Best pond ever!', name: 'Sunny!', size: 2.6, slant: -.06, ink: '#c2571d', anim: { action: 'cheer', phase: .5 }, extra: 'sun' },
+    kip: { note: 'Hang this one straight, please.', name: 'Kip Delacroix', size: 1.7, slant: 0, ink: '#4d3568', anim: { action: 'walk', amp: 0, phase: 0 }, extra: 'rule' },
+    juniper: { note: 'I nearly fell asleep. Thank you.', name: 'Juniper', size: 2.15, slant: -.03, ink: '#2f6b3c', anim: { action: 'cheer', phase: .5 }, extra: 'leaf' },
+    rex: { note: 'Cleared to land any time.', name: 'Capt. Rex', size: 2.1, slant: -.06, ink: '#4a3522', anim: { action: 'cheer', phase: .5 }, extra: 'wings' },
+    priya: { note: 'It went in.', name: 'Priya', size: 2.5, slant: -.08, ink: '#24306b', anim: { action: 'walk', amp: 0, phase: 0 }, extra: 'cup' }
   };
   const width = (t, k) => [...t].reduce((w, ch) => w + (ch === ' ' ? 13 : G0[ch] ? n(G0[ch][1]) - n(G0[ch][0]) : 0), 0) * k;
   function write(c, text, x, y, k, slant, ink, thick) {
@@ -41,6 +49,15 @@ window.FairStarPhoto = (() => {
     if (hand.line) { c.beginPath(); c.moveTo(sx + 6, H - 9); c.quadraticCurveTo(W * .6, H - 17, W - 20, H - 24); c.stroke() }
     // Dot signs off with a little golf ball.
     if (hand.dot) { c.lineWidth = 2; c.beginPath(); c.arc(34, H - 36, 11, 0, 7); c.stroke(); for (const [x, y] of [[-4, -5], [2, -6], [6, -1], [0, -1], [-6, 1], [3, 4], [-3, 5]]) { c.beginPath(); c.arc(34 + x, H - 36 + y, .7, 0, 7); c.stroke() } }
+    // The others each leave a little drawing: a skid, a bell curve, a sun, a ruled line, a leaf, a pair of wings, a ball in a cup.
+    const E = hand.extra, pen = (...p) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.stroke() }; if (E) { c.lineWidth = 2; const x = 38, y = H - 36;
+      if (E === 'slide') { for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(20 + i * 3, y - 8 + i * 8); c.quadraticCurveTo(40, y - 14 + i * 8, 56 - i * 3, y - 6 + i * 8); c.stroke() } }
+      if (E === 'curve') pen(...Array.from({ length: 23 }, (_, i) => [18 + i * 2, y + 12 - 24 * Math.exp(-(((i - 11) / 4.6) ** 2))]));
+      if (E === 'sun') { c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pen([x + Math.cos(a) * 13, y + Math.sin(a) * 13], [x + Math.cos(a) * 19, y + Math.sin(a) * 19]) } }
+      if (E === 'rule') { pen([24, H - 12], [W - 24, H - 12]); pen([24, H - 16], [24, H - 8]); pen([W - 24, H - 16], [W - 24, H - 8]) }
+      if (E === 'leaf') { c.beginPath(); c.moveTo(24, y + 12); c.quadraticCurveTo(26, y - 14, 54, y - 14); c.quadraticCurveTo(54, y + 10, 24, y + 12); c.stroke(); pen([20, y + 17], [46, y - 7]) }
+      if (E === 'wings') { for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + q * 4, y - 4 + i * 5); c.quadraticCurveTo(x + q * 14, y - 9 + i * 5, x + q * (24 - i * 5), y - 6 + i * 6); c.stroke() } c.beginPath(); c.arc(x, y + 1, 4, 0, 7); c.stroke() }
+      if (E === 'cup') { c.beginPath(); c.ellipse(x, y + 9, 15, 5, 0, 0, 7); c.stroke(); pen([x + 5, y + 7], [x + 5, y - 19], [x + 19, y - 13], [x + 5, y - 7]); c.beginPath(); c.arc(x - 4, y + 7, 3.5, 0, 7); c.stroke() } }
     kept.set(key, out); return out;
   }
   // The newest first.

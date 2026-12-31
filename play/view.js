@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig152';
+(window.FairBuild||={})['view.js']='sig155';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1353,6 +1353,8 @@
         const t0=s.day*1440+s.minutes+G.phaseProgress,joy=g.star&&g.cheer&&t0<g.cheer.until&&t0>=g.cheer.from;
         if(joy){pose.action='cheer';pose.phase=Math.min(.99,(t0-g.cheer.from)/(g.cheer.until-g.cheer.from));pose.heading=.6-turn*Math.PI/2}
         if(g.star&&pose.action==='rest'){pose.action='walk';pose.amp=0;pose.phase=0}
+        // Whoever the camera is following is never too quiet: their lines show when they say them.
+        if(g.id===this.followed){const own=window.FairRegulars.live(g,s.day*1440+s.minutes)||G.chatter.live(g)||G.feedback.liveShotRemark(g);if(own?.text)this.vipQuote={x:pose.x,y:pose.y,text:own.text}}
         if(g.star&&G.chatter.live(g))this.vipQuote={x:pose.x,y:pose.y,text:G.chatter.live(g).text};
         const react=!riding&&(pose.action==='rest'||pose.action==='address')?G.chatter.pose(g):null;
         const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
@@ -1500,7 +1502,7 @@
         this.ring(c,at.x,at.y,10,'#294833');this.ring(c,at.x,at.y-1,10,'#ffe190');
         const k=Math.round(Math.sin(now/260)*1.5);line(c,at.x-3,at.y-9+k,at.x,at.y-6+k,'#704c2c');line(c,at.x,at.y-6+k,at.x+3,at.y-9+k,'#704c2c');
       }
-      observer=this.paceQuote(observer,said,spots,(heli?.play&&this.vipQuote)||r||ed.hole||this.site||this.works.some(w=>w.quote()));
+      observer=this.paceQuote(observer,said,spots,this.vipQuote||r||ed.hole||this.site||this.works.some(w=>w.quote()));
       thinker=observer||thinker;
       if(this.snapshotting||window.FairTour?.active?.()){thinker=null;observer=null}
       if(thinker){

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig152';
+(window.FairBuild||={})['ui.js']='sig155';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1454,23 +1454,30 @@
   function guestDialog(g){
     const h=S.holes[g.hole];if(!h)return;
     const character=window.FairRegulars.get(g);
-    modal('guest',safe(g.name),'course','<div class="subhead">'+safe(G.feedback.profile(g).name)+(g.eventId&&G.club.book.active?' · '+safe(G.club.formats[G.club.book.active.kind].name):'')+'</div><h3>“'+safe(G.thought(g).text)+'”</h3>'+(character?'<p>'+safe(character.bio)+'</p>':'')+'<p>'+(g.phase.startsWith('putt')?'On the practice putting green.':g.phase.startsWith('range')?'Warming up before the opening tee.':'Playing hole '+h.id+', '+safe(h.name)+'.')+'</p>'+(g.teeGroupSize?'<p>'+G.formatTime(g.teeTime)+' tee time · '+g.teeGroupSize+' '+(g.teeGroupSize===1?'golfer':'golfers')+'</p>':'')+'<div class="dialog-stats"><div class="dialog-stat"><small>Lie</small><b>'+safe(A.lies[A.material(S,g.ball.x,g.ball.y)]||'Rough')+'</b></div><div class="dialog-stat"><small>Shots on hole</small><b>'+g.swings+'</b></div><div class="dialog-stat"><small>Holes played</small><b>'+g.legs+'</b></div></div><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button>');
+    modal('guest',safe(g.name),'course','<div class="subhead">'+safe(G.feedback.profile(g).name)+(g.eventId&&G.club.book.active?' · '+safe(G.club.formats[G.club.book.active.kind].name):'')+'</div><h3>“'+safe(G.thought(g).text)+'”</h3>'+(character?'<p>'+safe(character.bio)+'</p><p><button class="primary yellow" data-follow-golfer="'+safe(String(g.id))+'">Follow</button></p>':'')+'<p>'+(g.phase.startsWith('putt')?'On the practice putting green.':g.phase.startsWith('range')?'Warming up before the opening tee.':'Playing hole '+h.id+', '+safe(h.name)+'.')+'</p>'+(g.teeGroupSize?'<p>'+G.formatTime(g.teeTime)+' tee time · '+g.teeGroupSize+' '+(g.teeGroupSize===1?'golfer':'golfers')+'</p>':'')+'<div class="dialog-stats"><div class="dialog-stat"><small>Lie</small><b>'+safe(A.lies[A.material(S,g.ball.x,g.ball.y)]||'Rough')+'</b></div><div class="dialog-stat"><small>Shots on hole</small><b>'+g.swings+'</b></div><div class="dialog-stat"><small>Holes played</small><b>'+g.legs+'</b></div></div><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button>');
   }
   // A star from the helicopter who plays three holes (starvisit.js): the page, and a camera that stays with them.
   function starDialog(){const top=dlg.open&&activeDialog==='starvisit'?dlg.scrollTop:0;modal('starvisit','Visiting stars','trophy',window.FairStarPanel.html(G));window.FairStarPanel.paint(dlg);window.FairStarPhoto.paint(dlg,G,view);dlg.scrollTop=top}
-  let following=false;
+  // Follow: the camera stays with a star ('star') or one of the regulars (their guest id) until it's stopped or dragged.
+  let following=false,trail='';
+  const followed=()=>following&&following!=='star'?S.guests.find(g=>g.id===following)||null:null;
   function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.phaseProgress);return h?.play?h.pad:null}
-  function followStar(on=!following){following=on;const p=on&&starSpot();if(on&&!p){following=false;return}if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,1.5))}sound('click')}
+  function followSpot(){if(following==='star')return starSpot();const g=followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
+  function follow(who){following=who;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
+  const followStar=()=>follow(following?false:'star');
+  function whereabouts(g){const h=S.holes[g.hole],tee=!g.swings;return g.phase.startsWith('putt')?'On the putting green':g.phase.startsWith('range')?'Warming up on the range':!h?'Just arriving':g.phase==='transfer'?'On the way to hole '+h.id:g.phase==='regroup'?'Finished hole '+h.id:'Hole '+h.id+(tee?', on the tee':', '+g.swings+(g.swings===1?' shot':' shots')+' so far')}
   function starSync(delta){
-    if(following){const p=starSpot();if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else view.drift(p,1-Math.exp(-delta*5))}
-    window.FairStarPanel.chip({G,following,hide:S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),
-      onOpen:()=>{sound('click');starDialog()},onFollow:()=>followStar(),onClose:()=>{const v=G.visits.book.visit;if(v)v.seen=true;sound('click');G.save()}});
+    if(following){const p=followSpot(),gone=!p&&following!=='star'||S.night;if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else view.drift(p,1-Math.exp(-delta*5));if(!following)trail=''}
+    view.followed=followed()?.id??null;
+    const fan=followed();window.FairStarPanel.chip({G,following,golfer:fan&&{g:fan,text:whereabouts(fan)},hide:S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),
+      onOpen:()=>{sound('click');starDialog()},onFollow:()=>fan?follow(false):followStar(),onClose:()=>{const v=G.visits.book.visit;if(v)v.seen=true;sound('click');G.save()}});
   }
   function golfersDialog(){
     const where=g=>g.phase.startsWith('putt')?'Putting green':g.phase.startsWith('range')?'Warming up':S.holes[g.hole]?'Hole '+S.holes[g.hole].id:'Arriving';
     const list=(S.night?[]:S.guests).slice().sort((a,b)=>(a.phase.startsWith('putt')||a.phase.startsWith('range')?-1:a.hole)-(b.phase.startsWith('putt')||b.phase.startsWith('range')?-1:b.hole));
-    const rows=list.map(g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>').join('');
-    modal('golfers','Golfers on the course','guests','<p>'+(S.night?'Everyone’s gone home. The club opens at 8:00 AM.':S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
+    const known=list.filter(g=>window.FairRegulars.get(g)),row=g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>';
+    const rows=list.filter(g=>!known.includes(g)).map(row).join(''),fans=known.map(g=>'<div class="gr-known">'+row(g)+'<button class="primary yellow" data-follow-golfer="'+safe(String(g.id))+'" aria-label="Follow '+safe(g.name)+'">Follow</button></div>').join('');
+    modal('golfers','Golfers on the course','guests','<p>'+(S.night?'Everyone’s gone home. The club opens at 8:00 AM.':S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(fans?'<h3>Your regulars</h3><div class="golfer-list known">'+fans+'</div>'+(rows?'<h3>Everyone else</h3>':''):'')+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
   }
   function holeDialog(h){
     modal('hole','Hole '+String(h.id).padStart(2,'0'),'flag','<h3>'+safe(h.name)+'</h3>'+(G.disasters.closed(h.id)?'<p class="hole-closed">Closed for disaster repairs.</p>':'')+'<p>Par '+h.par+' · '+h.yards+' yards</p><p style="margin-top:8px">Your best score: '+(S.best[h.id]?S.best[h.id]+' strokes':'Unplayed')+'</p><div class="actions"><button class="primary yellow" data-play="'+S.holes.indexOf(h)+'" '+(G.disasters.closed(h.id)?'disabled':'')+'>'+ico('teeoff')+'Play this hole</button><button class="secondary" data-redo="'+S.holes.indexOf(h)+'" '+(G.disasters.book.active?.hole===h.id?'disabled':'')+'>Reroute · $350</button><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button></div>');
@@ -1490,6 +1497,7 @@
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.suggest){if(!b.disabled)window.FairSuggest.click(b);return}
     if(b.dataset.starHole!=null){if(!b.disabled&&G.visits.setPick(Number(b.dataset.starHole))){sound('click');starDialog()}return}
+    if(b.dataset.followGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.followGolfer);closeDialog();if(g){follow(g.id);view.quoteNext=0}update();return}
     if(b.dataset.starOpen!=null){starDialog();return}
     if(b.dataset.casino){if(!b.disabled)casinoAction(b.dataset.casino,false);return}
     if(b.dataset.watchGolfer!=null){const g=S.guests.find(o=>String(o.id)===b.dataset.watchGolfer);closeDialog();if(g){const pose=window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime);view.workAt(pose||g);setTip(g.name+(g.phase.startsWith('putt')?' is on the putting green.':g.phase.startsWith('range')?' is warming up on the range.':' is on hole '+(S.holes[g.hole]?.id??g.hole+1)+'.')+' Tap them for details.')}update();return}
@@ -1656,7 +1664,7 @@
   }else if(e.target.id==='swing-mode'&&meterStart===null&&!view.flight){S.swingMode=e.target.value==='three'?'three':'two';G.save();update();if(typed)$('#swing-mode')?.focus({preventScroll:true})}else if(e.target.id==='club-select'){G.setClub(e.target.value);update()}else if(e.target.id==='power'){G.save();if(!typed)e.target.blur()}});
   panel.addEventListener('input',e=>{if(e.target.id==='power'){G.setPower(Number(e.target.value));$('#power-value').textContent=powerLabel();const target=$('#swing-target');if(target)target.style.left=S.round.power+'%';view.draw(performance.now())}});
   $('#nav-course').onclick=()=>{closeDialog();view.reset();update()};$('#nav-club').onclick=courseScoreDialog;$('#read-course-score').onclick=courseScoreDialog;$('#nav-score').onclick=scoreDialog;$('#help').onclick=()=>helpDialog();
-  $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
+  $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;if($('#cm-golfers'))$('#cm-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
   $('#start-round').onclick=()=>playRound();
   $('#course-incident').onclick=disasterDialog;
   $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};
@@ -1891,7 +1899,7 @@
     const cz=new URLSearchParams(location.search).get('casino');
     if(cz&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.casino.force(cz)){history.replaceState(null,'',location.pathname);if(cz==='ready')casinoDialog()}
     // Preview and local builds only: ?star=<id>&verdict=<loved|mixed|not> flies a star in to play right now. &ahead=1 gives two days' notice.
-    {const q=new URLSearchParams(location.search),id=q.get('star');if(id&&!SIG&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){history.replaceState(null,'',location.pathname);const e=G.visits.force(id,q.get('verdict'),!!q.get('ahead'));if(e)notify(e);else{S.paused=false;const p=Object.values(S.props).find(p=>p?.kind==='helipad');view.focusOn(p,1.4)}update()}}
+    {const q=new URLSearchParams(location.search),id=q.get('star');if(id&&!SIG&&!/(^|\.)cymgolf\.com$/.test(location.hostname)){history.replaceState(null,'',location.pathname);const e=G.visits.force(id,q.get('verdict'),!!q.get('ahead'),q.get('back'));if(e)notify(e);else{S.paused=false;const p=Object.values(S.props).find(p=>p?.kind==='helipad');view.focusOn(p,1.4)}update()}}
     const cs=new URLSearchParams(location.search).get('controversy-start');
     if(cs&&!/(^|\.)cymgolf\.com$/.test(location.hostname)&&G.controversy.force(cs)){history.replaceState(null,'',location.pathname)}}
   requestAnimationFrame(frame);

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['crew.js']='sig152';
+(window.FairBuild||={})['crew.js']='sig155';
 /* Grounds-crew interface shell: club plate with Menu, full-bleed course, grounds kit dock.
    Runs before ui.js so the first render already uses the new layout. */
 (() => {
@@ -25,6 +25,8 @@
     '<button class="cm-tour" data-tour-start>Take the tour again</button>'+'<div class="cm-gus"><b>Gus says</b><p id="cm-tip"></p></div><div class="cm-goal" id="cm-goal"></div><div class="cm-more"></div>';
   const more = menu.querySelector('.cm-more');
   ['#messages', '#noticeboard', '#tell-gus', '#course-incident', '#help', '#sound'].forEach(sel => { const el = $(sel); if (el) more.append(el) });
+  // Phones hide the golfer count, so the list of golfers is here too.
+  if (!new URLSearchParams(location.search).get('signature')) { const b = document.createElement('button'); b.id = 'cm-golfers'; b.className = 'secondary full'; b.textContent = 'Golfers on the course'; more.prepend(b) }
   plate.append(menu);
   body.append(plate);
 

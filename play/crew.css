@@ -1,4 +1,4 @@
-:root{--build-crew:sig152}
+:root{--build-crew:sig155}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1077,3 +1077,6 @@ body.crew.star-chip #message-preview{top:122px}
 .mc-quote{display:block;quotes:'“' '”';font:22px/1.15 Big,sans-serif;margin:2px 0 12px}.mc-verdict>span{grid-template-columns:minmax(0,1fr)}.mc-gain{display:block;margin-top:10px}
 .sv-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:8px 0 14px}.sv-photos figure{margin:0;min-width:0;max-width:300px}.sv-photos canvas{display:block;width:100%;height:auto;box-shadow:3px 4px 0 #0005}.sv-photos figcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px}
 @media(max-width:460px){.sv-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}
+.sv-past .sv-again{color:#ffe88a}
+.gr-known{display:flex;gap:6px;align-items:stretch}.gr-known .golfer-row{flex:1;min-width:0}.golfer-list.known{max-height:min(40vh,300px)}
+.cm-more #cm-golfers{grid-column:1/-1}
