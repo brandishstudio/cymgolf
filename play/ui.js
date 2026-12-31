@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig138';
+(window.FairBuild||={})['ui.js']='sig140';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -569,7 +569,7 @@
   function worksSync(){
     if(view.works.some(w=>w.over))view.works=view.works.filter(w=>!w.over);
     if(worksAt===G.revision)return;const loading=worksAt<0;worksAt=G.revision;
-    const id=p=>(p.makes||p.kind)+A.key(p.x,p.y)+'/'+(p.startDay??p.builtDay)+'/'+(p.startMinute??p.builtMinute),now=Object.values(S.props).filter(p=>p?.kind==='worksite'||(p?.kind==='casino'&&p.variant===1)),want=new Map(now.map(p=>[id(p),p])),keep=[];
+    const id=p=>(p.makes||p.kind)+(p.to||'')+A.key(p.x,p.y)+'/'+(p.startDay??p.builtDay)+'/'+(p.startMinute??p.builtMinute),now=[...Object.values(S.props).filter(p=>p?.kind==='worksite'||(p?.kind==='casino'&&p.variant===1)),...G.upgrades.jobs().filter(j=>j.kind!=='grill')],want=new Map(now.map(p=>[id(p),p])),keep=[];
     for(const w of view.works){
       if(want.has(w.id)||w.done){keep.push(w);want.delete(w.id);continue}
       const p=S.props[A.key(w.prop.x,w.prop.y)];if(p?.kind===w.kind){w.finish();keep.push(w)}
@@ -948,7 +948,7 @@
     const all=[...dlg.querySelectorAll('[data-help-tab]')],to=all[(all.indexOf(b)+d+all.length)%all.length];e.preventDefault();showHelp(to.dataset.helpTab);to.focus();
   });
   function clubScene(canvas){
-    if(window.FairClubScene){const plant=kitArt('plant');clubRoom(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,policy:S.disasters?.protection?.insurance!==undefined,...clubLife()})});return}
+    if(window.FairClubScene){const plant=kitArt('plant');clubRoom(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,chef:!!G.upgrades.level('grill'),policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,chef:G.upgrades.level('grill'),policy:S.disasters?.protection?.insurance!==undefined,...clubLife()})});return}
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,art=window.FairArt;c.imageSmoothingEnabled=false;
     c.fillStyle='#8fbf63';c.fillRect(0,0,W,H);
     for(let i=0;i<60;i++){c.fillStyle=i%2?'#86b75a':'#9ac86c';c.fillRect((i*53)%W,(i*37)%H,6,2)}
@@ -965,7 +965,7 @@
   function clubLife(){
     const now=performance.now();if(lifeAt&&now-lifeAt<1000)return life;lifeAt=now;
     const score=S.holes.length>=9?currentCourseScore():null;
-    return life={crowd:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0};
+    return life={crowd:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0,awards:G.upgrades.held().length};
   }
   // The clubhouse picture opens to fill the screen (tap it, or the corner button) and shrinks back with Esc, the X or a
   // tap outside. Open, the things in the room lead to the clubhouse pages, and on phones the picture drags.
@@ -1394,6 +1394,13 @@
   }
   dlg.addEventListener('click',e=>{
     const pick=e.target.closest('[data-facility-pick]');if(pick){sound('click');facilityFocus=pick.dataset.facilityPick;refreshFacilities();$('#facilities-content .fc')?.scrollIntoView({block:'nearest'});return}
+    const buy=e.target.closest('[data-upgrade],[data-polish]');
+    if(buy){
+      const kind=buy.dataset.upgrade||buy.dataset.polish,done=buy.dataset.upgrade?G.upgrades.start(kind):G.upgrades.polish(kind);
+      if(done.error){sound('error');notify(done.error)}
+      else{sound(buy.dataset.upgrade?'dig':'award');notify(buy.dataset.upgrade?done.step.name+' under way. '+(done.step.days===1?'It takes a day.':'It takes '+done.step.days+' days.'):G.upgrades.name(kind)+' looks new again.');update();refreshFacilities()}
+      return;
+    }
     const b=e.target.closest('[data-facility-show]');if(!b)return;
     const p=Object.values(S.props).find(p=>p?.kind===b.dataset.facilityShow);if(!p)return;
     closeDialog();view.workAt(p);el.focus({preventScroll:true});update();
@@ -1853,7 +1860,7 @@
     if(pv&&T[pv]){const fake=G.disasters.previewIncident(pv);if(fake)openDisasterAlert(fake)}
     {const id=new URLSearchParams(location.search).get('milestone-preview');if(id==='hole4')previewOpening();else if(['nine','eighteen','rating100','whatsnext','rescued'].includes(id))openMilestone(id)}
     {const id=new URLSearchParams(location.search).get('moment-preview');if(window.FairMoments?.DEFS.includes(id)){
-      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='campaign'?'Local ad':id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,line:'Golfers went from 48 to 57 a day.',days:7,text:'Serve 25 grill meals this week',names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480};
+      const sample={id,day:S.day,hole:5,yards:id==='thirteen'?3940:176,strokes:id==='eagle'?3:1,par:5,rating:Number(id.slice(6))||80,net:842,winners:['Rick Alvarez'],name:id==='campaign'?'Local ad':id==='vote'?'the turn bar':id==='repaired'?'':'Club Championship',count:100,members:50,passed:true,yes:9,no:6,amount:id==='award'?5000:3500,short:0,next:57,line:'Golfers went from 48 to 57 a day.',days:7,text:'Serve 25 grill meals this week',names:id==='award'?['Welcome 100 golfers']:'The turn bar',cost:480,...(id==='upgraded'?{name:'Rooftop deck',at:'The turn bar',top:true}:{}),...(id.startsWith('critic')?{gained:id==='critic'?1:0,lost:0,held:2,results:[{kind:'bar',award:'Best Burger at the Turn',mine:82,theirs:71,won:true,had:id!=='critic',club:'The Gilded Goose',says:'The burger arrived before my regrets.'},{kind:'pool',award:'Best Cannonball',mine:58,theirs:64,won:false,had:false,club:'Lake Wobble Golf Club',says:'It needs an upgrade to compete.'}]}:{})};
       if(window.FairMoments.tierOf(id)==='card')openMomentCard(sample,true);else{toastBusy=true;window.FairMoments.toast(sample,()=>{toastBusy=false;history.replaceState(null,'',location.pathname)})}}}
     const cp=new URLSearchParams(location.search).get('controversy-preview');if(cp&&window.FairControversy.ids.includes(cp))openControversy(cp);
     // Preview and local builds only: ?away=<days> pretends the player was gone that long.

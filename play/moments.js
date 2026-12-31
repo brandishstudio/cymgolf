@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig138';
+(window.FairBuild||={})['moments.js']='sig140';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -42,13 +42,17 @@
     rescueJob: { title: d => 'Rescue plan: ' + esc(d.job), line: d => 'That’s ' + d.points + ' points back on the course rating. ' + d.left + (d.left === 1 ? ' job' : ' jobs') + ' to go.' },
     weeklyDone: { title: d => 'Weekly goal done: $' + yd(d.amount), line: d => 'It’s in club funds. The committee sets the next one on day ' + d.next + '.' },
     opened: { title: d => esc(d.name) + ' is open', line: d => d.small ? 'The crew has packed up. That was quick.' : 'The crew has packed up and the doors are open.' + (d.points ? ' It’s worth ' + d.points + (d.points === 1 ? ' point' : ' points') + ' in your course rating.' : '') },
+    upgraded: { title: d => esc(d.name) + ' is finished', line: d => esc(d.at) + (d.top ? ' has everything now. Nobody can say you held back.' : ' has one more upgrade to go.') },
+    critic: { tag: 'The Back Nine Review', title: d => d.gained && !d.lost ? (d.gained === 1 ? 'You won ' + esc(d.results.find(r => r.won && !r.had)?.award) : 'You won ' + d.gained + ' awards') : d.gained ? 'You won some and lost some' : d.lost === 1 ? 'You lost ' + esc(d.results.find(r => !r.won && r.had)?.award) : 'You lost ' + d.lost + ' awards',
+      line: d => '<span class="mc-critic">' + d.results.map(r => '<span class="' + (r.won ? 'won' : r.had ? 'lost' : '') + '"><b>' + esc(r.award) + '</b><em>' + r.mine + ' to ' + r.theirs + '</em><small>' + (!r.club ? r.won ? 'The first club ever to win it' : 'Nobody has ever won it' : (r.won ? r.had ? 'Kept it from ' : 'Beat ' : r.had ? 'Lost it to ' : 'Stays with ') + esc(r.club)) + '. “' + esc(r.says) + '”</small></span>').join('') + '</span>', button: 'See you next time' },
+    criticPass: { title: () => 'The critic came by', line: d => { const w = d.results.filter(r => r.won).length; return w === d.results.length ? 'You kept ' + (w === 1 ? 'your award.' : 'all ' + w + ' awards he checked.') : w ? 'You kept ' + w + ' and missed ' + (d.results.length - w) + '. See Facilities for his notes.' : 'No awards this time. See Facilities for his notes.' } },
     paidoff: { title: d => (d.many ? 'The snack huts have' : esc(d.name) + ' has') + ' paid for ' + (d.many ? 'themselves' : 'itself'), line: d => 'It took ' + d.days + (d.days === 1 ? ' day' : ' days') + ' to earn back $' + yd(d.price) + '. From here on it’s profit.' },
     campaign: { title: d => esc(d.name) + ' results', line: d => esc(d.line) + ' The rest is on the Marketing page.' },
     award: { title: d => '$' + yd(d.amount) + ' from the club committee', line: d => d.names.length > 1 ? 'You finished ' + d.names.length + ' objectives.' : 'Objective complete: ' + esc(d.names[0]) + '.' },
     results: { title: d => esc(d.name) + ' is over', line: d => esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first. ' : ' won. ') + 'The club ' + (d.net >= 0 ? 'made' : 'lost') + ' $' + yd(Math.abs(d.net)) + '.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', upgraded: 'wrench', critic: 'trophy', criticPass: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.
@@ -149,5 +153,5 @@
     return close;
   }
   const showing = () => !!toastEl;
-  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, vote: 1, ace: 1 })[id] ? 'card' : 'toast' });
+  window.FairMoments = Object.freeze({ card, toast, showing, DEFS: Object.keys(DEFS), tierOf: id => ({ firstBusiness: 1, firstSponsor: 1, eightHoles: 1, thirteen: 1, rating60: 1, rating80: 1, rating90: 1, tournament: 1, vote: 1, critic: 1, ace: 1 })[id] ? 'card' : 'toast' });
 })();

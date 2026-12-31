@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facility-site.js']='sig138';
+(window.FairBuild||={})['facility-site.js']='sig140';
 /* Building a facility takes days. Placing one leaves a worksite in the save (kind 'worksite', engine.js), and this file
    draws the crew that works there until it opens: one person with a shovel and a hammer for a snack hut or restroom, a full
    crew with a foreman for a building, and the golf construction crew for the par-3 course. view.js calls ground(), items(),
@@ -27,6 +27,8 @@
     kiosk: ['Hot dogs will live here. I’m honored.', 'They said bring the crew. I’m the crew.', 'I’ll be back at lunch, as a customer.', 'Why here? There’s nobody here.', 'Smallest building I’ve ever loved.', 'One hammer, one shovel, one of me.', 'Four walls and a mustard pump. Beautiful.', 'I asked for a helper. They sent a pencil.'],
     restroom: ['Someday somebody will run toward this.', 'Nobody ever thanks the restroom guy.', 'This one’s going to make people very happy.', 'I went to trade school for this.', 'Best view on the course and I can’t add a window.', 'No, it’s not open yet. Please stop asking.']
   };
+  // Coming back to add to something they already built.
+  const AGAIN = [['They liked it so much they want more of it!', 'I just finished this one. Finished. That was the word.'], ['Mind the customers. They don’t mind us.', 'Who keeps upgrading things? I had plans.']];
   const turnOf = {};
   // Lists are walked in order from a different start for each club, so nothing repeats until the rest have had a turn.
   const next = (id, list, seed, day = 0) => { const n = turnOf[id] ??= Math.floor(hash(seed + day * 5, id.length * 7 + id.charCodeAt(0), 3) * list.length); turnOf[id] = n + 1; return list[n % list.length] };
@@ -70,7 +72,10 @@
     slab: { total: 16, go: 2.6, dirt: 1.4, flat: [5.4, 8.8], show: [9.6, 14, 'over'], stages: [[0, 'Clearing the ground', 'dig'], [5.2, 'Rolling it flat', 'rake'], [9.4, 'Painting the lines', 'finish']] },
     course: { total: 20, go: 2.8, dirt: 1.8, flat: [8.6, 12], show: [12.2, 18, 'over'], stages: [[0, 'Clearing the land', 'dig'], [5, 'Moving dirt', 'dig'], [8.4, 'Rolling it flat', 'rake'], [12, 'Laying the turf', 'rake'], [18.2, 'Planting tiny flags', 'finish']] },
     // The casino draws its own scaffolding (sprites.js), so only the people come from here.
-    casino: { total: 10, go: 0, bare: true, stages: [[0, 'Building the casino', 'walls']] }
+    casino: { total: 10, go: 0, bare: true, stages: [[0, 'Building the casino', 'walls']] },
+    // An upgrade: the building stays open and the new part goes up over it. Low, flat places don't need scaffolding.
+    upgrade: { total: 12, go: 0, bare: true, over: true, show: [2.4, 10.4, 'up'], scaffold: [.2, 2, 10.6, 11.6], stages: [[0, 'Unloading the truck', 'frame'], [2.4, 'Adding it on', 'walls'], [10.4, 'Finishing touches', 'finish']] },
+    lowUpgrade: { total: 12, go: 0, bare: true, over: true, show: [2.4, 10.4, 'up'], stages: [[0, 'Unloading the truck', 'dig'], [2.4, 'Adding it on', 'walls'], [10.4, 'Finishing touches', 'finish']] }
   };
   const TYPE = { kiosk: 'hut', restroom: 'hut', pool: 'pool', courts: 'slab', helipad: 'slab', par3: 'course', casino: 'casino' };
   const ACTS = { dig: ['dig', 'dig', 'dig', 'rake'], frame: ['hammer', 'saw', 'hammer', 'dig'], walls: ['hammer', 'paint', 'saw', 'hammer'], rake: ['rake', 'dig', 'rake', 'stand'], finish: ['paint', 'rake', 'hammer', 'stand'] };
@@ -79,8 +84,8 @@
 
   // prop is the worksite in the save (kind 'worksite', makes the facility), or the casino. fresh plays the arrival.
   function create({ G, view, prop, prior, fresh }) {
-    const K = view.kit, s = G.s, art = window.FairGolfArt, Art = window.FairArt, kind = prop.makes || prop.kind, size = A.amenities[kind], type = TYPE[kind] || 'building', small = type === 'hut', job = JOBS[type];
-    const hu = small ? .5 : size.width / 2, hv = small ? .5 : size.height / 2, byHand = s.terrain === 'links', variant = prop.variant || 0, scale = prop.scale || 1, top = Art.top(kind, variant), seed = (s.mapSeed || 1) + (small ? prop.x * 3 + prop.y : 0);
+    const K = view.kit, s = G.s, art = window.FairGolfArt, Art = window.FairArt, kind = prop.makes || prop.kind, size = A.amenities[kind], adding = prop.to > 0, type = adding ? (['pool', 'courts', 'helipad', 'par3', 'drivingRange'].includes(kind) ? 'lowUpgrade' : 'upgrade') : TYPE[kind] || 'building', small = type === 'hut', job = JOBS[type];
+    const hu = small ? .5 : size.width / 2, hv = small ? .5 : size.height / 2, byHand = s.terrain === 'links', variant = adding ? prop.to : prop.variant || 0, scale = prop.scale || 1, top = Art.top(kind, variant), seed = (s.mapSeed || 1) + (small ? prop.x * 3 + prop.y : 0);
     // T is where the job stands. R is the crew's own clock: real seconds, stopped while the game is paused.
     let T = fresh ? 0 : job.go, R = 0, arrive = fresh ? 0 : job.go, last = 0, dt = 0, forced = null, doneAt = null, seen = false, turn = null, crew = [], cars = {}, plans = [];
     const still_ = matchMedia('(prefers-reduced-motion: reduce)').matches; if (still_) arrive = job.go;
@@ -123,7 +128,7 @@
     }
 
     // ---------- The building itself ----------
-    const b = Art.bounds(kind), low = b[1] - b[3];
+    const b = Art.bounds(kind, variant), low = b[1] - b[3];
     // The finished picture through a rough-edged window: rising from the ground, or following the crew across.
     function opening(c, k, mode, jag) {
       const foot = low, high = low + top + 6, x0 = -b[2], w = b[0]; c.beginPath();
@@ -137,7 +142,7 @@
     }
     const place = (c, q, img) => { const x = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(img, Math.round(q.x - b[2] * scale), Math.round(q.y - b[3] * scale), b[0] * scale, b[1] * scale); c.imageSmoothingEnabled = x };
     // Nobody is sitting at the bar yet, so the picture is painted without its customers.
-    const finished = x => { Art.vacant(true); try { Art.draw(x, kind, 0, 0, 1, variant, 0) } finally { Art.vacant(false) } };
+    const finished = x => { Art.vacant(!adding); try { Art.draw(x, kind, 0, 0, 1, variant, 0) } finally { Art.vacant(false) } };
     // The bare frame: posts, beams and rafters cut to the building's own outline, so it's always the right shape.
     const skeleton = () => picture('bones', 0, (x, r) => {
       finished(x); const W = b[0] * r, H = b[1] * r, d = x.getImageData(0, 0, W, H), px = d.data, solid = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) solid[i] = px[i * 4 + 3] > 200 ? 1 : 0;
@@ -218,6 +223,11 @@
         if (k <= 0) { Art.draw(c, t.kind, p.x, p.y, t.scale || 1, t.variant || 0, 0); return } if (k < 1) { c.save(); c.translate(Math.round(p.x), Math.round(p.y)); c.rotate(t.dir * 1.45 * k * k); Art.draw(c, t.kind, 0, 0, t.scale || 1, t.variant || 0, 0); c.restore() }
         if (k > .6) for (let n = 0; n < 8; n++) { const a = n * .7, r = (k - .5) * (8 + n % 3 * 4); c.globalAlpha = clamp(1.5 - k, 0, 1); c.fillStyle = n % 3 ? '#6f9a48' : '#8a6040'; c.fillRect(Math.round(p.x + t.dir * 10 + Math.cos(a) * r), Math.round(p.y - 2 - Math.abs(Math.sin(a)) * r * .6), 2, 2) } c.globalAlpha = 1 } }) }
       const doing = stage()[2];
+      if (job.over && doneAt === null) {
+        const [s0, s1] = job.show, step = Math.round(clamp((T - s0) / (s1 - s0), 0, 1) * 120) / 120;
+        if (T > s0) { const img = picture('rise', step, x => { if (step < 1) opening(x, step, 'up', 5); finished(x) }); add(0, 0, c => place(c, q, img), .3) }
+        if (job.scaffold && T > job.scaffold[0] && T < job.scaffold[3]) { const [a, z, d, e] = job.scaffold, k = Math.min(clamp((T - a) / (z - a), 0, 1), 1 - clamp((T - d) / (e - d), 0, 1)); add(0, SV, c => scaffold(c, q, k, 0), .32); add(SU, 0, c => scaffold(c, q, k, 1), .32) }
+      }
       if (!job.bare && doneAt === null) {
         const [s0, s1, mode] = job.show, shown = clamp((T - s0) / (s1 - s0), 0, 1), step = Math.round(shown * 120) / 120;
         if (job.frame && T > job.frame[0] && shown < 1) { const k = Math.round(clamp((T - job.frame[0]) / (job.frame[1] - job.frame[0]), 0, 1) * 60) / 60, bones = skeleton(), img = k >= 1 ? bones : picture('frame', k, x => { opening(x, k, 'up', 9); x.drawImage(bones, -b[2], -b[3], b[0], b[1]) }); add(0, 0, c => place(c, q, img)) }
@@ -274,7 +284,7 @@
 
     // ---------- Chatter ----------
     // A few lines while they settle in, then one now and again for as long as the job lasts.
-    const own = LOCAL[kind] || [], first = hash(seed, s.day, 4) > .5; let said = null;
+    const own = adding ? AGAIN[prop.to - 1] : LOCAL[kind] || [], first = hash(seed, s.day, 4) > .5; let said = null;
     function quote() {
       if (!seen || still_) return null; let who, text;
       if (doneAt !== null) { if (R - doneAt < .7 || R - doneAt > CHEER - .8) return null; who = crew.find(w => w.role === 'boss' && w.at) || crew.find(w => w.at); if (said?.k !== 'done') said = { k: 'done', text: next('done', DONE, seed, s.day) }; text = said.text }

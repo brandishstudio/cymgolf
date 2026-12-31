@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/buildings.js']='sig138';
+(window.FairBuild||={})['assets/buildings.js']='sig140';
 /* Club buildings in full detail: real materials (stone, logs, shingles, columns), lit windows and people outside.
    Loaded before sprites.js, which passes in its isometric helpers and adds these painters to its own.
    Coordinates are tiles across (u runs down to the right, v down to the left) and course pixels up (z). A wall at a fixed v
@@ -75,7 +75,7 @@ window.FairBuildings = kit => {
   function table(p, u, v, z, cloth = '#f7f1df', edgeC = '#cdbf9c') { const [x, y] = q(u, v, z); p.line(x, y, x, y - 4, '#6d5a45'); p.oval(x, y - 4, 3.4, 1.7, edgeC); p.oval(x, y - 4.5, 3.4, 1.7, cloth); if (p.R > 1) { p.box(x - 1.5, y - 6, .5, 1.5, '#dff0ee'); p.box(x + 1, y - 5.5, .5, 1, '#e9b64c'); p.box(x, y - 6.5, 1, 1, '#d9718a'); p.box(x, y - 5.5, .5, 1, GREEN[1]) } }
   function lights(p, a, b, f, n = 9, sag = 4) { let last = null; for (let i = 0; i <= n; i++) { const t = i / n, [x, y] = q(...at3(a, b, t)), Y = y + Math.sin(t * Math.PI) * sag; if (last && p.R > 1) p.line(...last, x, Y, '#5a5346', true); last = [x, Y]; if (i && i < n) p.box(x - .5, Y, 1, 1.5, (i + f) % 4 ? '#ffe39a' : '#fffbe6') } }
   // Small capitals that sit flat on a wall.
-  const LETTERS = { A: '75755', B: '75757', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755', I: '72227', K: '55655', L: '44447', M: '57755', N: '65555', O: '25552', P: '65644', R: '75765', S: '34216', T: '72222', U: '55557', V: '55552', W: '55775', ' ': '00000', 1: '26227', 0: '75557', 5: '74617', 2: '61247' };
+  const LETTERS = { A: '75755', B: '75757', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755', I: '72227', K: '55655', L: '44447', M: '57755', N: '65555', O: '25552', P: '65644', R: '75765', S: '34216', T: '72222', U: '55557', V: '55522', W: '55775', ' ': '00000', 1: '26227', 0: '75557', 5: '74617', 2: '61247' };
   function words(p, side, at, n, z, text, c, s = 1) { const w = on(side, at), [x0, y0] = q(...w(n, z)), dir = side === 'v' ? .5 : -.5; let x = 0; for (const ch of text) { const g = LETTERS[ch] || LETTERS[' ']; for (let r = 0; r < 5; r++) for (let i = 0; i < 3; i++) if (+g[r] >> (2 - i) & 1) p.box(x0 + (x + i) * s, y0 + r * s + Math.floor((x + i) * s * dir * p.R) / p.R, s, s, c); x += ch === ' ' ? 2 : 4 } }
 
   /* ---- Grand ballroom: limestone, a columned porch, a slate mansard and a copper dome. ---- */
@@ -342,5 +342,7 @@ window.FairBuildings = kit => {
     }
   };
   const bounds = { ballroom: [76, 91, 38, 69], spa: [76, 74, 38, 52], lodge: [76, 98, 38, 76], bar: [76, 72, 38, 50], drivingRange: [98, 78, 49, 54], simulator: [76, 72, 38, 50], kiosk: [32, 36, 15, 30], restroom: [30, 32, 14, 27] };
-  return { painters: { ballroom, spa, lodge, bar, drivingRange, simulator, kiosk, restroom }, more, bounds, animated: ['ballroom', 'spa', 'lodge', 'bar', 'drivingRange'] };
+  // Shared with the upgrades (upgrades.js).
+  const tools = { q, quad, edge, block, slab, person, parasol, hash, mix, at3, P3, E, T, wall, masonry, boards, slats, shingles, pane, LIT, DAY, pavers, planks, GREEN, shrub, hedge, topiary, lamp, rail, puffs, table, lights, words };
+  return { tools, painters: { ballroom, spa, lodge, bar, drivingRange, simulator, kiosk, restroom }, more, bounds, animated: ['ballroom', 'spa', 'lodge', 'bar', 'drivingRange'] };
 };

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig138';
+(window.FairBuild||={})['view.js']='sig140';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1313,6 +1313,8 @@
         c.save();c.fillStyle='rgba(35,58,40,.25)';c.beginPath();c.ellipse(at.x,at.y,4,1.4,0,0,Math.PI*2);c.fill();c.restore();
         items.push({x,y,kind:'drone',variant:drone.job?.stage==='outbound'?0:1,height:height+(drone.job?Math.sin(this.worldTime/170)*.5:0),scale:.82,depth:Infinity});
       }
+      // Whatever holds an award from the critic has a gold plaque by its front corner.
+      for(const kind of G.upgrades.held()){const p=Object.values(s.props).find(p=>p?.kind===kind),a=A.amenities[kind];if(!p||!a)continue;const u=a.width/2+.12,v=a.height/2-.5,g=-turn*Math.PI/2,x=p.x+u*Math.cos(g)-v*Math.sin(g),y=p.y+u*Math.sin(g)+v*Math.cos(g);items.push({x,y,kind:'rosette',scale:1,variant:0,depth:depth(p.x,p.y)+u+v})}
       // The helicopter comes in low from the north, and its passenger stands by the pad with opinions (venues.js).
       const heli=G.venues.helicopter(G.phaseProgress);this.vipQuote=null;
       if(heli){

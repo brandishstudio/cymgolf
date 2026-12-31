@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig138';
+(window.FairBuild||={})['clubscene.js']='sig140';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -152,7 +152,7 @@
       onY(c, .02, 4.3, 6.7, 15.5, 33, '#8a5a36'); onY(c, .025, 4.36, 6.64, 16.2, 32.3, '#b98350'); onY(c, .03, 4.44, 6.56, 17, 31.5, '#f3e6c4');
       const m = (x, z) => P(x, .035, z); poly(c, [m(4.6, 20), m(4.7, 29), m(5.4, 30.5), m(6.3, 29.4), m(6.45, 21), m(5.6, 18.4)], '#8fc06a'); poly(c, [m(5.1, 21), m(5.5, 22.4), m(5.9, 21), m(5.6, 19.8)], '#5aa8c8'); [[4.75, 27, 5.2, 28.5], [5.4, 28.6, 6.2, 28], [6.25, 26.6, 6.1, 23], [4.8, 25, 4.95, 21.6], [5.3, 25.8, 5.8, 24.4]].forEach(([a, b, d, e], i) => { line(c, m(a, b), m(d, e), '#c8e69a', 1.5); const p = m(d, e); dab(c, p, -.6, -2.4, .5, 2.4, '#5a3a22'); dab(c, p, -.1, -2.4, 1.4, .9, '#d0453a') });
     }
-    hangPlaques(c, o);
+    hangPlaques(c, o); medals(c, o.awards);
     // Fireplace: brick, a stone surround and a heavy mantel, with logs stacked beside it.
     box(c, 8.4, 0, 9.7, .55, WALL - 2, '#b9b5ab', '#b0aba0', '#958f84'); for (let r = 0; r < 13; r++) for (let i = 0; i < 7; i++) { const a = 8.4 + (i + r % 2 * .5) * .2; if (a >= 9.68) break; onY(c, .555, a + .012, Math.min(9.7, a + .19), .4 + r * 2.9, 2.9 + r * 2.9, ['#b8b2a6', '#a59f93', '#c4beb2', '#aca69a', '#999387'][Math.floor(hash(i, r + 80) * 5)]) }
     onY(c, .56, 8.58, 9.52, 0, 16.5, '#8d877c'); onY(c, .565, 8.66, 9.44, 1.5, 15, '#1f1a18'); onY(c, .57, 8.66, 9.44, 11, 15, '#2f2724'); box(c, 8.3, 0, 9.8, .72, 2.4, '#9a6238', '#7a4a2a', '#5f3a20', 18); box(c, 8.36, 0, 9.74, .64, 1, '#8a5a36', '#6e4426', '#5a341c', 17); box(c, 8.5, .55, 9.6, .85, .8, '#a59f93', '#8d877c', '#7e786e');
@@ -174,6 +174,10 @@
     if (o.shop) { onX(c, .02, 3.5, 3.92, 24, 31, '#8a5a36'); onX(c, .025, 3.55, 3.87, 25, 30, '#2c4a78'); onX(c, .03, 3.62, 3.8, 26.4, 28.6, '#fff3c4') }
   }
 
+  // A gold medal over the windows for every award the club holds from the critic.
+  function medals(c, n) {
+    for (let i = 0; i < Math.min(12, n || 0); i++) { const y = .35 + i * .52, m = y + .17; onX(c, .02, y, y + .34, 34.3, 38.7, '#6e4426'); onX(c, .025, y + .04, y + .3, 34.8, 38.2, '#24503f'); const q = P(.03, m, 36.2); dab(c, q, -1.1, -2, .9, 1.6, '#4a7cab'); dab(c, q, .3, -2, .9, 1.6, '#4a7cab'); c.fillStyle = '#c49d3f'; c.beginPath(); c.ellipse(q.x, q.y + .5, 1.5, 1.6, 0, 0, 7); c.fill(); c.fillStyle = '#ffe49a'; c.beginPath(); c.ellipse(q.x - .1, q.y + .3, 1, 1.1, 0, 0, 7); c.fill() }
+  }
   function furniture(c, t, o, add) {
     const A = window.FairArt;
     if (!o.shop) add(2.4, () => { box(c, 0, 1.0, .5, 3.1, 6, '#9a6238', '#7a4a2a', '#5f3a20'); box(c, 0, 1.0, .15, 3.1, 13, '#9a6238', '#7a4a2a', '#5f3a20'); [[1.1, '#4a7cab'], [1.75, '#4a7cab'], [2.4, '#4a7cab']].forEach(([y, f]) => box(c, .05, y, .48, y + .6, 1.2, f, '#3f6f9e', '#2f5a86', 6)); for (let i = 0; i < 4; i++) onX(c, .02, 1.05 + i * .52, 1.45 + i * .52, 18, 30, '#6e4426'), onX(c, .025, 1.1 + i * .52, 1.4 + i * .52, 19, 29, ['#a9d3df', '#f3c98a', '#d6ecc6', '#f7e29a'][i]), onX(c, .03, 1.1 + i * .52, 1.4 + i * .52, 19, 22, '#6fb05a') });
@@ -209,6 +213,13 @@
         let b = P(2.62, .92, 12.5); dab(c, b, -3, -1, 6, 1.8, '#f4f1e6'); dab(c, b, -2, -1.6, 4, 1, '#8a4a28'); dab(c, b, -2.2, -2.1, 4.4, .7, '#7fb04f'); dab(c, b, -1.9, -3.6, 3.8, 1.6, '#d99a4c'); dab(c, b, -1, -3.4, .5, .4, '#f7e2b0'); dab(c, b, .5, -3.1, .5, .4, '#f7e2b0'); b = P(2.92, .84, 12.5); dab(c, b, -1.3, -2.4, 2.6, 2.6, '#e2705a'); for (let i = 0; i < 4; i++) dab(c, b, -1.1 + i * .6, -4 - i % 2 * .6, .45, 2, '#f5cf5c'); [['#c8402e', 0], ['#f2c24a', 1.6], ['#e8e2d0', 3.2]].forEach(([f, d]) => { const q = P(3.2, .8, 12.5); dab(c, q, -1.5 + d, -3, 1.2, 3, f); dab(c, q, -1.2 + d, -3.8, .6, .9, '#fffdf2') });
       });
     }
+    // The chef's table: white cloth, a candle, a silver cloche and a rope so nobody sits there by accident.
+    if (o.chef) add(5.72, () => {
+      for (const [x, y] of [[3.38, 2.62], [3.98, 2.02]]) { box(c, x, y, x + .26, y + .26, 5, '#4f86a8', '#3f6f8e', '#33607c'); }
+      box(c, 3.42, 1.92, 4.0, 2.5, 8.6, '#fffdf6', '#f1ead8', '#d9d0b8'); for (let i = 1; i < 4; i++) { line(c, P(3.42 + i * .145, 2.505, 1), P(3.42 + i * .145, 2.505, 7), '#ddd3bb', .5); line(c, P(4.005, 1.92 + i * .145, 1), P(4.005, 1.92 + i * .145, 7), '#c4baa0', .5) }
+      let q = P(3.62, 2.3, 8.6); dab(c, q, -2.2, -.6, 4.4, 1.2, '#cfd6d6'); c.fillStyle = '#eef3f3'; c.beginPath(); c.ellipse(q.x, q.y - .6, 1.8, 1.9, 0, Math.PI, 0); c.fill(); dab(c, q, -.3, -3.1, .7, .7, '#c49d3f');
+      q = P(3.84, 2.1, 8.6); dab(c, q, -.4, -3.2, .9, 3.2, '#f7efd8'); dab(c, q, -.3, -4.4 - (Math.floor(t / 160) % 2) * .3, .7, 1.2, '#ffb84d'); glow(c, { x: q.x, y: q.y - 4 }, 6, .22 + .05 * Math.sin(t / 120), '#ffdf9a'); q = P(3.84, 2.38, 8.6); dab(c, q, -.4, -2.4, .9, 1.3, '#9c3b56'); dab(c, q, -.1, -1.2, .3, 1.2, '#e3eded');
+    });
     // Front desk: panelled, with a screen, bell, key rack, plant and today's papers.
     add(6.9, () => {
       box(c, 4.2, 1.6, 6.3, 2.2, 12, '#6b3f22', '#6b3f22', '#4c2c17'); for (let i = 0; i < 4; i++) { onY(c, 2.205, 4.28 + i * .51, 4.72 + i * .51, 1.6, 10.6, '#7d4c2b'); onY(c, 2.21, 4.35 + i * .51, 4.65 + i * .51, 2.8, 9.4, '#5c351c'); line(c, P(4.35 + i * .51, 2.215, 9.4), P(4.65 + i * .51, 2.215, 9.4), '#8f5c38', .4) } box(c, 4.1, 1.52, 6.4, 2.3, 1.5, '#a86b40', '#8a5634', '#6b3f22', 12); line(c, P(4.1, 2.3, 13.5), P(6.4, 2.3, 13.5), '#d09a68', .5);
@@ -292,7 +303,7 @@
   // Things you can tap when the picture is open full size: which screen each one leads to, and where its label sits.
   const PINS = [['operations', 'Operations', 5.25, 1.9, 24], ['marketing', 'Marketing', 6.95, 2.0, 21], ['facilities', 'Facilities', 11.0, 3.45, -13, 7], ['feedback', 'Golfer feedback', 0, 6.1, 34], ['events', 'Events', 3.85, 6.55, 26], ['course-rating', 'Course rating', 10.9, 0, 41], ['objectives', 'Objectives', 11.35, .6, -1, 14], ['disaster', 'Disasters', 8.12, .9, 12]];
   function mount(canvas, opts = {}) {
-    const c = canvas.getContext('2d'), FLAGS = ['atm', 'links', 'shop', 'grill', 'policy', 'plaque', 'plaque2', 'plaque3', 'plaque4'];
+    const c = canvas.getContext('2d'), FLAGS = ['atm', 'links', 'shop', 'grill', 'chef', 'policy', 'plaque', 'plaque2', 'plaque3', 'plaque4'];
     const o = { plant: opts.plant || 'oak' }; for (const k of FLAGS) o[k] = !!opts[k];
     const guests = Array.from({ length: 4 }, (_, i) => guest(i)), out = { x: OUT[0].x, y: OUT[0].y, i: 1, dir: 1, wait: 1500, heading: 0, dist: 0, variant: 6 };
     let last = performance.now(), raf = 0, size = '', dpr = 1, s = 1, big = false, pan = { x: 0, y: 0 }, room = { x: 0, y: 0 }, key = '', layers = null;
@@ -307,9 +318,9 @@
     const frame = now => {
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now; fit();
-      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built']) o[k] = l[k] || 0; const n = Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
+      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'chef', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built', 'awards']) o[k] = l[k] || 0; const n = Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
       if (!still) { step(guests, dt, o.atm, o.grill); stepOut(out, dt) }
-      const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k + pan.x * dpr, cy = canvas.height / 2 - (VY + VH / 2) * k + pan.y * dpr, id = [k, o.plant, ...FLAGS.map(f => +o[f]), o.rating].join();
+      const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k + pan.x * dpr, cy = canvas.height / 2 - (VY + VH / 2) * k + pan.y * dpr, id = [k, o.plant, ...FLAGS.map(f => +o[f]), o.rating, o.awards].join();
       if (id !== key) { key = id; layers = [paint(k, grounds), paint(k, house)] }
       const lay = l => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(l.L, Math.round(cx + l.x * k), Math.round(cy + l.y * k)) }, t = still ? 0 : now;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = '#8fbf63'; c.fillRect(0, 0, canvas.width, canvas.height);

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig138';
+(window.FairBuild||={})['assets/sprites.js']='sig140';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -6,7 +6,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {bar:3,drivingRange:3,ballroom:3,spa:3,lodge:3,pool:3,courts:3,simulator:3,par3:3,grandstand:3,helipad:3,ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -1005,13 +1005,17 @@
     p.poly([[1,-8],[5,-11],[9,-10],[6,-7]],'#4a7d43');p.line(2,-8,7,-10,'#8fb56f');
   }
   const built=window.FairBuildings({q,quad,edge,block,slab,person,parasol,hash});
-  const painters={...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
+  // Two upgrades per facility: variant 1 and 2 are the same building with more on it (upgrades.js).
+  const extra=window.FairUpgradeArt(built.tools);
+  // A gold plaque on a post, for a facility that holds its award from the critic.
+  function rosette(p,v,f){p.oval(1,0,3,1,'#294e4533');p.box(0,-8,1.5,8,'#6d4a30');p.box(-4,-17,9.5,9.5,'#8a6420');p.box(-3.5,-17.5,8.5,9.5,'#e8c668');p.box(-3,-17,7.5,8.5,'#24503f');p.poly([[.8,-16],[2,-13.6],[4,-13.4],[2.4,-12],[3,-9.6],[.8,-11],[-1.4,-9.6],[-.8,-12],[-2.4,-13.4],[-.4,-13.6]],f===1?'#fff3c4':'#ffd45c')}
+  const painters={rosette,...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={...built.bounds,
     home:[44,40,21,31],sigacorn:[40,46,17,38],sigbench:[46,46,21,36],ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
-    sponsorSign:[24,21,12,17],
+    sponsorSign:[24,21,12,17],rosette:[16,22,7,19],
     drone:[36,28,18,14],
     casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
     
@@ -1022,6 +1026,8 @@
     hawthorn:[26,24,12,20],cypress:[36,34,14,30],palm:[34,48,16,44],cactus:[22,25,10,22],creosote:[22,15,10,12],gorse:[26,17,12,13],marram:[20,18,9,16],clubhouse:[91,78,44,67],
     bench:[22,17,10,12],sprinkler:[29,15,14,11],flag:[15,23,3,19],tee:[19,13,9,8],ball:[8,7,3,4]
   };
+  // Upgrades stand taller, so their pictures need more room above.
+  const box=(kind,v=0)=>{const b=bounds[kind],m=v>0?extra.room[kind]?.[Math.min(v,2)-1]:0;return m?[b[0],b[1]+m,b[2],b[3]+m]:b};
   const aliases={tree:'oak',sand:'bunker',pond:'water',grass:'rough',flower:'flowers',hut:'kiosk',treeOak:'oak',treePine:'pine'};
 
   function sprite(kind,variant=0,anim=0,R=1) {
@@ -1032,9 +1038,11 @@
     const f=[...built.animated,'casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
     const key=kind+':'+v+':'+f+(R>1?':fine':'')+(empty?':empty':'');
     if(sprites.has(key))return sprites.get(key);
-    const [w,h,x,y]=bounds[kind], p=new (R>1?FineRaster:Raster)(w,h,x,y);
+    const [w,h,x,y]=box(kind,v), p=new (R>1?FineRaster:Raster)(w,h,x,y);
+    if(extra.room[kind])extra.under(kind,p,v,f);
     painters[kind](p,v,f);
     if(R>1)built.more[kind]?.(p,v,f);
+    if(extra.room[kind])extra.paint(kind,p,v,f);
     const result={canvas:p.canvas(),x,y,w,h}; sprites.set(key,result);
     return result;
   }
@@ -1234,8 +1242,10 @@
   const routeTiles=new Set(['routeAdd','routeBend','landMore','planSheet']);
   function icon(ctx,kind,width=ctx.canvas.width,height=ctx.canvas.height) {
     if(!(width>0 && height>0))return;
-    let src=routeTiles.has(kind)?routeTile(kind):sprite(kind)?.canvas||toolTile(kind);
-    if(!routeTiles.has(kind)&&Math.min(width/src.width,height/src.height)>=FINE)src=sprite(kind,0,0,2)?.canvas||src;
+    // 'bar:2' is the turn bar with both of its upgrades.
+    let lv=0;if(kind.includes(':')){const at=kind.split(':');kind=at[0];lv=+at[1]||0}
+    let src=routeTiles.has(kind)?routeTile(kind):sprite(kind,lv)?.canvas||toolTile(kind);
+    if(!routeTiles.has(kind)&&Math.min(width/src.width,height/src.height)>=FINE)src=sprite(kind,lv,0,2)?.canvas||src;
     const s=Math.min(width/src.width,height/src.height);
     const w=Math.round(src.width*s),h=Math.round(src.height*s);
     const original=ctx.imageSmoothingEnabled;
@@ -1262,5 +1272,5 @@
     const x=Math.floor(dx+m.x),y=Math.floor(dy+m.y);
     return x>=0&&y>=0&&x<m.w&&y<m.h&&m.d[(y*m.w+x)*4+3]>200;
   }
-  window.FairArt=Object.freeze({vacant,FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:kind=>bounds[aliases[kind]||kind]||null});
+  window.FairArt=Object.freeze({vacant,FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:(kind,v)=>box(aliases[kind]||kind,v)||null});
 })();

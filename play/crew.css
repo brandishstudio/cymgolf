@@ -1,4 +1,4 @@
-:root{--build-crew:sig138}
+:root{--build-crew:sig140}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1048,3 +1048,13 @@ body.crew #dialog[data-crew]{scrollbar-color:var(--wu) var(--wd)}
 #dialog .fc-site{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--wc);border:1px solid var(--wl);color:#fff}
 #dialog .fc-site.on{box-shadow:inset 4px 0 0 #f5a12c}.fc-site canvas{flex:none;width:46px;height:36px}.fc-site div{flex:1;min-width:0}
 #dialog .fc-site small{display:block;margin:2px 0 6px;color:var(--wt);font-size:15px}.fc-site .fc-bar{height:10px}
+/* Facility upgrades and the critic's awards */
+.fc-pips{font:400 20px/1 Big,sans-serif;font-style:normal;color:#ffd45c;letter-spacing:1px;white-space:nowrap}.fc-line .fc-pips{font-size:16px}
+.fc-up{margin-top:12px;padding:10px 12px;background:var(--wd);border:1px solid var(--wl)}#dialog .fc-up h4{margin:0 0 6px;font:400 22px/1.15 Big,sans-serif;color:#ffe88a}
+#dialog .fc-up p{margin:4px 0 0;color:#fff}#dialog .fc-up .fc-gain{color:#ffe88a}#dialog .fc-up .fc-said{color:var(--wt)}
+.fc-next{display:flex;gap:14px;align-items:flex-start}#dialog .fc-next canvas{flex:none;width:138px;height:108px;margin:0;background:#5f9a4e;border:1px solid #14100c;image-rendering:pixelated}.fc-next>div{flex:1;min-width:0}.fc-next b{font:400 22px/1.15 Big,sans-serif;color:#fff}.fc-next button{margin-top:10px}.fc-next small{display:block;margin-top:6px;font-size:15px;color:var(--wt)}
+.fc-aw.on{box-shadow:inset 4px 0 0 #ffd45c}.fc-up dl{margin:8px 0 0}
+#dialog .fc-gap{margin-top:20px}#dialog .fc-intro{margin:0 0 8px}
+#dialog .fc-line.fc-award{grid-template-columns:28px minmax(0,1fr) auto}.fc-star{font:400 24px/1 Big,sans-serif;font-style:normal;color:#14100c}.fc-award.on .fc-star{color:#ffd45c}
+.mc-critic{display:grid;gap:6px;text-align:left}.mc-critic>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 10px;background:#0003;border-left:4px solid transparent}.mc-critic>span.won{border-color:#ffd45c}.mc-critic>span.lost{border-color:#ffb469}.mc-critic b{font:400 19px/1.2 Big,sans-serif}.mc-critic em{font:400 19px/1.2 Big,sans-serif;font-style:normal}.mc-critic small{grid-column:1/-1;font-size:15px;line-height:1.3}
+@media(max-width:700px){.fc-next{flex-direction:column}#dialog .fc-line.fc-award{grid-template-columns:24px minmax(0,1fr)}#dialog .fc-line.fc-award b{grid-column:2}#dialog .fc-line.fc-award span{grid-column:2;text-align:left}}

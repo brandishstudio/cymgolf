@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disasters.js']='sig138';
+(window.FairBuild||={})['disasters.js']='sig140';
 /* Temporary damage lives outside the course design and is reconciled at opening. */
 (() => {
   'use strict';

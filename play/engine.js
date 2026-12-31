@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig138';
+(window.FairBuild||={})['engine.js']='sig140';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -92,13 +92,16 @@
   if(/(^|\.)cymgolf\.com$|-cymgolf\.brent-25b\.workers\.dev$/.test(location.hostname)||window.__chatterEndpoint)chatter.configure({fetch:payload=>
     fetch(window.__chatterEndpoint||'/api/chatter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
       .then(r=>r.ok?r.json():null).then(j=>j&&typeof j.line==='string'?j.line:null).catch(()=>null)});
-  let contro=null,venues=null,casino=null,clubs=null,checkingAway=true;
+  let contro=null,upgrades=null,venues=null,casino=null,clubs=null,checkingAway=true;
   // What the club earned and what grew over while the player was gone (away.js).
   const away=window.FairAway.create(s,{money,spend,earn,message,rating:()=>rating(),unlocked:()=>club.unlocked(),save:()=>save(),touch:map=>touch(map)},lastSeen);
   const club=window.FairClub.create(s,{serveSnack:feedback.serveSnack,earn,spend,note,guest,regulars,save,touch,checkGoals,money,rating,profile:feedback.profile,profileIndex:feedback.profileIndex,
     coursePlans:feedback.survey.holes,hasClosures:()=>!!disasters.book.active?.closures.length,eventDone:e=>{contro?.eventDone(e);venues?.eventDone(e)},tvReason:()=>venues?.tvReason()||'',tvFee:()=>venues?.tvFee()||0,lessonHold:()=>contro?.lessonHold()||0,
     holeTraffic:id=>new Set(feedback.book.history.filter(r=>r.hole===id&&r.day>=s.day-6).map(r=>r.guest)).size},saved?0:s.income);
-  venues=window.FairVenues.create(s,{demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
+  // Upgrades to each facility, and the critic who judges them (upgrades.js).
+  upgrades=window.FairUpgrades.create(s,{money,spend,earn,note,rating:()=>rating(),demand:()=>facilityDemand(),unlocked:()=>club.unlocked(),grill:()=>club.book.outlets.grill,wear:()=>away.average(),trouble:()=>!!disasters.book.active,
+    celebrate:(id,data)=>celebrate(id,data,{repeat:true}),changed:()=>{touch(true);checkGoals();save()}});
+  venues=window.FairVenues.create(s,{up:upgrades,demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // The casino campaign and its nights (casino.js). It plays with its own bankroll, never club funds.
   casino=window.FairCasino.create(s,{money,earn,spend,message,note,rating:()=>rating(),celebrate:(id,data)=>celebrate(id,data),touch:map=>touch(map),
@@ -107,7 +110,7 @@
   // The committee's weekly goal (weekly.js).
   const weekly=window.FairWeekly.create(s,{money,earn,note,profit:()=>away.dailyProfit(),outlets:()=>club.book.outlets,outletOpen:id=>club.outletOpen(id),celebrate:(id,data)=>celebrate(id,data,{repeat:true})});
   // Who the club draws and the campaigns that bring in more (marketing.js).
-  const marketing=window.FairMarketing.create(s,{money,spend,note,message,rating:()=>rating(),wear:()=>away.average(),venueMembers:()=>venues.memberBonus(),casinoMembers:()=>casino.memberBonus(),celebrate:(id,data)=>celebrate(id,data,{repeat:true}),save:()=>{touch();save()}});
+  const marketing=window.FairMarketing.create(s,{money,spend,note,message,rating:()=>rating(),wear:()=>away.average(),venueMembers:()=>venues.memberBonus(),awardMembers:()=>upgrades.members(),casinoMembers:()=>casino.memberBonus(),celebrate:(id,data)=>celebrate(id,data,{repeat:true}),save:()=>{touch();save()}});
   const offers={
     school:{name:'High school golf fundraiser',from:'Athletic director',terms:'Reserve the course for 12 students tomorrow. Regular admissions close for the whole day. A sponsor pays the club $300 and donates $600 to the school.',label:'Reserve the course'},
     water:{name:'Water district agreement',from:'Water district',terms:'Earn $500 tomorrow for leaving the pond network alone. New water hazards cannot be built that day. Other construction and play continue.',label:'Sign the agreement'},
@@ -195,7 +198,7 @@
     s.celebrated.firstSponsor??=n>=6;s.celebrated.secondBusiness??=n>=7;s.celebrated.eightHoles??=n>=8;}
   // How much of the screen each moment takes: big ones take it all, cards pause briefly in the
   // middle, toasts slide in at the top without stopping play.
-  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',paidoff:'toast',opened:'toast',campaign:'toast',ace:'card',
+  const TIER={firstBusiness:'card',firstSponsor:'card',eightHoles:'card',secondBusiness:'toast',casino:'big',hole4:'big',eighteen:'big',thirtysix:'big',rating100:'big',thirteen:'card',twentyseven:'card',rating60:'card',rating80:'card',rating90:'card',whatsnext:'big',rescue:'big',rescued:'big',rescueJob:'toast',tournament:'card',vote:'card',unlocked:'toast',repaired:'toast',results:'toast',award:'toast',weekly:'toast',weeklyDone:'toast',paidoff:'toast',opened:'toast',upgraded:'toast',critic:'card',criticPass:'toast',campaign:'toast',ace:'card',
     firstHole:'toast',eagle:'toast',profit:'toast',visits100:'toast',visits1000:'toast',firstRepair:'toast',members50:'toast'};
   function celebrate(id,data={},{repeat=false}={}){
     if(SIG&&id!=='ace')return false;
@@ -337,6 +340,7 @@
       if(!small)message('Club architect',name+' is open.'+(p.makes==='grandstand'?' You can host the televised open now.':''),'operations',false);
       celebrate('opened',{kind:p.makes,name,small,points:A.tools[p.makes].rating||0},{repeat:true});
     }
+    if(upgrades.finish())any=true;
     if(any){touch(true);checkGoals();save()}
   }
   function amenityStatus(kind){
@@ -387,7 +391,8 @@
   // What one of the original facilities pays when the day closes, going by the day so far.
   function settles(p){
     const a=A.amenities[p.kind],quality=A.clamp(rating()/4,.5,1),fraction=p.builtDay===s.day?A.clamp((1080-p.builtMinute)/600,0,1):1;
-    return Math.round(Math.min(a.capacity,facilityDemand())*a.rate*quality*fraction*(p.kind==='bar'?contro.barFactor():1));
+    const now=upgrades.now(p.kind);
+    return Math.round(Math.min(now.cap,facilityDemand())*now.rate*upgrades.bonus(p.kind)*quality*fraction*(p.kind==='bar'?contro.barFactor():1));
   }
   function reviewAlert(r){
     if(!r||!['hungry','clips','trees','long','cross','same','pathgap','easy','hard','price'].includes(r.reason))return;
@@ -529,7 +534,7 @@
   }
   function upkeep(){
     const improvements=Object.entries(s.props).filter(([,v])=>v&&v.kind!=='worksite');
-    return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+away.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?.upkeep??(p.kind==='kiosk'?6:1)),0);
+    return (s.charter.mode==='private'?182:62)+(s.marshal?.hired?marshalWages:0)+club.wages()+upgrades.wages()+away.wages()+disasters.premium()+s.holes.length*26+Math.ceil(Object.keys(s.tiles).length*.24)+improvements.reduce((a,[,p])=>a+(A.amenities[p.kind]?upgrades.upkeep(p.kind):p.kind==='kiosk'?6:1),0);
   }
   function rating(){return feedback.rating()}
   const goals=[
@@ -565,6 +570,9 @@
     ['allFive','Build all five of the original facilities',5,10000,()=>['bar','drivingRange','ballroom','spa','lodge'].filter(k=>Object.values(s.props).some(p=>p?.kind===k)).length],
     ['rated85','Reach a course rating of 85',85,10000,()=>s.bestRating],
     ['televised','Host a televised open',1,12000,()=>club.book.history.some(e=>e.kind==='televised')?1:0],
+    ['firstAward','Win an award from The Back Nine Review',1,3000,()=>upgrades.book.best||0],
+    ['threeTop','Give three facilities both of their upgrades',3,15000,()=>window.FairUpgrades.KINDS.filter(k=>k!=='grill'&&upgrades.level(k)===2).length],
+    ['fiveAwards','Hold five awards at once',5,20000,()=>upgrades.book.best||0],
     ['secondCourse','Open a second course at 27 holes',27,12000,()=>s.holes.length],
     ['thirtySix','Open all 36 holes',36,20000,()=>s.holes.length],
     ['casino','Open the casino',1,10000,()=>s.casino?.openDay?1:0]
@@ -687,7 +695,7 @@
     // moving it means clearing it here and building it again somewhere else.
     // Amenity buildings count too. Generated trees and rocks were free, so no refund.
     const made=existing?.makes||existing?.kind,was=made&&A.tools[made],bought=clear&&Object.hasOwn(s.props,k)&&was&&(was.tab==='scenery'||was.prop||A.amenities[made])&&existing.kind!=='erase';
-    const refund=bought&&!A.amenities[existing.kind]?.campaign?Math.round(was.cost*SCENERY_REFUND):0;
+    const refund=bought&&!A.amenities[existing.kind]?.campaign?Math.round((was.cost+(A.amenities[existing.kind]?upgrades.invested(existing.kind,existing):0))*SCENERY_REFUND):0;
     const cost=bought?0:tileCost(kind,x,y);
     if(s.cash<cost)return {error:'You need '+money(cost)+(kind==='path'&&surface==='water'?' to build a bridge tile.':' to build this tile.')};
     group.seen.add(k);group.entries.push(entry({x,y}));group.cost+=cost;
@@ -742,6 +750,8 @@
     s.undo.push({cost:group.cost,refund:group.refund||0,entries:group.entries,heights:group.heights,projectRefunds:group.projectRefunds,day:s.day});s.undo=s.undo.slice(-12);if(refreshPracticeGreen())touch(true);checkGoals();save();touch();
   }
   function undo(){
+    // An upgrade paid for since then would go with the building.
+    const top=s.undo[s.undo.length-1];if(top?.entries.some(e=>{const p=s.props[e.key];return p&&A.amenities[p.kind]&&p.kind!=='casino'&&(p.up||p.variant)&&e.prop?.kind!==p.kind}))return 'That facility has been upgraded since, so this edit can’t be undone.';
     const last=s.undo.pop();if(!last)return 'There are no landscape edits to undo.';
     for(const e of last.entries){
       if(e.tile===null)delete s.tiles[e.key];else s.tiles[e.key]=e.tile;
@@ -1328,7 +1338,7 @@
       demand=.31+(rating()-4)*.18+(growing()?(fairFee()-s.fee)*.022:(28-s.fee)*.008+(Math.min(COURSE,s.holes.length)-9)*.014);
       if(requests.active==='visitors')demand*=2;
       if(venues.buzz())demand*=1.15;
-      demand*=casino.crowd()*marketing.crowd();
+      demand*=casino.crowd()*marketing.crowd()*upgrades.pull();
       const incident=disasters.book.active;
       demand*=1-.3*away.average();
       if(incident)demand*=1-(incident.closures.length?Math.min(.45,1/s.holes.length):.14*disasters.condition(incident.hole));
@@ -1372,7 +1382,7 @@
     if(s.minutes%10===0){finishBuilds();checkFunds();checkMoments();try{weekly.tick()}catch(e){console.error(e)}}
     s.minutes++;
     if(s.minutes>=1080){
-      amenityIncome();venues.closeDay();
+      amenityIncome();venues.closeDay();try{upgrades.closeDay()}catch(e){console.error(e)}
       try{casino.closeDay()}catch(e){console.error(e)}
       const expense=upkeep();spend(expense);club.closeDay();
       const receipts={...club.book.today};
@@ -1589,7 +1599,7 @@
   // spread/dist: natural scatter; cup/past: putt capture radius and how far past it may roll (tiles);
   // chip: holing radius off the green; wind: drift multiplier; speed: meter time; brk: green break.
   const DIFFICULTY={
-    casual:{id:'casual',name:'Casual',zone:.4,mis:2,spread:.5,dist:.5,cup:.02,past:.03,chip:.05,wind:1,speed:1.35,brk:0,read:0},
+    casual:{id:'casual',name:'Casual',zone:.4,mis:2,spread:.5,dist:.5,cup:.02,past:.03,chip:.05,ace:.016,wind:1,speed:1.35,brk:0,read:0},
     club:{id:'club',name:'Club',zone:.15,mis:.7,spread:1.5,dist:1.4,cup:.02,past:.018,chip:.012,wind:3,speed:1,brk:0,read:0},
     tour:{id:'tour',name:'Tour',zone:.09,mis:.55,spread:1.75,dist:1.65,cup:.02,past:.013,chip:.01,wind:3.6,speed:.85,brk:0,read:0}
   };
@@ -1655,9 +1665,11 @@
       landed={x:from.x+Math.cos(tangent)*cut,y:from.y+Math.sin(tangent)*cut};
       mat=A.material(s,landed.x,landed.y);msg='Clipped a tree. ';
     }
+    // Casual is generous around the hole, except from the tee, so an ace stays something to talk about.
+    const holeR=r.strokes===0?D.ace??D.chip:D.chip;
     const carryAt={...landed};let rollHoled=false,lost=null;
     if(!putt){
-      const rr=rollOut(from,landed,club,Math.atan2(landed.y-from.y,landed.x-from.x),h.pin,D.chip);
+      const rr=rollOut(from,landed,club,Math.atan2(landed.y-from.y,landed.x-from.x),h.pin,holeR);
       landed=rr.to;rollHoled=!!rr.holed;mat=A.material(s,landed.x,landed.y);
     }
     const rollEnd={...landed};let lipped=false,gimme=false;
@@ -1675,7 +1687,7 @@
         lipped=!puttIn&&c.d<D.cup*2.2&&putted.length>c.along;
       }
       if(putt&&puttIn){const c=closestOnPath(from,putted.pts,h.pin);putted.pts=[...putted.pts.filter(q=>q.along<c.along),{...h.pin,along:c.along}]}
-      if(putt?puttIn:left<D.chip){
+      if(putt?puttIn:left<holeR){
         holed=true;landed={...h.pin};
       }
       if(rollHoled){holed=true;landed={...h.pin}}
@@ -1753,6 +1765,6 @@
   checkingAway=false;
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
-  window.FairGame={buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
+  window.FairGame={upgrades,buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
     clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

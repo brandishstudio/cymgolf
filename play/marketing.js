@@ -1,4 +1,4 @@
-(window.FairBuild||={})['marketing.js']='sig138';
+(window.FairBuild||={})['marketing.js']='sig140';
 /* Marketing: what decides how many members or golfers a club draws, and campaigns that bring in more for a while.
    State is in s.marketing. engine.js calls morning(), closeDay() and the booking hooks (crowd, fee, free, guests).
    Everything a campaign reports is measured from the club's own days, never made up. */
@@ -35,6 +35,7 @@
         { key: 'holes', label: h + ' holes', n: A.clamp(h - 9, 0, 9) * 1.5 + Math.max(0, h - 18) * .8 },
         { key: 'rating', label: 'Course rating, ' + rating, n: A.clamp((rating - 65) * .25, -6, 8) },
         { key: 'places', label: 'Facilities', n: built * 2 + api.venueMembers() },
+        { key: 'awards', label: 'Awards from The Back Nine Review', n: api.awardMembers() },
         { key: 'casino', label: 'The casino', n: api.casinoMembers() }
       ];
       let want = list.reduce((n, f) => n + f.n, 0);

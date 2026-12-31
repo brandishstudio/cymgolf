@@ -1,4 +1,4 @@
-(window.FairBuild||={})['chatter.js']='sig138';
+(window.FairBuild||={})['chatter.js']='sig140';
 /* Golfer reactions. The game decides when something happens and who notices it.
    Most reactions are a glance, a gesture or a short pause. A few become a line of
    dialogue, picked from authored lines or, when it answers in time, a small model.
@@ -117,6 +117,9 @@
     {id:'bingo',text:'How is everyone doing in Birdie Bingo?',chance:.04,
       who:group=>group.length<2?[]:group.filter(g=>g.legs&&g.phase!=='shot')},
     // After the owner has been gone: what they think of the state of the place (away.js picks the line).
+    // The day the critic from The Back Nine Review is somewhere on the grounds (upgrades.js).
+    {id:'critic',text:(t,s)=>['Stand up straight. I think that’s the critic.','A man with a notebook just asked me how the soup was.','Somebody’s writing down my backswing.','He’s been staring at the pool for ten minutes. Critic or creep?'][s.day%4],chance:.35,first:true,
+      who:(group,t,s)=>s.awards?.next===s.day?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]},
     {id:'away',text:(t,s)=>hooksAway?.gossip(t,s.day),chance:.5,first:true,again:150,
       who:(group,t,s)=>hooksAway?.gossip(t,s.day)?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
     // For a few days after the televised open (venues.js picks the line).
