@@ -1,4 +1,4 @@
-(window.FairBuild||={})['actors.js']='sig150';
+(window.FairBuild||={})['actors.js']='sig151';
 /* Presentation of a golfer in world coordinates. One tile projects to an
    11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
 (() => {
@@ -34,7 +34,7 @@
     return k*(t-edge/2);
   }
   const routes=new WeakMap();
-  let terrainRevision=-1,passable,greenTile,wetTile,buildings;
+  let terrainRevision=-1,passable,greenTile,wetTile,buildings,cartBlock;
   // Carts keep off greens: a ride may only touch the green it starts or ends on, and the golfer walks that part.
   const PUTTING=new Set(['green','fringe']);
   const onPutting=(game,p)=>PUTTING.has(A.material(game.s,p.x,p.y));
@@ -42,8 +42,13 @@
     const game=window.FairGame,b=A.bounds;
     if(terrainRevision!==game.revision){
       terrainRevision=game.revision;passable=new Int8Array(b.width*b.height);greenTile=new Int8Array(b.width*b.height);wetTile=new Int8Array(b.width*b.height);
-      // Which club building stands on each tile, so golfers and carts go around it. The range is walked on.
-      buildings=new Uint8Array(b.width*b.height);let n=0;
+      // Which club building stands on each tile, so golfers and carts go around it. Golfers walk onto the range and up to
+      // huts, restrooms and landmarks, so only carts keep off those.
+      buildings=new Uint8Array(b.width*b.height);cartBlock=new Uint8Array(b.width*b.height);let n=0,m=0;
+      for(const p of Object.values(game.s.props)){
+        const kind=p&&(p.makes||p.kind);if(!kind||p.kind!=='drivingRange'&&A.amenities[kind]||!(kind==='drivingRange'||kind==='kiosk'||kind==='restroom'||A.tools[kind]?.landmark))continue;
+        m=m%255+1;for(const q of A.amenities[kind]?A.amenityCells(kind,p.x,p.y):[p])if(A.valid(q.x,q.y))cartBlock[(Math.floor(q.y)-b.minY)*b.width+Math.floor(q.x)-b.minX]=m;
+      }
       for(const p of Object.values(game.s.props))if(p&&A.amenities[p.makes||p.kind]&&p.kind!=='drivingRange'){
         n++;for(const q of A.amenityCells(p.makes||p.kind,p.x,p.y))if(A.valid(q.x,q.y))buildings[(Math.floor(q.y)-b.minY)*b.width+Math.floor(q.x)-b.minX]=n;
       }
@@ -85,6 +90,7 @@
       if(game.disasters?.blocked({x,y}))return false;
       if(i===end)return true;
       if(buildings[i]&&buildings[i]!==buildings[start]&&buildings[i]!==buildings[end])return false;
+      if(ride&&cartBlock[i]&&cartBlock[i]!==cartBlock[start]&&cartBlock[i]!==cartBlock[end])return false;
       if(!passable[i]){
         const p=center(i);passable[i]=A.houseArea(p.x,p.y)?-1:A.material(game.s,p.x,p.y)==='water'?-2:1;
       }
@@ -101,10 +107,17 @@
       return true;
     }
     const link=preferPath?game.feedback.survey.pathLink(from,to):null;
-    const underBuilding=p=>{const at=A.valid(p.x,p.y)&&buildings[index(p)];return at&&at!==buildings[start]&&at!==buildings[end]};
-    const paved=link&&!link.nodes.some(underBuilding)&&(!game.disasters?.book.active||
+    const inside=(map,i)=>map[i]&&map[i]!==map[start]&&map[i]!==map[end];
+    const underBuilding=p=>{if(!A.valid(p.x,p.y))return false;const i=index(p);return inside(buildings,i)||ride&&inside(cartBlock,i)||A.houseArea(p.x,p.y)&&i!==start&&i!==end};
+    // Every stretch counts, not only the junctions: the way onto the path and off it can cross a building too.
+    const crosses=(u,v)=>{const n=Math.ceil(distance(u,v)*5);for(let k=1;k<n;k++)if(underBuilding(between(u,v,k/n)))return true;return underBuilding(v)};
+    // Where only the way on or off crosses something, keep to the path and go around on that stretch.
+    let legs=null;
+    if(link){const stops=[from,...link.nodes,to];legs=[from];for(let k=1;k<stops.length&&legs;k++){const u=stops[k-1],v=stops[k];
+      if(!crosses(u,v))legs.push(v);else if(k===1||k===stops.length-1){const way=routeBetween(u,v,ride,undefined,undefined,false).points;if(way.some((q,j)=>j&&crosses(way[j-1],q)))legs=null;else legs.push(...way.slice(1).map(({x,y})=>({x,y})))}else legs=null}}
+    const paved=link&&legs&&(!game.disasters?.book.active||
       (clear(from,link.nodes[0]||to)&&clear(link.nodes.at(-1)||from,to)))?link:null;
-    let waypoints=paved?[from,...paved.nodes,to]:[from,to];
+    let waypoints=paved?legs:[from,to];
     let shuttle=false,forded=false;
     if(!paved&&!clear(from,to)&&A.valid(from.x,from.y)&&A.valid(to.x,to.y)){
       // Find dry tiles only when the direct walk crosses a pond or building.
