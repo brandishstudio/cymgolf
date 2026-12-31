@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/golfers.js']='sig146';
+(window.FairBuild||={})['assets/golfers.js']='sig147';
 /* Small orthographic pixel sprites, posed in 3D before projection. The same
    ground axes as the course keep a shoe, clubhead or wheel on its line. */
 (() => {
@@ -112,13 +112,14 @@
   function head(m,p,yaw,v,tilt=0){
     const pitch=Math.cos(tilt),dip=Math.sin(tilt),at=(f,s,z)=>turn(p,f*pitch+z*dip,s,z*pitch-f*dip,yaw);
     const layer=(f,z,lf,ls)=>points.map(([u,w])=>at(f+u*lf,w*ls,z));
-    const skin=skins[v%skins.length],cap=outfit?outfit.cap:caps[v%caps.length];
+    const skin=outfit?.skin||skins[v%skins.length],cap=outfit?outfit.cap:caps[v%caps.length];
     m.solid(layer(0,-1.35,.85,.83),layer(0,-.35,1.1,1.05),skin);
     m.solid(layer(0,-.4,1.25,1.3),layer(-.12,1.55,1.55,1.38),skin);
     m.dot(at(1.24,0,.37),.5,skin);m.dot(at(-.23,1.24,.24),.38,skin);m.dot(at(-.23,-1.24,.24),.38,skin);
     m.dot(at(1.12,.79,.69),.24,'635344');m.dot(at(1.12,-.79,.69),.24,'635344');
-    m.box(at(-1.04,0,.22),.95,2.22,1.25,yaw,'715846');
-    const hat=outfit?outfit.hat||(outfit.hard?'hard':'cap'):look.hat,hair=hairs[(v*3+1)%hairs.length];
+    m.box(at(-1.04,0,.22),.95,2.22,1.25,yaw,outfit?.hair||'715846');
+    const hat=outfit?outfit.hat||(outfit.hard?'hard':'cap'):look.hat,hair=outfit?.hair||hairs[(v*3+1)%hairs.length],O=outfit||{};
+    if(O.name)features(m,at,layer,O,hair,yaw);
     if(hat==='cap'){
       m.solid(layer(-.1,1.28,1.64,1.52),layer(-.2,2.35,1.16,1.24),cap);
       m.solid(layer(1.08,1.15,1.74,1.53),layer(1.04,1.57,1.71,1.50),cap);
@@ -139,7 +140,46 @@
     }else if(hat==='bucket'){
       m.solid(layer(-.06,1.30,1.62,1.52),layer(-.1,2.25,1.30,1.24),cap);
       m.solid(layer(.02,1.12,2.05,1.95),layer(.02,1.42,1.98,1.88),cap);
+    }else if(hat==='back'){
+      // A cap worn backward: hair at the brow and the bill down the neck.
+      m.box(at(1.05,0,1.05),.7,1.9,.5,yaw,hair);m.solid(layer(-.1,1.28,1.64,1.52),layer(-.1,2.35,1.2,1.24),cap);m.solid(layer(-1.35,.75,1.5,1.4),layer(-1.25,1.25,1.5,1.4),cap);
+    }else if(hat==='straw'){
+      // A wide straw hat with a ribbon.
+      m.solid(layer(0,1.15,2.75,2.6),layer(0,1.42,2.7,2.55),cap);m.solid(layer(-.05,1.4,1.62,1.54),layer(-.05,1.95,1.56,1.48),O.bow||'3f8a8c');m.solid(layer(-.05,1.95,1.56,1.48),layer(-.05,2.75,1.3,1.24),cap);
+    }else if(hat==='band'){
+      m.solid(layer(-.1,1.05,1.56,1.5),layer(-.1,1.55,1.6,1.54),cap);m.solid(layer(-.16,1.5,1.58,1.52),layer(-.26,2.35,1.05,1.05),hair);
+    }else if(hat==='aviator'){
+      // A leather flying cap with ear flaps and goggles pushed up.
+      m.solid(layer(-.12,1.0,1.58,1.5),layer(-.2,2.3,1.08,1.06),cap);for(const s of [-1,1])m.tube(at(-.25,s*1.36,1.1),at(-.05,s*1.3,-.9),.5,.36,cap);
+      m.tube(at(1.36,-.62,1.62),at(1.36,.62,1.62),.46,.46,'c9a24a');m.dot(at(1.62,-.62,1.62),.42,'9ed6e4');m.dot(at(1.62,.62,1.62),.42,'9ed6e4');
     }else m.solid(layer(-.12,1.05,1.46,1.38),layer(-.26,2.0,1.06,1.06),hair);
+  }
+  // Hair, beards, glasses and scarves for the visiting stars (stars.js).
+  function features(m,at,layer,O,hair,yaw){
+    if(O.curls)for(const [f,s,z,r] of [[-1.2,.95,.7,.85],[-1.2,-.95,.7,.85],[-1.6,0,.9,.95],[-1.35,.7,-.35,.75],[-1.35,-.7,-.35,.75],[-.3,1.45,.75,.6],[-.3,-1.45,.75,.6]])m.dot(at(f,s,z),r,hair);
+    if(O.bob){m.solid(layer(-.42,-1.15,1.3,1.62),layer(-.3,1.3,1.42,1.56),hair);m.box(at(1.02,0,1.0),.7,2.1,.6,yaw,hair)}
+    if(O.pony){m.dot(at(-1.7,0,1.1),.55,O.shirt);m.tube(at(-1.9,0,1.1),at(-2.9,.15,-.3),.66,.72,hair);m.tube(at(-2.9,.15,-.3),at(-2.7,.25,-2.3),.72,.28,hair)}
+    if(O.braid){for(let i=0;i<5;i++)m.dot(at(-1.6-.12*i,.1*(i%2),.2-i*.95),.72-i*.06,hair);m.dot(at(-2.1,0,-4.5),.42,O.trim||O.cap)}
+    if(O.beard){m.solid(layer(.28,-2.0,.95,.85),layer(.22,-.35,1.36,1.24),O.beard);m.tube(at(1.4,-.55,-.2),at(1.4,.55,-.2),.36,.36,O.beard)}
+    if(O.mustache)m.tube(at(1.36,-.66,-.18),at(1.36,.66,-.18),.33,.33,O.mustache);
+    if(O.shades){m.tube(at(1.26,-.92,.66),at(1.26,.92,.66),.42,.42,O.shades);for(const s of [-1,1])m.tube(at(1.1,s*1.08,.7),at(-.2,s*1.34,.7),.2,.2,O.shades)}
+    if(O.glasses)for(const s of [-1,1]){m.dot(at(1.3,s*.68,.62),.47,O.glasses);m.dot(at(1.62,s*.68,.62),.3,'dff2f6');m.tube(at(1.1,s*1.08,.7),at(-.2,s*1.34,.7),.17,.17,O.glasses)}
+    if(O.scarf){m.tube(at(.7,-.6,-1.95),at(.7,.6,-1.95),.62,.62,O.scarf);m.tube(at(-.8,.7,-1.9),at(-2.6,1.2,-2.5),.5,.42,O.scarf)}
+    if(O.bow){for(const s of [-1,1])m.dot(at(1.35,s*.55,-1.95),.46,O.bow);m.dot(at(1.5,0,-1.95),.3,'2f6a6c')}
+  }
+  // How a star takes a good result. t runs 0 to 1 over the gesture.
+  function celebrate(m,v,t,shirt,skin,pants){
+    const how=outfit?.cheer||'pump',up=Math.sin(Math.min(1,t*1.6)*Math.PI/2),beat=Math.sin(t*tau*2),dip=how==='bow'?Math.sin(Math.PI*clamp(t*1.15,0,1)):0,low=how==='pump'?.35*Math.max(0,-beat):0;
+    const waist=[-.5*dip,0,6.2-low],chest=[.13+3.1*dip,0,10.75-low-1.5*dip];
+    for(const s of [-1,1])limbs(m,[0,s*.98,6.1-low],[.3+low*1.2,s*1.12,3.45],[how==='pump'?-s*.9:0,s*1.25,.04],pants,-.12*s);
+    let L=[.4,-2.1,7.1],R=[.55,2.1,7.1],le=[.1,-2,8.7],re=[.1,2,8.7];
+    if(how==='pump'){R=[2.5,1.55,10.6+1.1*beat];re=[.7,2.5,8.9+.4*beat]}
+    if(how==='arms'){L=[.4,-3.7,15.6+.5*beat];R=[.4,3.7,15.6-.5*beat];le=[.2,-3.2,12.6];re=[.2,3.2,12.6]}
+    if(how==='tip'){R=[2.2,1.2,mix(8,15.2,up)];re=[1.3,2.9,mix(8.8,12.2,up)]}
+    if(how==='shrug'){L=[1.5,-3.6,10.2+.4*up];R=[1.5,3.6,10.2+.4*up];le=[.1,-2.7,8.8];re=[.1,2.7,8.8]}
+    if(how==='bow'){R=[2.4+1.2*dip,-.6,9.2-dip];re=[1.4+1.6*dip,2.1,8.9-dip];L=[-1.9,-1.8,8.6+1.6*dip];le=[-.7,-2.2,8.8]}
+    const wide=1.72*Math.pow(girth,.4);arm(m,offset(chest,0,-wide,0),le,L,shirt,skin,true);arm(m,offset(chest,0,wide,0),re,R,shirt,skin,false);
+    body(m,waist,chest,0,0,v);head(m,[chest[0]+.2,0,13.85-low-2.2*dip+(how==='shrug'?-.35*up:0)],0,v,.55*dip);
   }
   function shoeAt(m,at,yaw){
     const toe=turn(at,.45,0,.09,yaw);
@@ -176,7 +216,7 @@
     const slope=(j,c)=>{if(j===0||j===n-1)return 0;const a=(rows[j][c]-rows[j-1][c])/(fullSwing[j].t-fullSwing[j-1].t),b=(rows[j+1][c]-rows[j][c])/(fullSwing[j+1].t-fullSwing[j].t);return a*b<=0?0:2*a*b/(a+b)};
     return rows[i].map((v,c)=>(2*u3-3*u2+1)*rows[i-1][c]+(u3-2*u2+u)*h*slope(i-1,c)+(3*u2-2*u3)*v+(u3-u2)*h*slope(i,c));
   }
-  function swingPose(club,t){
+  function swingPose(club,t,back=1){
     const [lead,reach]=window.FairMotion.contact(club),grip=[lead+.20,3.05,6.75];
     const base=[-.20,reach-grip[1],.35-grip[2]],length=Math.hypot(...base),unit=base.map(v=>v/length);
     if(club==='putter'){
@@ -188,7 +228,10 @@
     const rows=fullSwing.map(k=>swingNumbers(k.g?{...k,v:k.v.map(n=>n/Math.hypot(...k.v))}:{...k,g:grip,v:unit})),start=rows[0];
     // A pitch travels the same path but turns back early, arms level and shaft up, and stops in front of the chest.
     let now;
-    if(club!=='wedge')now=swingAt(rows,t);
+    if(club!=='wedge'&&back<.99&&t<.56){
+      // A shorter backswing turns around early and goes straight into the downswing.
+      const top=mix(.16,.40,back);if(t<=.40)now=swingAt(rows,top*t/.40);else{const w=(t-.40)/.16,a=swingAt(rows,top),b=swingAt(rows,mix(.44,.56,w));now=a.map((v,i)=>mix(v,b[i],smooth(clamp(w*1.6,0,1))))}
+    }else if(club!=='wedge')now=swingAt(rows,t);
     else if(t<=.40)now=swingAt(rows,.215*t/.40);
     else if(t<.56){const w=(t-.40)/.16,a=swingAt(rows,.215),b=swingAt(rows,mix(.485,.56,w));now=a.map((v,i)=>mix(v,b[i],smooth(clamp(w*1.7,0,1))))}
     else now=swingAt(rows,.56+.17*smooth(clamp((t-.56)/.34,0,1)*.5+.5)*2-.17);
@@ -207,16 +250,16 @@
     }else m.box(offset(tip,0,0,-.12),club==='putter'?.61:.53,club==='putter'?1.78:1.22,.52,yaw,steel);
   }
   function limbs(m,hip,knee,ankle,pants,yaw){
-    const w=Math.sqrt(girth),shorts=!outfit&&look.shorts;
+    const w=Math.sqrt(girth),shorts=outfit?outfit.shorts||outfit.skirt||outfit.kilt:look.shorts,bare=outfit?.skin||skins[skinIndex%skins.length];
     if(shorts){
       const hem=blend(hip,knee,.82);m.tube(hip,hem,1.08*w,.86*w,pants);
-      m.tube(hem,knee,.7,.66,skins[skinIndex%skins.length]);m.tube(knee,offset(ankle,0,0,1.07),.66,.5,skins[skinIndex%skins.length]);
+      m.tube(hem,knee,.7,.66,bare);m.tube(knee,offset(ankle,0,0,1.07),.66,.5,bare);if(outfit?.kilt)m.tube(offset(ankle,0,0,2.4),offset(ankle,0,0,1),.72,.6,'e9e2cf');
     }else{m.tube(hip,knee,1.02*w,.72*w,pants);m.tube(knee,offset(ankle,0,0,1.07),.72*w,.55*w,pants)}
     m.tube(offset(ankle,0,0,1.30),offset(ankle,0,0,.72),.52,.51,'d9dfc6');shoeAt(m,ankle,yaw);
   }
   function arm(m,shoulder,elbow,hand,shirt,skin,gloved){
     m.tube(shoulder,elbow,.80,.52,skin);m.tube(elbow,hand,.52,.37,skin);
-    m.tube(shoulder,blend(shoulder,elbow,.57),1.00,.81,shirt);m.dot(hand,.54,gloved?glove:skin);
+    if(outfit?.sleeveless)m.dot(shoulder,.86,skin);else m.tube(shoulder,blend(shoulder,elbow,.57),1.00,.81,shirt);m.dot(hand,.54,gloved?glove:skin);
   }
   function body(m,waist,chest,hipYaw,chestYaw,v){
     const shirt=outfit?outfit.shirt:shirts[v%shirts.length],pants=outfit?outfit.pants:trousers[v%trousers.length];
@@ -225,8 +268,15 @@
     m.jacket(offset(waist,0,0,.26),[1.33*G,1.68*W],hipYaw,offset(waist,0,0,.72),[1.33*G,1.72*W],hipYaw,'495b54');
     m.jacket(offset(waist,0,0,.67),[1.33*G*1.03,1.69*W],hipYaw,chest,[1.39*C,2.10*C],chestYaw,torso);
     m.jacket(chest,[1.38*C,2.08*C],chestYaw,offset(chest,0,0,.79),[.83,1.23],chestYaw,torso);
-    const collar=turn(chest,.30,0,.79,chestYaw);m.box(collar,1.46,1.59,.45,chestYaw,'e8e4c9');
-    m.tube(turn(collar,.59,0,-.81,chestYaw),turn(collar,.71,0,-.05,chestYaw),.21,.22,'e1dac0');
+    const collar=turn(chest,.30,0,.79,chestYaw),O=outfit;m.box(collar,1.46,1.59,O?.neck?.9:.45,chestYaw,O?.neck||O?.trim||'e8e4c9');
+    if(O?.skirt||O?.kilt){
+      // A skort or a kilt, flared a little.
+      const hem=[waist[0],waist[1],waist[2]-2.55],w=O.kilt?1.18:1.06;m.jacket(hem,[1.75*w*Math.sqrt(G),2.25*w*W],hipYaw,offset(waist,0,0,.2),[1.32*G,1.7*W],hipYaw,O.kilt||O.skirt);
+      if(O.plaid)for(const s of [-1.5,-.5,.5,1.5])m.tube(turn(hem,1.7*w*Math.sqrt(G)*(1-.09*s*s),s*1.1,.1,hipYaw),turn(waist,1.34*G*(1-.09*s*s),s*.82,.1,hipYaw),.17,.15,O.plaid);
+    }
+    if(O?.dots)for(const [z,s] of [[.2,-1],[.2,.4],[.45,-.2],[.45,1.2],[.7,-1.2],[.7,.5],[.95,-.4]])for(const side of [1,-1])m.dot(turn(blend(waist,chest,z),side*1.36*C,s,.1,mix(hipYaw,chestYaw,z)),.36,O.dots);
+    if(O?.trim)m.tube(turn(chest,1.2,-1.5,.5,chestYaw),turn(waist,1.35,1.2,.9,hipYaw),.3,.34,O.trim);
+    if(!O?.neck)m.tube(turn(collar,.59,0,-.81,chestYaw),turn(collar,.71,0,-.05,chestYaw),.21,.22,'e1dac0');
   }
   function bag(m,bottom,top,v){
     const color=['a87851','698b80','75859b'][v%3];
@@ -236,7 +286,8 @@
     }
   }
   function golfer(m,v,action,t,club,amp,bagDown){
-    const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
+    const shirt=outfit?outfit.shirt:shirts[v%shirts.length],skin=outfit?.skin||skins[v%skins.length],pants=outfit?outfit.pants:trousers[v%trousers.length];m.shadow(4.15,1.48);
+    if(action==='cheer'){celebrate(m,v,t,shirt,skin,pants);return}
     if(action==='rest'){
       const waist=[0,0,6.22],chest=[.13,0,10.80],breathe=Math.sin(t*tau)*.10;
       if(bagDown)bag(m,[-1.1,-2.9,.3],[-2.2,-3.9,4.4],v);
@@ -249,7 +300,7 @@
     }
     if(action==='walk'){
       // amp shortens the stride for the first and last steps; at 0 the golfer stands with feet planted.
-      const A=amp??1,a=t*tau,wave=Math.sin(a)*A,bob=-.24*Math.cos(2*a)*A,hipYaw=.18*wave,chestYaw=-.22*wave;
+      const W=outfit?.walk,A=(amp??1)*(W?.stride??1),a=t*tau,wave=Math.sin(a)*A,bob=-.24*Math.cos(2*a)*A*(W?.bounce??1),swag=W?.sway??1,hipYaw=.18*wave*swag,chestYaw=-.22*wave*swag;
       const waist=[0,0,6.24+bob],chest=[.27,0,10.66+bob*.6];
       for(const side of [-1,1]){
         const step=(t+(side<0?.5:0))%1,swing=clamp((step-.53)/.47,0,1);
@@ -268,7 +319,7 @@
       }
       head(m,[.45,0,13.75+bob*.5],-.07*wave,v);return;
     }
-    const swinging=action==='swing',setting=action==='setup',pose=swingPose(club,swinging?t:0),waggle=swinging||setting?0:Math.sin(t*tau);
+    const swinging=action==='swing',setting=action==='setup',pose=swingPose(club,swinging?t:0,outfit?.swing?.back??1),waggle=swinging||setting?0:Math.sin(t*tau);
     // Setup: from standing feet-together (the end of the walk) the trail foot steps out, the hips hinge and the club lowers.
     const set=setting?t*t*(3-2*t):1,lower=setting?clamp((t-.3)/.7,0,1):1,low=lower*lower*(3-2*lower);
     if(bagDown){
@@ -282,7 +333,7 @@
     for(const side of [-1,1]){
       const trail=side>0,sign=trail?-1:1,heelLift=trail?heel:0,stepUp=setting&&trail?.95*Math.sin(Math.PI*clamp(t/.6,0,1)):0;
       const hip=turn(waist,0,side*1.03,-.28,hipYaw),knee=[sign*spread*.74+shift*.75+(trail?heel*.85:Math.min(0,shift)*.6),mix(0,.30,set)+heelLift*.48,mix(3.53,3.62,set)+heelLift*.55+stepUp*.6];
-      const foot=[sign*spread+(trail?heel*.43:0),mix(0,.04,set),heelLift*.82+stepUp];
+      const slip=trail&&swinging&&outfit?.swing?.slide?smooth(clamp((t-.54)/.26,0,1)):0,foot=[sign*spread+(trail?heel*.43:0)+slip*1.7,mix(0,.04,set)-slip*2.3,(heelLift*.82+stepUp)*(1-.6*slip)];
       limbs(m,hip,knee,foot,pants,mix(0,1.57-sign*(trail?-.10:.37),set)-heelLift*.50);
     }
     body(m,waist,chest,hipYaw,chestYaw,v);
@@ -361,15 +412,15 @@
     const anim=pose&&typeof pose==='object'?pose:{action:kind==='cart'?'park':'address',heading:.25+(v%3)*.65,phase:0};
     const mode=anim.action,club=anim.club||'iron';
     const direction=window.FairMotion.bearingIndex(anim.heading||0);
-    const steps=mode==='swing'?50:mode==='walk'?16:mode==='ride'?10:mode==='park'?1:mode==='setup'?10:8;
-    const p=anim.phase||0,frame=mode==='swing'||mode==='setup'?Math.round(clamp(p,0,1)*steps):Math.floor(((p%1+1)%1)*steps);
+    const steps=mode==='swing'?50:mode==='walk'?16:mode==='ride'?10:mode==='park'?1:mode==='setup'?10:mode==='cheer'?16:8;
+    const p=anim.phase||0,frame=mode==='swing'||mode==='setup'||mode==='cheer'?Math.round(clamp(p,0,1)*steps):Math.floor(((p%1+1)%1)*steps);
     const steer=mode==='ride'?Math.round(clamp(anim.steer||0,-.52,.52)*4):0;
     // Walk stride amplitude in quarters (shortened first and last steps), and whether the bag is set down.
     const amp=mode==='walk'?Math.round(clamp(anim.amp??1,0,1)*4)/4:1,bagDown=!!anim.bag&&(mode==='swing'||mode==='address'||mode==='setup'||mode==='rest');
     // Per-golfer look: left-handed (mirrored), body type, outfit style and a wider color pick.
-    const person=kind==='golfer'||kind==='caddie',lefty=person&&!!anim.lefty,build=person?((anim.build|0)%BUILDS.length+BUILDS.length)%BUILDS.length:0;
+    const star=kind==='star'?window.FairStars[anim.star]:null,person=kind==='golfer'||kind==='caddie',lefty=person&&!!anim.lefty,build=person?((anim.build|0)%BUILDS.length+BUILDS.length)%BUILDS.length:0;
     const style=kind==='golfer'?((anim.style|0)%STYLES.length+STYLES.length)%STYLES.length:0,tone=kind==='golfer'&&anim.tone!=null?Math.abs(anim.tone|0)%997:v,carry=anim.carry!==false;
-    const key=[kind,tone,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0,lefty?1:0,build,style,carry?1:0].join('/');
+    const key=[kind,star?anim.star:'',tone,mode,direction,frame,steer,(mode==='swing'||mode==='address'||mode==='rest'||mode==='setup')?club:'',amp,bagDown?1:0,lefty?1:0,build,style,carry?1:0].join('/');
     let slot=cache.get(key),fresh=slot===undefined;
     if(fresh)slot=allocate(key);else{cache.delete(key);cache.set(key,slot)}
     const sheetIndex=Math.floor(slot/(sheetSide*sheetSide)),sx=(slot%sheetSide)*width,sy=(Math.floor(slot/sheetSide)%sheetSide)*height;
@@ -380,9 +431,9 @@
     const atlas=sheets[sheetIndex];
     if(fresh){
       if(!image){image=atlas.ctx.createImageData(width,height);pixels=new Uint32Array(image.data.buffer)}
-      depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,BUILDS[build][0]);
-      look=STYLES[style];girth=BUILDS[build][1];skinIndex=tone;carrying=carry;
-      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=kind==='caddie'?CADDIE:kind==='vip'?SUIT:kind==='dealer'?DEALER:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
+      depth.fill(-Infinity);pixels.fill(0);const model=new Model(direction*tau/window.FairMotion.bearings,lefty?-1:1,star?star.tall:BUILDS[build][0]);
+      look=STYLES[style];girth=star?star.girth:BUILDS[build][1];skinIndex=tone;carrying=carry;
+      if(kind==='cart'||kind==='beverageCart')cart(model,v,mode==='ride',frame/steps,steer/4,kind==='beverageCart');else{outfit=star?star:kind==='caddie'?CADDIE:kind==='vip'?SUIT:kind==='dealer'?DEALER:null;golfer(model,tone,mode,frame/steps,club,amp,bagDown);outfit=null}
       look=STYLES[0];girth=1;carrying=true;
       atlas.ctx.putImageData(image,sx,sy);
     }
