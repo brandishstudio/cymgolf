@@ -74,7 +74,10 @@
         for(let n=0;n<steps;n++)samples.push({x:a.x+(b.x-a.x)*n/steps,y:a.y+(b.y-a.y)*n/steps});
       }
       const interior=samples.slice(Math.floor(samples.length*.30),Math.ceil(samples.length*.72));
-      let center=green?hole.pin:interior[between(0,Math.max(0,interior.length-1))]||route[0];
+      // A sinkhole opens in the fairway itself, where there's the most turf to lose.
+      const turf=p=>{let n=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(A.material(s,p.x+i,p.y+j)==='fairway')n++;return n},most=id==='sinkhole'?Math.max(0,...interior.map(turf)):0;
+      const spots=most?interior.filter(p=>turf(p)>=most*.75):interior;
+      let center=green?hole.pin:spots[between(0,Math.max(0,spots.length-1))]||route[0];
       const nearby=(point,size,filter)=>{
         const cells=[],x=Math.floor(point.x)-Math.floor(size/2),y=Math.floor(point.y)-Math.floor(size/2);
         for(let j=0;j<size;j++)for(let i=0;i<size;i++){

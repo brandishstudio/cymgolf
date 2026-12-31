@@ -16,7 +16,7 @@
   if (lab.shut ?? innerWidth <= 700) el.classList.add('shut');
   function sync() {
     // A modal window makes everything outside it untouchable, so the box moves into whichever one is on top.
-    const top = [...document.querySelectorAll('dialog[open]')].at(-1), home = top || document.body; if (el.parentNode !== home) home.append(el);
+    const top = [...document.querySelectorAll('dialog[open]')].at(-1), home = top || document.body; if (el.parentNode !== home) { home.append(el); if (top && innerWidth < 1240) el.classList.add('shut') }
     const s = G.s, a = s.disasters.active, t = a?.story, booked = !!s.requests.booking && !s.requests.booking.postponed;
     el.querySelector('.hd').textContent = (el.classList.contains('shut') ? '▸' : '▾') + ' Preview controls';
     b('go').disabled = busy || !!a || !!s.night; b('skip').disabled = busy || !t || t.due != null;
