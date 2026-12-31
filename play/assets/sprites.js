@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig145';
+(window.FairBuild||={})['assets/sprites.js']='sig146';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -6,7 +6,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {clubhouse:2,bar:3,drivingRange:3,ballroom:3,spa:3,lodge:3,pool:3,courts:3,simulator:3,par3:3,grandstand:3,helipad:3,ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {clubhouse:2,bar:3,drivingRange:3,ballroom:3,spa:3,lodge:3,pool:3,courts:3,simulator:3,par3:3,grandstand:3,helipad:3,ponderosa:15,home:30,casino:3, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -836,17 +836,6 @@
     for(const [u,k] of [[-1.35,-1.35],[1.35,-1.35],[1.35,1.35],[-1.35,1.35]]){const [x,y]=q(u,k,2);p.box(x-1,y-3,3,3,'#5b6569');p.box(x-1,y-4,3,2,f%2?'#ff8a6a':'#c2513b')}
     {const [x,y]=q(-1.32,-.2,2);p.line(x,y,x,y-22,'#e9eef0');const k=f%2;p.poly([[x+1,y-22],[x+1,y-17],[x+5,y-17+k],[x+5,y-21+k]],'#e2705a');p.poly([[x+5,y-21+k],[x+5,y-17+k],[x+9,y-17+k],[x+9,y-20+k]],'#fbf8ec');p.poly([[x+9,y-20+k],[x+9,y-17+k],[x+12,y-17+k],[x+12,y-19+k]],'#e2705a')}
   }
-  function helicopter(p,v,f){
-    // Side-on, nose to the left. v 1 is parked with the blades slowing.
-    p.line(-10,2,9,5,'#3b4658');p.line(-12,0,-10,2,'#3b4658');p.line(-6,-3,-7,3,'#59646b');p.line(4,-3,5,4,'#59646b');
-    p.poly([[8,-13],[31,-17],[31,-14],[9,-6]],'#c9402f');p.poly([[27,-16],[32,-26],[35,-26],[33,-14]],'#e2583f');p.line(27,-12,34,-12,'#a02f22');
-    p.oval(-1,-10,14,8,'#a02f22');p.oval(-2,-11,14,8,'#e2583f');p.oval(-3,-14,10,4,'#f07a5c');p.line(-13,-8,11,-7,'#fbf1da');p.line(-12,-7,10,-6,'#fbf1da');
-    p.poly([[-15,-10],[-10,-17],[-5,-18],[-5,-9],[-14,-8]],'#8fd0e0');p.poly([[-12,-13],[-9,-16],[-7,-17],[-10,-11]],'#dff6fb');p.line(-5,-18,-5,-9,'#7a2b24');
-    p.box(-3,-17,6,7,'#7fc3d6');p.box(-2,-16,2,5,'#c9edf4');p.box(5,-15,4,4,'#7fc3d6');
-    p.box(-3,-22,5,4,'#59646b');p.box(-1,-25,2,3,'#3b4658');
-    if(v){const w=[30,20,8,20][f];p.line(-w,-25+(f===1?1:0),w,-25-(f===1?1:0),'#3b4658');p.line(-w,-26+(f===1?1:0),w,-26-(f===1?1:0),'#8b979d');p.line(34,-28+f,34,-20-f,'#59646b')}
-    else{p.oval(0,-25,32,2.6,f%2?'#dfe8ea70':'#c4d2d666');p.line(-30+f*4,-25,28-f*3,-25,'#7b888f');p.oval(34,-24,2,5,'#c4d2d688')}
-  }
   // The casino: a grand hall with a domed tower and a bulb-lit sign. v 1 is under construction and v 2 is a
   // private club's card room, in green. Drawn on a 5 x 5 plot.
   const TINY={A:'755755',C:'744447',I:'722227',N:'755555',O:'755557',S:'744717',R:'757665',D:'655556',M:'577555',' ':'000000'};
@@ -1000,7 +989,7 @@
   const extra=window.FairUpgradeArt(built.tools);
   // A gold plaque on a post, for a facility that holds its award from the critic.
   function rosette(p,v,f){p.oval(1,0,3,1,'#294e4533');p.box(0,-8,1.5,8,'#6d4a30');p.box(-4,-17,9.5,9.5,'#8a6420');p.box(-3.5,-17.5,8.5,9.5,'#e8c668');p.box(-3,-17,7.5,8.5,'#24503f');p.poly([[.8,-16],[2,-13.6],[4,-13.4],[2.4,-12],[3,-9.6],[.8,-11],[-1.4,-9.6],[-.8,-12],[-2.4,-13.4],[-.4,-13.6]],f===1?'#fff3c4':'#ffd45c')}
-  const painters={rosette,...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
+  const painters={rosette,...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,policy,gate,securityCam,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={...built.bounds,
@@ -1008,7 +997,7 @@
     policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],rosette:[16,22,7,19],
     drone:[36,28,18,14],
-    casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],
+    casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],
     
     flamingo:[36,36,17,30],saucer:[39,29,19,24],gumball:[26,39,12,34],beacon:[27,45,12,40],
     atm:[24,31,11,27],piggy:[48,39,21,33],waterfall:[38,36,18,29],duckling:[36,28,16,23],windmill:[36,40,17,34],
@@ -1026,7 +1015,7 @@
     if(!painters[kind])return null;
     const limit=varying[kind]||1;
     const v=((Math.floor(Number(variant)||0)%limit)+limit)%limit;
-    const f=[...built.animated,'casino','pool','courts','simulator','par3','grandstand','helipad','helicopter','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
+    const f=[...built.animated,'casino','pool','courts','simulator','par3','grandstand','helipad','drone','waterfall','windmill','flamingo','beacon','saucer'].includes(kind)?Math.abs(Math.floor(Number(anim)||0))%4:kind==='sprinkler'?Math.abs(Math.floor(Number(anim)||0))%2:0;
     const key=kind+':'+v+':'+f+(R>1?':fine':'')+(empty?':empty':'');
     if(sprites.has(key))return sprites.get(key);
     const [w,h,x,y]=box(kind,v), p=new (R>1?FineRaster:Raster)(w,h,x,y);

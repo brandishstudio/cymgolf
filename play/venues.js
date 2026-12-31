@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig145';
+(window.FairBuild||={})['venues.js']='sig146';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -148,7 +148,8 @@
       const h=v.heli,pad=find('helipad'),R=RULES.helipad;if(!h||!pad||h.day!==s.day)return null;
       const t=s.minutes+progress-h.start;if(t<0||t>R.fly*2+R.stay)return null;
       const lift=t<R.fly?1-t/R.fly:t>R.fly+R.stay?(t-R.fly-R.stay)/R.fly:0;
-      return {pad,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,talking:t>R.fly+8&&t<R.fly+22,gripe:h.gripe,name:h.vip};
+      const idle=Math.max(0,1-Math.min(t-R.fly,R.fly+R.stay-t)/3);
+      return {pad,idle,lift:lift*lift*(3-2*lift),leaving:t>R.fly+R.stay,vip:t>R.fly+2&&t<R.fly+R.stay-2,talking:t>R.fly+8&&t<R.fly+22,gripe:h.gripe,name:h.vip};
     }
     // What each building took yesterday and has taken today, for Club operations.
     const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;
