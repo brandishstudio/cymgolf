@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig144';
+(window.FairBuild||={})['eggs.js']='sig145';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).

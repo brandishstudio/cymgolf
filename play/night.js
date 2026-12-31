@@ -1,4 +1,4 @@
-(window.FairBuild||={})['night.js']='sig144';
+(window.FairBuild||={})['night.js']='sig145';
 /* Night. The club closes at 6:00 PM and opens at 8:00 AM. The hours between take a minute of real time at any speed.
    engine.js keeps s.night = {left} (real seconds to go) and holds every game minute until it reaches zero. This file is
    what the night looks like: the light on the course, lamps that go out through the evening, fireflies, and the small
@@ -33,7 +33,7 @@
       const l = LAMPS[p.kind]; if (!l || p.kind === 'casino' && s.casino?.dark) continue; const n = HASH(p.x, p.y, 77);
       add(p.x, p.y, l[0] + (p.variant || 0) * 7, .95 * switched(t, 2.4 + n * 2.4, l[1] + n * 5) * down, p.kind === 'casino' ? GOLD : l[0] > 40 || p.kind === 'bar' ? WARM : COOL, 10);
     }
-    const guard = window.FairDisasterView.protectionSpots(s).find(p => p.kind === 'guard'); if (guard) add(guard.x + Math.sin(t * .9) * .9, guard.y + .5, 20, switched(t, 3.4, 99) * down);
+    const guard = window.FairGuard.light(s); if (guard) guard.old ? add(guard.x, guard.y, 34, guard.show, GOLD, 5) : add(guard.x, guard.y, 15, guard.show * .8, COOL, 5);
     // Anyone still out there can see what they're doing.
     const r = s.round, h = r && s.holes[r.hole]; if (h) { add(r.ball.x, r.ball.y, 74, dark(s), COOL); add(h.pin.x, h.pin.y, 50, dark(s) * .9, COOL) }
     return out;
@@ -51,6 +51,13 @@
     sx.globalCompositeOperation = 'source-over'; sx.fillStyle = css(base); sx.fillRect(0, 0, w, h); sx.globalCompositeOperation = 'lighten';
     // Four hard-edged rings to a lamp, like everything else out here.
     for (const [size, k] of [[1.35, .22], [1.05, .45], [.78, .72], [.5, 1]]) for (const l of list) { sx.fillStyle = css(mix(base, l.color, k * l.k)); sx.beginPath(); sx.ellipse(l.X, l.Y, l.R * size, l.R * size * .6, 0, 0, Math.PI * 2); sx.fill() }
+    // The guard's flashlight, a cone along the ground with a brighter middle.
+    const beam = window.FairGuard.light(s);
+    if (beam && !beam.old) for (const [reach, wide, k] of [[5.6, .3, .3], [5, .21, .6], [4.3, .13, 1]]) {
+      sx.fillStyle = css(mix(base, WARM, k * beam.show)); sx.beginPath();
+      for (let i = -1; i <= 8; i++) { const a = beam.dir + (i < 0 ? 0 : (i / 4 - 1) * wide), r = i < 0 ? .3 : reach * (1 - .06 * (i / 4 - 1) ** 2), p = ground(beam.x + Math.cos(a) * r, beam.y + Math.sin(a) * r); sx.lineTo((p.x * cam.scale + cam.tx - ox) / cell, (p.y * cam.scale + cam.ty - oy) / cell) }
+      sx.fill();
+    }
     c.save(); c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); c.imageSmoothingEnabled = false; c.globalCompositeOperation = 'multiply'; c.drawImage(sheet, ox, oy, w * cell, h * cell); c.restore();
     flies(c, s, view, ground, cam);
   }

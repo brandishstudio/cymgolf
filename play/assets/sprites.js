@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig144';
+(window.FairBuild||={})['assets/sprites.js']='sig145';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -705,15 +705,6 @@
     p.poly([[-19,-29],[-15,-30],[-14,-24],[-18,-23]],'#2b2f36');p.box(-18,-28,2,3,'#4a6a8a');p.dot(-17,-27,'#bfe0ff');
     p.box(-6,-30,2,2,'#ff3b30');p.dot(-6,-31,'#ff8a80');
   }
-  function guard(p){
-    p.poly([[5,-11],[22,-3],[19,3],[3,-6]],'#fff1a84a');p.oval(19,0,5,2.4,'#fff1a866');
-    shadow(p,0,0,6,2);
-    p.box(-4,-9,3,9,'#1f2f4a');p.box(1,-9,3,9,'#18263d');p.box(-5,-1,4,2,'#1a1a1a');p.box(1,-1,4,2,'#1a1a1a');
-    p.box(-5,-19,10,11,'#2c4a78');p.box(-5,-19,10,2,'#3d5f94');p.box(2,-19,3,11,'#25406a');p.box(-3,-16,2,2,'#f2c24a');p.line(-5,-9,4,-9,'#18263d');
-    p.box(-4,-26,8,7,'#e0b48c');p.box(2,-26,2,7,'#c99a74');p.dot(1,-23,'#2a2218');
-    p.box(-5,-29,10,4,'#1f2f4a');p.box(3,-27,4,2,'#1f2f4a');p.box(-3,-28,3,1,'#f2c24a');
-    p.box(4,-17,4,3,'#2c4a78');p.box(7,-16,3,2,'#e0b48c');p.box(8,-17,4,3,'#3a3a3a');p.dot(11,-16,'#fff7c2');
-  }
   function drain(p,v){
     if(!v){p.poly([[-16,0],[0,8],[0,11],[-16,3]],'#9a7b53');p.poly([[0,8],[16,0],[16,3],[0,11]],'#715e45');
     p.poly([[-16,0],[0,8],[16,0],[0,-8]],'#86b366');p.line(-16,0,0,-8,'#9fc97a');p.line(0,-8,16,0,'#7aa65b');}
@@ -1009,12 +1000,12 @@
   const extra=window.FairUpgradeArt(built.tools);
   // A gold plaque on a post, for a facility that holds its award from the critic.
   function rosette(p,v,f){p.oval(1,0,3,1,'#294e4533');p.box(0,-8,1.5,8,'#6d4a30');p.box(-4,-17,9.5,9.5,'#8a6420');p.box(-3.5,-17.5,8.5,9.5,'#e8c668');p.box(-3,-17,7.5,8.5,'#24503f');p.poly([[.8,-16],[2,-13.6],[4,-13.4],[2.4,-12],[3,-9.6],[.8,-11],[-1.4,-9.6],[-.8,-12],[-2.4,-13.4],[-.4,-13.6]],f===1?'#fff3c4':'#ffd45c')}
-  const painters={rosette,...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,guard,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
+  const painters={rosette,...built.painters,home,sigacorn,sigbench,ponderosa,sigdog,sigwagon,sigpuffin,sigbuoy,sigstone,sigboat,casino,pool,courts,par3,grandstand,helipad,helicopter,policy,gate,securityCam,drain,fence,sponsorSign,drone,flamingo,saucer,gumball,beacon,atm,piggy,waterfall,duckling,windmill,oak,pine,birch,bush,rock,reeds,flowers,hawthorn,cypress,palm,cactus,creosote,gorse,marram,clubhouse,bench,sprinkler,flag,tee,ball};
   // Padding includes the cast shadow beneath each asset. The common anchor
   // is the point on the turf directly below the trunk, figure or front steps.
   const bounds={...built.bounds,
     home:[44,40,21,31],sigacorn:[40,46,17,38],sigbench:[46,46,21,36],ponderosa:[40,68,18,61],sigdog:[34,42,14,36],sigwagon:[56,42,28,31],sigpuffin:[34,46,14,40],sigbuoy:[36,46,15,39],sigstone:[30,40,13,34],sigboat:[48,32,22,24],
-    policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],guard:[34,34,8,31],drain:[36,24,18,11],fence:[42,36,21,23],
+    policy:[28,38,14,34],gate:[42,40,21,32],securityCam:[34,36,28,33],drain:[36,24,18,11],fence:[42,36,21,23],
     sponsorSign:[24,21,12,17],rosette:[16,22,7,19],
     drone:[36,28,18,14],
     casino:[116,140,58,108],pool:[74,56,37,34],courts:[96,72,48,46],par3:[140,88,70,52],grandstand:[100,108,50,80],helipad:[74,58,37,36],helicopter:[72,40,34,32],

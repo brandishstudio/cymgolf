@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig144';
+(window.FairBuild||={})['view.js']='sig145';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1307,6 +1307,8 @@
         items.push({x:x.x,y:x.y,kind:'golfer',variant:x.variant,scale:M.guestScale,depth:d,anim:{action:'rest',phase:0,heading:(x.heading||0)+turn*Math.PI/2}});
         if(x.sign)items.push({x:x.x+.5,y:x.y+.1,kind:'site',depth:d+.02,paint:voteSign});
       }
+      const watch=night&&window.FairGuard.now(s);
+      if(watch)items.push({x:watch.x,y:watch.y,kind:'site',depth:depth(watch.x,watch.y)+.1,paint:(c,p)=>{c.globalAlpha=watch.show;window.FairGuard.draw(c,p.x,p.y,{...watch,heading:watch.heading+turn*Math.PI/2});c.globalAlpha=1}});
       const patrol=G.marshal.spot;
       if(G.marshal.hired&&patrol&&patrol.until>=s.day*1440+s.minutes){
         items.push({x:patrol.x,y:patrol.y,kind:'marshal',scale:1,depth:depth(patrol.x,patrol.y)+.1});
@@ -1496,6 +1498,7 @@
       const vipLine=!this.snapshotting&&!window.FairTour?.active?.()&&!this.site&&this.vipQuote;
       if(vipLine){const v=ground(vipLine.x,vipLine.y);drawGolferQuote(c,{x:v.x*cam.scale+cam.tx,y:(v.y-20)*cam.scale+cam.ty},null,vipLine.text,w,h)}
       let crewLine=!this.snapshotting&&this.site?.quote();if(!crewLine&&!this.snapshotting&&!window.FairTour?.active?.())for(const w of this.works)if(crewLine=w.quote())break;
+      if(!crewLine&&night&&!r&&!this.site&&!window.FairTour?.active?.()){const q=window.FairGuard.quote(s);if(q)crewLine={p:ground(q.p.x,q.p.y),text:q.text}}
       if(!r&&!this.snapshotting&&!this.site&&!window.FairTour?.active?.())for(const w of this.works)w.board(c,cam);
       if(crewLine)drawGolferQuote(c,{x:crewLine.p.x*cam.scale+cam.tx,y:(crewLine.p.y-18)*cam.scale+cam.ty},null,crewLine.text,w,h);
       if(observer){

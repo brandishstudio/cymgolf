@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig144';
+(window.FairBuild||={})['disaster-view.js']='sig145';
 (() => {
   'use strict';
   const A=window.FairWorld;
@@ -143,14 +143,14 @@
     }else window.FairBoar.draw(c,x,y,item);
   }
 
-  // Protections the club has bought show up on the course: gates and a guard
+  // Protections the club has bought show up on the course: gates
   // at the front of the clubhouse plaza, a camera on the clubhouse corner,
   // drains beside water near the holes and wildlife fencing between the water
   // and the greens. Spots are worked out from the course and cached.
   let spotKey='',spots=null,checked=0;
   function protectionSpots(s){
     const own=s.disasters?.protection||{};
-    if(!['gate','camera','patrol','drainage','fence'].some(k=>own[k]!==undefined))return [];
+    if(!['gate','camera','drainage','fence'].some(k=>own[k]!==undefined))return [];
     // The course rarely changes, so only look for changes twice a second.
     const now=performance.now();if(spots&&now-checked<500)return spots;checked=now;
     const key=Object.keys(own).sort().join(',')+'|'+s.landSize+'|'+s.holes.map(h=>[h.tee.x,h.tee.y,h.pin.x,h.pin.y].join(',')).join(';')+'|'+Object.keys(s.props||{}).length+'|'+Object.keys(s.tiles||{}).length;
@@ -188,7 +188,6 @@
       }
       gate=best?{x:best.x,y:best.y}:near({x:H.x+.4,y:H.y+5.5},{path:true,gap:1.6});add('gate',gate,0,.5);
     }
-    if(own.patrol!==undefined)add('guard',near(gate?{x:gate.x+1.2,y:gate.y-.6}:{x:H.x+2.6,y:H.y+2.6},{path:true}),0,.5);
     if(own.camera!==undefined)add('securityCam',near({x:9.95,y:4.55},{path:true},2.5),0,.55);
     // Water edges near the holes, closest first.
     const shore=[];

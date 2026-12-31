@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disasters.js']='sig144';
+(window.FairBuild||={})['disasters.js']='sig145';
 /* Temporary damage lives outside the course design and is reconciled at opening. */
 (() => {
   'use strict';
@@ -30,7 +30,7 @@
     insurance:{name:'Disaster insurance',daily:32,detail:'From the next game day, covers 55% of the repair bill above a $200 deductible, up to $2,500 per incident. Prank damage is excluded. Cancel any time.'},
     gate:{name:'Entrance gates',cost:1250,risk:{prank:.38},detail:'Cuts the chance of overnight vehicle damage.'},
     camera:{name:'Security cameras',cost:950,risk:{prank:.27},detail:'Deters pranks after closing.'},
-    patrol:{name:'Overnight security patrol',daily:22,risk:{prank:.35,boar:.12},detail:'Makes pranks and boar intrusions less likely. Cancel any time.'},
+    patrol:{name:'Overnight security patrol',daily:22,risk:{prank:.35,boar:.12},detail:'Walks the course from closing to sunrise. Makes pranks and boar intrusions less likely. Cancel any time.'},
     drainage:{name:'Improved drainage',cost:2200,risk:{flood:.48,irrigation:.30,sinkhole:.25},detail:'Reduces the risk of flood, standing water and washout damage.'},
     fence:{name:'Wildlife fencing',cost:1450,risk:{boar:.53,goose:.28},detail:'Reduces the chance of boars and geese reaching the course.'},
   };
