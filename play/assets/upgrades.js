@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/upgrades.js']='sig140';
+(window.FairBuild||={})['assets/upgrades.js']='sig142';
 /* Facility upgrades, painted over the finished building (upgrades.js has their names, prices and what they do).
    Each facility has two: level 1 is laid over the building and level 2 goes on top of that. Same helpers and coordinates
    as buildings.js. under() draws first, for anything that stands behind the building. */
@@ -69,7 +69,7 @@ window.FairUpgradeArt = kit => {
       block(p, a, c, b, d, 6, '#e6bd84', '#a06f45', '#7d5230', 2); if (p.R > 1) { for (let n = a + .05; n < b; n += .07) E(p, [n, d + .01, 2.5], [n, d + .01, 7.5], '#855631'); for (let n = c + .05; n < d; n += .07) E(p, [b + .01, n, 2.5], [b + .01, n, 7.5], '#64401f') } T(p, [a - .03, d + .02, 8.5], [b + .03, d + .02, 8.5], '#fbe0b0'); T(p, [b + .03, d + .02, 8.5], [b + .03, c, 8.5], '#d3ab74');
       person(p, .78, -.34, '#fffaf0', 6); for (const [n, col] of [[.62, '#7fb04f'], [.74, '#d98a3c'], [.94, '#e8c668']]) { const [x, y] = q(n, d, 8.5); p.box(x, y - 2.5, 1, 2.5, col) }
       for (const [u, v] of [[a, d], [b, d], [b, c]]) T(p, [u, v, 8], [u, v, 17], '#8a5c38'); hip(p, a, c, b, d, 17, 9, ['#a9823f', '#c79c52', '#dcb469', '#efcf8c'], ['#8a6a33', '#a88243', '#bd9654', '#d3af6e'], .16); lights(p, [a - .16, d + .16, 16.5], [b + .16, d + .16, 16.5], f, 6, 1.5);
-      for (const [u, v, s, h] of [[.6, .06, '#d9a57c', '#6b4a30'], [.98, .02, '#8c5f45', '#2e2622']]) { const [x, y] = q(u, v, 2); p.oval(x, y + .5, 3, 1.2, '#c9f0f0'); p.box(x - 1, y - 3, 2.5, 3, s); p.box(x - .5, y - 5, 1.5, 2, s); p.box(x - .5, y - 5.5, 1.5, 1, h) }
+      if (!window.FairArt.nobody()) for (const [u, v, s, h] of [[.6, .06, '#d9a57c', '#6b4a30'], [.98, .02, '#8c5f45', '#2e2622']]) { const [x, y] = q(u, v, 2); p.oval(x, y + .5, 3, 1.2, '#c9f0f0'); p.box(x - 1, y - 3, 2.5, 3, s); p.box(x - .5, y - 5, 1.5, 2, s); p.box(x - .5, y - 5.5, 1.5, 1, h) }
       { const [x, y] = q(1.3, .9, 2); p.line(x, y, x + 1, y - 13, '#8a6844'); for (const [i, j] of [[-6, -1], [-4, -4], [6, -1], [5, -4], [0, -6]]) p.line(x + 1, y - 13, x + 1 + i, y - 13 + j * .7 + 1, '#5e8f45'); for (const [i, j] of [[-5, 1], [6, 1]]) p.line(x + 1, y - 13, x + 1 + i, y - 12 + j, '#7fb05a') }
     },
     // Lights: tall floods on every corner, so nobody has to stop at dusk.
@@ -94,7 +94,7 @@ window.FairUpgradeArt = kit => {
     // Luxury boxes: a glass level above the canopy, with waiters.
     grandstand(p, f) {
       const a = -2.3, b = 2.3, c = -1.4, d = -.8, z = 46; block(p, a, c, b, d, 16, '#dfe5e2', '#f4efe0', '#b9c2c0', z); wall(p, 'v', d + .01, a + .06, b - .06, z + 3, z + 13, '#3a4a55');
-      for (let i = 0; i < 6; i++) { const n = a + .12 + i * .74; wall(p, 'v', d + .02, n, n + .66, z + 3.5, z + 12.5, i % 2 ? '#f3d696' : '#f7cf7f'); if (p.R > 1) P3(p, [[n, d + .03, z + 8], [n + .3, d + .03, z + 12.5], [n, d + .03, z + 12.5]], '#fff0c4'); for (const [k, h] of [[.14, 5], [.36, 6], [.54, 5]]) { const [x, y] = q(n + k, d + .03, z + 3.5); if (hash(i, k * 100 | 0, 261) > .2) { p.box(x - 1, y - h, 2.5, h, CROWD[(i * 3 + k * 50 | 0) % 6]); p.box(x - .5, y - h - 1.5, 1.5, 1.5, '#7a5238') } } }
+      for (let i = 0; i < 6; i++) { const n = a + .12 + i * .74; wall(p, 'v', d + .02, n, n + .66, z + 3.5, z + 12.5, i % 2 ? '#f3d696' : '#f7cf7f'); if (p.R > 1) P3(p, [[n, d + .03, z + 8], [n + .3, d + .03, z + 12.5], [n, d + .03, z + 12.5]], '#fff0c4'); if (!window.FairArt.nobody()) for (const [k, h] of [[.14, 5], [.36, 6], [.54, 5]]) { const [x, y] = q(n + k, d + .03, z + 3.5); if (hash(i, k * 100 | 0, 261) > .2) { p.box(x - 1, y - h, 2.5, h, CROWD[(i * 3 + k * 50 | 0) % 6]); p.box(x - .5, y - h - 1.5, 1.5, 1.5, '#7a5238') } } }
       pane(p, 'u', b + .01, c + .14, d - .1, z + 4, z + 12, { ...LIT, frame: '#3a4a55', cols: 2, rows: 1, sill: '' }); wall(p, 'v', d + .06, a - .06, b + .06, z + 14, z + 17, '#2c5a4b'); wall(p, 'u', b + .06, c, d + .06, z + 14, z + 17, '#1f4539'); quad(p, a - .06, c - .05, b + .06, d + .06, '#4a7d68', z + 17); T(p, [a - .06, d + .06, z + 17.5], [b + .06, d + .06, z + 17.5], GOLD); for (let i = 0; i < 14; i++) { const [x, y] = q(a + .1 + i * .34, d + .07, z + 16); p.box(x, y, 1, 1, (i + f) % 4 ? '#ffe39a' : '#fffbe6') }
       for (const [u, col] of [[-2.2, '#f1c14f'], [2.2, '#4d8fae']]) { const [x, y] = q(u, -1.2, z + 17); p.line(x, y, x, y - 10, '#e9eef0'); p.poly([[x + 1, y - 10], [x + 7, y - 8 + f % 2], [x + 1, y - 6]], col) }
     },
@@ -154,7 +154,7 @@ window.FairUpgradeArt = kit => {
       // The chute: out over the deck, round a bend and into the deep end.
       const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([mix(-1.1, .36, t) + Math.sin(t * Math.PI) * -.1, mix(-.48, .62, t) + Math.sin(t * Math.PI * 1.5) * .34, mix(32, 3, Math.pow(t, .82))]) } for (const i of [12, 22, 31]) { const [u, v, z] = pts[i]; T(p, [u, v, 2], [u, v, z], '#a9bfc9') }
       for (let i = 0; i < 40; i++) { const [A, B] = [pts[i], pts[i + 1]], n = .13; P3(p, [[A[0] - n, A[1] + n, A[2]], [A[0] + n, A[1] - n, A[2]], [B[0] + n, B[1] - n, B[2]], [B[0] - n, B[1] + n, B[2]]], i % 4 < 2 ? '#f1c14f' : '#f7d272') } for (let i = 0; i < 40; i++) { const [A, B] = [pts[i], pts[i + 1]]; const m = [0, 0, .6]; T(p, [A[0] - .05, A[1] + .05, A[2] + .5], [B[0] - .05, B[1] + .05, B[2] + .5], '#a8e4ea'); T(p, [A[0] - .13, A[1] + .13, A[2] - .5], [B[0] - .13, B[1] + .13, B[2] - .5], '#c9922c') }
-      const [u, v, z] = pts[[8, 17, 26, 34][f]], [x, y] = q(u, v, z + 1); p.box(x - 1, y - 3, 2.5, 3, '#d9a57c'); p.box(x - .5, y - 5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 5.5, 1.5, 1, '#4a3426'); p.box(x - 2.5, y - 5.5, 1.5, .5, '#d9a57c'); p.box(x + 1.5, y - 5.5, 1.5, .5, '#d9a57c');
+      const [u, v, z] = pts[[8, 17, 26, 34][f]], [x, y] = q(u, v, z + 1); if (!window.FairArt.nobody()) { p.box(x - 1, y - 3, 2.5, 3, '#d9a57c'); p.box(x - .5, y - 5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 5.5, 1.5, 1, '#4a3426'); p.box(x - 2.5, y - 5.5, 1.5, .5, '#d9a57c'); p.box(x + 1.5, y - 5.5, 1.5, .5, '#d9a57c') }
       { const [X, Y] = q(.4, .66, 2); p.oval(X, Y, 5, 2.2, '#e6f8f5'); for (let i = 0; i < 9; i++) { const k = (i * .31 + f / 4) % 1; p.box(X + (i - 4) * 1.4 * (.5 + k), Y - 5 * Math.sin(k * 3.1) - 1, 1, 1, i % 2 ? '#ffffff' : '#bdeef2') } }
     },
     // Center court: the stands are in under(); here's the umpire's canopy, the trophy and a banner.
@@ -197,7 +197,7 @@ window.FairUpgradeArt = kit => {
   const under = {
     // Stands for center court, behind the fence.
     courts(p, f) {
-      for (const [u0, u1, long] of [[-2.5, .3, 1]]) for (let r = 3; r >= 0; r--) { const v = -1.2 - r * .2, h = 12 + r * 6; block(p, u0, v - .2, u1, v, h, '#d2d8d6', r % 2 ? '#8a959b' : '#7f8b92', '#69757d', 2); for (let i = 0; i < 14; i++) { if (hash(i, r, 296) < .16) continue; const [x, y] = q(u0 + .1 + i * .2, v - .08, 2 + h), up = (i * 3 + r + f) % 4 === 0 ? 1 : 0; p.box(x - 1, y - 3 - up, 2.5, 3, CROWD[(i * 5 + r) % 6]); p.box(x - .5, y - 5 - up, 1.5, 2, i % 3 ? '#d9a57c' : '#8c5f45') } }
+      for (const [u0, u1, long] of [[-2.5, .3, 1]]) for (let r = 3; r >= 0; r--) { const v = -1.2 - r * .2, h = 12 + r * 6; block(p, u0, v - .2, u1, v, h, '#d2d8d6', r % 2 ? '#8a959b' : '#7f8b92', '#69757d', 2); if (!window.FairArt.nobody()) for (let i = 0; i < 14; i++) { if (hash(i, r, 296) < .16) continue; const [x, y] = q(u0 + .1 + i * .2, v - .08, 2 + h), up = (i * 3 + r + f) % 4 === 0 ? 1 : 0; p.box(x - 1, y - 3 - up, 2.5, 3, CROWD[(i * 5 + r) % 6]); p.box(x - .5, y - 5 - up, 1.5, 2, i % 3 ? '#d9a57c' : '#8c5f45') } }
     }
   };
   // Extra room above the building for each level, in course pixels.

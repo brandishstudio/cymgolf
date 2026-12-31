@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig140';
+(window.FairBuild||={})['view.js']='sig142';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1231,11 +1231,12 @@
         const q=ground(x,y);window.FairAnimals.wild(c,q,{animal:'duck',key:'dock-'+i,phase:this.worldTime/125,heading:Math.atan2(-Math.cos(t)*.38,Math.cos(t)*.72)+turn*Math.PI/2});
       }
       const s=G.s, r=s.round, ed=this.opts.editor();
+      const night=s.night&&!this.snapshotting?s.night:null,home=s.night?window.FairNight.leaving(s):1,shut=!!s.night&&home<=0;
       // Face each animal the way it is heading. One that stops keeps the way it was facing.
       const faces=this.faces ||= {};
       const headed=p=>{if(Math.hypot(p.vx||0,p.vy||0)>1e-4)faces[p.key]=Math.atan2(p.vy,p.vx);return (faces[p.key]||0)+turn*Math.PI/2};
       let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,heading:headed(p),kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
-      for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,heading:headed(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
+      if(!s.night)for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,heading:headed(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
       window.FairDisasterView.protections(G,items,depth);
       for(const p of this.objects){
@@ -1246,7 +1247,7 @@
           const e=window.FairEggs?window.FairEggs.adjust(p,this.worldTime):p;if(e)items.push(e);
         }
       }
-      items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:0});
+      items.push({...A.HOUSE,kind:'clubhouse',scale:1.18,depth:depth(A.HOUSE.x,A.HOUSE.y)+.65,variant:night&&window.FairNight.houseLit(s)?1:0});
       // Leftovers and locals on a neglected course, and the mower putting it right.
       if(G.away)for(const it of window.FairAway.scene(G,this.worldTime))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
@@ -1282,7 +1283,7 @@
           anim:{action:cart.stop?'park':'ride',heading:cart.heading+turn*Math.PI/2,phase:cart.distance+t}});
       }
       // High school team members practicing at their reserved bays.
-      for(const t of G.controversy?.teamNow?.()||[]){
+      for(const t of !s.night&&G.controversy?.teamNow?.()||[]){
         const fake={id:900+t.bay,hole:0,x:t.x,y:t.y+.95,priorX:t.x,priorY:t.y+.95,phase:'rangePractice',wait:4-((this.worldTime/700+t.bay*.7)%4),
           practice:{rangeKey:'team',bay:t.bay,range:{x:t.x,y:t.y},from:{x:t.x,y:t.y+.95},to:{x:t.x+.27,y:t.y-1.18},duration:4,delay:0}};
         const pose=M.guestAt(fake,s,0,this.worldTime);if(!pose)continue;
@@ -1290,7 +1291,7 @@
         items.push({x:pose.x,y:pose.y,kind:'golfer',variant:9+t.bay%3,scale:M.guestScale*.92,depth:depth(t.x,t.y)+2,anim:{...pose,heading:pose.heading+turn*Math.PI/2}});
       }
       // Whoever a clubhouse story has left standing around: groups waiting out the frost, range customers, a candidate.
-      for(const x of G.controversy?.extras?.()||[]){
+      for(const x of !s.night&&G.controversy?.extras?.()||[]){
         const d=depth(x.x,x.y)+.08;
         if(x.box){items.push({x:x.x,y:x.y,kind:'site',depth:d,paint:sandBox});continue}
         if(x.swing){
@@ -1307,7 +1308,7 @@
         items.push({x:patrol.x,y:patrol.y,kind:'marshal',scale:1,depth:depth(patrol.x,patrol.y)+.1});
       }
       const drone=G.club.book.drone;
-      if(G.club.book.outlets.drone.owned){
+      if(G.club.book.outlets.drone.owned&&!s.night){
         const t=G.phaseProgress,x=(drone.prevX??drone.x)*(1-t)+drone.x*t,y=(drone.prevY??drone.y)*(1-t)+drone.y*t;
         const height=(drone.prevHeight??drone.height)*(1-t)+drone.height*t,at=ground(x,y);
         c.save();c.fillStyle='rgba(35,58,40,.25)';c.beginPath();c.ellipse(at.x,at.y,4,1.4,0,0,Math.PI*2);c.fill();c.restore();
@@ -1316,7 +1317,7 @@
       // Whatever holds an award from the critic has a gold plaque by its front corner.
       for(const kind of G.upgrades.held()){const p=Object.values(s.props).find(p=>p?.kind===kind),a=A.amenities[kind];if(!p||!a)continue;const u=a.width/2+.12,v=a.height/2-.5,g=-turn*Math.PI/2,x=p.x+u*Math.cos(g)-v*Math.sin(g),y=p.y+u*Math.sin(g)+v*Math.cos(g);items.push({x,y,kind:'rosette',scale:1,variant:0,depth:depth(p.x,p.y)+u+v})}
       // The helicopter comes in low from the north, and its passenger stands by the pad with opinions (venues.js).
-      const heli=G.venues.helicopter(G.phaseProgress);this.vipQuote=null;
+      const heli=s.night?null:G.venues.helicopter(G.phaseProgress);this.vipQuote=null;
       if(heli){
         const {pad,lift}=heli,away=heli.leaving?-1:1,at=ground(pad.x,pad.y),out=lift*lift;
         c.save();c.fillStyle='rgba(35,58,40,'+(.3*(1-lift*.75))+')';c.beginPath();c.ellipse(at.x+away*out*230,at.y+3,20*(1-lift*.4),6*(1-lift*.4),0,0,Math.PI*2);c.fill();c.restore();
@@ -1324,14 +1325,14 @@
         if(heli.vip){const x=pad.x+1.9,y=pad.y+.7;items.push({x,y,kind:'vip',scale:window.FairMotion.guestScale,variant:0,depth:depth(x,y)+.1,anim:{action:'rest',heading:.8,phase:this.worldTime/2600%1,carry:false,bag:true}});if(heli.talking)this.vipQuote={x,y,text:heli.gripe}}
       }
       this.guestHits=[];this.bubbleHit=null;let thinker=null,observer=null;const said={},spots={};
-      const thoughtId=!r&&!ed.hole&&s.guests.length&&this.worldTime%8000<5200?s.guests[(Math.floor(this.worldTime/8000)+1)%s.guests.length].id:-1;
-      for(const g of s.guests){
+      const thoughtId=!s.night&&!r&&!ed.hole&&s.guests.length&&this.worldTime%8000<5200?s.guests[(Math.floor(this.worldTime/8000)+1)%s.guests.length].id:-1;
+      for(const g of !s.night?s.guests:shut?[]:G.goingHome){
         const pose=M.guestAt(g,s,G.phaseProgress,this.worldTime);if(!pose)continue;
         const gp=ground(pose.x,pose.y),sx=gp.x*cam.scale+cam.tx,sy=gp.y*cam.scale+cam.ty;
-        if(pose.ball)addBall(pose.ball,.72,g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2.1:undefined);
+        if(pose.ball&&!s.night)addBall(pose.ball,.72,g.phase==='rangePractice'&&g.practice?depth(g.practice.range.x,g.practice.range.y)+2.1:undefined);
         if(sx < -24*cam.scale||sx>w+24*cam.scale||sy < -9*cam.scale||sy>h+33*cam.scale)continue;
         const riding=pose.action==='ride';
-        if(g.eventId){this.ring(c,gp.x,gp.y+1,riding?8:5,'#80643a');this.ring(c,gp.x,gp.y,riding?8:5,'#ffdb79')}
+        if(g.eventId&&!s.night){this.ring(c,gp.x,gp.y+1,riding?8:5,'#80643a');this.ring(c,gp.x,gp.y,riding?8:5,'#ffdb79')}
         const react=!riding&&(pose.action==='rest'||pose.action==='address')?G.chatter.pose(g):null;
         const facing=react?.target?Math.atan2(react.target.y-pose.y,react.target.x-pose.x):pose.heading;
         if(react)pose.action='rest';
@@ -1355,7 +1356,7 @@
         }
         this.guestHits.push({x:sx,y:sy-7*cam.scale,w:Math.max(7,cam.scale*(riding?9:5)),h:Math.max(9,cam.scale*9),g});
         if(g.id===thoughtId)thinker={g,p:gp};
-        if(!r&&!ed.hole){
+        if(!r&&!ed.hole&&!s.night){
           const shot=G.feedback.liveShotRemark(g),landmark=G.feedback.liveRemark(g),damage=G.feedback.liveDamageRemark(g);
           const drone=g.droneDeliveredUntil>=s.day*1440+s.minutes;
           const regular=window.FairRegulars.live(g,s.day*1440+s.minutes),chat=G.chatter.live(g);
@@ -1366,6 +1367,8 @@
           if(text){said[g.id]=text;if(!observer||priority>observer.priority||(priority===observer.priority&&until>observer.until))observer={g,p:gp,until,priority,text}}
         }
       }
+      // Closing time: golfers and carts head home, and nobody's out until morning.
+      if(s.night){const gone=new Set(['golfer','caddie','beverageCart','runner','marshal','airborne']);items=items.filter(i=>{if(!gone.has(i.kind)&&!(i.kind==='cart'&&i.anim))return true;i.fade=home;return home>0})}
       // Existing coverage only near the cursor, fading out, so picking scenery doesn't wash the whole course in blue.
       if(!r&&!ed.hole&&!ed.pan&&ed.armed&&this.hover&&A.tools[ed.tool]?.tab==='scenery'&&!['erase','restroom'].includes(ed.tool)){
         c.save();const hx=this.hover.x,hy=this.hover.y,R=7;
@@ -1425,7 +1428,7 @@
       // On a signature course, trees, houses and the clubhouse standing in front of the player, the ball or the flag fade so you can see past them.
       const clear=A.own()&&r&&s.holes[r.hole]?[ground(r.ball.x,r.ball.y),ground(s.holes[r.hole].pin.x,s.holes[r.hole].pin.y)]:null;
       for(const item of items){
-        const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;
+        const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;if(item.fade!=null)c.globalAlpha=item.fade;art.vacant(shut&&!!A.amenities[item.kind]);
         let veil=this.site?.veil?.(item,depth)??1;
         if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(clear&&item.kind==='clubhouse'&&Math.abs(p.x-clear[0].x)<52&&p.y>clear[0].y&&p.y-clear[0].y<62)veil=.38;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
@@ -1459,9 +1462,11 @@
         }else if(this.windy&&art.sways(item.kind)){art.sway(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,this.leanAt(item));
         }else art.draw(c,item.kind,p.x+(item.dx||0),p.y+(item.dy||0),item.scale,item.variant||0,item.anim||Math.floor(this.worldTime/180));
         if(item.kind==='golfer'){guestAccessory(c,p,item);if(item.gesture)guestGesture(c,p,item,this.worldTime)}
-        if(item.ghost||veil<1)c.globalAlpha=1;
+        if(item.ghost||veil<1||item.fade!=null)c.globalAlpha=1;
       }
+      art.vacant(false);
       if(window.FairEggs&&!this.snapshotting)try{window.FairEggs.render(c,ground,this.worldTime)}catch(e){console.error(e)}
+      if(night)try{window.FairNight.draw(c,G,this,cam,ground,now)}catch(e){console.error(e)}
       for(const hole of s.holes){
         if(this.site?.hides(hole))continue;
         const p=ground(hole.pin.x,hole.pin.y);

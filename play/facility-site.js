@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facility-site.js']='sig140';
+(window.FairBuild||={})['facility-site.js']='sig142';
 /* Building a facility takes days. Placing one leaves a worksite in the save (kind 'worksite', engine.js), and this file
    draws the crew that works there until it opens: one person with a shovel and a hammer for a snack hut or restroom, a full
    crew with a foreman for a building, and the golf construction crew for the par-3 course. view.js calls ground(), items(),
@@ -241,7 +241,7 @@
       }
       const fade = (id, want, rate = 2) => cars[id] = clamp((cars[id] || 0) + (want ? 1 : -1) * Math.max(dt, still_ ? 1 : 0) * rate, 0, 1);
       for (const v of plans) {
-        const alpha = fade(v.id, doneAt === null && T >= v.from && T < v.to, 1.5); if (!alpha) continue;
+        const alpha = fade(v.id, !s.night && doneAt === null && T >= v.from && T < v.to, 1.5); if (!alpha) continue;
         const spin = Math.floor(R * 14) % 6 / 6; let p, h, img, moving = false, over = false;
         if (v.kind === 'digger') {
           p = v.at; const cyc = R / 3 % 1; let dz = v.bed - v.aim; dz = Math.atan2(Math.sin(dz), Math.cos(dz));
@@ -266,7 +266,7 @@
       }
       const gone = doneAt !== null && R - doneAt > CHEER - .6;
       for (const w of crew) {
-        const on = !gone && (doneAt !== null ? !w.up && !w.haul : (R >= w.start || !fresh) && !(w.up && !(T > job.scaffold[1] && T < job.scaffold[2])) && !(w.haul && !['frame', 'walls'].includes(doing))), alpha = !fresh && R < .1 ? (cars['w' + w.id] = on ? 1 : 0) : fade('w' + w.id, on, 3); w.at = null; if (!alpha) continue;
+        const on = !gone && !s.night && (doneAt !== null ? !w.up && !w.haul : (R >= w.start || !fresh) && !(w.up && !(T > job.scaffold[1] && T < job.scaffold[2])) && !(w.haul && !['frame', 'walls'].includes(doing))), alpha = !fresh && R < .1 ? (cars['w' + w.id] = on ? 1 : 0) : fade('w' + w.id, on, 3); w.at = null; if (!alpha) continue;
         const o = where(w, doing), act = o.act, t = act === 'stand' || act === 'lean' ? 0 : R * (SPEED[act] || 1) + w.v * .29, n = FRAMES[act] || 1, f = Math.floor(t % 1 * n) / n, wear = byHand ? w.boss ? S.MASTER : S.OLD[w.v % 4] : w.boss ? S.BOSS : S.SUIT, hop = act === 'cheer' ? Math.round(Math.abs(Math.sin(t * Math.PI)) * 3) : 0, lift = w.up || 0;
         const img = art.sprite((byHand ? 'fold' : 'fman') + act + f.toFixed(2) + w.v + (w.boss ? 'b' : ''), SIZE, o.h, (m, k) => MINE.includes(act) ? builder(m, k, act, f, w.v, wear) : act === 'rake' ? S.hand(m, k, 'rake', f, w.v, 0, wear) : S.worker(m, k, act, f, w.v, wear), wear);
         w.at = [q.x + (o.u - o.v) * HW, q.y + (o.u + o.v) * HH - lift];
@@ -286,7 +286,7 @@
     // A few lines while they settle in, then one now and again for as long as the job lasts.
     const own = adding ? AGAIN[prop.to - 1] : LOCAL[kind] || [], first = hash(seed, s.day, 4) > .5; let said = null;
     function quote() {
-      if (!seen || still_) return null; let who, text;
+      if (!seen || still_ || s.night) return null; let who, text;
       if (doneAt !== null) { if (R - doneAt < .7 || R - doneAt > CHEER - .8) return null; who = crew.find(w => w.role === 'boss' && w.at) || crew.find(w => w.at); if (said?.k !== 'done') said = { k: 'done', text: next('done', DONE, seed, s.day) }; text = said.text }
       else {
         const n = R < 24 ? Math.floor((R - 2.5) / 7) : 3 + Math.floor((R - 24) / 26), f = R < 24 ? (R - 2.5) - n * 7 : (R - 24) - (n - 3) * 26 - (n > 3 ? 0 : 6); if (n < 0 || f < 0 || f > 3.8) return null;

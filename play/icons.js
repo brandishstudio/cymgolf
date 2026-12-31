@@ -1,8 +1,8 @@
-(window.FairBuild||={})['icons.js']='sig140';
+(window.FairBuild||={})['icons.js']='sig142';
 (() => {
   'use strict';
   const dark='#294833',deep='#183b2b',leaf='#76a85c',light='#c3d880',cream='#fff3c7',gold='#f4bf5e',copper='#c17a42',coral='#e67e54';
-  const colorKeys=new Set(['logo','funds','guests','rating','trophy','sun','keeper','teeoff','golfbag','grill','bevcart','drone']);
+  const colorKeys=new Set(['logo','funds','guests','rating','trophy','sun','moon','keeper','teeoff','golfbag','grill','bevcart','drone']);
   const cache={};
   function make(name){
     if(cache[name])return cache[name];
@@ -54,6 +54,8 @@
       rows([[7,4,10,6],[8,10,8,2],[10,12,4,2],[11,14,2,4],[8,19,8,1]],'#e2aa40');rect(8,4,2,5,'#ffdc7c');rect(10,5,5,2,'#efbe54');rect(14,7,2,4,'#b78336');rect(7,20,10,1,'#b98b43');
     }else if(name==='sun'){
       rows([[6,5,6,8],[5,6,8,6],[8,1,2,2],[8,15,2,2],[1,8,2,2],[15,8,2,2],[3,3,2,2],[13,3,2,2],[3,13,2,2],[13,13,2,2]],'#bd863e');rect(6,6,6,6,'#f4c866');rect(7,6,3,2,'#ffe49a');
+    }else if(name==='moon'){
+      rows([[6,2,6,1],[4,3,8,2],[3,5,7,2],[2,7,7,4],[3,11,7,2],[4,13,11,2],[6,15,7,1],[13,11,3,2]],'#bd863e');rows([[6,3,4,2],[4,5,5,2],[3,7,5,4],[4,11,6,2],[6,13,7,1]],'#ffe49a');rect(13,4,2,2,'#fff3c7');
     }else if(name==='teeoff'){
       rows([[4,4,8,1],[3,5,10,2],[2,7,12,3],[3,10,10,2],[5,12,6,1]],deep);
       rows([[5,5,6,1],[4,6,8,2],[3,8,10,2],[5,10,7,2]],'#ffefce');rect(8,9,3,2,'#a4b7a0');rect(6,8,1,1,'#b8c5a6');rect(6,13,5,1,deep);rect(8,14,2,3,deep);

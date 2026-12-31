@@ -1,4 +1,4 @@
-(window.FairBuild||={})['crew.js']='sig140';
+(window.FairBuild||={})['crew.js']='sig142';
 /* Grounds-crew interface shell: club plate with Menu, full-bleed course, grounds kit dock.
    Runs before ui.js so the first render already uses the new layout. */
 (() => {

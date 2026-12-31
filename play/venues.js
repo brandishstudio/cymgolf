@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig140';
+(window.FairBuild||={})['venues.js']='sig142';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -94,7 +94,7 @@
       }
       const p=own[0]||{},l=sameBuild(v.life?.[kind],p)?v.life[kind]:null,opened=!(p.builtDay>=s.day);
       const tonight=!a.venue?api.settles(kind):kind==='simulator'?Math.round(now('simulator').cap*now('simulator').rate*bonus('simulator')*quality()*(api.trouble()?RULES.simulator.closed:1)):null;
-      return {count:1,today:v.today?.[kind]||0,yesterday:opened&&(l||a.venue)?v.last?.[kind]||0:null,upkeep:api.up.upkeep(kind),cost:a.cost+api.up.invested(kind),tonight,
+      return {count:1,today:(s.night?v.last:v.today)?.[kind]||0,yesterday:opened&&(l||a.venue)?v.last?.[kind]||0:null,upkeep:api.up.upkeep(kind),cost:a.cost+api.up.invested(kind),tonight,
         guests:!a.venue?[Math.min(now(kind).cap,api.demand()),now(kind).cap]:null,pay:payback(kind,l,p),
         lessons:kind==='drivingRange'&&api.lessons()?api.taken('lessons'):null};
     }

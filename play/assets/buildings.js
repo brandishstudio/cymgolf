@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/buildings.js']='sig140';
+(window.FairBuild||={})['assets/buildings.js']='sig142';
 /* Club buildings in full detail: real materials (stone, logs, shingles, columns), lit windows and people outside.
    Loaded before sprites.js, which passes in its isometric helpers and adds these painters to its own.
    Coordinates are tiles across (u runs down to the right, v down to the left) and course pixels up (z). A wall at a fixed v
@@ -119,7 +119,7 @@ window.FairBuildings = kit => {
     // Out front: clipped trees, roses, cocktail tables and a couple having the best day of their lives.
     topiary(p, -.86, .98, 2, 10, '#d8cba8'); topiary(p, .68, .98, 2, 10, '#d8cba8'); hedge(p, -1.42, .66, -.98, .84, 2, 3, ['#e88cab', '#fff2f4']); hedge(p, .78, .66, 1.06, .84, 2, 3, ['#e88cab', '#fff2f4']);
     lamp(p, -1.4, 1.38, 2, 10, '#3d4f5c'); lamp(p, 1.42, .98, 2, 10, '#3d4f5c'); table(p, .95, 1.22, 2, '#fffaf0'); table(p, -1.2, 1.12, 2, '#fffaf0'); person(p, 1.2, 1.12, '#8f6a9e'); person(p, .74, 1.34, '#e6a04c'); person(p, -1.36, .98, '#4d7f93');
-    person(p, .05, 1.36, '#2b303a'); { const [x, y] = q(-.12, 1.38, 2); p.poly([[x - 1, y - 6], [x + 1, y - 6], [x + 3, y], [x - 3, y]], '#fffdf6'); p.box(x + 1, y - 4, 1, 4, '#e3dccb'); p.box(x - .5, y - 9, 1.5, 2.5, '#d9a57c'); p.box(x - 1, y - 9.5, 2.5, 1, '#6b4a30'); p.box(x - 1.5, y - 9, 1, 4, '#fffdf6'); p.box(x + 1, y - 5, 1.5, 1.5, '#e88cab') }
+    person(p, .05, 1.36, '#2b303a'); if (!window.FairArt.nobody()) { const [x, y] = q(-.12, 1.38, 2); p.poly([[x - 1, y - 6], [x + 1, y - 6], [x + 3, y], [x - 3, y]], '#fffdf6'); p.box(x + 1, y - 4, 1, 4, '#e3dccb'); p.box(x - .5, y - 9, 1.5, 2.5, '#d9a57c'); p.box(x - 1, y - 9.5, 2.5, 1, '#6b4a30'); p.box(x - 1.5, y - 9, 1, 4, '#fffdf6'); p.box(x + 1, y - 5, 1.5, 1.5, '#e88cab') }
   }
 
   /* ---- Lakeside spa: cedar slats, a tiered roof, a steaming stone pool and a barrel sauna. ---- */
@@ -145,7 +145,7 @@ window.FairBuildings = kit => {
     quad(p, -1.32, .46, .3, 1.36, '#a7a08c', 2.2); quad(p, -1.2, .55, .19, 1.26, '#3f9a9c', 2.2); quad(p, -1.12, .68, .19, 1.26, '#55b4b2', 2.2); if (p.R > 1) { quad(p, -1.02, .84, .13, 1.22, '#6cc6c0', 2.2); for (let i = 0; i < 11; i++) { const [x, y] = q(-1.05 + hash(i, 1, 61) * 1.05, .66 + hash(i, 2, 61) * .5, 2.2); p.line(x + (f + i) % 3 * .5, y, x + 2 + (f + i) % 3 * .5, y, (i + f) % 2 ? '#d9f3ec' : '#9adbd3', true) } }
     const stone = (u, w, r) => { const [x, y] = q(u, w, 2.2); p.oval(x, y, r, r * .6, '#7f7a6b'); p.oval(x - .3, y - .6, r * .85, r * .5, '#a9a492'); p.oval(x - .7, y - 1, r * .4, r * .22, '#c8c4b2') };
     for (let i = 0; i < 11; i++) stone(-1.3 + i * .158, .48 + (i % 2) * .03, 1.7 + hash(i, 1, 62) * .9); for (let i = 0; i < 6; i++) stone(-1.31, .6 + i * .145, 1.7 + hash(i, 2, 62) * .8); for (let i = 0; i < 6; i++) stone(.27, .6 + i * .145, 1.6 + hash(i, 3, 62) * .9);
-    for (const [u, w, h, sk] of [[-.72, .86, '#6b4a30', '#d9a57c'], [-.2, .98, '#c49a5a', '#e8ba89']]) { const [x, y] = q(u, w, 2.2); p.oval(x + .3, y + .3, 2.4, 1, '#d9f3ec'); p.box(x - 1, y - 1.5, 2.5, 1.5, sk); p.box(x - .5, y - 3.5, 1.5, 2, sk); p.box(x - .5, y - 4.5, 1.5, 1, h) }
+    if (!window.FairArt.nobody()) for (const [u, w, h, sk] of [[-.72, .86, '#6b4a30', '#d9a57c'], [-.2, .98, '#c49a5a', '#e8ba89']]) { const [x, y] = q(u, w, 2.2); p.oval(x + .3, y + .3, 2.4, 1, '#d9f3ec'); p.box(x - 1, y - 1.5, 2.5, 1.5, sk); p.box(x - .5, y - 3.5, 1.5, 2, sk); p.box(x - .5, y - 4.5, 1.5, 1, h) }
     for (let i = 0; i < 11; i++) stone(-1.3 + i * .158, 1.33 + (i % 2) * .03, 1.8 + hash(i, 4, 62) * .9);
     { const [x, y] = q(-.98, .8, 6); puffs(p, x, y, f, ['#e4f1ec', '#d3e6e0'], 2, 2.6, .5); const [X, Y] = q(-.05, .74, 5); puffs(p, X, Y, (f + 2) % 4, ['#e4f1ec', '#d3e6e0'], 2, 2.6, .5) }
     // Barrel sauna, end on, with iron hoops and a stovepipe.
@@ -297,14 +297,14 @@ window.FairBuildings = kit => {
       for (let i = 0; i < 30; i++) { const [x, y] = q(-1.08 + i * .074, 1.14, 2); p.box(x, y, .5, .5, i % 2 ? '#2f7fa0' : '#8fd0d6'); const [X, Y] = q(1.14, -.56 + i * .058, 2); p.box(X, Y, .5, .5, i % 2 ? '#2f7fa0' : '#8fd0d6') }
       for (let i = 0; i < 14; i++) { const [x, y] = q(-.95 + i * .14, .72, 2); p.box(x, y, 1, 1, i % 2 ? '#fffdf6' : '#e2705a') } for (let i = 0; i < 22; i++) { const [x, y] = q(-1 + hash(i, 1, 113) * 2, -.5 + hash(i, 2, 113) * 1.5, 2); p.box(x + (f + i) % 3 * .5, y, 1.5, .5, (i + f) % 2 ? '#c9f0f0' : '#7ed2de') }
       slats(p, 'v', -.91, -1.42, -1.24, 3, 14, '#e2d0a5', '#c3ab7c'); slats(p, 'v', -.91, -.7, -.5, 3, 14, '#e2d0a5', '#c3ab7c'); E(p, [-.975, -.91, 2], [-.975, -.91, 10], '#dcebea'); shingles(p, [-1.5, -.84, 15], [-.42, -.84, 15], [-.6, -1.17, 20], [-1.32, -1.17, 20], ['#2c6a5d', '#3e8d7c', '#52a390', '#8fcbb8'], 4, 114, .12); shingles(p, [-.42, -.84, 15], [-.42, -1.5, 15], [-.6, -1.17, 20], [-.6, -1.17, 20], ['#22554b', '#2f7365', '#3b8474', '#5aa18f'], 4, 115, .12);
-      { const [x, y] = q(-1.36, .72, 2); p.line(x - 1, y, x - 1, y - 10, '#fbf6e6'); p.line(x + 2, y + 1, x + 2, y - 9, '#fbf6e6'); p.box(x - 1.5, y - 10, 4.5, 1, '#e2705a'); p.box(x - 1.5, y - 14, 1, 4, '#e2705a'); for (let k = 2; k < 9; k += 2) p.box(x - 1, y - k, 3.5, .5, '#d8cdb0'); p.box(x, y - 13.5, 2, 3.5, '#f1c14f'); p.box(x, y - 15.5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 16, 2.5, 1, '#fbf6e6') }
+      { const [x, y] = q(-1.36, .72, 2); p.line(x - 1, y, x - 1, y - 10, '#fbf6e6'); p.line(x + 2, y + 1, x + 2, y - 9, '#fbf6e6'); p.box(x - 1.5, y - 10, 4.5, 1, '#e2705a'); p.box(x - 1.5, y - 14, 1, 4, '#e2705a'); for (let k = 2; k < 9; k += 2) p.box(x - 1, y - k, 3.5, .5, '#d8cdb0'); if (!window.FairArt.nobody()) { p.box(x, y - 13.5, 2, 3.5, '#f1c14f'); p.box(x, y - 15.5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 16, 2.5, 1, '#fbf6e6') } }
       shrub(p, 1.38, -1.38, 2, 2.6, ['#f7a8bf', '#fff2d8']); shrub(p, -1.4, 1.38, 2, 2.6, ['#f1c14f', '#fff2d8']); shrub(p, 1.38, 1.36, 2, 2.6, ['#f7a8bf', '#fff2d8']); { const [x, y] = q(-.42, -1.12, 2); p.box(x + 9, y + 1, 2, 3, '#a57c4e'); p.box(x + 9, y, 2, 1, '#fffdf6') }
     },
     courts(p) {
       // Finer mesh, worn baselines, an umpire's chair, bags and a water cooler.
       const mesh = (a, b, n) => { for (let i = 0; i < n; i++) { const t = i / n; E(p, [mix(a[0], b[0], t), mix(a[1], b[1], t), 3], [mix(a[0], b[0], t), mix(a[1], b[1], t), 11], '#5b7566') } }; mesh([-2.42, -1.42], [2.42, -1.42], 44); mesh([-2.42, -1.42], [-2.42, 1.42], 26);
       for (let i = 0; i < 40; i++) { const [x, y] = q(-2.05 + hash(i, 1, 121) * .22 + (i % 2 ? 1.75 : 0), -.9 + hash(i, 2, 121) * 1.8, 2); p.box(x, y, 1, .5, i % 3 ? '#4a82b3' : '#356896') } for (let i = 0; i < 26; i++) { const [x, y] = q(-1.05, -1.1 + i * .088, 4); p.box(x, y, .5, .5, '#c8d2cb') }
-      { const [x, y] = q(-1.04, 1.24, 2); p.line(x - 1, y, x, y - 9, '#fbf6e6'); p.line(x + 3, y + 1, x + 1, y - 9, '#fbf6e6'); p.box(x - 1, y - 9.5, 3, 1, '#3d74a6'); p.box(x - 1, y - 13, .5, 4, '#3d74a6'); p.box(x, y - 12.5, 2, 3, '#f4efe0'); p.box(x, y - 14.5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 15, 2.5, .5, '#3d74a6') }
+      { const [x, y] = q(-1.04, 1.24, 2); p.line(x - 1, y, x, y - 9, '#fbf6e6'); p.line(x + 3, y + 1, x + 1, y - 9, '#fbf6e6'); p.box(x - 1, y - 9.5, 3, 1, '#3d74a6'); p.box(x - 1, y - 13, .5, 4, '#3d74a6'); if (!window.FairArt.nobody()) { p.box(x, y - 12.5, 2, 3, '#f4efe0'); p.box(x, y - 14.5, 1.5, 2, '#d9a57c'); p.box(x - .5, y - 15, 2.5, .5, '#3d74a6') } }
       for (const [u, w, c] of [[-1.24, 1.4, '#e2705a'], [-.98, 1.4, '#f1c14f'], [-.72, 1.4, '#5d9bb8']]) { const [x, y] = q(u, w, 5); p.box(x, y - 2, 2.5, 2, c); p.box(x, y - 2, 2.5, .5, '#fbf6e6') } { const [x, y] = q(.3, 1.4, 2); p.box(x - 1, y - 5, 3, 5, '#e6784f'); p.box(x - 1, y - 6, 3, 1, '#fbf6e6'); p.box(x - .5, y - 2, 1, 1, '#fbf6e6') } for (const [u, w] of [[-2.42, 1.42], [2.42, -1.42], [-2.42, -1.42]]) { const [x, y] = q(u, w, 2); p.box(x - 2, y - 20, 5, .5, '#9aa9ac'); p.box(x - 1.5, y - 21.5, 1.5, 1, '#fffbe0'); p.box(x + .5, y - 21.5, 1.5, 1, '#fffbe0') } hedge(p, 1.2, 1.36, 2.42, 1.48, 2, 2.5);
     },
     par3(p, v, f) {

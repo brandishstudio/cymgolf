@@ -1,4 +1,4 @@
-:root{--build-crew:sig140}
+:root{--build-crew:sig142}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1058,3 +1058,8 @@ body.crew #dialog[data-crew]{scrollbar-color:var(--wu) var(--wd)}
 #dialog .fc-line.fc-award{grid-template-columns:28px minmax(0,1fr) auto}.fc-star{font:400 24px/1 Big,sans-serif;font-style:normal;color:#14100c}.fc-award.on .fc-star{color:#ffd45c}
 .mc-critic{display:grid;gap:6px;text-align:left}.mc-critic>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 10px;background:#0003;border-left:4px solid transparent}.mc-critic>span.won{border-color:#ffd45c}.mc-critic>span.lost{border-color:#ffb469}.mc-critic b{font:400 19px/1.2 Big,sans-serif}.mc-critic em{font:400 19px/1.2 Big,sans-serif;font-style:normal}.mc-critic small{grid-column:1/-1;font-size:15px;line-height:1.3}
 @media(max-width:700px){.fc-next{flex-direction:column}#dialog .fc-line.fc-award{grid-template-columns:24px minmax(0,1fr)}#dialog .fc-line.fc-award b{grid-column:2}#dialog .fc-line.fc-award span{grid-column:2;text-align:left}}
+
+/* Night (night.js): the card hangs under the clock */
+body.crew .night-chip{left:auto;right:12px}body.crew.night #message-preview{top:128px}
+.night-chip[hidden]{display:none!important}.night-chip small{display:block;font:15px Tiny,sans-serif}.night-chip span{padding-bottom:8px}
+@media(max-width:700px){body.crew .night-chip{left:8px;right:8px}body.crew.night #message-preview,body.crew.night .moment-toast,body.crew.night .gb-bubble{margin-top:60px}body.crew.night #message-preview{top:66px}}

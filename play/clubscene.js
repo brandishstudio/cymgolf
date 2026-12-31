@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubscene.js']='sig140';
+(window.FairBuild||={})['clubscene.js']='sig142';
 /* Animated clubhouse cutaway for the Clubhouse screen. It uses the course's own projection (tiles 22 x 11)
    and draws golfers with the same sprites and scale as the course, so it reads like the roof was lifted off. */
 (() => {
@@ -277,7 +277,7 @@
     [[-3, 5.5, '#e8722e', 3], [0, 8.5, '#e8722e', 4.4], [3, 6, '#e8722e', 3], [-1.4, 5.2, '#f5c86f', 2.4], [1.2, 6, '#f5c86f', 2.4], [0, 3.6, '#fff3cc', 1.8]].forEach(([x, h, f, w], i) => { const H = h * (fl + Math.sin(t / 60 + i * 2) * .12); poly(c, [{ x: fb.x + x - w / 2, y: fb.y - 1.5 + x * .3 }, { x: fb.x + x + Math.sin(t / 120 + i) * .8, y: fb.y - 1.5 - H + x * .3 }, { x: fb.x + x + w / 2, y: fb.y - 1.5 + x * .3 }], f) }); glow(c, P(9.05, 1.5), 32, .12 + .04 * Math.sin(t / 70), '#f5a04a');
     for (let i = 0; i < 4; i++) { const k = (t / 2800 + i / 4) % 1, p = P(9.05 - k * .5, -.6 - k * .7, WALL + 5 + 24 + k * 34), r = 2 + k * 4; c.save(); c.globalAlpha = .7 * (1 - k); dab(c, p, -r, -r, r * 2, r * 2, '#eef0ea'); dab(c, p, -r, r * .4, r * 2, r * .6, '#d9ddd6'); c.restore() }
     const items = [], add = (d, draw) => items.push({ d, draw }); furniture(c, t, o, add);
-    if (A) add(5.0 + 1.05, () => golfer(c, A, { x: 5.0, y: 1.05, heading: Math.PI / 2 }, 3));
+    if (A && !o.night) add(5.0 + 1.05, () => golfer(c, A, { x: 5.0, y: 1.05, heading: Math.PI / 2 }, 3));
     if (A) for (const g of guests) add(g.x + g.y, () => golfer(c, A, g, g.variant));
     items.sort((a, b) => a.d - b.d).forEach(it => it.draw());
 
@@ -294,8 +294,8 @@
       // Bench, lamp posts, the parked cart, and a few people outside.
       for (const [x, y] of [[1.0, 9.0], [6.0, 9.4]]) { const p = P(x, y); dab(c, p, -.6, -26, 1.4, 26, '#3a4a46'); dab(c, p, -2.4, -31, 5, 5, '#ffe9a6'); dab(c, p, -3, -32, 6.2, 1.2, '#3a4a46'); dab(c, p, -1.6, -1, 3.4, 1.2, '#3a4a46') } const bp = P(8.6, 9.2); A.draw(c, 'bench', bp.x, bp.y, K, 0);
       const cp = P(7.3, 11.6); if (o.links) A.draw(c, 'caddie', cp.x, cp.y, K, 2, { action: 'rest', heading: -2.3, phase: 0 }); else A.draw(c, 'cart', cp.x, cp.y, K, 2, { action: 'park', heading: -2.3, phase: 0 });
-      const fa = P(14.2, 7.0); A.draw(c, 'flag', fa.x, fa.y, K, 1); const pg = P(15.2, 8.0); A.draw(c, 'golfer', pg.x, pg.y, K, 8, { action: 'address', heading: -1.2, phase: 0, club: 'putter' });
-      golfer(c, A, out, out.variant); [[-.5, 11.0, 2], [-3.4, 12.2, 4], [12.6, 15.0, 3], [21.4, 7.6, 1]].forEach(([x, y, v]) => { const p = P(x, y); A.draw(c, o.plant, p.x, p.y, K, v) });
+      const fa = P(14.2, 7.0); A.draw(c, 'flag', fa.x, fa.y, K, 1); const pg = P(15.2, 8.0); if (!o.night) A.draw(c, 'golfer', pg.x, pg.y, K, 8, { action: 'address', heading: -1.2, phase: 0, club: 'putter' });
+      if (!o.night) golfer(c, A, out, out.variant); [[-.5, 11.0, 2], [-3.4, 12.2, 4], [12.6, 15.0, 3], [21.4, 7.6, 1]].forEach(([x, y, v]) => { const p = P(x, y); A.draw(c, o.plant, p.x, p.y, K, v) });
     }
   }
   function flagpole(c, t) { const pole = P(5.6, -1.3); dab(c, pole, -.5, -WALL - 40, 1.5, WALL + 40, '#efe9da'); dab(c, pole, -1, -WALL - 42, 2.5, 2, '#e2b44a'); const wave = Math.sin(t / 260) * 1.5, ft = pole.y - WALL - 40; poly(c, [{ x: pole.x + 1, y: ft }, { x: pole.x + 16, y: ft + 3 + wave }, { x: pole.x + 15, y: ft + 7 + wave }, { x: pole.x + 1, y: ft + 9 }], '#d9533a'); c.fillStyle = '#b8402c'; c.fillRect(pole.x + 1, ft + 6, 14, 1.5) }
@@ -318,13 +318,15 @@
     const frame = now => {
       if (!canvas.isConnected) return;
       const dt = Math.min(80, now - last); last = now; fit();
-      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'chef', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built', 'awards']) o[k] = l[k] || 0; const n = Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
+      if (opts.live) { const l = opts.live(); for (const k of ['shop', 'atm', 'grill', 'chef', 'policy']) o[k] = !!l[k]; for (const k of ['rating', 'trophies', 'built', 'awards']) o[k] = l[k] || 0; o.night = !!l.night; const n = o.night ? 0 : Math.max(3, Math.min(10, l.crowd || 4)); while (guests.length < n) guests.push(guest(guests.length)); guests.length = Math.min(guests.length, n) }
       if (!still) { step(guests, dt, o.atm, o.grill); stepOut(out, dt) }
       const k = s * dpr * ZK, cx = canvas.width / 2 - (VX + VW / 2) * k + pan.x * dpr, cy = canvas.height / 2 - (VY + VH / 2) * k + pan.y * dpr, id = [k, o.plant, ...FLAGS.map(f => +o[f]), o.rating, o.awards].join();
       if (id !== key) { key = id; layers = [paint(k, grounds), paint(k, house)] }
       const lay = l => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(l.L, Math.round(cx + l.x * k), Math.round(cy + l.y * k)) }, t = still ? 0 : now;
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = '#8fbf63'; c.fillRect(0, 0, canvas.width, canvas.height);
       lay(layers[0]); c.setTransform(k, 0, 0, k, cx, cy); flagpole(c, t); lay(layers[1]); c.setTransform(k, 0, 0, k, cx, cy); moving(c, t, guests, out, o);
+      // After closing, the fire and the lamps are all that's on.
+      if (o.night) { const f = P(8.2, 2.6), g = c.createRadialGradient(f.x, f.y, 10, f.x, f.y, 170); g.addColorStop(0, '#ffe6bd'); g.addColorStop(.45, '#c9a7a0'); g.addColorStop(1, '#4d5b98'); c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(VX - 2000, VY - 2000, VW + 4000, VH + 4000); c.restore() }
       if (big && opts.placed) opts.placed(PINS.map(([id, label, x, y, z, mid = z * .5]) => { const p = P(x, y, z); return { id, x: (cx + p.x * k) / dpr, y: (cy + p.y * k) / dpr, my: (cy + P(x, y, mid).y * k) / dpr, r: Math.max(12, mid * 1.24) * k / dpr } }));
       if (!still || big) raf = requestAnimationFrame(frame);
     };

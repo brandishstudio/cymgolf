@@ -1,4 +1,4 @@
-(window.FairBuild||={})['mower.js']='sig140';
+(window.FairBuild||={})['mower.js']='sig142';
 /* The greens mower, for the Mow tool and for the crew's paid sweep. A ride-on triplex built from the same model
    kit as the golf carts and the construction machines (FairGolfArt in assets/golfers.js), so it turns, steers and
    sits on the course the way they do. Drawing only: view.js calls follow() each frame and draw() in the depth sort.

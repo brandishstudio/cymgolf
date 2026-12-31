@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig140';
+(window.FairBuild||={})['world.js']='sig142';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -424,7 +424,7 @@
     return (flora[landscape.id]?.wildlife||[]).flatMap((animal,index)=>{
       const cycle=38+index*11;
       const offset=seconds+cycle*hash(index,4,seed),elapsed=offset%cycle,visit=Math.floor(offset/cycle);
-      if(elapsed>=20||!appears(animal,index,visit,s.minutes??720,seed))return [];
+      if(elapsed>=20||s.night&&!window.FairNight.wild(animal)||!appears(animal,index,visit,s.minutes??720,seed))return [];
       const flock=animal==='deer'?3:animal==='gull'||animal==='duck'?2:1;
       const airborne=animal==='hawk'||animal==='gull';
       const shift=(hash(index,9,seed)-.5)*4;
@@ -885,5 +885,5 @@
   function props(s) {
     return Object.values({...baseProps,...s.props}).filter(p=>p&&valid(p.x,p.y)&&!practiceGreenAt(s,p.x,p.y));
   }
-  window.FairWorld={buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
+  window.FairWorld={NIGHT:60,buildDays,setOwn,own:()=>own,HOME_YD,homeYards,comesHome,terrains,flora,NATURAL,toolAllowed,toolName,toolHint,incidentAllowed,duneHeight,slopeAt,chooseTerrain,windAt,activityAt,wildlifeAt,oceanAt,shoreX,PRACTICE_GREEN_RADIUS,practicePins,practiceGreenAt,findPracticeGreen,amenities,amenityCells,amenityAt,configureLandscape,generatedElevations,elevation,get bounds(){return grounds},get W(){return grounds.width},get H(){return grounds.height},starter,estates,openGrounds,originalLand,openMeadow,YARDS,HOUSE,key,hash,clamp,distance,valid,holes,pinSurface,baseMaterial,paintedMaterial,smoothedMaterial,pathPoint,SMOOTH,material,baseProps,props,brushCells,protectedArea,houseArea,sceneryRange,tools,clubs,lies,basePathCells};
 })();

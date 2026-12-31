@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/sprites.js']='sig140';
+(window.FairBuild||={})['assets/sprites.js']='sig142';
 /* Original pixel artwork for CymGolf. All geometry is in source pixels. */
 (() => {
   'use strict';
@@ -6,7 +6,7 @@
   const colors = new Map();
   const sprites = new Map();
   const swatches = new Map();
-  const varying = {bar:3,drivingRange:3,ballroom:3,spa:3,lodge:3,pool:3,courts:3,simulator:3,par3:3,grandstand:3,helipad:3,ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
+  const varying = {clubhouse:2,bar:3,drivingRange:3,ballroom:3,spa:3,lodge:3,pool:3,courts:3,simulator:3,par3:3,grandstand:3,helipad:3,ponderosa:15,home:30,casino:3, helicopter:2, drone:2, drain:2, fence:2, oak: 8, birch: 6, pine: 7, bush: 4, rock: 5, reeds: 4, flowers: 5, flag: 3, hawthorn: 4, cypress: 4, palm: 4, cactus: 4, creosote: 4, gorse: 4, marram: 4 };
 
   function rgba(hex) {
     let value = colors.get(hex);
@@ -410,7 +410,7 @@
 
   // The building is a small axonometric model. Its columns, porch and windows
   // share the same world coordinates as the roofs and facade.
-  function clubhouse(p) {
+  function clubhouse(p, v = 0) {
     const at = (u,v,z=0) => [Math.round(u-v),Math.round((u+v)*.47-z-15)];
     const face = (corners,c) => p.poly(corners.map(a=>at(...a)),c);
     const edge = (a,b,c) => p.line(...at(...a),...at(...b),c);
@@ -426,10 +426,10 @@
     function windowAt(axis,wall,start,end,z0,z1,side=false) {
       const vec=(n,z)=>axis==='v'?[n,wall,z]:[wall,n,z];
       wallRect(axis,wall,start-.6,end+.6,z0-.7,z1+.5,side?'#bdae86':'#f4dfad');
-      wallRect(axis,wall,start,end,z0,z1,'#586b5e');
+      wallRect(axis,wall,start,end,z0,z1,v?'#ffd36e':'#586b5e');
       const mid=(start+end)/2, midz=(z0+z1)/2;
-      edge(vec(start+.6,z1-1),vec(end-.5,z1-1),'#9eafa0');
-      edge(vec(start+.8,z0+1),vec(start+.8,z1-1.5),'#84a69a');
+      edge(vec(start+.6,z1-1),vec(end-.5,z1-1),v?'#fff0b8':'#9eafa0');
+      edge(vec(start+.8,z0+1),vec(start+.8,z1-1.5),v?'#ffe69a':'#84a69a');
       edge(vec(mid,z0),vec(mid,z1),side?'#c6bf93':'#ead7a5');
       edge(vec(start,midz),vec(end,midz),side?'#c3bc93':'#e8d4a1');
       edge(vec(start-.5,z0-.5),vec(end+.8,z0-.5),'#816c53');
@@ -456,7 +456,7 @@
     [-16.7,-8.1,9.8].forEach(u=>windowAt('v',10.9,u,u+4.8,4.7,11.7));
     wallRect('v',10.9,.1,6.5,3,13,'#b49d73');
     wallRect('v',11,.8,5.8,3.3,11.9,'#59695b');
-    wallRect('v',11.1,1.8,4.8,7.8,10.8,'#8ba79a');
+    wallRect('v',11.1,1.8,4.8,7.8,10.8,v?'#ffd36e':'#8ba79a');
     p.dot(...at(5,11.2,6.4),'#f0c779');
     [-7.8,.8].forEach(v=>windowAt('u',18.1,v,v+5,5.1,11.9,true));
     // Porch columns and low railings, matte ivory against dark paneled windows.
@@ -774,8 +774,8 @@
     quad(p,-1.08,-.6,1.08,-.5,'#a9e0e2',2);quad(p,-1.08,-.6,-.98,1.08,'#9ad8dc',2);
     for(let i=0;i<3;i++)edge(p,[-.86,-.16+i*.42,2],[.92,-.16+i*.42,2],'#3f9fb4');
     for(let i=0;i<9;i++){const u=-.85+((i*37)%17)/10,w=-.36+((i*23)%13)/10,[x,y]=q(u,w,2);p.line(x+(f+i)%3,y,x+4+(f+i)%3,y,(i+f)%2?'#e6f8f5':'#a3e2e5')}
-    const [sx,sy]=q(-.5+f*.2,.46,3);p.box(sx,sy-2,2,2,'#d9a57c');p.line(sx-5,sy,sx-1,sy,'#f3fdfc');
-    {const [x,y]=q(.62,.06,3);p.oval(x,y,4,2,'#e2705a');p.oval(x,y,2,1,'#58bccd');p.box(x-1,y-4,2,3,'#d9a57c')}
+    if(!empty){const [sx,sy]=q(-.5+f*.2,.46,3);p.box(sx,sy-2,2,2,'#d9a57c');p.line(sx-5,sy,sx-1,sy,'#f3fdfc')}
+    if(!empty){const [x,y]=q(.62,.06,3);p.oval(x,y,4,2,'#e2705a');p.oval(x,y,2,1,'#58bccd');p.box(x-1,y-4,2,3,'#d9a57c')}
     const [lx,ly]=q(1.14,.62,2);p.line(lx-3,ly-1,lx-3,ly-6,'#ffffff');p.line(lx,ly+1,lx,ly-4,'#ffffff');p.line(lx-3,ly-6,lx,ly-4,'#e9eef0');
     person(p,-1.36,.1,'#f1c14f');person(p,1.36,-.35,'#6f9d5a');
   }
@@ -813,7 +813,7 @@
     block(p,-.42,-.42,.02,.02,11,'#d8c49a','#e9d9b4','#c5ab7c',1);{const [x,y]=q(-.2,-.2,13);p.poly([[x-7,y],[x,y-7],[x+7,y],[x,y+4]],'#b0573f');for(let i=0;i<4;i++){const a=(i+f/4)*Math.PI/2+.3;p.line(x,y,x+Math.cos(a)*9,y+Math.sin(a)*9,'#fbf6e6')}p.box(x-1,y-1,2,2,'#6d4a37')}
     const bush=(u,w)=>{const [x,y]=q(u,w,1);p.oval(x+1,y,5,2,'#294e4533');p.oval(x,y-3,5,4,'#5e8f45');p.oval(x-1,y-4,3,2.6,'#7fb05a')};
     for(const [u,w] of [[-3.2,-2.2],[-2.6,-2.3],[3.15,-2.15],[2.5,-2.25],[-3.2,-.4],[-3.2,2.2],[3.2,.2],[3.2,2.2],[.1,2.25],[-2.2,2.25]])bush(u,w);
-    person(p,-2.6,1.55,'#e2705a',1);person(p,-2.2,1.85,'#f1c14f',1);person(p,1.6,-1.1,'#5d9bb8',1);person(p,1.05,1.45,'#f4efe0',1);{const [x,y]=q(1.35,1.5,1);p.box(x,y-5,2,3,'#e2705a');p.box(x,y-7,2,2,'#d9a57c')}
+    person(p,-2.6,1.55,'#e2705a',1);person(p,-2.2,1.85,'#f1c14f',1);person(p,1.6,-1.1,'#5d9bb8',1);person(p,1.05,1.45,'#f4efe0',1);if(!empty){const [x,y]=q(1.35,1.5,1);p.box(x,y-5,2,3,'#e2705a');p.box(x,y-7,2,2,'#d9a57c')}
   }
   const CROWD=['#e2705a','#f1c14f','#5d9bb8','#f4efe0','#6f9d5a','#a56a8c','#d98e4a'];
   function grandstand(p,v,f){
@@ -824,7 +824,7 @@
       const w=back+(front-back)*(1-(r+1)/rows),w2=w+(front-back)/rows,h=3+r*4;
       block(p,-2.25,w,2.25,w2,h,r%2?'#dfe3df':'#d2d8d6','#7f8b92','#69757d',2);
     }
-    for(let r=rows-1;r>=0;r--){
+    if(!empty)for(let r=rows-1;r>=0;r--){
       const w=back+(front-back)*(1-(r+.5)/rows),h=5+r*4;
       for(let i=0;i<17;i++){const n=(i*7+r*11)%23;if(n%6===5||Math.abs(i-8)<1)continue;const [x,y]=q(-2.08+i*.26,w,h),up=(n+f)%4===0?1:0;if(p.R>1){const X=Math.round(x)-1,Y=Math.round(y)-up,sk=n%3?'#d9a57c':'#8c5f45';p.box(X,Y-3,2.5,3,CROWD[n%7]);p.box(X+2,Y-2.5,.5,2.5,'#00000026');p.box(X+.5,Y-5,1.5,2,sk);p.box(X+.5,Y-5.5,1.5,1,n%4?['#4a3426','#8a5f38','#2e2622'][n%3]:'#f4efe0');if(up){p.box(X-.5,Y-6,.5,3,sk);p.box(X+2.5,Y-6,.5,3,sk)}continue}p.box(x-1,y-3-up,3,3,CROWD[n%7]);p.box(x-1,y-5-up,2,2,n%3?'#d9a57c':'#8c5f45');if(up&&n%2)p.dot(x+2,y-6,'#ffffff')}
     }
@@ -1272,5 +1272,5 @@
     const x=Math.floor(dx+m.x),y=Math.floor(dy+m.y);
     return x>=0&&y>=0&&x<m.w&&y<m.h&&m.d[(y*m.w+x)*4+3]>200;
   }
-  window.FairArt=Object.freeze({vacant,FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:(kind,v)=>box(aliases[kind]||kind,v)||null});
+  window.FairArt=Object.freeze({vacant,nobody:()=>empty,FINE,zoom,solid,draw,sway,sways:kind=>SWAY.has(aliases[kind]||kind),icon,top,bounds:(kind,v)=>box(aliases[kind]||kind,v)||null});
 })();

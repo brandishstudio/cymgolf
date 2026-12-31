@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig140';
+(window.FairBuild||={})['engine.js']='sig142';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -1399,10 +1399,23 @@
       try{marketing.closeDay()}catch(e){console.error(e)}
       try{contro.closeDay()}catch(e){console.error(e)}
       try{away.closeDay()}catch(e){console.error(e)}
-      s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();try{clubs.morning()}catch(e){console.error(e)}settleAssessment();requestDay();try{contro.startDay()}catch(e){console.error(e)}bookTeeTime();save();
-      note('Clubhouse','Day '+(s.day-1)+' closed with '+money(expense)+' in course upkeep.');
+      note('Clubhouse','Day '+s.day+' closed with '+money(expense)+' in course upkeep.');
+      s.night={left:A.NIGHT};goingHome=s.guests;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);save();
       return;
     }
+    openDay();
+  }
+  // Closed from 6:00 PM to 8:00 AM, which takes a minute of real time however fast the clock is set. The books close first
+  // and the new day starts at the end, so anything bought overnight still belongs to the day before.
+  let goingHome=[];
+  function nightClock(){return s.night?(1080+Math.floor((A.NIGHT-s.night.left)/A.NIGHT*84)*10)%1440:s.minutes}
+  function sunrise(){
+    if(!s.night)return false;
+    const d=s.finished[0];if(d?.day===s.day){d.income=s.income;d.expenses=s.expenses}
+    s.night=null;goingHome=[];elapsed=0;
+      s.day++;s.minutes=480;s.income=0;s.expenses=0;s.disasterRepairExpenses=0;s.visits=0;s.rounds=0;s.guests=s.guests.filter(g=>g.eventId&&g.eventId===club.book.active?.id);club.startDay();disasters.tick();memberDues();try{clubs.morning()}catch(e){console.error(e)}settleAssessment();requestDay();try{contro.startDay()}catch(e){console.error(e)}bookTeeTime();save();touch();return true;
+  }
+  function openDay(){
     disasters.tick();venues.tick();casino.tick();
     try{contro.tick()}catch(e){console.error(e)}
     assignPracticeBays();
@@ -1474,11 +1487,17 @@
   function casinoPending(){return !!casino.pending()}
   function tick(seconds){
     if(SIG)return false;
+    if(s.night){
+      // Nothing is open, so only a pause or a full screen stops the night. Stories, disasters and the casino wait for morning.
+      if(s.paused||(celebrationPending()&&!building)||away.pending||away.busy)return false;
+      const was=nightClock();s.night.left-=Math.min(seconds,3);if(s.night.left<=0)return sunrise();
+      if(nightClock()===was)return false;touch();return true;
+    }
     if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||(celebrationPending()&&!building)||controversyPending()||casinoPending()||away.pending||away.busy)return false;
     elapsed+=Math.min(seconds,3)*s.speed*1.18;
     const n=Math.floor(elapsed);
     if(!n)return false;
-    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending()&&!disasterAlertPending()&&!controversyPending()&&!casinoPending();i++)minute();
+    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending()&&!disasterAlertPending()&&!controversyPending()&&!casinoPending()&&!s.night;i++)minute();
     touch();return true;
   }
   function slopeFactor(from,to){
@@ -1752,7 +1771,7 @@
     touch();save();return result;
   }
   function stopRound(){s.round=null;touch();save()}
-  function formatTime(minutes=s.minutes){
+  function formatTime(minutes=nightClock()){
     const hr=Math.floor(minutes/60),min=minutes%60;return (hr%12||12)+':'+String(min).padStart(2,'0')+(hr>=12?' PM':' AM');
   }
   function clock(action){
@@ -1766,5 +1785,5 @@
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={upgrades,buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
-    clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
+    sunrise,get goingHome(){return goingHome},clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

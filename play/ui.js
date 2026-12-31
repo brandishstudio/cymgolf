@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig140';
+(window.FairBuild||={})['ui.js']='sig142';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -388,9 +388,9 @@
     }
     if(req.active==='school')meterStart=null;
     $('#noticeboard').textContent=req.offer?'New request · '+G.offers[req.offer].name:req.booking?'Booked · '+G.offers[req.booking.id].name:req.active?'Today · '+G.offers[req.active].name:'Club noticeboard';
-    $('#open-label').textContent=req.active==='school'?'School outing · private':req.active==='wildlife'&&S.minutes<720?'Opens at noon':incident?.closures.length?'Hole '+incident.hole+' closed':'Course open';
+    $('#open-label').textContent=S.night?'Opens at 8 AM':req.active==='school'?'School outing · private':req.active==='wildlife'&&S.minutes<720?'Opens at noon':incident?.closures.length?'Hole '+incident.hole+' closed':'Course open';
     if(activeDialog==='notices'&&Number(dlg.dataset.noticeDay)!==S.day)notices();
-    window.FairBoard.set($('#cash'),cash(S.cash));window.FairBoard.set($('#guests'),S.guests.length);
+    window.FairBoard.set($('#cash'),cash(S.cash));window.FairBoard.set($('#guests'),S.night?0:S.guests.length);
     const score=currentCourseScore();
     if(score.locked){const r=$('#course-rating');delete r.dataset.tiles;r.classList.remove('tiles');r.textContent=score.estimate!=null?'Est. '+score.estimate:'At 9 holes';window.FairLessons.estimate(score)}else window.FairBoard.set($('#course-rating'),score.total);
     $('#manage-funds').setAttribute('aria-label','Manage club funds, '+cash(S.cash));
@@ -399,6 +399,7 @@
     if(!badge.hidden)badge.querySelector('span').textContent=(event.endDay?'Results · ':'Leaderboard · ')+G.club.formats[event.kind].name;
     $('#read-course-score').setAttribute('aria-label',score.estimate!=null?'Gus’s estimate of the course rating, '+score.estimate+' out of 100. Open details':score.locked?'Course rating opens at nine holes. Open details':(score.provisional?'Provisional course rating, ':'Course rating, ')+score.total+' out of 100. Open breakdown');
     $('#hole-total').textContent=S.holes.length+' holes';$('#par-total').textContent='Par '+S.holes.reduce((v,h)=>v+h.par,0);
+    {const i=$('.clock [data-icon]'),n=S.night?'moon':'sun';if(i&&i.dataset.icon!==n){i.dataset.icon=n;window.FairIcons.paint(i.parentNode)}}
     $('#day').textContent='Day '+S.day;window.FairBoard.set($('#clock-time'),G.formatTime(),{flip:false});
     $('#pause .ico').dataset.icon=S.paused?'play':'pause';$('#pause').classList.toggle('active',S.paused);$('#pause').setAttribute('aria-label',S.paused?'Resume simulation':'Pause simulation');$('#pause').title=S.paused?'Resume simulation':'Pause simulation';
     for(const b of document.querySelectorAll('[data-speed]')){const sel=!S.paused&&Number(b.dataset.speed)===S.speed;b.classList.toggle('active',sel);b.setAttribute('aria-pressed',sel)}
@@ -643,6 +644,7 @@
     firstUse('round','Your scorecard is in the Menu. Open it any time to see how the round is going.');
     if(G.requests.active==='school'){notify('The course is reserved for the school today.');return}
     if(S.round){notify('Finish your current round first.');return}
+    if(S.night){G.sunrise();setTimeout(()=>notify('You wait for sunrise. The course is open.'),0)}
     if(!G.startRound(index,single)){notify('That hole is closed for repairs.');return}
     closeDialog();resetBuild();centerHole();setTip('Pick a landing spot, choose your club, set your power, then strike in the green zone.');sound('click');update();
   }
@@ -948,7 +950,7 @@
     const all=[...dlg.querySelectorAll('[data-help-tab]')],to=all[(all.indexOf(b)+d+all.length)%all.length];e.preventDefault();showHelp(to.dataset.helpTab);to.focus();
   });
   function clubScene(canvas){
-    if(window.FairClubScene){const plant=kitArt('plant');clubRoom(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,chef:!!G.upgrades.level('grill'),policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,chef:G.upgrades.level('grill'),policy:S.disasters?.protection?.insurance!==undefined,...clubLife()})});return}
+    if(window.FairClubScene){const plant=kitArt('plant');clubRoom(canvas,{plant:A.toolAllowed(S.terrain,'oak')?'oak':plant,atm:!!G.club.book.outlets.atm?.owned,scale:view.camera?.().scale,links:S.terrain==='links',shop:!!G.club.book.outlets.shop?.owned,grill:!!G.club.book.outlets.grill?.owned,chef:!!G.upgrades.level('grill'),policy:S.disasters?.protection?.insurance!==undefined,plaque:!!window.FairSignature?.has('plaque'),plaque2:!!window.FairSignature?.has('plaque2'),plaque3:!!window.FairSignature?.has('plaque3'),plaque4:!!window.FairSignature?.has('plaque4'),live:()=>({shop:G.club.book.outlets.shop?.owned,atm:G.club.book.outlets.atm?.owned,grill:G.club.book.outlets.grill?.owned,chef:G.upgrades.level('grill'),night:!!S.night,policy:S.disasters?.protection?.insurance!==undefined,...clubLife()})});return}
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,art=window.FairArt;c.imageSmoothingEnabled=false;
     c.fillStyle='#8fbf63';c.fillRect(0,0,W,H);
     for(let i=0;i<60;i++){c.fillStyle=i%2?'#86b75a':'#9ac86c';c.fillRect((i*53)%W,(i*37)%H,6,2)}
@@ -965,7 +967,7 @@
   function clubLife(){
     const now=performance.now();if(lifeAt&&now-lifeAt<1000)return life;lifeAt=now;
     const score=S.holes.length>=9?currentCourseScore():null;
-    return life={crowd:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0,awards:G.upgrades.held().length};
+    return life={crowd:S.night?0:3+Math.floor(S.charter?.mode==='private'?S.charter.members/9:S.guests.length/6),trophies:G.objectives().filter(g=>g.done).length,built:window.FairFacilities.built(G).length,rating:score&&!score.locked?Math.round(score.total):0,awards:G.upgrades.held().length};
   }
   // The clubhouse picture opens to fill the screen (tap it, or the corner button) and shrinks back with Esc, the X or a
   // tap outside. Open, the things in the room lead to the clubhouse pages, and on phones the picture drags.
@@ -1456,9 +1458,9 @@
   }
   function golfersDialog(){
     const where=g=>g.phase.startsWith('putt')?'Putting green':g.phase.startsWith('range')?'Warming up':S.holes[g.hole]?'Hole '+S.holes[g.hole].id:'Arriving';
-    const list=S.guests.slice().sort((a,b)=>(a.phase.startsWith('putt')||a.phase.startsWith('range')?-1:a.hole)-(b.phase.startsWith('putt')||b.phase.startsWith('range')?-1:b.hole));
+    const list=(S.night?[]:S.guests).slice().sort((a,b)=>(a.phase.startsWith('putt')||a.phase.startsWith('range')?-1:a.hole)-(b.phase.startsWith('putt')||b.phase.startsWith('range')?-1:b.hole));
     const rows=list.map(g=>'<button class="golfer-row" data-watch-golfer="'+safe(String(g.id))+'"><span class="gr-name"><b>'+safe(g.name)+'</b><small>“'+safe(G.thought(g).text)+'”</small></span><span class="gr-where">'+where(g)+'</span></button>').join('');
-    modal('golfers','Golfers on the course','guests','<p>'+(S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
+    modal('golfers','Golfers on the course','guests','<p>'+(S.night?'Everyone’s gone home. The club opens at 8:00 AM.':S.guests.length?S.guests.length+' '+(S.guests.length===1?'golfer is':'golfers are')+' here right now. Tap one to find them on the course.':'Nobody is on the course right now. Golfers arrive through the day once the clock is running.')+'</p>'+(rows?'<div class="golfer-list">'+rows+'</div>':'')+'<div class="actions"><button class="secondary" data-dialog="feedback">Read golfer feedback</button></div>');
   }
   function holeDialog(h){
     modal('hole','Hole '+String(h.id).padStart(2,'0'),'flag','<h3>'+safe(h.name)+'</h3>'+(G.disasters.closed(h.id)?'<p class="hole-closed">Closed for disaster repairs.</p>':'')+'<p>Par '+h.par+' · '+h.yards+' yards</p><p style="margin-top:8px">Your best score: '+(S.best[h.id]?S.best[h.id]+' strokes':'Unplayed')+'</p><div class="actions"><button class="primary yellow" data-play="'+S.holes.indexOf(h)+'" '+(G.disasters.closed(h.id)?'disabled':'')+'>'+ico('teeoff')+'Play this hole</button><button class="secondary" data-redo="'+S.holes.indexOf(h)+'" '+(G.disasters.book.active?.hole===h.id?'disabled':'')+'>Reroute · $350</button><button class="secondary" data-hole-report="'+h.id+'">Read hole feedback</button></div>');
@@ -1770,10 +1772,10 @@
   const sunset=$('#sunset-light');
   let lightingKey='';
   function updateSunset(){
-    const lighting=S.minutes+':'+view.overview;
+    const late=S.night?A.clamp(1-window.FairNight.past(S)/4,0,1):1,lighting=S.minutes+':'+view.overview+':'+late.toFixed(2);
     if(lightingKey===lighting)return;
     lightingKey=lighting;
-    const progress=view.overview?0:A.clamp((S.minutes-990)/89,0,1);
+    const progress=view.overview?0:A.clamp((S.minutes-990)/89,0,1)*late;
     sunset.style.opacity=String(progress*.88);
     sunset.style.setProperty('--sun-top',(7+progress*19)+'%');
     sunset.style.setProperty('--sun-left',(82+progress*8)+'%');
@@ -1819,7 +1821,7 @@
       }
       if(!toastBusy&&!view.site&&!awDlg.open&&!G.away.busy&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!alertDlg.open&&!ctDlg.open&&!G.logoPending()){const t=G.toastNow();if(t?.id==='secondBusiness'&&lessons.on)G.closeToast();else if(t){toastBusy=true;window.FairMoments.toast(t,()=>{toastBusy=false;G.closeToast()})}}
       if(G.casinoPending()&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!opDlg.open&&!mcDlg.open&&!awDlg.open&&!dlg.open&&!view.site&&!G.away.pending&&!G.away.busy&&!G.disasterAlertPending()&&!G.celebrationPending()&&!G.controversyPending()&&!G.logoPending()&&!S.round)openCasinoAlert();
-      if(!toastBusy&&G.casino.book.morning&&!dlg.open&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!mcDlg.open&&!awDlg.open&&!S.round&&!view.overview&&!editor.hole){
+      if(!toastBusy&&!S.night&&G.casino.book.morning&&!dlg.open&&!czDlg.open&&!ctDlg.open&&!alertDlg.open&&!msDlg.open&&!mcDlg.open&&!awDlg.open&&!S.round&&!view.overview&&!editor.hole){
         const r=G.casino.seen();if(r&&S.day-r.day<=1){toastBusy=true;window.FairCasinoPanel.morning(G,r,casinoDialog,()=>{toastBusy=false})}
       }
       // On its own, never an else of the toast check: a story holds the clock, so it always has to open.
@@ -1830,7 +1832,11 @@
       if(openingTip&&!S.round&&!G.celebrationPending()&&!opDlg.open){setTip(openingTip);openingTip=''}
     }
     if(!document.hidden){
-      if(activeDialog!=='welcome'&&!lessons.open&&G.tick(delta*lessons.pace))update();
+      // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
+      if(S.night&&lessons.pace>1&&G.sunrise())update();
+      if(activeDialog!=='welcome'&&!lessons.open&&G.tick(S.night?delta:delta*lessons.pace))update();
+      if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
+      if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');
       onwardTick(delta);
       if(meterStart!==null){const dot=$('#meter-dot');if(dot)dot.style.left=(meter(now)*100)+'%'}
       const interval=view.overview||S.paused&&!view.approach?64:1000/30;
