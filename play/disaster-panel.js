@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-panel.js']='sig162';
+(window.FairBuild||={})['disaster-panel.js']='sig163';
 (() => {
   'use strict';
   const {types,protection,count}=window.FairDisasters;
@@ -9,7 +9,7 @@
       const def=types[incident.id];
       const status=incident.closures.length?'Hole '+incident.hole+' is closed. Groups skip it and tournament bookings wait until it reopens.':'The hole stays open with temporary playing conditions.';
       const intro='<div class="incident-meta">Day '+incident.day+' · '+game.formatTime(incident.minute)+' · '+incident.severity+'</div><h3>'+def.headline+'</h3><p><b>'+safe(d.location(incident))+'</b></p>'+
-        '<p>'+def.text+'</p><p>'+def.impact+' '+status+'</p>'+
+        (incident.filled?'<p>The hole is filled and the sod is down. Hole '+incident.hole+' stays closed for now.</p>':'<p>'+def.text+'</p><p>'+def.impact+' '+status+'</p>')+(window.FairIncidentStory.status(game,incident)?'<p><b>'+safe(window.FairIncidentStory.status(game,incident))+'</b></p>':'')+
         '<p>Estimated revenue lost so far <b>'+cash(incident.revenueLost)+'</b></p>'+
         '<button class="secondary" data-dialog="show-incident">Show damage on course</button>';
       const choices=['emergency','standard'].map(id=>{
@@ -21,7 +21,7 @@
       }).join('');
       const repair=incident.repair;
       const progress=repair?'<div class="incident-progress"><h4>'+(repair.mode==='emergency'?'Emergency crew on site':'Standard repairs in progress')+'</h4><p>'+
-        (incident.closures.length?'Reopens':'Repairs finish')+' on day '+(game.s.day+repair.daysLeft)+' at 8:00 AM. '+cash(repair.cost)+' paid.</p>'+
+        (incident.filled?'Filled and sodded on day '+incident.filled:(incident.story&&!incident.story.answer?'Ready':incident.closures.length?'Reopens':'Repairs finish')+' on day '+(game.s.day+repair.daysLeft)+' at 8:00 AM')+'. '+cash(repair.cost)+' paid.</p>'+
         '<progress max="'+repair.days+'" value="'+(repair.days-repair.daysLeft)+'" aria-label="Repair progress"></progress></div>':
         '<div class="incident-choices">'+choices+'<article><h4>Defer repairs</h4><p>$0 now. Damage and any closure stay in effect.</p>'+
         '<button class="secondary" data-repair="defer" '+(incident.deferred?'disabled':'')+'>'+(incident.deferred?'Repairs deferred':'Defer for now')+'</button></article></div>';
@@ -35,7 +35,7 @@
         (on?(option.daily?'Cancel plan':'Installed'):option.daily?'Start plan':'Install')+'</button></article>';
     }).join('');
     const history=d.book.history.map(event=>'<tr><td>Day '+event.day+'<br>Hole '+event.hole+' · '+safe(event.holeName)+'</td><td>'+
-      types[event.id].name+'<br>'+event.severity+'</td><td>'+cash(event.expense)+(event.covered?'<br>'+cash(event.covered)+' covered':'')+'</td><td>'+
+      types[event.id].name+'<br>'+event.severity+(event.story?'<br><small>'+[event.story.choice,event.story.answer].filter(Boolean).map(x=>window.FairIncidentStory.record(x,game.s.charter?.mode==='private')).join(', then ')+'</small>':'')+'</td><td>'+cash(event.expense)+(event.covered?'<br>'+cash(event.covered)+' covered':'')+'</td><td>'+
       count(event.recovery,'day')+'</td><td>'+cash(event.revenueLost)+'</td></tr>').join('');
     const protectionOpen='<details id="incident-protection"><summary>Insurance and prevention</summary><p>Protection reduces risk. Insurance is based on coverage in force when an incident starts.</p><div class="incident-defenses">'+defenses+'</div></details>';
     const log='<details id="incident-history"><summary>Disaster history</summary>'+

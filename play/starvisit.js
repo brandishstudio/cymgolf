@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit.js']='sig162';
+(window.FairBuild||={})['starvisit.js']='sig163';
 /* A playing visit: now and then a star from the helicopter plays three holes and says what they think of the course.
    They join the course as a real golfer (g.star in s.guests), so every shot, wait and splash comes from the same
    simulation as everyone else's, but they stay out of the reviews, the scores and the books. State is in s.starVisit:

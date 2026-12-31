@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy-art.js']='sig162';
+(window.FairBuild||={})['controversy-art.js']='sig163';
 /* Isometric pixel scenes for the clubhouse controversies, drawn with the game's own sprites and golfer art
    on a 384 x 192 canvas: a 192 x 96 scene drawn at 2x, then shown at 2x again. One small diorama per story. */
 (() => {

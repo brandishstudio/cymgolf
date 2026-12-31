@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disasters.js']='sig162';
+(window.FairBuild||={})['disasters.js']='sig163';
 /* Temporary damage lives outside the course design and is reconciled at opening. */
 (() => {
   'use strict';
@@ -34,6 +34,7 @@
     drainage:{name:'Improved drainage',cost:2200,risk:{flood:.48,irrigation:.30,sinkhole:.25},detail:'Reduces the risk of flood, standing water and washout damage.'},
     fence:{name:'Wildlife fencing',cost:1450,risk:{boar:.53,goose:.28},detail:'Reduces the chance of boars and geese reaching the course.'},
   };
+  const QUIET=2,TENDER=2; // days a quiet course takes off a repair, and days fresh sod stays tender
   const count=(n,s)=>n+' '+s+(n===1?'':'s');
   function create(s,api,random=Math.random){
     const between=(lo,hi)=>lo+Math.floor(random()*(hi-lo+1));
@@ -73,7 +74,10 @@
         for(let n=0;n<steps;n++)samples.push({x:a.x+(b.x-a.x)*n/steps,y:a.y+(b.y-a.y)*n/steps});
       }
       const interior=samples.slice(Math.floor(samples.length*.30),Math.ceil(samples.length*.72));
-      let center=green?hole.pin:interior[between(0,Math.max(0,interior.length-1))]||route[0];
+      // A sinkhole opens in the fairway itself, where there's the most turf to lose.
+      const turf=p=>{let n=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(A.material(s,p.x+i,p.y+j)==='fairway')n++;return n},most=id==='sinkhole'?Math.max(0,...interior.map(turf)):0;
+      const spots=most?interior.filter(p=>turf(p)>=most*.75):interior;
+      let center=green?hole.pin:spots[between(0,Math.max(0,spots.length-1))]||route[0];
       const nearby=(point,size,filter)=>{
         const cells=[],x=Math.floor(point.x)-Math.floor(size/2),y=Math.floor(point.y)-Math.floor(size/2);
         for(let j=0;j<size;j++)for(let i=0;i<size;i++){
@@ -110,8 +114,8 @@
       const tiles=bridge?[{...bridge,effect:'bridge'},...site.filter(p=>A.key(p.x,p.y)!==A.key(bridge.x,bridge.y))]:site;
       return {center,tiles,fallen,bridge:!!bridge,bunker:!!bunker};
     }
-    function begin(id){
-      const def=types[id],hole=id==='prank'?s.holes[0]:s.holes[between(0,s.holes.length-1)];
+    function begin(id,where){
+      const def=types[id],hole=where||(id==='prank'?s.holes[0]:s.holes[between(0,s.holes.length-1)]);
       const major=random()<def.major;
       const site=locate(id,hole,major);
       if(!site.tiles.length)return;
@@ -126,7 +130,7 @@
         ...site,closures:closedHole?[hole.id]:[],estimate:Math.round(def.cost*(major?1.7:1)*(.86+random()*.28)/10)*10,days,
         insuredOn:book.protection.insurance??null,baseline:losses.length?losses.reduce((a,b)=>a+b,0)/losses.length:0,revenueLost:0,repair:null};
       schedule(20,40);
-      api.notify(def.headline,def.text+' '+location(book.active)+'. Standard repair estimate '+api.money(book.active.estimate)+'.','disaster');
+      api.notify(def.headline,def.text+' '+location(book.active)+'. Standard repair estimate '+api.money(book.active.estimate)+'.','disaster',!window.FairIncidentStory?.has(id));
       api.changed();
     }
     // Lay out an incident exactly as begin() would, without starting it or
@@ -145,19 +149,47 @@
         (incident.bunker?(incident.bridge?'bunkers and bridge':'bunkers'):(incident.bridge?'bridge and low ground':'low ground')):types[incident.id].area;
       return 'Hole '+incident.hole+' · '+incident.holeName+' · '+area;
     }
-    function progress(){
-      const incident=book.active;
-      if(!incident?.repair||--incident.repair.daysLeft>0)return;
-      const {day,hole,holeName,id,severity,minute,revenueLost,repair}=incident;
+    // Two-moment stories (incident-story.js): the first choice starts one, Gus comes back once at the next opening, and the
+    // second choice settles it. Incidents without a story (every other disaster, older saves) go on exactly as before.
+    const story=()=>book.active?.story||null;
+    const followPending=()=>{const t=story();return !!t&&t.due!=null&&!t.answer};
+    function opening(){
+      const incident=book.active,t=story();
+      if(incident.filled){if(t.answer)finish();return}
+      if(incident.repair&&--incident.repair.daysLeft<=0){
+        if(!t||t.answer){finish();return}
+        incident.filled=s.day;
+      }
+      if(t&&!t.answer&&t.due==null){
+        t.due=s.day;t.event=api.eventToday?.(incident.hole)||null;
+        t.branch=incident.filled?'ready':t.event?'event':'till';
+      }
+    }
+    // Settles the follow-up. Only a choice from the branch that's open counts, and only once.
+    function answer(id){
+      const incident=book.active,t=story();
+      if(!followPending()||!window.FairIncidentStory.answers(t.branch).includes(id))return 'This has already been decided.';
+      t.answer=id;t.answered=s.day;
+      if(id==='pause'&&incident.repair)incident.repair.daysLeft=Math.max(1,incident.repair.daysLeft-QUIET);
+      if(id==='reopen'){book.turf={hole:incident.hole,tiles:incident.tiles.map(({x,y})=>({x,y})),day:s.day,until:s.day+TENDER-1};finish()}
+      api.changed();return '';
+    }
+    // Fresh sod that was put straight back into play stays tender for a couple of days.
+    const tender=()=>book.turf&&s.day<=book.turf.until?book.turf:null;
+    const sodAt=p=>!!tender()?.tiles.some(t=>Math.floor(t.x)===Math.floor(p.x)&&Math.floor(t.y)===Math.floor(p.y));
+    const sod=()=>book.active?.filled?book.active.tiles:tender()?.tiles||[];
+    function finish(){
+      const incident=book.active,{day,hole,holeName,id,severity,minute,revenueLost,repair}=incident;
       book.history.unshift({day,hole,holeName,id,severity,minute,revenueLost:Math.round(revenueLost),expense:repair.cost,
-        covered:repair.covered,recovery:s.day-day,completed:s.day});
+        covered:repair.covered,recovery:s.day-day,completed:s.day,...(incident.story?{story:{choice:incident.story.choice,branch:incident.story.branch||null,answer:incident.story.answer||null}}:{})});
       book.history=book.history.slice(0,50);book.active=null;
       if(book.due<=s.day+7)schedule(12,22);
-      api.notify('Back in play','Repairs on hole '+hole+' are complete. The grounds crew has declared victory.','disaster',false);
+      if(incident.story)api.notify('Gus',window.FairIncidentStory.closing(incident),'disaster',false);
+      else api.notify('Back in play','Repairs on hole '+hole+' are complete. The grounds crew has declared victory.','disaster',false);
     }
     function tick(){
-      if(s.minutes===480&&book.active?.repair){
-        progress();api.changed();
+      if(s.minutes===480&&(book.active?.repair||story())){
+        opening();api.changed();
       }
       if(book.active||s.day<book.due||s.minutes<book.minute||!api.canStart())return;
       // Wildlife incidents follow the landscape's wildlife rules (no boars on the links).
@@ -174,15 +206,16 @@
       const emergency=mode==='emergency',gross=emergency?Math.round(incident.estimate*1.65/10)*10:incident.estimate;
       const insured=incident.insuredOn!==null&&incident.insuredOn<incident.day&&incident.id!=='prank';
       const covered=insured?Math.min(2500,Math.round(Math.max(0,gross-200)*.55)):0;
-      return {gross,covered,cost:gross-covered,days:emergency?1:incident.days};
+      return {gross,covered,cost:gross-covered,days:emergency?1:Math.max(1,incident.days-(incident.story?.answer==='pause'&&incident.story.answered===s.day?QUIET:0))};
     }
     function repair(mode){
       const incident=book.active;
       if(!incident||incident.repair||!['emergency','standard','defer'].includes(mode))return 'No repair decision is available.';
-      if(mode==='defer'){incident.deferred=true;api.changed();return ''}
+      const tell=()=>{if(!incident.announced&&!incident.story&&window.FairIncidentStory?.has(incident.id))incident.story={choice:mode,day:s.day,minute:s.minutes}};
+      if(mode==='defer'){tell();incident.deferred=true;api.changed();return ''}
       const plan=quote(mode);
       if(s.cash<plan.cost)return 'The club needs '+api.money(plan.cost)+' to schedule this repair.';
-      api.spend(plan.cost,'repair');
+      api.spend(plan.cost,'repair');tell();
       incident.repair={...plan,mode,daysLeft:plan.days,ordered:s.day};
       api.changed();return '';
     }
@@ -223,6 +256,7 @@
     }
     function carry(p,putt){
       const effect=at(p)?.effect;
+      if(!effect&&sodAt(p))return .88;
       return effect==='turf'?(putt?.79:.77):effect==='droppings'?(putt?.91:1):effect==='scorch'?.90:1;
     }
     function blocked(p){
@@ -232,6 +266,7 @@
     }
     function remark(g,hole,point){
       const incident=book.active;
+      if(point&&sodAt(point)){const lines=window.FairIncidentStory.SOD;return {id:'sinkhole',text:lines[g.id%lines.length],severity:'Minor'}}
       if(!incident||!point||(!at(point)&&!(incident.hole===hole&&A.distance(incident.center,point)<2.8)))return null;
       const quotes=types[incident.id].quotes;
       return {id:incident.id,text:quotes[g.id%quotes.length],severity:incident.severity};
@@ -241,7 +276,12 @@
       const event=book.history.find(item=>item.hole===hole&&s.day-item.completed>=3&&s.day-item.completed<=90);
       return event?types[event.id].memory:null;
     }
-    return {book,tick,previewIncident,quote,repair,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
+    // Starts one on purpose, for the preview controls (disaster-lab.js).
+    function force(id,holeId){
+      if(book.active||!types[id])return false;
+      const hole=s.holes.find(h=>h.id===holeId)||s.holes[Math.min(3,s.holes.length-1)];begin(id,hole);return !!book.active;
+    }
+    return {book,force,story,followPending,answer,sod,tender,tick,previewIncident,quote,repair,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
   }
-  window.FairDisasters=Object.freeze({types,protection,create,count});
+  window.FairDisasters=Object.freeze({types,protection,create,count,QUIET,TENDER});
 })();

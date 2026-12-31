@@ -1,4 +1,4 @@
-:root{--build-crew:sig162}
+:root{--build-crew:sig163}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1111,3 +1111,17 @@ body.m-cam-open #star-chip,body.m-cam-open .gb-bubble{display:none!important}
 .cf-post{border-radius:16px;box-shadow:0 3px 0 #0f1f3d40;padding:14px;overflow:hidden}.cf-post.new{outline:3px solid #f5a12c;outline-offset:0}
 .cf-pic canvas{border-radius:10px;box-shadow:none}.cf-face{border-radius:8px}
 @media(max-width:700px){#feed-content{margin:0 -8px;padding:12px 10px}.cf-post{padding:12px}}
+
+/* Gus's two-moment disaster stories (incident-story.js) */
+.disaster-alert .gs .da-where{margin:8px 0 0}
+.disaster-alert:has([data-story-answer]) .da-flash{animation:none;color:#ffe88a}
+.gs-say{display:flex;gap:14px;align-items:center;margin:10px 0 8px}.gs-say canvas{flex:none;width:72px;height:72px;image-rendering:pixelated;background:#a9c987;border:1px solid #14100c;box-shadow:var(--up)}
+.disaster-alert#disaster-alert .da-body.gs .gs-say h2{margin:0;font-size:clamp(25px,3vw,32px)!important;line-height:1.1;outline:none;text-wrap:pretty}
+.disaster-alert .gs p.gs-why{font-size:18px;line-height:1.3;margin:0 0 14px}
+.gs .da-choices.n2{grid-template-columns:repeat(2,1fr)}.gs-opt{display:flex;flex-direction:column;min-width:0;background:var(--wc);border:1px solid #14100c;box-shadow:var(--down);padding:10px}
+.disaster-alert .gs-opt .da-choice{align-items:center;justify-content:center;text-align:center;width:100%;min-height:50px;font:400 23px/1.05 var(--pixel);padding:9px 8px}
+.disaster-alert .gs-opt .da-choice[disabled]{opacity:.5}
+.gs-price{font:400 25px/1.1 var(--pixel);color:#ffe88a;margin:10px 2px 4px}.disaster-alert .gs-opt p.gs-short{margin:0 2px 4px;color:#ffd9a0;font-size:17px}
+.gs-opt ul{margin:0;padding:0 2px;list-style:none;font-size:17px;line-height:1.25}.gs-opt li{margin:0 0 7px;padding-left:13px;position:relative}.gs-opt li::before{content:"";position:absolute;left:1px;top:.5em;width:5px;height:5px;background:var(--wt)}
+#disaster-alert:has(.gs) .da-scene{height:clamp(150px,30vh,270px);object-fit:cover}
+@media(max-width:650px){.gs .da-choices.n2,.gs .da-choices.n3{grid-template-columns:1fr}.gs-say canvas{width:60px;height:60px}#disaster-alert:has(.gs) .da-scene{height:150px}}

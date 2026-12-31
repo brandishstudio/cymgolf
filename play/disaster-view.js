@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig162';
+(window.FairBuild||={})['disaster-view.js']='sig163';
 (() => {
   'use strict';
   const A=window.FairWorld;
@@ -42,8 +42,18 @@
       context.moveTo(a.x,a.y);context.lineTo(b.x,b.y);context.lineTo(c.x,c.y);context.lineTo(d.x,d.y);context.closePath();
     }
   }
+  // Fresh sod: laid in strips, a little brighter than the fairway around it.
+  function sod(context,ground,cells,seed){
+    const shape=blob(cells,seed),strips=[[],[]];
+    for(const p of shape.core)strips[Math.abs(Math.floor(p[0]*1.25+1e-6))%2].push(p);
+    context.save();context.globalAlpha=.55;context.fillStyle='#4f8f3f';fillCells(context,ground,shape.edge);context.fill();
+    context.globalAlpha=1;
+    strips.forEach((list,i)=>{if(!list.length)return;context.fillStyle=i?'#7cc257':'#69b04a';fillCells(context,ground,list);context.fill()});
+    context.restore();
+  }
   function draw(context,game,ground,diamond,line,clock,items,depth,turn){
-    const d=game.disasters, incident=d.book.active;
+    const d=game.disasters, incident=d.book.active,fresh=d.sod();
+    if(fresh.length)sod(context,ground,fresh,(incident?.filled?incident.day*7+incident.hole:d.book.turf.day*7+d.book.turf.hole));
     if(!incident)return;
     const cells=d.tiles(),def=window.FairDisasters.types[incident.id];
     // Soft patches, drawn once per color group (bridge water is its own color).
@@ -118,7 +128,7 @@
       if(incident.id==='goose')for(let i=0;i<Math.min(3,cells.length);i++)put(window.FairGoose.stroll(clock,i),'incident-goose',Math.cos(i*2.1+.4)*1.05,Math.sin(i*2.1+.4)*1.05);
       else for(const g of window.FairBoar.family(clock))put(g,'incident-boar');
     }
-    if(incident.repair){
+    if(incident.repair&&cells.length){
       const tile=cells[Math.floor(clock/3100)%cells.length],t=clock/470;
       const x=tile.x+.4,y=tile.y+.18;
       items.push({kind:'incident-crew',x,y,depth:depth(x,y)+.18,phase:t,heading:turn*Math.PI/2});
