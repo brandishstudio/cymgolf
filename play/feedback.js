@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feedback.js']='sig184';
+(window.FairBuild||={})['feedback.js']='sig192';
 /* One review per golfer per completed hole. Current plans and past rounds
    intentionally use separate data so a landscape edit cannot rewrite a review. */
 (() => {
@@ -303,6 +303,7 @@
       if(g.phase==='puttWalk'||g.phase==='puttPractice')return {icon:'flag',text:'A few practice putts before we tee off.'};
       if(g.phase==='rangeQueue')return {icon:'flag',text:'We’re waiting for a practice bay before our tee time.'};
       if(g.phase==='rangeWalk'||g.phase==='rangePractice')return {icon:'flag',text:'A few practice balls, then we’re off to the first tee.'};
+      if(g.teeHold==='anchor')return {icon:'flag',text:'Leading, with one hole to play. Waiting for everybody else to finish.'};
       if(g.teeHold==='clearance')return {icon:'flag',text:'Waiting for the group ahead to get out of range.'};
       if(g.phase==='regroup')return {icon:'flag',text:'I’ll head to the next tee once everyone has finished.'};
       if(g.droneDeliveredUntil>=s.day*1440+s.minutes)return {icon:'heart',text:'My lunch flew here. That’s more carry than I got off the tee.'};

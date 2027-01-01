@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig184';
+(window.FairBuild||={})['engine.js']='sig192';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -106,7 +106,8 @@
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // Two days of getting ready for the televised open (tvday.js).
   tv=window.FairTvDay.create(s,{money,message,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),closures:()=>!!disasters.book.active?.closures.length,damage:()=>!!disasters.book.active,wear:()=>away.average(),shine:k=>upgrades.shine(k),active:()=>!!club.book.active,
-    star:()=>visits?.golfer()?.name||'',outing:()=>!!requests.active||requests.booking?.day===s.day,start:(fee,count)=>club.televised(fee,count),changed:()=>{touch();save()}});
+    star:()=>visits?.golfer()?.name||'',outing:()=>!!requests.active||requests.booking?.day===s.day,start:(fee,count)=>club.televised(fee,count),changed:()=>{touch();save()},
+    over:e=>{s.celebrated.tournament=true;s.celebrated.lastEvent=lastEvent();feed?.event('results',{name:club.formats.televised?.name||'Televised open',winners:club.winners(e),net:Math.round(club.eventNet(e))})}});
   // The casino campaign and its nights (casino.js). It plays with its own bankroll, never club funds.
   casino=window.FairCasino.create(s,{money,earn,spend,message,note,rating:()=>rating(),celebrate:(id,data)=>celebrate(id,data),touch:map=>touch(map),
     happiness:()=>s.charter.mode==='private'?feedback.memberRating():rating(),wear:()=>away.average(),trouble:()=>!!disasters.book.active,vip:()=>venues.vipToday(),
@@ -1319,7 +1320,7 @@
     }
     if(g.phase==='ready'){
       if(g.hole===(g.firstHole??0)&&g.swings===0&&Number.isFinite(g.teeTime)&&s.minutes<g.teeTime)return true;
-      g.teeHold=teeHold(g,hole);
+      g.teeHold=tv.anchor(g)?'anchor':teeHold(g,hole);
       if(g.teeHold==='clearance'){
         g.teeWaitingSince??=gameMinute();g.clearanceMinutes=(g.clearanceMinutes||0)+1/STEPS;
       } else delete g.teeWaitingSince;
@@ -1574,7 +1575,7 @@
   }
   // One step of golf: everyone moves, then groups that have all finished a hole go on to the next one.
   function golfStep(full){
-    const stillPlaying=s.guests.filter(moveGuest);
+    const stillPlaying=s.guests.filter(moveGuest);tv.closing();
     if(full)chatter.tick();
     const groupsStillPlaying=new Set(stillPlaying.filter(g=>g.teeGroup!=null&&g.phase!=='regroup').map(groupHole));
     const playing=new Set(stillPlaying);
@@ -1622,6 +1623,8 @@
   const lastRepair=()=>{const h=s.disasters?.history?.[0];return h?h.day+'-'+h.completed:''},lastEvent=()=>{const e=(s.business?.history||[]).find(x=>x.kind!=='charity');return e?String(e.id??e.endDay):''};
   s.celebrated.lastRepair??=lastRepair();s.celebrated.lastEvent??=lastEvent();
   function checkMoments(){
+    // The televised open has its own ending (finale.js), and its result waits for that.
+    if(s.business?.history?.[0]?.trophy==='due')return;
     const repaired=s.celebrated.firstRepair,played=s.celebrated.tournament;
     for(const [id,test] of Object.entries(MOMENTS))if(!s.celebrated[id]){const d=test();if(d)celebrate(id,d)}
     if(lastRepair()!==s.celebrated.lastRepair){s.celebrated.lastRepair=lastRepair();const h=s.disasters.history[0];if(repaired&&h)celebrate('repaired',{hole:h.hole,cost:h.expense},{repeat:true})}
@@ -1639,15 +1642,15 @@
     if(SIG)return false;
     if(s.night){
       // Nothing is open, so only a pause or a full screen stops the night. Stories, disasters and the casino wait for morning.
-      if(s.paused||(celebrationPending()&&!building)||away.pending||away.busy)return false;
+      if(s.paused||(celebrationPending()&&!building)||tv.hold()||away.pending||away.busy)return false;
       const was=nightClock();s.night.left-=Math.min(seconds,3);if(s.night.left<=0)return sunrise();
       if(nightClock()===was)return false;touch();return true;
     }
-    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||disasters.followPending()||(celebrationPending()&&!building)||controversyPending()||casinoPending()||away.pending||away.busy)return false;
+    if(s.terrainPending||s.paused||namePending()||charterPending()||disasterAlertPending()||disasters.followPending()||(celebrationPending()&&!building)||controversyPending()||casinoPending()||tv.hold()||away.pending||away.busy)return false;
     elapsed+=Math.min(seconds,3)*s.speed*STEP_RATE;
     const n=Math.floor(elapsed);
     if(!n)return false;
-    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending()&&!disasterAlertPending()&&!disasters.followPending()&&!controversyPending()&&!casinoPending()&&!s.night;i++){if(beat%STEPS===0){beat=0;minute()}else golfStep(false);beat++}
+    elapsed-=n;for(let i=0;i<n&&!charterPending()&&!namePending()&&!disasterAlertPending()&&!disasters.followPending()&&!controversyPending()&&!casinoPending()&&!tv.hold()&&!s.night;i++){if(beat%STEPS===0){beat=0;minute()}else golfStep(false);beat++}
     touch();return true;
   }
   function slopeFactor(from,to){

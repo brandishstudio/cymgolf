@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig184';
+(window.FairBuild||={})['view.js']='sig192';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -989,8 +989,10 @@
     }
     // Ease the camera toward a moving golfer. k is how much of the way to go this frame.
     drift(p,k){const q=ground(p.x,p.y),c=this.camera().scale;this.pan.x+=((313-q.x)*c-this.pan.x)*k;this.pan.y+=((184-q.y)*c-this.pan.y)*k;this.clampPan()}
-    focusOn(p,zoom=this.zoom){
-      this.zoom=A.clamp(zoom,this.minimumZoom(),2.5);
+    // closeUp takes a real magnification (screen pixels to a course pixel) and may go past the usual limit.
+    closeUp(p,scale){const z=scale/this.baseScale();this.focusOn(p,z,Math.max(z,2.5))}
+    focusOn(p,zoom=this.zoom,most=2.5){
+      this.zoom=A.clamp(zoom,this.minimumZoom(),most);
       const q=ground(p.x,p.y),k=this.camera().scale;
       this.pan={x:(313-q.x)*k,y:(184-q.y)*k};this.clampPan();
     }
@@ -1452,11 +1454,11 @@
       }
       items.sort((a,b)=>a.depth-b.depth);
       // On a signature course, trees, houses and the clubhouse standing in front of the player, the ball or the flag fade so you can see past them.
-      const clear=A.own()&&r&&s.holes[r.hole]?[ground(r.ball.x,r.ball.y),ground(s.holes[r.hole].pin.x,s.holes[r.hole].pin.y)]:null;
+      const clear=A.own()&&r&&s.holes[r.hole]?[ground(r.ball.x,r.ball.y),ground(s.holes[r.hole].pin.x,s.holes[r.hole].pin.y)]:window.FairFinale?.onStage(this,ground)||null;
       for(const item of items){
         const p=ground(item.x,item.y);if(item.ghost)c.globalAlpha=.64;if(item.fade!=null)c.globalAlpha=item.fade;art.vacant(shut&&!!A.amenities[item.kind]);
         let veil=this.site?.veil?.(item,depth)??1;
-        if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<11&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=.3;if(clear&&item.kind==='clubhouse'&&Math.abs(p.x-clear[0].x)<52&&p.y>clear[0].y&&p.y-clear[0].y<62)veil=.38;if(veil<1)c.globalAlpha=veil;
+        if(clear&&item.projected&&TALL.has(item.kind)&&clear.some(q=>Math.abs(p.x-q.x)<(q.wide||11)&&p.y>q.y&&p.y-q.y<56*(item.scale||1)))veil=clear[0].wide?.14:.3;if(clear&&item.kind==='clubhouse'&&Math.abs(p.x-clear[0].x)<52&&p.y>clear[0].y&&p.y-clear[0].y<62)veil=.38;if(veil<1)c.globalAlpha=veil;
         if(item.kind.startsWith('incident-'))window.FairDisasterView.actor(c,p,item,art,line);
         else if(item.kind==='wildlife')window.FairAnimals.wild(c,p,item);
         else if(item.kind==='site')item.paint(c,p);

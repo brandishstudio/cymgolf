@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig184';
+(window.FairBuild||={})['eggs.js']='sig192';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -41,7 +41,9 @@
   // Buildings play theirs when they're tapped, in place of the click. Each is fetched once the club has that building.
   const HOUSE = { clubhouse: 'clubhouse', kiosk: 'snackhut', restroom: 'restroom', bar: 'turnbar', drivingRange: 'drivingrange', ballroom: 'ballroom', spa: 'spa', pool: 'pool', courts: 'tennis', helipad: 'helicopter' };
   Object.assign(VOICES, { clubhouse: .58, snackhut: .57, restroom: .59, turnbar: .75, drivingrange: .71, ballroom: .35, spa: .18, pool: .75, tennis: .75, helicopter: .6 });
-  const houses = new Set(Object.values(HOUSE)), asking = new Set();
+  // The televised open's crowd, fetched once there's one to hear.
+  const CROWD = { clap: .9, cheer: .33 }; Object.assign(VOICES, CROWD);
+  const houses = new Set([...Object.values(HOUSE), ...Object.keys(CROWD)]), asking = new Set();
   for (const k of [...TREES, 'bush', 'creosote', 'gorse', 'marram', 'reeds']) VOICE[k] = 'leaves';
   const clips = {}, playing = {}; let asked = false, planted = 0;
   function loadVoices() {
@@ -70,8 +72,9 @@
     try { if (clips[id].buffer) start(id); else { const from = now(); decode(id).then(() => { if (now() - from < 500) start(id) }).catch(() => { }) } } catch { }
   }
   // True when the building's own sound plays; false means the caller should click as usual (no clip, or it isn't here yet).
-  function building(kind) {
-    const id = HOUSE[kind]; if (!id || !G?.s.sound) return false; loadVoices(); fetchClip(id); const c = clips[id]; if (!c) return false;
+  const crowd = id => { if (G?.s.sound) for (const k in CROWD) fetchClip(k); return !!id && building('', id) };
+  function building(kind, id = HOUSE[kind]) {
+    if (!id || !G?.s.sound) return false; loadVoices(); fetchClip(id); const c = clips[id]; if (!c) return false;
     try { if (c.buffer) start(id); else { const from = now(); decode(id).then(() => { if (now() - from < 500) start(id) }).catch(() => { }) } } catch { return false }
     return true;
   }
@@ -238,7 +241,7 @@
       list: FINDS.map(([id, name]) => ({ id, name: e.found[id] ? name : '???', found: !!e.found[id] })) };
   }
   window.FairEggs = {
-    building,
+    building, crowd,
     init(opts) {
       ({ G, view, notify } = opts); A = window.FairWorld; setTimeout(loadVoices, 1500);
       // Browsers only allow sound after a click, so that's when the clips get decoded.

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['animals.js']='sig184';
+(window.FairBuild||={})['animals.js']='sig192';
 /* The wildlife: deer, foxes, rabbits, hares, jackrabbits, lizards, ducks, gulls, hawks and the small hidden ones.
    Built from the same 3D model kit as the geese, boars, golfers and carts (FairGolfArt in assets/golfers.js), so they
    turn with the camera and catch the light. Drawing only: world.js and chatter.js say where they are.

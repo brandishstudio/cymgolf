@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig184';
+(window.FairBuild||={})['ui.js']='sig192';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1525,7 +1525,7 @@
   let following=false,trail='',lastCut=0;
   const followed=()=>following&&following!=='star'&&following!=='tv'?S.guests.find(g=>g.id===following)||null:null;
   function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.minuteProgress);return h?.play?h.pad:null}
-  function followSpot(){if(following==='star')return starSpot();const g=following==='tv'?window.FairBroadcast.director(G,performance.now()):followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
+  function followSpot(){if(following==='star')return starSpot();const g=following==='tv'?window.FairBroadcast.director(G,performance.now()):followed();if(g&&following==='tv'&&G.club.book.active?.finale==='watch')return S.holes[g.hole].pin;return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
   function follow(who){following=who;lastCut=0;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(g?.regular)G.tally('follows');if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
   const followStar=()=>follow(following?false:'star');
   function whereabouts(g){const h=S.holes[g.hole],tee=!g.swings;return g.phase.startsWith('putt')?'On the putting green':g.phase.startsWith('range')?'Warming up on the range':!h?'Just arriving':g.phase==='transfer'?'On the way to hole '+h.id:g.phase==='regroup'?'Finished hole '+h.id:'Hole '+h.id+(tee?', on the tee':', '+g.swings+(g.swings===1?' shot':' shots')+' so far')}
@@ -1535,12 +1535,18 @@
     const L=window.FairBroadcast.live(S),on=following==='tv'&&!hide,g=on&&tvGolfer(),t=g&&window.FairBroadcast.third(G,g);document.body.classList.toggle('on-air',!!t);
     if(L&&!L.over&&S.seen?.tv!==L.event.id&&!hide&&!S.round){S.seen=S.seen||{};S.seen.tv=L.event.id;G.save();setTip('We’re on television. There’s a blimp over my course and a truck on my grass, and everybody keeps telling me to act natural.')}
     if(!t){if(tvBar)tvBar.hidden=true;tvStamp='';return}
-    if(!tvBar){tvBar=document.createElement('div');tvBar.id='tv-bar';tvBar.setAttribute('role','region');tvBar.setAttribute('aria-label','Live broadcast');tvBar.innerHTML='<i>Live 19</i><div><p class="tv-who"><b></b><em></em><span></span></p><p class="tv-info"></p><p class="tv-say"></p></div>';document.body.append(tvBar)}
+    if(!tvBar){tvBar=document.createElement('div');tvBar.id='tv-bar';tvBar.className='tv-bar';tvBar.setAttribute('role','region');tvBar.setAttribute('aria-label','Live broadcast');tvBar.innerHTML='<i>Live 19</i><div><p class="tv-who"><b></b><em></em><span></span></p><p class="tv-info"></p><p class="tv-say"></p></div>';document.body.append(tvBar)}
     const say=window.FairBroadcast.commentary(G,g,performance.now()),stamp=[t.name,t.par,t.pos,t.info,say?.text].join('|');tvBar.hidden=false;if(stamp===tvStamp)return;tvStamp=stamp;
     tvBar.querySelector('b').textContent=t.name;tvBar.querySelector('em').textContent=t.par;tvBar.querySelector('.tv-who span').textContent=t.pos;tvBar.querySelector('.tv-info').textContent=t.info;tvBar.querySelector('.tv-say').innerHTML=say?'<b>'+safe(say.who)+':</b> '+safe(say.text):'';
   }
+  if(!SIG)window.FairFinale.setup({G,update,sound,clear(){closeDialog();resetBuild();if(view.overview)view.setOverview(false)},follow(){follow('tv')},back(){if(view.zoom>2.5)view.focusOn(window.FairBroadcast.podium(G)||{x:10,y:8},2)},look(p){following=false;const t=(S.cameraTurn||0)*Math.PI/2,up=Math.PI*1.25-t,far=narrow()?.9:1.5;view.closeUp({x:p.x+Math.cos(up)*far,y:p.y+Math.sin(up)*far},narrow()?4.2:5.6)},play:id=>window.FairEggs.crowd(id)});
+  function finaleSync(now){
+    const L=window.FairBroadcast.live(S);if(L&&!crowdAsked){crowdAsked=true;window.FairEggs.crowd()}
+    window.FairFinale.frame(now,!document.querySelector('dialog[open]')&&!view.site&&!view.flight&&!S.round&&!editor.hole&&!G.away.pending&&!G.away.busy&&!lessons.open&&!window.FairTour.active()&&!window.FairFeedPanel.snapping,following==='tv'&&!S.round?tvGolfer()?.id:null);
+  }
+  let crowdAsked=false;
   function starSync(delta){
-    if(following){const p=followSpot(),tv=following==='tv',gone=!p&&following!=='star'||S.night;if(tv&&gone&&!S.round)setTip(S.night?'That’s it for today’s coverage. They’ll pick it up in the morning.':'The broadcast’s over. They’re handing out the trophy by the big board.');if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else if(tv&&window.FairBroadcast.third(G,tvGolfer())?.cut!==lastCut){lastCut=window.FairBroadcast.third(G,tvGolfer())?.cut;view.focusOn(p,narrow()?2.3:2)}else view.drift(p,1-Math.exp(-delta*(tv?7:5)));if(!following)trail=''}
+    if(following){const p=followSpot(),tv=following==='tv',gone=!p&&following!=='star'||S.night;if(tv&&gone&&!S.round&&!G.tv.hold())setTip(S.night?'That’s it for today’s coverage. They’ll pick it up in the morning.':'The broadcast’s over. They’re handing out the trophy by the big board.');if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else if(tv&&window.FairBroadcast.third(G,tvGolfer())?.cut!==lastCut){lastCut=window.FairBroadcast.third(G,tvGolfer())?.cut;G.club.book.active?.finale==='watch'?view.closeUp(p,narrow()?4:5.6):view.focusOn(p,narrow()?2.3:2)}else view.drift(p,1-Math.exp(-delta*(tv?7:5)));if(!following)trail=''}
     view.followed=followed()?.id??null;
     const fan=followed(),hide=S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),tv=window.FairBroadcast.live(S);tvSync(hide);
     window.FairStarPanel.chip({G,following,golfer:fan&&{g:fan,text:whereabouts(fan)},live:tv&&!tv.over?{text:window.FairBroadcast.leadLine(S,true)}:G.tv?.now()&&!G.tv.now().seen&&{soon:true,text:(w=>w[0].toUpperCase()+w.slice(1))(G.tv.when())+' · '+G.tv.ready()+'/4 ready'},hide,
@@ -1934,8 +1940,8 @@
     if(!document.hidden){
       // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
       if(S.night&&lessons.pace>1&&G.sunrise())update();
-      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&G.tick(S.night?delta:delta*lessons.pace))update();
-      if(!SIG){starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s on the phone up top, and I’ve been told not to read the comments.')}}
+      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&G.tick(S.night?delta:delta*lessons.pace*(SIG?1:window.FairFinale.pace())))update();
+      if(!SIG){finaleSync(now);starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s on the phone up top, and I’ve been told not to read the comments.')}}
       if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
       if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');
       onwardTick(delta);
