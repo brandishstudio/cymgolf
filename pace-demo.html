@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pace and objectives preview</title>
+<style>
+@font-face{font-family:Tiny;src:url(/play/assets/type/jersey-10.woff2)}@font-face{font-family:Big;src:url(/play/assets/type/jersey-15.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#1f3a5c;color:#fff;font:21px/1.25 Tiny,system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:20px 14px 60px}
+h1{font:40px/1 Big,sans-serif;margin:0 0 8px;color:#ffe88a}p{margin:0 0 14px}
+button{display:block;width:100%;margin:0 0 6px;font:25px/1.05 Big,sans-serif;padding:14px 10px;border:2px solid #14100c;background:#f5a12c;color:#2b1500;box-shadow:inset 2px 2px #ffcf83,inset -2px -2px #a8640c;cursor:pointer}button+p{color:#d3e1f7}
+</style>
+<main><h1>Quicker golf, more to do</h1><p>Pick a sample club, let the clock run at 1x and watch a group play a hole. Then open Club objectives from the Menu. It replaces whatever club this preview has saved. Your real club on cymgolf.com isn’t touched.</p>
+<button data-go="nine">Nine holes</button><p>The easiest place to time a group from tee to tee.</p>
+<button data-go="eighteen">18 holes</button><p>A busier course with every facility open.</p>
+<button data-go="six">Six holes</button><p>Golfers are on foot, and the small awards already pay.</p>
+<p id="say" role="status"></p></main>
+<script>
+const say=document.querySelector('#say');
+document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{say.textContent='Getting the club ready…';try{
+  const s=await(await fetch('pace-'+b.dataset.go+'.json')).json();s.away={...(s.away||{}),seen:Date.now()};
+  localStorage.removeItem('cymgolf.clubs');localStorage.setItem('fairway-club.pine-hollow.v1',JSON.stringify(s));sessionStorage.removeItem('cymgolf.lab');
+  location.href='/play/'}catch(e){say.textContent='That didn’t load. Refresh and try again.'}});
+</script></html>
