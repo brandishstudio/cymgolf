@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig184';
+(window.FairBuild||={})['club.js']='sig192';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -309,7 +309,7 @@
         if(row.cards.length===event.holes)event.finished++;
       }
       if(event.finished===event.field.length){
-        event.endDay=s.day;book.history.unshift(event);book.history.length=Math.min(book.history.length,6);book.active=null;
+        event.endDay=s.day;if(event.kind==='televised')event.trophy='due';book.history.unshift(event);book.history.length=Math.min(book.history.length,6);book.active=null;
         const names=winners(event),champions=event.field.filter(r=>names.includes(r.name)).sort((a,b)=>a.guest-b.guest);
         champions.forEach((r,i)=>{r.prize=Math.floor(event.purse/champions.length)+(i<event.purse%champions.length?1:0)});
         try{api.eventDone?.(event)}catch(e){console.error(e)}

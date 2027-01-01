@@ -1,4 +1,4 @@
-(window.FairBuild||={})['broadcast.js']='sig184';
+(window.FairBuild||={})['broadcast.js']='sig192';
 /* The televised open takes over the course: TV trucks, camera towers, roving crews, galleries that follow the field,
    scoreboards with the real scores and a blimp. Everything is worked out from the tournament in play (club.js) and
    nothing here is saved or changes how anybody plays. view.js asks for the scene, ui.js shows the chip, the watching
@@ -266,7 +266,10 @@ window.FairBroadcast = (() => {
     const building = days === 1 && !dark && s.minutes < 1020, half = days === 1 && s.minutes < 900;
     if (building) rig(P, put, q, worldTime);
     const field = [...m.groups.values()];
+    const pod = L.over && facing(P, turn)?.spot;
     for (const t of P.towers) {
+      // Nobody films the trophy with a tower in the way: the one beside the winner has been wheeled off.
+      if (pod && dist(t, pod) < 3.6) continue;
       // The operator stays on whoever is nearest, and swings round rather than snapping.
       const near = field.map(f => [dist(f.pose, t), f]).sort((a, b) => a[0] - b[0])[0], to = near && near[0] < 22 ? Math.atan2(near[1].pose.y - t.y, near[1].pose.x - t.x) : Math.atan2(t.hole.pin.y - t.y, t.hole.pin.x - t.x); t.aim = t.aim == null ? to : t.aim + clamp(wrap(to - t.aim), -.05, .05);
       put(t, .5, (c, p) => tower(c, p.x, p.y, q, dark || days === 1 ? null : t.aim + q, half && t.n * 45 + 660 > s.minutes), 60);
@@ -278,7 +281,7 @@ window.FairBroadcast = (() => {
     const full = on ? 1 : days ? 0 : clamp((s.minutes - 470) / 60, 0, 1);
     for (const k of P.crowds) {
       const busy = field.find(f => f.hole === k.hole && dist(f.pose, k.hole.pin) < 7), hush = busy && ['address', 'setup', 'swing'].includes(busy.pose.action);
-      for (const [i, p] of k.people.entries()) { if (i % 5 > 2 && small() || full < 1 && p.seed > full) continue; put(p, .06, (c, z) => { const heading = (busy ? Math.atan2(busy.pose.y - p.y, busy.pose.x - p.x) : p.look + Math.sin(worldTime / 2600 + p.seed * 9) * .3) + q; p.quiet ? person(c, z.x, z.y, 'quiet', { heading, up: hush, tone: 2 }) : fan(c, z.x, z.y, people(p.tone), { heading, cheer: L.over ? null : cheering(null, k.hole.id, p.seed) }) }) }
+      for (const [i, p] of k.people.entries()) { if (pod && dist(p, pod) < 3 || i % 5 > 2 && small() || full < 1 && p.seed > full) continue; put(p, .06, (c, z) => { const heading = (busy ? Math.atan2(busy.pose.y - p.y, busy.pose.x - p.x) : p.look + Math.sin(worldTime / 2600 + p.seed * 9) * .3) + q; p.quiet ? person(c, z.x, z.y, 'quiet', { heading, up: hush, tone: 2 }) : fan(c, z.x, z.y, people(p.tone), { heading, cheer: L.over ? null : cheering(null, k.hole.id, p.seed) }) }) }
     }
     for (const g of field) for (const p of g.list) { if (p.hide && !p.going || p.wet || p.fade <= 0) continue; const k = people(p.id); put(p, .05, (c, z) => { const f = p.fade; if (f < 1) c.globalAlpha = f; fan(c, z.x, z.y, k, { walk: p.going, phase: p.step / .7, heading: (p.going ? p.h : p.face) + q, cheer: p.going ? null : cheering(g.g.id, null, k.seed) }); if (f < 1) c.globalAlpha = 1 }) }
     for (const r of m.crews) if (r) for (const p of r.list) if (!p.wet && !(p.hide && !p.going)) put(p, .07, (c, z) => { if (p.fade < 1) c.globalAlpha = p.fade; person(c, z.x, z.y, p.kind, { walk: p.going, phase: p.step / .7, heading: (p.going && p.kind !== 'camera' ? p.h : p.face ?? 0) + q, tone: { camera: 8, boom: 3, reporter: 0 }[p.kind] }); if (p.fade < 1) c.globalAlpha = 1 });
@@ -291,11 +294,20 @@ window.FairBroadcast = (() => {
     P.towers.forEach((t, i) => { for (const [k, d] of [[0, 1.05], [1, 1.25]]) { const a = i * 2.1 + k * 2.4, p = { x: t.x + Math.cos(a) * d, y: t.y + Math.sin(a) * d }; if (P.open(p.x, p.y)) hand(p, i + k, (i + k) % 4) } });
     P.trucks.forEach((t, i) => { const p = { x: t.x + .6, y: t.y + 1.3 }; if (!P.open(p.x, p.y)) return; hand({ x: p.x + 1, y: p.y }, i + 3, i + 1); put(p, .1, (c, z) => { const X = Math.round(z.x), Y = Math.round(z.y); for (const [x, y, w, h, f] of [[-9, -6, 9, 7, '#2b333d'], [-9, -6, 9, 2, '#4a535d'], [1, -5, 8, 6, '#2f4f7f'], [1, -5, 8, 1, '#f5a12c'], [-6, -12, 8, 6, '#3c454f'], [-6, -12, 8, 1, '#8a8f93']]) { c.fillStyle = f; c.fillRect(X + x, Y + y, w, h) } }); if (!i) put({ x: p.x - 1.2, y: p.y + .3 }, .1, (c, z) => person(c, z.x, z.y, 'reporter', { heading: q + .4 })) });
   }
-  // The trophy, in front of the big board, until the club closes.
+  // The trophy, in front of the big board, until the club closes. While finale.js has the camera there (`stage`, in
+  // seconds), the winner walks in, Gus hands it over and the confetti goes up. Otherwise it has already happened.
+  const HANDOVER = 4.2; let stage = null; const presenting = t => { stage = t }, facing = (P, turn) => { const at = P.boards[0], a = Math.PI / 4 - turn * Math.PI / 2; return at && { a, spot: { x: at.x + Math.cos(a) * 2.9, y: at.y + Math.sin(a) * 2.9 } } };
+  const podium = G => facing(setup(G), G.s.cameraTurn || 0)?.spot || null;
+  function cup(c, x, y) { for (const [X, Y, W, T, f] of [[0, -3, 7, 3, '#5a3b26'], [2, -6, 3, 3, '#c98a1e'], [0, -12, 7, 6, '#f5c542'], [1, -12, 2, 5, '#fff0a8'], [-1, -11, 1, 3, '#c98a1e'], [7, -11, 1, 3, '#c98a1e']]) { c.fillStyle = f; c.fillRect(Math.round(x) - 3 + X, Math.round(y) + Y, W, T) } }
   function ceremony(L, P, E, put, q) {
-    const at = P.boards[0]; if (!at) return; const a = Math.PI / 4 - q, spot = { x: at.x + Math.cos(a) * 1.9, y: at.y + Math.sin(a) * 1.9 }, best = Math.min(...L.event.field.map(r => r.strokes)), won = L.event.field.filter(r => r.strokes === best).slice(0, 3);
-    won.forEach((r, i) => { const p = { x: spot.x + Math.cos(a + Math.PI / 2) * (i - (won.length - 1) / 2), y: spot.y + Math.sin(a + Math.PI / 2) * (i - (won.length - 1) / 2) }; put(p, .3, (c, z) => { const look = window.FairMotion.lookFor({ id: r.guest, regular: r.regular }); art().draw(c, 'golfer', z.x, z.y, 1, r.v || 0, { action: 'cheer', carry: false, heading: .6, phase: E.worldTime / 1500 % 1, ...look }); if (!i) { const x = Math.round(z.x) + 8, y = Math.round(z.y); for (const [X, Y, W, T, f] of [[0, -3, 7, 3, '#5a3b26'], [2, -6, 3, 3, '#c98a1e'], [0, -12, 7, 6, '#f5c542'], [1, -12, 2, 5, '#fff0a8'], [-1, -11, 1, 3, '#c98a1e'], [7, -11, 1, 3, '#c98a1e']]) { c.fillStyle = f; c.fillRect(x + X, y + Y, W, T) } } }) });
-    for (let i = 0; i < (small() ? 14 : 26); i++) { const k = people(i), b = a + Math.PI + (i % 13 / 12 - .5) * 3.5, R = 1.55 + Math.floor(i / 13) * .55 + k.seed * .25, p = { x: spot.x + Math.cos(b) * R, y: spot.y + Math.sin(b) * R }; if (P.open(p.x, p.y)) put(p, .05, (c, z) => { const t = (E.worldTime / 1100 + k.seed * 5) % 6; fan(c, z.x, z.y, k, { heading: b + Math.PI + q, cheer: t < 1 ? t : null }) }) }
+    const f = facing(P, E.turn); if (!f) return; const { a, spot } = f, T = stage ?? 99, best = Math.min(...L.event.field.map(r => r.strokes)), won = L.event.field.filter(r => r.strokes === best).slice(0, 3);
+    // In from whichever side has more open ground.
+    const reach = side => { let d = 0; while (d < 4 && P.open(spot.x + Math.cos(side) * (d + .3), spot.y + Math.sin(side) * (d + .3))) d += .3; return d }, A1 = a + Math.PI / 2, A2 = a - Math.PI / 2, r1 = reach(A1), r2 = reach(A2), side = r1 >= r2 ? A1 : A2, far = Math.max(r1, r2), k = clamp((T - .8) / 2.6, 0, 1), away = far * (1 - k), got = T >= HANDOVER;
+    won.forEach((r, i) => { const d = away + i, p = { x: spot.x + Math.cos(side) * d, y: spot.y + Math.sin(side) * d }; put(p, .3, (c, z) => { const look = window.FairMotion.lookFor({ id: r.guest, regular: r.regular }), walk = k > 0 && k < 1 && far > .1; art().draw(c, 'golfer', z.x, z.y, 1, r.v || 0, walk ? { action: 'walk', carry: false, amp: Math.min(1, k * 8 + .2, (1 - k) * 8 + .2), heading: side + Math.PI + q, phase: k * far / .7, ...look } : got ? { action: 'cheer', carry: false, heading: .6, phase: stage == null ? E.worldTime / 1500 % 1 : Math.min(1, (T - HANDOVER) / 1.2) * .5 + (T > HANDOVER + 1.2 ? .5 * ((T - HANDOVER - 1.2) / 1.5 % 1) : 0), ...look } : { action: 'walk', amp: 0, carry: false, heading: k >= 1 ? side + Math.PI + q : .6, phase: 0, ...look }); if (!i && got) cup(c, z.x, z.y - 16) }) });
+    const host = { x: spot.x - Math.cos(side) * .95, y: spot.y - Math.sin(side) * .95 };
+    put(host, .28, (c, z) => { art().stamp(c, art().sprite('tvgus' + (got ? 0 : 1), FIG, side + q, (m, k) => k.golfer(m, 0, 'walk', 0, 'iron', 0, false), { shirt: '3a444a', pants: 'b39b6a', cap: 'a99a7e' }), z.x, z.y, 1); if (!got) { const s = Math.cos(side + q) - Math.sin(side + q) > 0 ? 1 : -1, j = clamp((T - HANDOVER + .5) / .5, 0, 1); cup(c, z.x + s * (5 + j * 4), z.y - 6 - j * 5) } });
+    for (let i = 0; i < (small() ? 14 : 26); i++) { const k = people(i), b = a + Math.PI + (i % 13 / 12 - .5) * 2.7, R = 2.15 + Math.floor(i / 13) * .5 + k.seed * .2, p = { x: spot.x + Math.cos(b) * R, y: spot.y + Math.sin(b) * R }; if (P.open(p.x, p.y)) put(p, .05, (c, z) => { const roar = stage != null && got && T < HANDOVER + 5, t = (E.worldTime / 1100 + k.seed * 5) % (roar ? 1.3 : 6); fan(c, z.x, z.y, k, { heading: b + Math.PI + q, cheer: (stage == null || got) && t < 1 ? t : null }) }) }
+    if (stage != null && got) put(spot, 9, (c, z) => { const t = T - HANDOVER, n = small() ? 46 : 80; for (let i = 0; i < n; i++) { const a = H(i, 1, 61), b = H(i, 2, 62), d = H(i, 3, 63), u = t - d * 1.6; if (u < 0 || u > 4.6) continue; const x = z.x + (a - .5) * 110 * Math.min(1, u * 1.1) + Math.sin(u * 3 + i) * 3, y = z.y - 30 - b * 46 * Math.sin(Math.min(1, u) * Math.PI / 2) + Math.max(0, u - .7) * 20; if (y > z.y + 8) continue; c.fillStyle = ['#f5c542', '#ffffff', '#7fb2ea', '#f5a12c', '#8fd0b8'][i % 5]; c.fillRect(Math.round(x), Math.round(y), 2, Math.sin(u * 9 + i) > 0 ? 2 : 1) } });
   }
 
   // ---------- The blimp ----------
@@ -346,7 +358,9 @@ window.FairBroadcast = (() => {
   // Which golfer the watching camera is on. It cuts between shots, and prefers the leaders and anyone about to swing.
   let shot = { guest: null, since: 0, cut: 0 };
   function director(G, now) {
-    const s = G.s, L = live(s); if (!L || L.over || s.night) return null; const field = s.guests.filter(g => g.eventId === L.event.id); if (!field.length) return null; const on = field.find(g => g.id === shot.guest), pose = on && window.FairMotion.guestAt(on, s, G.phaseProgress, 0), held = now - shot.since;
+    const s = G.s, L = live(s); if (!L || L.over || s.night) return null; const field = s.guests.filter(g => g.eventId === L.event.id); if (!field.length) return null; // On the last green it goes to whoever is putting, and nowhere else.
+    if (L.event.finale === 'watch') { const was = field.find(g => g.id === shot.guest), putting = was && (was.phase === 'shot' || now - shot.since < 1400), next = putting ? was : field.find(g => g.phase === 'shot') || field.find(g => !g.sunk && g.phase === 'ready') || field.find(g => !g.sunk) || was || field[0]; if (next.id !== shot.guest) shot = { guest: next.id, was: shot.guest, since: now, cut: shot.cut + 1 }; return next }
+    const on = field.find(g => g.id === shot.guest), pose = on && window.FairMotion.guestAt(on, s, G.phaseProgress, 0), held = now - shot.since;
     const busy = pose && (['swing', 'setup', 'address'].includes(pose.action) || pose.ball?.height > .1); if (on && (held < 9000 || busy && held < 17000)) return on;
     const order = leaders(L.event).map(r => r.guest), value = g => { const p = window.FairMotion.guestAt(g, s, G.phaseProgress, 0) || g, h = s.holes[g.hole]; return 14 / (2 + Math.max(0, order.indexOf(g.id))) + (p.action === 'address' || p.action === 'setup' ? 5 : p.action === 'swing' ? 3 : 0) + (h && g.swings && dist(p, h.pin) < 4 ? 4 : 0) + (g.regular ? 2 : 0) - (g.id === shot.guest ? 9 : 0) - (shot.was === g.id ? 4 : 0) + H(g.id, now >> 13, 3) * 3 };
     const next = field.slice().sort((a, b) => value(b) - value(a))[0]; shot = { guest: next.id, was: shot.guest, since: now, cut: shot.cut + 1 }; return next;
@@ -356,5 +370,5 @@ window.FairBroadcast = (() => {
     const s = G.s, L = live(s), r = L?.event.field.find(r => r.guest === g?.id), h = g && s.holes[g.hole]; if (!r || !h) return null; const order = leaders(L.event), same = order.filter(x => x.cards.length && score(x) === score(r)).length > 1, pos = r.cards.length ? (same ? 'T' : '') + (order.findIndex(x => x.cards.length && score(x) === score(r)) + 1) : '';
     return { name: r.name, par: r.cards.length ? par(score(r)) : 'E', pos, info: 'Hole ' + h.id + ', par ' + h.par + ' · ' + (g.swings ? g.swings + (g.swings === 1 ? ' shot' : ' shots') : 'On the tee') + (r.cards.length ? ' · Through ' + r.cards.length : ''), cut: shot.cut };
   }
-  return Object.freeze({ NETWORK, live, ahead, leaders, score, par, thru, leadLine, scene, blimp, blimpShadow, quote, commentary, director, third, setup, letters, get memory() { return mem } });
+  return Object.freeze({ NETWORK, live, ahead, leaders, score, par, thru, leadLine, scene, blimp, blimpShadow, quote, commentary, director, third, setup, podium, presenting, HANDOVER, letters, get memory() { return mem } });
 })();

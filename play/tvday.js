@@ -1,4 +1,4 @@
-(window.FairBuild||={})['tvday.js']='sig184';
+(window.FairBuild||={})['tvday.js']='sig192';
 /* Getting ready for the televised open. Booking it sets a date two days out. Channel 19's trucks and crews arrive the day
    before, the club has a short list of jobs (each one raises the broadcast fee), golfers talk about little else, and on
    the day the tournament has its course to itself. State: s.business.tv until it tees off. What it looks like is in
@@ -10,6 +10,7 @@ window.FairTvDay = (() => {
     far: ['They’re putting us on television. I’ve booked a haircut.', 'Did you hear? Cameras. Here. I need new trousers.', 'My sister wants tickets. My sister hates golf.', 'I’m going to stand near hole 1 and look important.', 'If anybody asks, I’ve always been a member here.'],
     eve: ['There’s a tower next to the green. It wasn’t there yesterday.', 'A man with a headset told me to walk more naturally.', 'Is it tomorrow? I’m nervous and I’m not even playing.', 'I asked the truck driver for an autograph. He gave me one.', 'I’ve been practicing my wave all day.', 'They measured my hat for glare.']
   };
+  const COUNT = n => ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n] || String(n);
   function create(s, api) {
     const now = () => s.business?.tv || null, last = () => s.holes[17] || s.holes.at(-1);
     const line = h => h.points?.length ? h.points.map(p => Array.isArray(p) ? { x: p[0], y: p[1] } : p) : [h.tee, h.pin];
@@ -49,9 +50,34 @@ window.FairTvDay = (() => {
     const closed = () => s.business?.active?.kind === 'televised' || !!now() && s.day >= now().day && s.minutes <= RULES.late && !blocker();
     const played = h => { const t = now(); if (t && h === last()) t.walked = true };
     function goal() { const t = now(); if (!t || s.day >= t.day) return null; const n = ready(), all = tasks().length; return n >= all ? null : { id: 'tvday', text: 'Get ready for TV day ' + (t.day - s.day === 1 ? 'tomorrow' : 'on day ' + t.day), target: all, value: n, reward: RULES.each, each: true, now: true } }
+    // The finish. Once everybody still playing is on their last green, the clock waits for the player (never mid-round).
+    const open = () => { const e = s.business?.active; return e?.kind === 'televised' ? e : null }, out = e => s.guests.filter(g => g.eventId === e.id && e.field.find(r => r.guest === g.id)?.cards.length < e.holes);
+    // The leader goes last. With one hole to play, whoever is in front waits on the tee until the rest are in, so the
+    // last putt is the one that settles it. (Left alone, the best score always finishes first: fewer shots, less time.)
+    function anchor(g) {
+      const e = open(); if (!e || e.route || g.eventId !== e.id || g.swings) return false; const me = e.field.find(r => r.guest === g.id); if (!me || me.cards.length !== e.holes - 1) return false;
+      const on = e.field.filter(r => r !== me && r.cards.length < e.holes); if (!on.length) return false; const v = r => r.strokes - r.par;
+      return !e.field.some(r => r !== me && r.cards.length < e.holes && (v(r) < v(me) || v(r) === v(me) && r.guest < me.guest));
+    }
+    function closing() {
+      const e = open(); if (!e || e.finale || s.round) return; const left = out(e); if (!left.length || left.some(g => e.field.find(r => r.guest === g.id).cards.length !== e.holes - 1)) return;
+      if (left.every(g => g.sunk || g.swings && ['ready', 'walk'].includes(g.phase) && ['green', 'fringe'].includes(A.material(s, g.ball.x, g.ball.y))) && left.some(g => !g.sunk && g.phase === 'ready')) { e.finale = 'offer'; api.changed() }
+    }
+    // What's at stake, from the real scores: a putt to win, a putt to tie, or nothing but pride.
+    function final() {
+      const e = open(); if (!e) return null; const left = out(e), done = e.field.filter(r => r.cards.length >= e.holes), best = done.length ? Math.min(...done.map(r => r.strokes - r.par)) : Infinity, par = v => v === 0 ? 'even' : (v > 0 ? '+' : '-') + Math.abs(v), name = n => n;
+      const now = left.map(g => { const h = s.holes[g.hole], r = e.field.find(r => r.guest === g.id); return { g, v: g.score + (g.sunk ? 0 : 1) - r.par - h.par } }).sort((a, b) => a.v - b.v), top = now[0]; if (!top) return null;
+      const lead = done.filter(r => r.strokes - r.par === best), who = lead.length === 1 ? name(lead[0].name) + ' is' : COUNT(lead.length) + ' golfers are', same = now.filter(x => x.v === top.v && !x.g.sunk).length;
+      const first = name(top.g.name), putts = ['', 'this putt', 'two putts', 'three putts', 'four putts'], spare = best - top.v;
+      const text = top.v > best ? (lead.length === 1 ? name(lead[0].name) + ' has won it at ' + par(best) + '. ' + first + ' still has to finish, in front of everybody.' : COUNT(lead.length) + ' golfers have tied at ' + par(best) + '. ' + first + ' still has to finish, in front of everybody.') : top.g.sunk ? first + ' has just finished at ' + par(top.v) + '. One more chance to catch up.' : spare === 0 ? who + ' in at ' + par(best) + '. ' + first + ' needs this putt to tie.' : best < Infinity ? who + ' in at ' + par(best) + '. ' + first + (spare === 1 ? ' has this putt to win the open.' : spare <= 4 ? ' has ' + putts[spare] + ' to win the open.' : ' only has to find the cup to win the open.') : same > 1 ? 'Nobody has finished yet, and ' + same + ' of them can win it from here.' : first + ' has a putt to win the open.';
+      return { text, hole: s.holes[left[0].hole], solo: left.length === 1 };
+    }
+    const hold = () => s.round ? '' : open()?.finale === 'offer' ? 'offer' : s.business?.history?.[0]?.trophy === 'due' ? 'trophy' : '';
+    function answer(watch) { const e = open(); if (e) { e.finale = watch ? 'watch' : 'skip'; api.changed() } }
+    function finish() { const e = s.business?.history?.[0]; if (e?.trophy === 'due') { e.trophy = 'done'; api.over(e); api.changed() } }
     const when = () => { const t = now(), d = t ? t.day - s.day : 0; return d > 1 ? 'in ' + d + ' days' : d === 1 ? 'tomorrow' : s.minutes < RULES.start ? 'today at 9:00 AM' : 'today' };
     const talk = n => { const t = now(); if (!t) return null; const L = SOON[t.day - s.day >= 2 ? 'far' : 'eve']; return L[Math.floor(A.hash(n, s.day, 971) * L.length)] };
-    return { RULES, now, tasks, ready, book, morning, tick, closed, played, goal, when, talk, blocker };
+    return { RULES, now, tasks, ready, book, morning, tick, closed, played, goal, when, talk, blocker, anchor, closing, final, hold, answer, finish };
   }
   return Object.freeze({ create, RULES });
 })();

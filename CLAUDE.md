@@ -490,8 +490,12 @@ Televised open (January 1, 2027, on `preview/televised`, Brent's request: the co
 - **CymFeed:** Channel 19 posts as `TV` in `feed.js`, up to seven on the day, outside the one-a-day rule.
 - **Rick:** `g.tour` in `regulars.js` gives him and the others about the field's accuracy on television. He used to finish near 27 under.
 - **Measured:** about 220 to 260 game minutes for 18 holes (roughly 4 real minutes), net about $17,000 to $19,000 on a well-rated club.
-- No crowd sound yet. `televised-demo.html` and `.json` are only on that branch, in their own commit, never on main. The film stage needs `broadcast.js` after `guard.js` and `tvday.js` after `venues.js`.
-- Tests: `/tmp/tv1.py d|m`, `tv2.py <saves>` (whole story with posts), `tv3.py d|m`, `tv4.py` (scores), `tv5.py` and `tv6.py` (reloads, private, links, older save, closed hole), `tvd.py` (demo page).
+- **The finish** (Brent missed the trophy, so the game stops for it): `play/finale.js` (`FairFinale`, before `ui.js`). `closing()` in `tvday.js` sets `event.finale='offer'` when everybody still playing is on their last green; `hold()` stops the clock (also at night, never mid-round) until `answer(watch)`. Watching plays the last green at .42 speed (`pace()`), then `event.trophy='due'` holds the clock through the presentation (`ceremony`, driven by `presenting(seconds)`, `HANDOVER` 4.2) and a result card, and `finish()` lets go. Someone already on Watch live isn't asked. A chip-in goes straight to the trophy. The first tournament card and results toast are skipped for this event (`api.over` posts to CymFeed). Scripts that tick through an open must call `G.tv.answer(true)` and `G.tv.finish()`, or the clock stays held.
+- **The leader goes last:** `anchor(g)` keeps whoever leads with one hole left on that tee until the rest are in. Without it the best score always finished first (14 of 14 opens were over before the last putt). It adds about ten game minutes.
+- **Crowd sounds** (Brent's recordings): `clap` (par or better by whoever Watch live is showing) and `cheer` (an eagle, the last putt and the trophy), `CROWD` and `crowd(id)` in `eggs.js`, both under 3 seconds.
+- `view.closeUp(p, scale)` goes past the usual zoom limit. Trees in front of the trophy fade (`onStage`) and the tower beside it isn't drawn.
+- `televised-demo.html` and `.json` are only on that branch, in their own commit, never on main. The film stage needs `broadcast.js` after `guard.js` and `tvday.js` after `venues.js`.
+- Tests: `/tmp/tv1.py d|m`, `tv2.py <saves>` (whole story with posts), `tv3.py d|m`, `tv4.py` (scores), `tv5.py` and `tv6.py` (reloads, private, links, older save, closed hole), `tvd.py` (demo page), `fin.py d|m watch|skip|live` (the finish with pictures), `fin2.py` (14 finishes, a round, reload, night), `fin3.py` (who finishes when).
 
 ## Next up
 
