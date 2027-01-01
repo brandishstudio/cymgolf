@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino-panel.js']='sig198';
+(window.FairBuild||={})['casino-panel.js']='sig199';
 /* Everything the player sees of the casino (casino.js has the rules): the Clubhouse tab, the full-screen
    decisions, opening night's picture and the morning note. */
 (() => {
@@ -65,7 +65,7 @@
       chart(n,money)+
       '<section><h4>Bankroll <small>'+money(c.bankroll)+' of '+money(RULES.bankroll)+'</small></h4><div class="cz-bar cz-bank" role="img" aria-label="Bankroll '+full+'% full"><i style="width:'+full+'%"></i></div><p>Bad nights come out of here, never out of club funds. Good nights fill it back up first, then pay the club.'+(c.bankroll<RULES.bankroll?' You can also top it up now.':'')+'</p>'+(c.bankroll<RULES.bankroll?btn('refill',(c.dark?'Reopen for ':'Top up for ')+money(K.refillCost()),c.dark?'primary navy':'secondary',s.cash<K.refillCost()):'')+'</section>'+
       way(G)+
-      '<section><h4>Stakes</h4><div class="cz-stakes" role="group" aria-label="Stakes">'+Object.entries(RULES.stakes).map(([id,x])=>{const no=id==='high'&&c.promises.limit;return '<button data-casino="stakes:'+id+'" class="'+(c.stakes===id?'on':'')+'" aria-pressed="'+(c.stakes===id)+'"'+(no?' disabled':'')+'><b>'+x.name+'</b><small>'+(no?'You promised to cap the stakes.':x.line)+'</small></button>'}).join('')+'</div></section>'+
+      '<section><h4>Stakes</h4><div class="cz-stakes" role="group" aria-label="Stakes">'+Object.entries(RULES.stakes).map(([id,x])=>{const no=id==='high'&&c.promises.limit;return '<button data-casino="stakes:'+id+'" class="'+(c.stakes===id?'on':'')+'" aria-pressed="'+(c.stakes===id)+'"'+(no?' disabled':'')+'><b>'+x.name+(c.stakes===id?'<i>Current</i>':'')+'</b><small>'+(no?'You promised to cap the stakes.':x.line)+'</small></button>'}).join('')+'</div></section>'+
       '<section class="cz-kept"><h4>What it’s doing to the club</h4><ul>'+(K.noise()?'<li>Noise beside the clubhouse takes '+RULES.noise+' points off your course rating.</li>':'<li>It’s far enough out that nobody on the course hears it.</li>')+
         (K.private()?'<li>About '+-K.memberBonus()+' members have left over it.</li>':'<li>'+(c.dark?'While it’s dark, it brings in no extra golfers.':'About 8% more golfers are booking, because there’s something to do afterward.')+'</li>')+
         (c.partner?'<li>'+PARTNER+' takes 40% of the profit.</li>':'')+Object.keys(c.promises).map(id=>'<li>Promise: '+(K.private()?PROMISES[id].private:PROMISES[id].public)+'</li>').join('')+'</ul></section>'+

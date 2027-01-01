@@ -1,4 +1,4 @@
-(window.FairBuild||={})['tvday.js']='sig198';
+(window.FairBuild||={})['tvday.js']='sig199';
 /* Getting ready for the televised open. Booking it sets a date two days out. Channel 19's trucks and crews arrive the day
    before, the club has a short list of jobs (each one raises the broadcast fee), golfers talk about little else, and on
    the day the tournament has its course to itself. State: s.business.tv until it tees off. What it looks like is in

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig198';
+(window.FairBuild||={})['ui.js']='sig199';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1113,7 +1113,7 @@
     else if(act==='walk'){error=K.walkAway();said='You can come back to it any time.'}
     else if(act==='sign'){error=K.sign(arg==='partner')}
     else if(act==='refill'){error=K.refill();said='The bankroll is full again.'}
-    else if(act==='stakes')error=K.setStakes(arg);
+    else if(act==='stakes'){error=K.setStakes(arg);said=({low:'Low',medium:'Medium',high:'High'})[arg]+' stakes it is, starting '+(S.night?'tomorrow night.':'tonight.')}
     else if(act==='sell'){error=K.sell();said='Sold.'}
     else if(act==='later')K.clearAlert();
     else if(act==='place'){
