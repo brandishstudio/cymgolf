@@ -1,4 +1,4 @@
-(window.FairBuild||={})['milestone.js']='sig193';
+(window.FairBuild||={})['milestone.js']='sig196';
 /* Nine-hole celebration. Shown once, full screen, when the ninth hole opens.
    The clock holds (G.celebrationPending) until the player closes it. */
 (() => {

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig193';
+(window.FairBuild||={})['ui.js']='sig196';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1901,6 +1901,8 @@
       }
       if(spot)view.feedbackSpot={...spot,until:performance.now()+20000}},
     openRoute(){closeDialog();resetBuild();if(view.overview)view.setOverview(false);editor.kit='route';editor.kitStep='tools';editor.sheet='open';update()}});
+  // One bad minute is logged and the game carries on, rather than the whole screen stopping for good.
+  function tickClock(delta){try{return G.tick(S.night?delta:delta*lessons.pace*(SIG?1:window.FairFinale.pace()))}catch(e){console.error(e);return false}}
   function frame(now){
     if(!lastClock)lastClock=now;
     const delta=(now-lastClock)/1000;lastClock=now;
@@ -1940,7 +1942,7 @@
     if(!document.hidden){
       // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
       if(S.night&&lessons.pace>1&&G.sunrise())update();
-      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&G.tick(S.night?delta:delta*lessons.pace*(SIG?1:window.FairFinale.pace())))update();
+      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&tickClock(delta))update();
       if(!SIG){finaleSync(now);starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s on the phone up top, and I’ve been told not to read the comments.')}}
       if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
       if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');

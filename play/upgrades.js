@@ -1,4 +1,4 @@
-(window.FairBuild||={})['upgrades.js']='sig193';
+(window.FairBuild||={})['upgrades.js']='sig196';
 /* Facility upgrades and the critic. Every facility has two upgrades you can see on the course (assets/upgrades.js), and the
    clubhouse grill has a chef's table. Upgrades are bought from the Facilities page; the building stays open while the crew
    works. The critic from The Back Nine Review drops in unannounced every few days and hands out one award per facility. They
@@ -74,12 +74,13 @@
   function create(s, api) {
     const up = s.upgrades ||= {}, care = s.care ||= {}, book = s.awards ||= { held: {}, wins: {}, last: {}, log: [] };
     const find = kind => Object.values(s.props).find(p => p?.kind === kind);
-    const level = kind => kind === 'grill' ? up.grill?.level || 0 : Math.min(2, find(kind)?.variant || 0);
+    // The casino has no upgrades. Its variant says whether it's being built or is a private card room, so it's always level 0.
+    const level = kind => kind === 'grill' ? up.grill?.level || 0 : LIST[kind] ? Math.min(2, find(kind)?.variant || 0) : 0;
     const job = kind => (kind === 'grill' ? up.grill?.job : find(kind)?.up) || null;
     const open = kind => kind === 'grill' ? !!api.grill()?.owned && api.unlocked() : !!find(kind);
-    const now = kind => { const l = level(kind); return l ? LIST[kind].steps[l - 1] : LIST[kind].now };
+    const now = kind => { const l = level(kind); return l ? LIST[kind].steps[l - 1] : LIST[kind]?.now };
     const cost = (kind, l = level(kind)) => kind === 'grill' ? LIST.grill.base : A.amenities[kind].cost * RULES.price[l];
-    const next = kind => LIST[kind].steps[level(kind)] || null;
+    const next = kind => LIST[kind]?.steps[level(kind)] || null;
     const upkeep = kind => level(kind) ? now(kind).upkeep : kind === 'grill' ? 0 : A.amenities[kind]?.upkeep || 0;
     // Everything put into a facility so far, upgrades under way included.
     const invested = (kind, p = find(kind)) => { let n = 0; const l = kind === 'grill' ? level(kind) : p?.variant || 0, going = kind === 'grill' ? !!job(kind) : !!p?.up; for (let i = 0; i < l + (going ? 1 : 0); i++) n += cost(kind, i); return n };
