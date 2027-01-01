@@ -1,4 +1,4 @@
-(window.FairBuild||={})['crew.js']='sig171';
+(window.FairBuild||={})['crew.js']='sig172';
 /* Grounds-crew interface shell: club plate with Menu, full-bleed course, grounds kit dock.
    Runs before ui.js so the first render already uses the new layout. */
 (() => {
@@ -37,6 +37,9 @@
   top.className = 'crew-top';
   const metrics = $('.course-heading .metrics'), transport = $('.transport');
   if (metrics) top.append(metrics);
+  // CymFeed: a phone at the end of the club's numbers, with a count of new posts. On phones it hangs under the header.
+  const feedBtn = new URLSearchParams(location.search).get('signature') ? null : document.createElement('button');
+  if (feedBtn) { feedBtn.type = 'button'; feedBtn.id = 'open-feed'; feedBtn.className = 'metric rating-link'; feedBtn.title = 'Open CymFeed'; feedBtn.setAttribute('aria-label', 'Open CymFeed'); feedBtn.setAttribute('aria-haspopup', 'dialog'); feedBtn.innerHTML = '<i class="ico metric-icon" data-icon="phone" aria-hidden="true"></i><b class="cf-new" aria-hidden="true" hidden></b>'; metrics?.append(feedBtn) }
   if (transport) top.append(transport);
   // Play a round sits at the end of the status bar as a compact button (was a big dock button).
   const startBtn = $('#start-round');
@@ -139,11 +142,13 @@
     if (on) {
       if (plate.parentElement === body) mhead.insertBefore(plate, spacer);
       if (top.parentElement !== mhead) mhead.insertBefore(top, spacer);
+      if (feedBtn) body.append(feedBtn);
       if (startBtn && startBtn.parentElement !== mhead) mhead.insertBefore(startBtn, gusBtn);
     } else {
       if (startBtn && startBtn.parentElement === mhead) top.append(startBtn);
       if (plate.parentElement === mhead) body.append(plate);
       if (top.parentElement === mhead) body.append(top);
+      if (feedBtn && feedBtn.parentElement === body) metrics?.append(feedBtn);
       setCam(false);
     }
   }

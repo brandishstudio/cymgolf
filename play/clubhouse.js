@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubhouse.js']='sig171';
+(window.FairBuild||={})['clubhouse.js']='sig172';
 // The member dues slider, used on the Clubhouse page and in Operations. Rules are in engine.js (setDues).
 window.FairDues={
   forecast(G,dues){const cash=n=>G.money(n),n=G.membersAt(dues),now=G.s.charter.dues;

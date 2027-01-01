@@ -1,4 +1,4 @@
-:root{--build-crew:sig171}
+:root{--build-crew:sig172}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -573,7 +573,7 @@ body.m-layout .m-head .crew-top .transport:not(:has(.speed.active)) .speed[data-
   .shot-strip{gap:6px 10px}.shot-strip .primary{min-height:36px}.ss-meter{flex:1 1 220px}
   .rs-confirm{min-height:36px}.route-kit .rs-row{gap:7px}
 }
-@media(min-width:701px) and (max-width:1000px) and (max-height:640px){.crew-top .metric:not(:first-child){display:none}.crew-top .metric{border:0!important}}
+@media(min-width:701px) and (max-width:1000px) and (max-height:640px){.crew-top .metric:not(:first-child):not(#open-feed){display:none}.crew-top .metric{border:0!important}}
 /* Between phone and desktop width, the swing button stays on the first row and power gets a row with real room. */
 @media(min-width:701px) and (max-width:1000px){
   .shot-strip:not(.done) .ss-go{order:3;margin-left:auto}.ss-power{order:4;flex:1 1 280px;min-width:280px}.ss-power input{min-width:90px}.ss-more{order:5}
@@ -1136,3 +1136,9 @@ body.m-cam-open #star-chip,body.m-cam-open .gb-bubble{display:none!important}
 .ob-pay{font-family:Big,Tiny,sans-serif;font-size:19px;color:#ffe88a;text-align:right;white-space:nowrap}.ob-pay small{display:block;font-family:Tiny,sans-serif;font-size:13px;color:var(--wt)}
 .ob-list li.done{opacity:.85;align-items:center}.ob-sum{margin:12px 0 0;color:var(--wt)}
 #dialog .cf-text.huge{font-size:34px;line-height:1.05}
+/* CymFeed phone in the header */
+#open-feed{position:relative;cursor:pointer}#open-feed .cf-new{position:absolute;right:2px;top:1px;min-width:16px;padding:0 3px;box-sizing:border-box;font-size:14px;line-height:15px;box-shadow:0 0 0 1px #14100c}#open-feed .cf-new[hidden]{display:none}
+body.crew .crew-top #open-feed{padding:0 19px 0 12px}body.m-layout.night>#open-feed,body.m-layout.star-chip>#open-feed{top:calc(126px + env(safe-area-inset-top))}
+body.m-layout>#open-feed{position:fixed;right:8px;top:calc(64px + env(safe-area-inset-top));z-index:5;width:42px;height:42px;min-height:0;padding:0;display:grid;place-items:center;border:1px solid #14100c;background:#8a5a17;box-shadow:inset 2px 2px 0 #e0b05a,inset -2px -2px 0 #4a2c07,3px 4px 0 #0005}body.m-layout>#open-feed .ico{--size:27px}body.m-layout>#open-feed .cf-new{right:-4px;top:-6px}
+body.m-layout.in-round>#open-feed,body.m-layout.guiding>#open-feed,body.m-layout.plan-view>#open-feed,body.m-layout.routing>#open-feed,body.m-layout.m-cam-open>#open-feed,body.signature>#open-feed,body.snapping>#open-feed{display:none}
+@media(prefers-reduced-motion:no-preference){#open-feed.buzz .ico{animation:feedBuzz .5s steps(6) 2}}@keyframes feedBuzz{0%,100%{transform:none}25%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}75%{transform:rotate(-6deg)}}

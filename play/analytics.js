@@ -1,4 +1,4 @@
-(window.FairBuild||={})['analytics.js']='sig171';
+(window.FairBuild||={})['analytics.js']='sig172';
 /* Gameplay events for GA4. Reuses the Google tag already on the page; never blocks play or saves.
 
    Play session: activity in this browser with no gap longer than 30 minutes (GA's own session timeout).

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig171';
+(window.FairBuild||={})['ui.js']='sig172';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1501,13 +1501,20 @@
   }
   // CymFeed (feed.js and feed-panel.js): the page, and Snap a moment from the camera tools, the Menu or a hole in one.
   function feedDialog(){modal('club','Clubhouse','club',clubTabs('feed')+'<div id="feed-content"></div>');dlg.dataset.page='feed';window.FairFeedPanel.open($('#feed-content'),true);feedBadge()}
-  function feedBadge(){const b=$('#cm-feed b');if(b&&G.feed){const n=G.feed.unread();b.hidden=!n;b.textContent=n}}
+  function feedBadge(){
+    if(!G.feed)return;const n=G.feed.unread(),b=$('#cm-feed b'),p=$('#open-feed');
+    if(b){b.hidden=!n;b.textContent=n}
+    if(!p||p.dataset.count===String(n))return;
+    const more=p.dataset.count!=null&&n>+p.dataset.count,c=p.querySelector('.cf-new');p.dataset.count=n;c.hidden=!n;c.textContent=n>9?'9+':n;
+    p.setAttribute('aria-label','Open CymFeed'+(n?', '+n+(n===1?' new post':' new posts'):''));
+    if(more){p.classList.remove('buzz');void p.offsetWidth;p.classList.add('buzz')}
+  }
   if(!SIG){
     window.FairFeedPanel.setup({G,view,sound,modal:(id,title,body,ready)=>{modal(id,title,'view',body);ready(dlg)},close:closeDialog,clear(){closeDialog();if(view.overview)view.setOverview(false);if(!S.round)resetBuild();update()},club:()=>({...clubLife(),plant:S.terrain==='desert'?'palm':'oak'}),
       posted(){feedDialog();update()},told(text,b){const r=b?.closest('.cf-post')?.querySelector('.cf-acts');if(r){r.querySelector('.cf-told')?.remove();const m=document.createElement('span');m.className='cf-told';m.setAttribute('role','status');m.textContent=text;r.append(m)}else notify(text)}});
     dlg.addEventListener('click',e=>{const box=$('#feed-content');if(box?.contains(e.target))window.FairFeedPanel.click(e,box);else if(activeDialog==='snap')window.FairFeedPanel.composeClick(e)});
     dlg.addEventListener('close',()=>{if(!dlg.open&&window.FairFeedPanel.writing)setTimeout(()=>{if(!dlg.open)window.FairFeedPanel.drop()},0)});
-    $('#snap').onclick=()=>window.FairFeedPanel.snap();document.addEventListener('click',e=>{if(e.target.closest('#cm-feed'))feedDialog()});
+    $('#snap').onclick=()=>window.FairFeedPanel.snap();document.addEventListener('click',e=>{if(e.target.closest('#cm-feed,#open-feed'))feedDialog()});
   }else $('#snap').hidden=true;
   // A star from the helicopter who plays three holes (starvisit.js): the page, and a camera that stays with them.
   function starDialog(){const top=dlg.open&&activeDialog==='starvisit'?dlg.scrollTop:0;modal('starvisit','Visiting stars','trophy',window.FairStarPanel.html(G));window.FairStarPanel.paint(dlg);window.FairStarPhoto.paint(dlg,G,view);dlg.scrollTop=top}
@@ -1912,7 +1919,7 @@
       // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
       if(S.night&&lessons.pace>1&&G.sunrise())update();
       if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&G.tick(S.night?delta:delta*lessons.pace))update();
-      if(!SIG){starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s in the Menu, and I’ve been told not to read the comments.')}}
+      if(!SIG){starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!following&&!window.FairFeedPanel.snapping);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s on the phone up top, and I’ve been told not to read the comments.')}}
       if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
       if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');
       onwardTick(delta);
