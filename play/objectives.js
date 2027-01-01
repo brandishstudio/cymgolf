@@ -1,4 +1,4 @@
-(window.FairBuild||={})['objectives.js']='sig166';
+(window.FairBuild||={})['objectives.js']='sig167';
 /* The smaller club objectives: things to go and do on the course, with the club or with a golf club in hand.
    Each row is id, group, text, hint, target, award and how to read it. engine.js adds them to its own list, pays the
    award the moment one is met (they don't wait for nine holes) and keeps the finished ones in s.clubHonors by id,
