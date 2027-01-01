@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starphoto.js']='sig192';
+(window.FairBuild||={})['starphoto.js']='sig193';
 /* Signed photos of the visiting stars who loved the course: posed on one of the player's own holes, with a line and a
    signature. Drawn when they're looked at, so the save only holds who, when and where (starvisit.js, book.photos).
    The handwriting is the public Hershey script lettering, baked in by bake_sign.py. */

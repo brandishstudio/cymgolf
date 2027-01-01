@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino-panel.js']='sig192';
+(window.FairBuild||={})['casino-panel.js']='sig193';
 /* Everything the player sees of the casino (casino.js has the rules): the Clubhouse tab, the full-screen
    decisions, opening night's picture and the morning note. */
 (() => {

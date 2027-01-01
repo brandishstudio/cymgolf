@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig192';
+(window.FairBuild||={})['disaster-view.js']='sig193';
 (() => {
   'use strict';
   const A=window.FairWorld;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['broadcast.js']='sig192';
+(window.FairBuild||={})['broadcast.js']='sig193';
 /* The televised open takes over the course: TV trucks, camera towers, roving crews, galleries that follow the field,
    scoreboards with the real scores and a blimp. Everything is worked out from the tournament in play (club.js) and
    nothing here is saved or changes how anybody plays. view.js asks for the scene, ui.js shows the chip, the watching
