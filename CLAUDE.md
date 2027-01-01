@@ -472,6 +472,8 @@ What players build and choose, in GA4 (January 1, 2027, Brent's yes, no release 
 - `item`, `choice` and `club_day` have to be registered as event-scoped custom dimensions in GA4 before reports can show them, and only count from that day on.
 - Test: `/home/claude/qa/track.py`.
 
+Superintendent builds faster (January 1, 2027, on `preview/super-builds`, Brent's idea): `buildTime(kind)` in `engine.js` is `A.buildDays` less 30% while `away.book.super` is set (one decimal, so worksites can have fractional `days`), and 5 days instead of 7 for the casino. `paceBuilds()` runs on hiring or letting go and every ten minutes: it keeps each site's share done and rescales only what's left, with `p.quick` marking sites at the faster pace. Upgrades to existing buildings keep their own times. Use `G.buildTime(id)` and `buildHint(id)` in text, not `A.buildDays` or `A.toolHint`. Tests: `/home/claude/qa/super.py`, `super2.py`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.

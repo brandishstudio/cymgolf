@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino.js']='sig169';
+(window.FairBuild||={})['casino.js']='sig170';
 /* The casino: a stretch goal for big, well-rated clubs. The player owns the house and never places a bet;
    golfers do the gambling. It starts as a campaign (site, promises, a vote, the money), then runs every night
    after the course closes and reports in the morning.
@@ -137,7 +137,7 @@
       }
       return '';
     }
-    const opensOn=()=>{const p=prop();return p?p.builtDay+RULES.build:null};
+    const opensOn=()=>{const p=prop();return p?p.builtDay+(p.days||RULES.build):null};
     function open(result){
       const p=prop();if(p)p.variant=priv()?2:0;
       c.phase='open';c.openDay=s.day;c.open=true;s.undo.length=0;

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig169';
+(window.FairBuild||={})['ui.js']='sig170';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -116,11 +116,11 @@
       const tools=Object.keys(A.tools).filter(id=>kitOf(id)===kit&&A.toolAllowed(S.terrain,id)&&(id!=='mow'||G.away.worn().length));
       if(kit==='shape')tools.splice(tools.indexOf('rough')+1,0,tools.splice(tools.indexOf('erase'),1)[0]);
       body='<div class="kit-scroller"><button class="kit-arrow prev" data-kit-scroll="-1" aria-label="Show earlier items" tabindex="-1">‹</button><div class="kit-tools">'+tools.map(id=>{const t=A.tools[id],name=A.toolName(S.terrain,id),am=A.amenities[id],st=am?G.amenityStatus(id):null,on=editor.tool===id&&armed;
-        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(A.toolHint(S.terrain,id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':t.prize?'Prize':cash(t.cost))+(am?' · '+(st.site?G.buildLeft(st.site).short.replace(' left',''):st.owned?'Built':!st.unlocked?'Locked':A.buildDays[id]?A.buildDays[id]+' days':'Unlocked'):A.buildDays[id]?' · 1 day':'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
+        return '<button class="kit-tile'+(on?' selected':'')+'" data-tool="'+id+'" aria-pressed="'+on+'" aria-label="'+safe(name)+', '+cash(t.cost)+(am?' per building':' per tile')+(t.rating?', adds '+t.rating+' to your course rating':'')+(am&&!st.owned&&!st.unlocked?', locked, '+safe(st.next):'')+'" title="'+safe(buildHint(id)+(am&&!st.owned&&!st.unlocked?' '+st.next+'.':''))+'"><canvas width="80" height="50" data-art="'+id+'" aria-hidden="true"></canvas>'+(t.rating?'<i class="kit-plus'+(counted.has(id)?' on':'')+'" aria-hidden="true">'+(counted.has(id)?'✓':'★+'+t.rating)+'</i>':'')+'<strong>'+safe(name)+'</strong><small>'+(am?.campaign&&st.unlocked?'Paid':t.prize?'Prize':cash(t.cost))+(am?' · '+(st.site?G.buildLeft(st.site).short.replace(' left',''):st.owned?'Built':!st.unlocked?'Locked':A.buildDays[id]?G.buildTime(id)+' days':'Unlocked'):A.buildDays[id]?G.buildTime(id)<1?' · '+G.buildTime(id)+' day':' · 1 day':'')+'</small>'+(am&&!st.owned&&!st.unlocked?'<i class="kit-prog" aria-hidden="true"><b style="width:'+Math.round(st.share*100)+'%"></b></i>':'')+'</button>'}).join('')+'</div><button class="kit-arrow next" data-kit-scroll="1" aria-label="Show more items" tabindex="-1">›</button></div>';
       if(kit==='shape'&&!(armed&&editor.tool==='erase'))ctx='<div class="kit-ctx"><span>Brush</span>'+brushButtons()+'<button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       else if(armed){
         const am=A.amenities[editor.tool],st=am?G.amenityStatus(editor.tool):null;
-        ctx='<div class="kit-ctx"><small>'+safe(am?(st.site?'Under construction. '+G.buildLeft(st.site).long+'. ':st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.next+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles.'+(am.campaign?(st.owned?'':st.unlocked?' It’s already paid for.':' The campaign runs from the Clubhouse.'):(st.owned?'':' Takes '+A.buildDays[editor.tool]+' days to build.')+' Upkeep '+cash(am.upkeep)+'/day.'+(st.owned?'':' Adds '+A.tools[editor.tool].rating+(A.tools[editor.tool].rating===1?' point':' points')+' to your course rating.')):editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':A.toolHint(S.terrain,editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
+        ctx='<div class="kit-ctx"><small>'+safe(am?(st.site?'Under construction. '+G.buildLeft(st.site).long+'. ':st.owned?'Already built. ':st.unlocked?'Unlocked. ':'Locked. '+st.next+'. ')+'Needs '+am.width+' × '+am.height+' dry tiles.'+(am.campaign?(st.owned?'':st.unlocked?' It’s already paid for.':' The campaign runs from the Clubhouse.'):(st.owned?'':' Takes '+G.buildTime(editor.tool)+' days to build.')+' Upkeep '+cash(am.upkeep)+'/day.'+(st.owned?'':' Adds '+A.tools[editor.tool].rating+(A.tools[editor.tool].rating===1?' point':' points')+' to your course rating.')):editor.tool==='erase'?'Tap a tile to clear it. Things you bought come back at 30%.':buildHint(editor.tool))+'</small><button class="kit-icon" data-act="undo" title="Undo last edit" aria-label="Undo last edit">'+ico('undo')+'</button></div>';
       }
     }
     const tool=A.tools[editor.tool];
@@ -228,7 +228,7 @@
       return header(editor.redo<0?'Add a hole':'Reroute hole','flag')+'<div class="panel-copy"><div class="step-label">Hole '+String(editor.redo<0?S.holes.length+1:S.holes[editor.redo].id).padStart(2,'0')+' · '+cash(editor.redo<0?G.HOLE_COST:350)+'</div><h3>'+title+'</h3><p>'+copy+'</p><ol class="hole-instructions">'+steps+'</ol>'+(editor.redo<0?'':'<p>The new pin commits the $350 reroute. The hole keeps its number and name. Its best score resets.</p>')+shape+'<button class="secondary full" data-act="cancel-hole">Cancel construction</button></div>';
     }
     if(view.overview)return propertyPanel();
-    const tools=Object.entries(A.tools).filter(([id,v])=>v.tab===editor.tab&&A.toolAllowed(S.terrain,id)).map(([id,v])=>[id,{...v,name:A.toolName(S.terrain,id),hint:A.toolHint(S.terrain,id)}]);
+    const tools=Object.entries(A.tools).filter(([id,v])=>v.tab===editor.tab&&A.toolAllowed(S.terrain,id)).map(([id,v])=>[id,{...v,name:A.toolName(S.terrain,id),hint:buildHint(id)}]);
     const effect=editor.tool==='kiosk'?'snack service':A.tools[editor.tool]?.landmark?A.tools[editor.tool].name.toLowerCase()+' reactions':'scenery appeal';
     const sceneryHint=editor.tool==='erase'?'Select a tile to clear it.':editor.tool==='restroom'?'Hover on dry ground to see what a new restroom would cover.':'Blue shows existing '+effect+'. Gold shows the tiles this placement would add.';
     const amenity=A.amenities[editor.tool],status=amenity?G.amenityStatus(editor.tool):null;
@@ -698,10 +698,12 @@
   const houseHit=p=>{const b=view.houseBox(),q=view.forScreen(p);return !!b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1};
   function openBuilding(p){sound('click');if(p.kind==='casino')casinoDialog();else facilitiesDialog(p.makes?'site:'+p.makes:p.kind)}
   function openClubhouse(){sound('click');if(crew())crewToday();else clubDialog()}
+  // A tool's hint, with the build time a superintendent would get.
+  const buildHint=id=>{const t=A.toolHint(S.terrain,id);return A.buildDays[id]&&G.away?.book.super?t.replace(/ Takes [^.]* to build\./,' Takes '+(G.buildTime(id)<1?'less than a day':G.buildTime(id)+' days')+' to build.'):t};
   // Work has started: when it opens, and what it will do for the rating then.
   function buildNotice(kind){
-    const n=A.buildDays[kind],pts=A.tools[kind].rating;
-    return 'The crew is on it. '+A.toolName(S.terrain,kind)+' opens '+(n===1?'tomorrow':'in '+n+' days, on day '+(S.day+n))+(pts?'. It’ll be worth '+pts+(pts===1?' point':' points')+' in your course rating.':'.')+(S.paused?' The clock is paused.':'');
+    const day=G.buildLeft({kind:'worksite',makes:kind,startDay:S.day,startMinute:S.minutes,days:G.buildTime(kind)}).day,n=day-S.day,pts=A.tools[kind].rating;
+    return 'The crew is on it. '+A.toolName(S.terrain,kind)+' opens '+(!n?'later today':n===1?'tomorrow':'in '+n+' days, on day '+day)+(pts?'. It’ll be worth '+pts+(pts===1?' point':' points')+' in your course rating.':'.')+(S.paused?' The clock is paused.':'');
   }
   // Says what a landmark or facility just did for the course rating.
   function extraNotice(kind,before,was){
@@ -878,7 +880,7 @@
     modal('start-over',S.rescue?'Start this rescue over?':'Start a new club?','flag',S.rescue?'<p>This takes <b>'+name+'</b> back to the day you took it on, overgrown and in debt. Your other club isn’t touched. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep going</button><button class="secondary danger" data-start-over="confirm">Start it over</button></div>':'<p>This permanently deletes <b>'+name+'</b>, including its course, club funds, members, scorecards and history. There’s no undo.</p><div class="actions"><button class="primary yellow" data-dialog="close">Keep '+name+'</button><button class="secondary danger" data-start-over="confirm">Delete and start over</button></div>');
   }
   function charterDialog(){
-    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run every seven minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>'+(S.rescue?'Start with the '+window.FairClubs.here.members+' members who never left, paying $20 per game day. More join as the place improves. This is the harder way to save it, since it loses money at first.':'Start with 30 members paying $20 per game day, or $600 daily.')+' Dues are collected when you open and each morning. Membership adjusts with the club rating, up to 60 members. You can change the dues once every 10 days.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
+    modal('charter','Public course or private club?','trophy','<p>With nine holes open, it’s time to decide how your club runs from here on. This choice lasts for this saved game.</p><div class="welcome-options"><section><h3>Public course</h3><p>Welcome paying visitors. Keep setting green fees and earn per visit. Public tee times run eJ minutes and can book up to four golfers.</p><button class="primary yellow" data-charter="public">Run a public course</button></section><section><h3>Private club</h3><p>'+(S.rescue?'Start with the '+window.FairClubs.here.members+' members who never left, paying $20 per game day. More join as the place improves. This is the harder way to save it, since it loses money at first.':'Start with 30 members paying $20 per game day, or $600 daily.')+' Dues are collected when you open and each morning. Membership adjusts with the club rating, up to 60 members. You can change the dues once every 10 days.</p><p>Regular members play without green fees. Members book foursomes on a seven-minute tee sheet. Daily upkeep increases by $120, and members judge scenery and cart paths more strictly.</p><button class="primary yellow" data-charter="private">Open a private club</button></section></div><p>Clubhouse businesses, tournaments and community events remain available under either charter. The game clock waits for your decision.</p>');
   }
   // A short story screen before the landscape choice, once per new game.
   let storySeen=false;
@@ -1317,7 +1319,7 @@
     const answer=pick=>{
       if(preview)history.replaceState(null,'',location.pathname);else G.closeCelebration();
       if(pick&&data.id==='ace'){const h=S.holes.find(h=>h.id===data.hole);window.FairFeedPanel.snap({ace:true,hole:h,at:h?.pin})}
-      else if(pick&&data.id==='vote'){if(view.overview)view.setOverview(false);resetBuild();editor.kit='facility';editor.tool=data.project;editor.tab=A.tools[data.project].tab;editor.armed=true;editor.sheet='closed';setTip(A.toolHint(S.terrain,data.project));sound('click')}
+      else if(pick&&data.id==='vote'){if(view.overview)view.setOverview(false);resetBuild();editor.kit='facility';editor.tool=data.project;editor.tab=A.tools[data.project].tab;editor.armed=true;editor.sheet='closed';setTip(buildHint(data.project));sound('click')}
       else if(pick&&!preview){
         const r=data.id==='firstBusiness'?B.openOutlet(pick):B.signSponsor(extra.hole);
         if(r.ok){sound('award');const m=data.id==='firstBusiness'?B.outletName(pick)+' is open for business. Set its price in Club operations.':extra.sponsor+' signed for hole '+extra.hole+'. '+extra.fee+' is in your club funds.';notify(m);setTip(m)}
@@ -1612,8 +1614,8 @@
         break;
       }
       case 'hire-super':{
-        const error=G.away.hireSuper();operationsDialog();update();
-        $('#club-response').textContent=error||(G.away.book.super?'The superintendent is on staff.':'The superintendent has moved on.');
+        const error=G.away.hireSuper();if(!error&&G.paceBuilds())G.save();operationsDialog();update();
+        $('#club-response').textContent=error||(G.away.book.super?'The superintendent is on staff. New buildings go up 30% faster.':'The superintendent has moved on.');
         break;
       }
       case 'welcome':welcome();break;
@@ -1688,7 +1690,7 @@
     if(b.dataset.brush){editor.brush=Number(b.dataset.brush);editor.pan=false;setTip('Brush size is '+editor.brush+' by '+editor.brush+'. You pay only for tiles that change.');update();return}
     if(b.dataset.tool){
       if(editor.armed&&editor.tool===b.dataset.tool){editor.armed=false;setTip('Back to moving around. Click and drag to look at the course.');sound('click');update();return}
-      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(editor.tool==='mow')editor.brush=3;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(A.toolHint(S.terrain,editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
+      resetBuild();editor.tool=b.dataset.tool;editor.armed=true;if(editor.tool==='mow')editor.brush=3;if(crew()){editor.tab=A.tools[editor.tool].tab;editor.sheet='closed'}setTip(buildHint(editor.tool)+' Click or drag to place it. Press Esc or tap Move around when you\u2019re done.');sound('click');update();return}
     switch(b.dataset.act){
       case 'choose-reroute':if(crew()){if(S.round||G.club.book.active){notify('Finish the round or tournament before rerouting.');break}editor.pickReroute=true;editor.pickOpened=!view.overview;if(!view.overview)$('#property-map').click();setTip('Pick the hole to reroute. Its number matches the green on the map.');update()}else scoreDialog();break;
       case 'cancel-pick':editor.pickReroute=false;if(editor.pickOpened&&view.overview)$('#property-map').click();editor.pickOpened=false;update();break;

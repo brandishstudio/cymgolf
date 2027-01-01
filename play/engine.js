@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig169';
+(window.FairBuild||={})['engine.js']='sig170';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -337,12 +337,25 @@
   const buildSpan=p=>p.kind==='casino'?{from:p.builtDay*DAY+(p.builtMinute||480),to:casino.opensOn()*DAY+1080}:{from:p.startDay*DAY+p.startMinute,to:(p.startDay+p.days)*DAY+p.startMinute};
   function buildProgress(p){const {from,to}=buildSpan(p);return A.clamp((s.day*DAY+s.minutes+A.clamp(elapsed,0,1)-from)/(to-from),0,1)}
   function buildLeft(p){
-    const day=p.kind==='casino'?casino.opensOn():p.startDay+p.days,n=Math.max(0,day-s.day);
+    const day=p.kind==='casino'?casino.opensOn():Number.isInteger(p.days)?p.startDay+p.days:Math.floor((buildSpan(p).to-480)/DAY),n=Math.max(0,day-s.day);
     return {day,days:n,short:n?n+(n===1?' day left':' days left'):'Opens today',long:n===0?'Opens later today':n===1?'Opens tomorrow':'Opens in '+n+' days, on day '+day};
   }
-  const worksite=(kind,x,y,variant)=>({x,y,kind:'worksite',makes:kind,scale:1,variant,startDay:s.day,startMinute:s.minutes,days:A.buildDays[kind]});
+  const worksite=(kind,x,y,variant)=>({x,y,kind:'worksite',makes:kind,scale:1,variant,startDay:s.day,startMinute:s.minutes,days:buildTime(kind),...(away.book.super?{quick:true}:{})});
+  // A superintendent runs new buildings 30% faster. Hiring or losing one partway changes only the work that's left.
+  function buildTime(kind){const n=kind==='casino'?7:A.buildDays[kind];return !away.book.super?n:kind==='casino'?5:Math.round(n*7)/10}
+  function paceBuilds(){
+    let any=false;const quick=!!away.book.super;
+    for(const p of Object.values(s.props)){
+      const casinoSite=p?.kind==='casino'&&p.variant===1;if(p?.kind!=='worksite'&&!casinoSite||!!p.quick===quick)continue;
+      any=true;if(quick)p.quick=true;else delete p.quick;
+      if(casinoSite){p.days=buildTime('casino');continue}
+      const now=s.day*DAY+s.minutes-480,days=buildTime(p.makes),start=Math.round(now-Math.max(0,now-(p.startDay*DAY+p.startMinute-480))*days/p.days);
+      p.days=days;p.startDay=Math.floor(start/DAY);p.startMinute=start-p.startDay*DAY+480;
+    }
+    if(any)touch(true);return any;
+  }
   function finishBuilds(){
-    let any=false;const opened=[];
+    let any=paceBuilds();const opened=[];
     for(const [k,p] of Object.entries(s.props)){
       if(p?.kind!=='worksite'||(s.day-p.startDay)*DAY+s.minutes-p.startMinute<p.days*DAY)continue;
       any=true;s.props[k]={x:p.x,y:p.y,kind:p.makes,scale:1,variant:p.variant,builtDay:s.day,builtMinute:s.minutes};
@@ -1925,6 +1938,6 @@
   // A flag or route left moved with no disaster to explain it goes back where it belongs.
   if(!SIG)for(const h of s.holes)if(h.temp&&s.disasters?.active?.hole!==h.id)holeWork(h.id).restore();
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
-  window.FairGame={tally,goalsNow,feed,visits,upgrades,buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get minuteProgress(){return s.night||!beat?elapsed:Math.min(1,(beat-1+elapsed)/STEPS)},STEP_RATE,get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
+  window.FairGame={tally,buildTime,paceBuilds,goalsNow,feed,visits,upgrades,buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get minuteProgress(){return s.night||!beat?elapsed:Math.min(1,(beat-1+elapsed)/STEPS)},STEP_RATE,get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
     sunrise,get goingHome(){return goingHome},clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,incidentFacts,answerIncident,feeOn,lowered,shortCourse,bookingPaused:paused,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
 })();

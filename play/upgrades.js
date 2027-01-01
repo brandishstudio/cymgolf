@@ -1,4 +1,4 @@
-(window.FairBuild||={})['upgrades.js']='sig169';
+(window.FairBuild||={})['upgrades.js']='sig170';
 /* Facility upgrades and the critic. Every facility has two upgrades you can see on the course (assets/upgrades.js), and the
    clubhouse grill has a chef's table. Upgrades are bought from the Facilities page; the building stays open while the crew
    works. The critic from The Back Nine Review drops in unannounced every few days and hands out one award per facility. They

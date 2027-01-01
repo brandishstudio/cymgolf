@@ -1,4 +1,4 @@
-(window.FairBuild||={})['survey.js']='sig169';
+(window.FairBuild||={})['survey.js']='sig170';
 /* Physical conditions along the holes. Rebuilt after a course edit, independent
    of past reviews. Distances stay in tiles until displayed in yards. */
 (() => {
