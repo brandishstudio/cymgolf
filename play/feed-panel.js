@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig193';
+(window.FairBuild||={})['feed-panel.js']='sig195';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -28,11 +28,16 @@ window.FairFeedPanel = (() => {
   }
   const blank = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').imageSmoothingEnabled = false; return c };
   // Posts about a place get their picture from the course itself, the next time the view is free.
-  function develop(free) {
-    if (!free || !G.feed?.waiting || busy) return; const q = G.feed.takeShot(); if (!q) return;
+  function develop(free, following) {
+    // While the view is following somebody, only the pictures that can't wait are taken.
+    if (!free || following && !G.feed?.urgent || !G.feed?.waiting || busy) return; const q = G.feed.takeShot(); if (!q) return;
     try {
       const out = blank(), c = out.getContext('2d');
-      if (q.penny) window.FairClubScene.closeup(out, { ...ui.club(), night: true });
+      if (q.signed) {
+        // The signed photo, pinned to the clubhouse wall.
+        const i = window.FairStarPhoto.image(G, view, q.signed); if (!i) return; c.fillStyle = '#7a5a3a'; c.fillRect(0, 0, W, H); c.fillStyle = '#6c4e31'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 4, H); c.fillStyle = '#8a6846'; for (let x = 4; x < W; x += 80) c.fillRect(x, 0, 4, H);
+        const k = Math.min(1, (H - 44) / i.height), w = Math.round(i.width * k), h = Math.round(i.height * k), x = (W - w) >> 1, y = (H - h) >> 1; c.fillStyle = '#2b1a0c66'; c.fillRect(x + 10, y + 12, w, h); c.imageSmoothingEnabled = true; c.drawImage(i, x, y, w, h); c.fillStyle = '#f5a12c'; c.fillRect((W >> 1) - 9, y - 7, 18, 18); c.fillStyle = '#ffcf83'; c.fillRect((W >> 1) - 9, y - 7, 8, 8);
+      } else if (q.penny) window.FairClubScene.closeup(out, { ...ui.club(), night: true });
       else { const p = view.snapshot(q.at, { scale: q.zoom, width: W, ratio: .75, quick: true }), k = Math.min(p.width / W, p.height / H), w = W * k, h = H * k; c.drawImage(p, (p.width - w) / 2, (p.height - h) / 2, w, h, 0, 0, W, H) }
       keep(q.id, out);
     } catch (e) { console.error(e) }
@@ -68,10 +73,10 @@ window.FairFeedPanel = (() => {
   function postHtml(p, fresh) {
     const F = G.feed, c = F.comments(p), n = F.likes(p);
     return '<article class="cf-post' + (p.id > fresh ? ' new' : '') + '" data-post="' + p.id + '"><header><canvas class="cf-face" data-face="' + p.id + '" aria-hidden="true"></canvas><div><b>' + esc(p.who.n) + '</b><small>' + esc(F.when(p)) + '</small></div></header><p class="cf-text' + (p.text.length <= 24 ? ' big huge' : p.text.length < 70 ? ' big' : '') + '">' + (p.quote ? '“' + esc(p.text) + '”' : esc(p.text)) + '</p>' +
-      '<div class="cf-pic" data-pic="' + p.id + '" hidden></div><div class="cf-tags">' + tagRow(p) + '</div><div class="cf-acts"><button class="cf-like" data-feed-like="' + p.id + '" aria-pressed="' + !!p.me + '" aria-label="' + (p.me ? 'Unlike' : 'Like') + ', ' + count(n) + ' likes">' + heart + '<span>' + count(n) + '</span></button>' + '<button data-feed-share="' + p.id + '">Share IRL</button></div>' +
+      '<div class="cf-pic" data-pic="' + p.id + '" hidden></div><div class="cf-tags">' + tagRow(p) + '</div><div class="cf-acts"><button class="cf-like" data-feed-like="' + p.id + '" aria-pressed="' + !!p.me + '" aria-label="' + (p.me ? 'Unlike' : 'Like') + ', ' + count(n) + ' likes">' + heart + '<span>' + count(n) + '</span></button>' + (F.vipHere(p) ? '<button class="cf-follow" data-feed-follow="' + p.vip + '">Follow ' + esc(window.FairStars[p.vip].name.replace(/^(Captain|Professor) /, '').split(' ')[0]) + '</button>' : '') + '<button data-feed-share="' + p.id + '">Share IRL</button></div>' +
       (c.length ? '<ul class="cf-says">' + c.map(x => '<li><b>' + esc(x.who.n) + '</b> ' + esc(x.x) + '</li>').join('') + '</ul>' : '') + '</article>';
   }
-  const stamp = () => [G.feed.book.seq, filter, G.s.day, Math.floor(G.s.minutes / 10), !!G.s.night].join();
+  const stamp = () => [G.feed.book.seq, filter, G.s.day, Math.floor(G.s.minutes / 10), !!G.s.night, G.venues.starHere()].join();
   function html() {
     const F = G.feed, tags = F.tags(); if (filter && !tags.includes(filter)) tags.unshift(filter); const posts = list(), info = window.FairFeed.TAGS[filter]; shownStamp = stamp();
     return '<div class="cf"><div class="cf-top"><div><h3>CymFeed</h3><p>' + esc(info || 'What’s going on at ' + (G.s.name || 'the club') + '. Every post really happened.') + '</p></div><button class="primary yellow" data-feed-snap>Snap a moment</button></div>' +
@@ -94,6 +99,7 @@ window.FairFeedPanel = (() => {
     if ('feedTag' in d) { filter = d.feedTag; ui.sound('click'); mount.innerHTML = html(); paint(mount); mount.closest('dialog')?.scrollTo?.(0, 0); mount.querySelector('.cf-filter [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true }
     if (d.feedLike) { const p = G.feed.like(+d.feedLike), was = +t.querySelector('span').textContent.replace(/\D/g, ''); ui.sound('click'); // Only this tap counts now. Likes from everyone else show at the next refresh.
       const n = count(was + (p.me ? 1 : -1)); t.setAttribute('aria-pressed', !!p.me); t.setAttribute('aria-label', (p.me ? 'Unlike, ' : 'Like, ') + n + ' likes'); t.querySelector('span').textContent = n; return true }
+    if (d.feedFollow) { ui.followStar(d.feedFollow); return true }
     if (d.feedShare) { share(+d.feedShare, t); return true }
     if ('feedSnap' in d) { ui.sound('click'); snap(); return true }
     return false;

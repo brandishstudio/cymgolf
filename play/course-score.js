@@ -1,4 +1,4 @@
-(window.FairBuild||={})['course-score.js']='sig193';
+(window.FairBuild||={})['course-score.js']='sig195';
 /* The 0 to 100 course rating. Display only: the star rating that drives demand lives in feedback.js.
    Five factors with fixed weights, each built from signals the game already records (hole plans from
    survey.js, golfer reviews, per-hole tee waits, operating results). A daily snapshot at close lets the

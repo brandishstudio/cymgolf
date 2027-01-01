@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig193';
+(window.FairBuild||={})['engine.js']='sig195';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -102,7 +102,7 @@
   // Upgrades to each facility, and the critic who judges them (upgrades.js).
   upgrades=window.FairUpgrades.create(s,{money,spend,earn,note,rating:()=>rating(),demand:()=>facilityDemand(),unlocked:()=>club.unlocked(),grill:()=>club.book.outlets.grill,wear:()=>away.average(),trouble:()=>!!disasters.book.active,
     celebrate:(id,data)=>celebrate(id,data,{repeat:true}),changed:()=>{touch(true);checkGoals();save()}});
-  venues=window.FairVenues.create(s,{up:upgrades,visits:()=>visits,demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
+  venues=window.FairVenues.create(s,{up:upgrades,arrived:h=>{try{feed?.arrival(h)}catch(e){console.error(e)}},visits:()=>visits,demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // Two days of getting ready for the televised open (tvday.js).
   tv=window.FairTvDay.create(s,{money,message,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),closures:()=>!!disasters.book.active?.closures.length,damage:()=>!!disasters.book.active,wear:()=>away.average(),shine:k=>upgrades.shine(k),active:()=>!!club.book.active,
@@ -125,7 +125,7 @@
     damage:id=>disasters.condition(id),wear:id=>away.left(id),scrapes:id=>(contro.divots?.()[id]?.length||0)+(contro.marks?.()[id]?.length||0),
     members:(n,label)=>marketing.lift(n,label),pull:()=>casino.crowd()*marketing.crowd()*upgrades.pull()*(venues.buzz()?1.15:1)});
   // CymFeed: posts about what really happened, with no effect on play (feed.js).
-  feed=SIG?null:window.FairFeed.create(s,{time:m=>formatTime(m),save:()=>save(),heli:()=>venues.book.heli});
+  feed=SIG?null:window.FairFeed.create(s,{time:m=>formatTime(m),save:()=>save(),heli:()=>venues.book.heli,starHere:()=>venues.starHere()});
   const post=(name,...a)=>{if(feed)try{feed[name](...a)}catch(e){console.error(e)}};
   const offers={
     school:{name:'High school golf fundraiser',from:'Athletic director',terms:'Reserve the course for 12 students tomorrow. Regular admissions close for the whole day. A sponsor pays the club $300 and donates $600 to the school.',label:'Reserve the course'},

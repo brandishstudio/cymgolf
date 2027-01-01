@@ -1,4 +1,4 @@
-:root{--build-crew:sig193}
+:root{--build-crew:sig195}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1159,3 +1159,4 @@ body.snapping .tv-bar{visibility:hidden}
 body.on-stage .gb-bubble,body.on-stage .crew-dock,body.on-stage #star-chip{visibility:hidden}
 .fin-board{list-style:none;margin:0 0 12px;padding:6px 10px;background:var(--wc);box-shadow:var(--down);text-align:left}.fin-board li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:var(--wt)}.fin-board b{color:#ffe06a;font-weight:400}.fin-board .on{color:#ffe06a}
 @media(max-width:700px){#tv-stage .tv-who span{display:none}#tv-stage button{padding:0 10px;margin:0 8px 0 0}}
+.cf-acts .cf-follow{background:#f5a12c;color:#2b1500;border-color:#14100c;box-shadow:inset 2px 2px #ffcf83,inset -2px -2px #a8640c}

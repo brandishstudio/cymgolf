@@ -1,4 +1,4 @@
-(window.FairBuild||={})['regulars.js']='sig193';
+(window.FairBuild||={})['regulars.js']='sig195';
 /* Fictional club regulars. Their persistent identity lives on the guest, so
    you can save in mid-round without rerolling the cast or their decisions. */
 (() => {

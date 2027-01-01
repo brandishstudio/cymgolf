@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig193';
+(window.FairBuild||={})['feed.js']='sig195';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
@@ -126,10 +126,17 @@ window.FairFeed = (() => {
     snap: ['Gorgeous.', 'Frame it.', 'Oh, I like that.', 'Send me this.', 'That’s going on the wall.', 'I’m in the background, probably.', 'You had to be there. I was nearly there.'], owner: ['Discuss what?', 'We’re behind them all the way. Well behind.', 'It’s their course. They can hit it how they like.', 'I saw nothing. I heard it, though.']
   };
 
+  // A star stepping off the helicopter: a short visit by the pad, or three holes starting at {h}.
+  const LANDS = ['{n}!', '{f} is HERE.', '{n} just landed. I’ve never stood so casually in my life.', 'That’s {n} by the helipad. I waved. I’m going to say it was returned.', 'The helicopter’s down and {n} got out. Everybody is suddenly very interested in the helipad.', '{n} is standing in our grass. Our actual grass.', 'If you’re anywhere near the helipad, that’s {n}. Walk slowly. Look at a tree.', 'I told my group I had to tie my shoe. I don’t have laces. I wanted another look at {n}, who just got off a helicopter like it was a bus. I’ve now been tying this shoe for some time and nobody has said a word, because they’re all doing it too.'];
+  const PLAYS = ['{n}. Three holes. Now.', '{f} brought clubs!', '{n} just landed and is headed for the {h}. I’m also headed for the {h}. Total coincidence.', '{n} is here to play three holes, starting at the {h}. If you’ve ever wanted to rake a bunker, today’s the day.', 'Clubs are coming off the helicopter. So is {n}. First tee shot’s on the {h}.', '{n} is about to play our {h}. I lost a ball there this morning. If it turns up, it isn’t mine.'];
+
+  // A visiting star who loved the place leaves a signed photo, taken on {h}.
+  const SIGNED = ['Signed!', 'It’s going on the wall.', '{f} signed a photo for the clubhouse. It’s by the window, and nobody’s allowed to touch it.', 'Signed by {n}, taken on our {h}. Please stop asking if it’s real. We watched the pen.', '{n} left us a signed photo from the {h}. We had a frame ready. We’ve had a frame ready for weeks.', 'We asked {f} for a signature and got a whole photo. It’s hanging by the clubhouse window, a little crooked, because three people wanted to be the one to hang it and none of them would let go. We’re leaving it like that.'];
+  const AGAIN = ['{f} signed another one.', 'A second signed photo from {n}, this time on the {h}. The old one’s in a drawer. A nice drawer.', '{n} came back, loved it again and signed again. We’ve moved the first photo out of the good light.'];
   function create(s, api) {
     const f = s.feed ||= { posts: [], seq: 0, seen: 0, used: {}, last: {}, day: { n: s.day, posts: 0 }, at: 0, first: true };
     f.used ||= {}; f.last ||= {}; const day0 = (d, m) => d * 1440 + m, now = () => day0(s.day, s.minutes);
-    let queue = [], shots = [], salt = 0; const DAILY = new Set(['snap', 'hello', 'penny', 'guard']);
+    let queue = [], shots = [], salt = 0; const DAILY = new Set(['snap', 'hello', 'penny', 'guard', 'arrival', 'photo']);
     const roll = n => A.hash(s.mapSeed || 1, (f.seq * 31 + s.day * 7 + s.minutes + n + salt++) & 65535, 977);
     const fill = (t, d) => t.replace(/\{(\w+)\}/g, (_, k) => d[k] ?? '');
     function pick(group, lines, d = {}) {
@@ -154,13 +161,14 @@ window.FairFeed = (() => {
     function add(p) {
       if (typeof p.text === 'function') p = { ...p, text: p.text() }; if (!DAILY.has(p.kind)) { if (f.day.n !== s.day) f.day = { n: s.day, posts: 0 }; f.day.posts++ }
       const post = { id: ++f.seq, t: now(), who: p.who, text: p.text, tag: p.tag, kind: p.kind, like: Math.max(1, Math.round(crowd() * (p.love ?? .25 + roll(5) * .35))) };
-      if (p.extra) post.extra = p.extra; if (p.at) post.at = { x: +p.at.x.toFixed(2), y: +p.at.y.toFixed(2) }; if (p.snap) post.snap = true; if (p.quote) post.quote = true;
+      if (p.extra) post.extra = p.extra; if (p.at) post.at = { x: +p.at.x.toFixed(2), y: +p.at.y.toFixed(2) }; if (p.snap) post.snap = true; if (p.quote) post.quote = true; if (p.vip) Object.assign(post, { vip: p.vip, day: s.day });
       const c = [], names = [p.who], say = p.say && SAY[p.say];
       for (const m of p.mates || []) if (c.length < 1 && roll(m.id) < .5) { c.push({ who: who(m), x: pick('mate', SAY.mate), d: 8 + Math.round(roll(7) * 25) }); names.push(m) }
       if (say) for (let i = 0, n = Math.floor(roll(11) * 2.6); i < n && c.length < 2; i++) { const g = here([...names, ...c.map(x => x.who)])[Math.floor(roll(13 + i) * 9)]; if (g) c.push({ who: who(g), x: pick(p.say, say), d: 6 + Math.round(roll(17 + i) * 70) }) }
       if (c.length) post.c = c; f.posts.unshift(post); f.posts.length = Math.min(f.posts.length, RULES.keep); f.last[p.kind] = s.day; f.at = now(); api.touch?.();
       // A picture for the posts that have a place, taken as soon as the view is free (feed-panel.js).
-      if (p.at && p.pic) shots.push({ id: post.id, at: p.pic === true ? post.at : p.pic, t: now(), zoom: p.zoom || 3.4, penny: p.who === PENNY }); return post;
+      if (p.signed) shots.push({ id: post.id, t: now(), until: Infinity, signed: p.signed });
+      if (p.at && p.pic) shots.push({ id: post.id, at: p.pic === true ? post.at : p.pic, t: now() + (p.wait || 0), until: p.wait ? now() + p.wait + 30 : Infinity, zoom: p.zoom || 3.4, penny: p.who === PENNY }); return post;
     }
     // Everyday posts wait their turn and compete. The big ones always go up.
     function offer(p) {
@@ -177,6 +185,17 @@ window.FairFeed = (() => {
     // News that can wait for the day's post: it beats the everyday ones and keeps for a day if there's more than one.
     const later = p => offer({ cool: 0, w: 9, news: true, ...p });
     const holeAt = p => p && s.holes.map(h => [Math.min(A.distance(h.pin, p), A.distance(h.tee, p)), h]).sort((a, b) => a[0] - b[0])[0]?.[1];
+
+    // Some pictures wait for their subject: a visitor takes a few minutes to step down from the helicopter.
+    const ripe = x => x.t <= now(), first = n => n.replace(/^(Captain|Professor) /, '').split(' ')[0];
+
+    /* ---------- A visitor lands ---------- */
+    // Every arrival goes up, on top of the day's post. The post can follow them for as long as they're here (feed-panel.js).
+    function arrival(h) {
+      const star = window.FairStars[h.star]; if (!star) return; const pad = Object.values(s.props).find(p => p?.kind === 'helipad'), at = pad && A.padSpot(s, pad), tee = h.play && s.starVisit?.visit?.route?.[0], d = { n: star.name, f: first(star.name), h: tee ? nth(tee) : '' };
+      add({ kind: 'arrival', who: anyone([], at) || CLUB, tag: 'TeaTimeTea', extra: 'StarWatch', love: .7, say: 'tea', vip: h.star, at, pic: !!at, wait: 7, zoom: 3.8, text: tee ? pick('arrival-play', PLAYS, d) : pick('arrival', LANDS, d) });
+    }
+    const vipHere = p => !!p.vip && p.day === s.day && api.starHere?.() === p.vip;
 
     /* ---------- What happened: golfers ---------- */
     function holed(g, h) {
@@ -246,6 +265,11 @@ window.FairFeed = (() => {
       if (id === 'tournament' || id === 'results') return news((d.winners?.length ? d.winners.join(' and ') + (d.winners.length > 1 ? ' tied for' : ' won') + ' the ' + d.name.replace(/^The /, '') : 'The ' + d.name.replace(/^The /, '') + ' is in the books') + '. Everyone else came close, in their own telling.', { kind: 'results', extra: 'TournamentDay', say: 'news' });
       if (id === 'repaired' || id === 'firstRepair') { const h = s.holes.find(h => h.id === d.hole); return later({ kind: 'repaired', who: GUS, tag: 'TheFringe', extra: STORY[s.disasters?.history?.[0]?.id], love: .45, say: 'news', at: h?.pin, pic: !!h, text: () => pick('repaired', ['The ' + nth(d.hole) + ' is fixed. Please act like nothing happened. I’m going to.'], { h: nth(d.hole) }) }) }
       if (id === 'starcoming') return offer({ kind: 'starcoming', cool: 1, w: 3, hold: 300, who: anyone([]) || CLUB, tag: 'TeaTimeTea', extra: 'StarWatch', say: 'tea', text: d.back ? d.name + ' is coming back for another look. We fixed the thing. Nobody mention the thing.' : pick('starcoming', [d.name + ' is coming to play three holes. I’m not going to be weird about it. I’ve bought a hat.', 'Word is ' + d.name + ' is playing here ' + d.when + '. I’ll be nearby, by accident.', d.name + ' is coming. Everyone be normal. I’m asking myself too.'], { n: d.name }) });
+      // Loved it: the signed photo goes up with what they said under it, in place of the usual quote.
+      if (id === 'verdict' && d.photo) {
+        const o = { n: d.name, f: first(d.name), h: nth(s.starVisit?.photos?.[d.star]?.hole || d.holes[0]) }, p = add({ kind: 'photo', who: CLUB, tag: 'ClubNews', extra: 'StarWatch', love: .85, signed: d.star, text: d.photo === 'again' ? pick('photo-again', AGAIN, o) : pick('photo', SIGNED, o) });
+        p.c = [{ who: { n: d.name, s: 'star', star: d.star }, x: d.quote, d: 3 }, ...(p.c || [])].slice(0, 2); return p;
+      }
       if (id === 'verdict') { const h = s.holes.find(h => h.id === (d.holes || [])[0]); return later({ kind: 'verdict', who: { n: d.name, s: 'star', star: d.star }, tag: 'The19thHole', extra: 'StarWatch', love: d.result === 'loved' ? .8 : .55, say: 'news', quote: true, text: d.quote, at: h?.pin, pic: !!h }) }
     }
     function dues(was, to) { const w = anyone([]); offer({ kind: 'dues', cool: 1, w: 3, hold: 300, who: w || CLUB, tag: 'MotionCarried', say: 'vote', text: to > was ? 'Dues are $' + to + ' now. I’ve decided I love it here $' + (to - was) + ' more.' : 'Dues came down to $' + to + '. I’ve told my wallet and it cried a little.' }) }
@@ -367,7 +391,7 @@ window.FairFeed = (() => {
     const like = id => { const p = f.posts.find(p => p.id === id); if (p) { p.me = !p.me; api.save?.() } return p };
     const read = () => { f.seen = f.seq }, unread = () => f.posts.filter(p => p.id > f.seen).length;
     const tags = () => { const n = {}; for (const p of f.posts) for (const t of [p.tag, p.extra]) if (t) n[t] = (n[t] || 0) + 1; return [...Object.keys(TAGS).filter(t => n[t]), ...Object.keys(n).filter(t => !TAGS[t] && n[t] > 1).sort((a, b) => n[b] - n[a])] };
-    return { get book() { return f }, tick, holed, left, drone, mine, round, built, event, dues, morning, closing, captions, snap, likes, comments, when, like, read, unread, tags, who, near, holeAt, OWNER, takeShot: () => shots.shift(), get waiting() { return shots.length }, add, offer };
+    return { get book() { return f }, tick, holed, left, drone, mine, round, built, event, dues, morning, closing, captions, snap, likes, comments, when, like, read, unread, tags, who, near, holeAt, OWNER, arrival, vipHere, takeShot: () => { const i = shots.findIndex(x => ripe(x) && (x.signed || x.until < Infinity)), j = i < 0 ? shots.findIndex(ripe) : i; return j < 0 ? undefined : shots.splice(j, 1)[0] }, get urgent() { return shots.some(x => ripe(x) && (x.signed || x.until < Infinity)) }, get waiting() { shots = shots.filter(x => x.until >= now()); return shots.filter(ripe).length }, add, offer };
   }
   return Object.freeze({ create, RULES, TAGS });
 })();
