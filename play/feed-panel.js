@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig176';
+(window.FairBuild||={})['feed-panel.js']='sig184';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -54,6 +54,7 @@ window.FairFeedPanel = (() => {
     const N = 96, c = canvas.getContext('2d'); canvas.width = canvas.height = N; c.imageSmoothingEnabled = false; const paint = f => { c.fillStyle = f; c.fillRect(0, 0, N, N) };
     if (w.s === 'gus') { paint('#8fb46a'); window.FairStory.portrait(c, true); return }
     if (w.s === 'penny') { paint('#5b86b0'); c.save(); c.translate(18, 78); c.scale(6, 6); window.FairAnimals.draw(c, 0, 0, { animal: 'retriever', moving: false, heading: -.45, dip: 0, breath: 0, look: .35, flick: 0 }); c.restore(); return }
+    if (w.s === 'tv') { paint('#24406a'); c.fillStyle = '#f5a12c'; c.fillRect(0, 62, N, 34); c.save(); c.scale(8, 8); window.FairBroadcast.letters(c, '19', 2.5, 1.5, '#ffffff'); c.restore(); c.save(); c.scale(5, 5); window.FairBroadcast.letters(c, 'LIVE', 2, 13.5, '#2b1500'); c.restore(); return }
     if (w.s === 'club' || w.s === 'owner') { paint('#f3f5f7'); const l = document.createElement('canvas'); l.width = l.height = 64; if (G.s.logo) window.FairLogo.paint(l, G.s); c.drawImage(l, 8, 8, 80, 80); if (w.s === 'owner') { c.fillStyle = '#f5a12c'; c.fillRect(66, 66, 30, 30); c.fillStyle = '#2b1500'; c.fillRect(74, 72, 4, 18); c.fillRect(78, 72, 12, 8) } return }
     const bg = ['#7fae5a', '#6aa0b8', '#c99a4a', '#8d78b5', '#5c9c8a']; paint(bg[(w.id || w.n.length) % bg.length]); c.drawImage(head(w), 0, 0);
   }

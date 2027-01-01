@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubhouse.js']='sig176';
+(window.FairBuild||={})['clubhouse.js']='sig184';
 // The member dues slider, used on the Clubhouse page and in Operations. Rules are in engine.js (setDues).
 window.FairDues={
   forecast(G,dues){const cash=n=>G.money(n),n=G.membersAt(dues),now=G.s.charter.dues;
@@ -156,7 +156,7 @@ window.FairDues={
     function selectFee(price){if(B.formats[format].prices.includes(price))fee=price}
     function plan(){resultId=null;planning=true}
     function selectResult(id){if(book.history.some(e=>e.id===id)){resultId=id;planning=false}}
-    function host(){const result=B.host(format,fee);if(result.ok){planning=false;resultId=null}return result}
+    function host(){const result=B.host(format,fee);if(result.ok){planning=false;resultId=null;if(result.tv)selectFormat('championship')}return result}
     function displayed(){
       if(book.active)return book.active;
       if(resultId)return book.history.find(e=>e.id===resultId);
@@ -166,20 +166,25 @@ window.FairDues={
     function eventStamp(){
       const event=displayed();if(event)return [event.id,event.scoresPosted,event.endDay||0,s.paused].join('/');
       const q=B.quote(format,fee);
-      return ['plan',format,fee,s.day,q.low,q.high,q.reason,book.history[0]?.id||0].join('/');
+      return ['plan',book.tv?book.tv.day+':'+G.tv.tasks().map(t=>t.done+t.how).join():'',format,fee,s.day,q.low,q.high,q.reason,book.history[0]?.id||0].join('/');
     }
     function pastEvents(){
       if(!book.history.length)return '';
       return '<section class="event-history"><h3>Past tournaments</h3>'+book.history.map(e=>'<button id="past-'+e.id+'" data-result="'+e.id+'"><span>'+safe(B.formats[e.kind].name)+' <small>· Day '+e.endDay+'</small></span><b>'+cash(B.eventNet(e))+' net</b></button>').join('')+'</section>';
     }
+    // The televised open, once it's booked: when it is and what the network would like done first.
+    function ahead(){
+      if(!book.tv)return '';const T=G.tv,list=T.tasks(),each=cash(T.RULES.each);
+      return '<section class="tv-prep"><div class="tv-prep-top"><h3>Televised open '+T.when()+'</h3><b>'+T.ready()+' of '+list.length+' ready</b></div><p>'+(book.tv.day-s.day>1?'The trucks get here the day before. ':book.tv.day>s.day?'Channel 19 is setting up now. ':'')+'The field tees off at 9:00 AM on day '+book.tv.day+', and '+(G.splitCourses()?'the first course':'the course')+' is closed to everyone else until it’s over. Each job below adds '+each+' to the broadcast fee.</p><ul>'+list.map(t=>'<li class="'+(t.done?'done':'')+'"><i aria-hidden="true">'+(t.done?'✓':'')+'</i><span><b>'+safe(t.text)+(t.done?' <em>Done</em>':'')+'</b><small>'+(t.done?'Worth '+each+'.':safe(t.how))+'</small></span></li>').join('')+'</ul></section>';
+    }
     function planner(){
       const f=B.formats[format],q=B.quote(format,fee);
       const options=Object.entries(B.formats).filter(([,item])=>item.prices.length).map(([id,item])=>'<option value="'+id+'" '+(id===format?'selected':'')+'>'+item.name+' · '+item.holes+' holes</option>').join('');
       const prices=f.prices.map(p=>'<option value="'+p+'" '+(p===fee?'selected':'')+'>'+cash(p)+'</option>').join('');
-      return '<div class="meet-title"><span class="meet-icon">'+ico('trophy')+'</span><div><h3>Host a tournament</h3><p>Golfers play your course for the prize purse. You set the entry fee.</p></div></div>'+
+      return ahead()+'<div class="meet-title"><span class="meet-icon">'+ico('trophy')+'</span><div><h3>'+(book.tv?'Other tournaments':'Host a tournament')+'</h3><p>Golfers play your course for the prize purse. You set the entry fee.</p></div></div>'+
         '<div class="event-columns"><section class="event-options"><div class="event-field"><label for="event-format">Tournament</label><select id="event-format">'+options+'</select></div><div class="event-field"><label for="event-fee">Entry per golfer</label><select id="event-fee">'+prices+'</select></div><p>Stroke play on holes 1 to '+f.holes+'. Up to '+f.capacity+' golfers start on different tees. Course reputation and the entry fee affect turnout.</p></section>'+
         '<section class="event-budget"><h3>Event budget</h3><dl><div><dt>Expected field</dt><dd>'+q.low+'–'+q.high+' golfers</dd></div><div><dt>Entry fees</dt><dd>'+cash(q.low*fee)+' to '+cash(q.high*fee)+'</dd></div>'+(f.tv?'<div><dt>Broadcast fee</dt><dd>'+cash(q.tv)+'</dd></div>':'')+'<div><dt>Hosting costs</dt><dd>'+cash(f.hosting)+'</dd></div><div><dt>Prize purse</dt><dd>'+cash(f.purse)+'</dd></div><div class="event-total"><dt>Projected net</dt><dd>'+cash(q.lowNet)+' to '+cash(q.highNet)+'</dd></div></dl></section></div>'+
-        '<div class="booking-foot"><p>'+safe(q.reason||((f.tv?'The broadcast fee rises with your course rating, and grandstand tickets are on top. ':'Break even with '+q.breakEven+' entries. ')+'Hosting and purse are paid when the field registers.'))+'</p><button class="primary yellow" id="host-event" data-dialog="host-event" '+(q.reason?'disabled':'')+'>'+ico('trophy')+'Host for '+cash(q.cost)+'</button></div>'+pastEvents();
+        '<div class="booking-foot"><p>'+safe(q.reason||((f.tv?'The broadcast fee rises with your course rating, and grandstand tickets are on top. ':'Break even with '+q.breakEven+' entries. ')+(f.tv?'It tees off two days after you book it. Hosting and purse are paid now.':'Hosting and purse are paid when the field registers.')))+'</p><button class="primary yellow" id="host-event" data-dialog="host-event" '+(q.reason?'disabled':'')+'>'+ico('trophy')+(f.tv?'Book for ':'Host for ')+cash(q.cost)+'</button></div>'+pastEvents();
     }
     function board(event){
       const done=!!event.endDay,f=B.formats[event.kind],ranked=B.leaders(event),winners=done?B.winners(event):[];
@@ -196,7 +201,7 @@ window.FairDues={
       return '<div class="meet-title"><span class="meet-icon">'+ico('trophy')+'</span><div><small>'+(done?'Final results · Day '+event.endDay:'Live leaderboard · Day '+event.day)+'</small><h3>'+f.name+'</h3><p>'+safe(subtitle)+'</p></div></div>'+
         '<div class="event-totals"><div><small>Entry fees</small><b>'+cash(event.entries)+'</b></div>'+(event.tv?'<div><small>TV and tickets</small><b>'+cash(event.tv+event.gate)+'</b></div>':'')+'<div><small>Hosting and purse</small><b>'+cash(event.hosting+event.purse)+'</b></div><div><small>Event net</small><b>'+cash(B.eventNet(event))+'</b></div></div>'+
         '<table class="leaderboard"><thead><tr><th>Pos</th><th>Golfer</th><th>Thru</th><th>To par</th><th>Strokes</th>'+(done?'<th>Prize</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
-        (done?'<div class="actions"><button id="plan-event" class="secondary" data-dialog="plan-event">Plan next tournament</button></div>':'<div class="board-foot"><small>Play carries over if the course closes for the day.</small><div class="actions">'+(s.paused?'<button class="secondary" data-dialog="event-resume" id="event-resume">Resume play</button>':'')+'<button class="secondary" data-dialog="watch-event" id="watch-event">Watch on course</button></div></div>');
+        (done?'<div class="actions"><button id="plan-event" class="secondary" data-dialog="plan-event">Plan next tournament</button></div>':'<div class="board-foot"><small>Play carries over if the course closes for the day.</small><div class="actions">'+(s.paused?'<button class="secondary" data-dialog="event-resume" id="event-resume">Resume play</button>':'')+'<button class="secondary" data-dialog="watch-event" id="watch-event">'+(event.kind==='televised'?'Watch the broadcast':'Watch on course')+'</button></div></div>');
     }
     function tournaments(){const e=displayed();return e?board(e):planner()}
     function watching(){

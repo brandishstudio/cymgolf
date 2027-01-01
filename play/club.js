@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig176';
+(window.FairBuild||={})['club.js']='sig184';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -242,7 +242,10 @@
       const demand=A.clamp(.68+(api.rating()-3)*.15+Math.min(.07,Math.max(0,s.holes.length-f.holes)*.008)-.9*(fee/f.prices[1]-1),.08,.98);
       const center=f.capacity*demand,low=Math.max(1,Math.floor(center-.6)),high=Math.min(f.capacity,Math.ceil(center+.7));
       let reason='';
+      const tv=book.tv;
       if(book.active)reason='A tournament is already in play.';
+      else if(tv&&f.tv)reason='It’s booked. Channel 19 goes on air on day '+tv.day+'.';
+      else if(tv&&tv.day-s.day<=1)reason='Channel 19 is setting up for the televised open. Host another event after it.';
       else if(api.starOut?.())reason=api.starOut()+' is out on the course. The event can tee off once they’ve flown home.';
       else if(api.hasClosures?.())reason='Reopen the damaged hole before hosting a tournament.';
       else if(s.requests?.booking?.id==='school'||s.requests?.active==='school')reason='The course is reserved for the school fundraiser.';
@@ -256,8 +259,11 @@
     function host(kind,fee){
       const q=quote(kind,fee);if(!q||q.reason)return {error:q?.reason||'Choose an available format and entry fee.'};
       const count=q.low+Math.floor(A.hash(s.day,book.sequence+1,183)*(q.high-q.low+1));
+      // Television needs a couple of days (tvday.js). The costs are paid now and the field pays when it tees off.
+      if(formats[kind].tv){api.spend(q.cost);const tv=api.bookTv(fee,count);persist();return {ok:true,tv}}
       return startEvent(kind,fee,count,q.cost);
     }
+    function televised(fee,count){return startEvent('televised',fee,count,0)}
     function schoolTournament(route){return startEvent('school',0,12,0,route)}
     function charityScramble(route){return startEvent('charity',0,12,0,route)}
     // route lists the holes (from 0) a shortened event plays, when one of its own is closed.
@@ -275,9 +281,9 @@
         // Spread the field around the course at the start. All play the same holes.
         const start=plays[Math.floor(i*plays.length/count)],tee=s.holes[start].tee;
         const g=api.guest(s.nextGuest++,start,tee.x,tee.y,null);
-        g.name=entrants[(offset+i)%entrants.length];g.eventId=id;g.wait=1+i%4;
+        g.name=entrants[(offset+i)%entrants.length];g.eventId=id;if(f.tv)g.tour=true;g.wait=1+i%4;
         if(i===featureSeat&&regular)api.regulars.assign(s,g,regular,{event:true});
-        event.field.push({guest:g.id,name:g.name,start:start+1,strokes:0,par:0,cards:[]});
+        event.field.push({guest:g.id,name:g.name,...(g.regular?{regular:g.regular}:{}),v:g.variant,start:start+1,strokes:0,par:0,cards:[]});
         checkIn(g);s.guests.push(g);s.visits++;s.totalVisits++;
       }
       api.checkGoals();api.note('Tournament desk',f.name+' teed off with '+count+' golfers.');persist();
@@ -313,7 +319,7 @@
       if(row.cards.length===event.holes)return null;
       return event.route?event.route[(event.route.indexOf(g.hole)+1)%event.route.length]:(g.hole+1)%event.holes;
     }
-    return {book,eventNet,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,atTurn,netToDate,quote,host,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
+    return {book,eventNet,receiptLabel,outletName,outletDescription,outletBlock,activeRentals,activeCaddies,links,sponsorAt,sponsorOffer,signSponsor,driveCart,flyDrone,unlocked,outletOpen,outletLock,sponsorsOpen,sponsorFree,lockMessage,outlets,formats,receiptNames,receipt,openOutlet,setPrice,setTrading,wages,closeDay,startDay,checkIn,afterRound,atTurn,netToDate,quote,host,televised,schoolTournament,charityScramble,scoreHole,leaders,winners,eventNet};
   }
   window.FairClub=Object.freeze({create});
 })();

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['chatter.js']='sig176';
+(window.FairBuild||={})['chatter.js']='sig184';
 /* Golfer reactions. The game decides when something happens and who notices it.
    Most reactions are a glance, a gesture or a short pause. A few become a line of
    dialogue, picked from authored lines or, when it answers in time, a small model.
@@ -122,6 +122,9 @@
       who:(group,t,s)=>s.awards?.next===s.day?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]},
     {id:'away',text:(t,s)=>hooksAway?.gossip(t,s.day),chance:.5,first:true,again:150,
       who:(group,t,s)=>hooksAway?.gossip(t,s.day)?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
+    // The two days before the televised open (tvday.js picks the line).
+    ,{id:'tvsoon',text:(t,s)=>hooksTv?.soon?.(Math.floor(t/30)),chance:.55,first:true,again:120,
+      who:(group,t,s)=>s.business?.tv?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}
     // For a few days after the televised open (venues.js picks the line).
     ,{id:'tv',text:(t,s)=>hooksTv?.talk(Math.floor(t/30)),chance:.4,again:180,
       who:(group,t,s)=>hooksTv?.buzz()?group.filter(g=>g.phase!=='shot'&&!(g.phase||'').startsWith('range')):[]}

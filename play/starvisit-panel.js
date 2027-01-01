@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit-panel.js']='sig176';
+(window.FairBuild||={})['starvisit-panel.js']='sig184';
 /* What a playing visit looks like on screen: the chip at the top of the course, the page for choosing a hole and the
    last verdicts. The rules are in starvisit.js and the verdict card is in moments.js. */
 window.FairStarPanel = (() => {
@@ -14,20 +14,25 @@ window.FairStarPanel = (() => {
     const c = canvas.getContext('2d'), look = window.FairMotion.lookFor(g); c.imageSmoothingEnabled = false; c.clearRect(0, 0, canvas.width, canvas.height);
     c.save(); c.translate(Math.round(canvas.width / 2), canvas.height - 12); c.scale(4, 4); window.FairGolfArt.draw(c, 'golfer', 0, 0, 1, g.variant, { action: 'walk', amp: 0, carry: false, heading: .5, phase: 0, ...look }); c.restore();
   }
+  // A little television with the game on.
+  function screen(canvas) {
+    const c = canvas.getContext('2d'), box = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x * 4, y * 4, w * 4, h * 4) }; c.clearRect(0, 0, canvas.width, canvas.height);
+    for (const [x, y, w, h, f] of [[5, 1, 1, 3, '#2b333d'], [6, 3, 1, 2, '#2b333d'], [11, 1, 1, 3, '#2b333d'], [10, 3, 1, 2, '#2b333d'], [1, 5, 15, 12, '#2b333d'], [2, 6, 13, 9, '#8cc4d6'], [2, 11, 13, 4, '#5f9a45'], [9, 7, 1, 6, '#f2f0e8'], [10, 7, 3, 2, '#f5a12c'], [3, 7, 3, 1, '#ffffff'], [7, 13, 1, 1, '#ffffff'], [13, 15, 2, 1, '#f5a12c'], [3, 17, 2, 2, '#2b333d'], [12, 17, 2, 2, '#2b333d']]) box(x, y, w, h, f);
+  }
   let act = {}, el = null, shown = '', followed = false;
   // hide is true whenever something else owns the screen.
-  function chip({ G, golfer, hide, following, onOpen, onFollow, onClose }) {
-    const v = golfer ? { stage: 'golfer', star: golfer.g.id, name: golfer.g.name, text: golfer.text } : G.visits.status(), show = v && !hide && !(v.stage === 'booked' && v.seen);
+  function chip({ G, golfer, live, hide, following, onOpen, onFollow, onClose }) {
+    const star = G.visits.status(), v = golfer ? { stage: 'golfer', star: golfer.g.id, name: golfer.g.name, text: golfer.text } : live && (!star || star.stage === 'booked') ? { stage: live.soon ? 'tvsoon' : 'tv', star: 'tv', name: 'Televised open', text: live.text } : star, show = v && !hide && !(v.stage === 'booked' && v.seen);
     act = { onOpen, onFollow, onClose };
     document.body.classList.toggle('star-chip', !!show); if (!show) { if (el) el.hidden = true; return }
     if (!el) {
       el = document.createElement('div'); el.id = 'star-chip'; el.className = 'guide-chip site-chip star-visit'; el.setAttribute('role', 'status');
       el.innerHTML = '<canvas width="68" height="84" aria-hidden="true"></canvas><span><b></b><small></small></span><button type="button" class="sv-go"></button><button type="button" class="sv-x" aria-label="Dismiss">×</button>'; document.body.append(el);
-      el.querySelector('.sv-go').onclick = () => { el.dataset.stage === 'booked' ? act.onOpen() : act.onFollow() }; el.querySelector('.sv-x').onclick = () => act.onClose();
+      el.querySelector('.sv-go').onclick = () => { ['booked', 'tvsoon'].includes(el.dataset.stage) ? act.onOpen() : act.onFollow() }; el.querySelector('.sv-x').onclick = () => act.onClose();
     }
     el.hidden = false; el.dataset.stage = v.stage; const key = [v.star, v.stage, v.text, following].join('|'); if (key === shown) return; shown = key;
-    golfer ? person(el.querySelector('canvas'), golfer.g) : portrait(el.querySelector('canvas'), v.star); el.querySelector('b').textContent = v.name; el.querySelector('small').textContent = v.text;
-    const go = el.querySelector('.sv-go'); go.textContent = v.stage === 'booked' ? 'Pick a hole' : golfer || following ? 'Stop following' : 'Follow'; el.querySelector('.sv-x').hidden = v.stage !== 'booked';
+    golfer ? person(el.querySelector('canvas'), golfer.g) : v.stage.startsWith('tv') ? screen(el.querySelector('canvas')) : portrait(el.querySelector('canvas'), v.star); el.querySelector('b').textContent = v.name; el.querySelector('small').textContent = v.text;
+    const go = el.querySelector('.sv-go'); go.textContent = v.stage === 'booked' ? 'Pick a hole' : v.stage === 'tvsoon' ? 'Get ready' : v.stage === 'tv' ? following === 'tv' ? 'Stop watching' : 'Watch live' : golfer || following ? 'Stop following' : 'Follow'; el.querySelector('.sv-x').hidden = !['booked', 'tvsoon'].includes(v.stage);
   }
   // The page behind Pick a hole. Each hole shows what this star cares about.
   function html(G) {

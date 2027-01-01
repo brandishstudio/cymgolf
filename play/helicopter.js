@@ -1,4 +1,4 @@
-(window.FairBuild||={})['helicopter.js']='sig176';
+(window.FairBuild||={})['helicopter.js']='sig184';
 /* The helicopter, built from the FairGolfArt model kit so it can face any way, lean into its flight and hold a
    passenger. Drawing only: venues.js decides when it comes. In the model, forward is f, sideways s and up z. */
 window.FairHelicopter = (() => {

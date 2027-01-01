@@ -1,4 +1,4 @@
-:root{--build-crew:sig176}
+:root{--build-crew:sig184}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1143,3 +1143,13 @@ body.m-layout>#open-feed{position:fixed;right:8px;top:calc(64px + env(safe-area-
 body.m-layout.in-round>#open-feed,body.m-layout.guiding>#open-feed,body.m-layout.plan-view>#open-feed,body.m-layout.routing>#open-feed,body.m-layout.m-cam-open>#open-feed,body.signature>#open-feed,body.snapping>#open-feed{display:none}
 @media(prefers-reduced-motion:no-preference){#open-feed.buzz .ico{animation:feedBuzz .5s steps(6) 2}}@keyframes feedBuzz{0%,100%{transform:none}25%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}75%{transform:rotate(-6deg)}}
 .ct-before{margin:8px 0 0;padding:7px 10px;background:#d5e6f5;color:#16223a!important;font-size:18px}
+
+/* The televised open: the strip under the picture while you watch (ui.js tvSync). */
+#tv-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock-space,120px) + 10px);z-index:31;display:flex;width:min(640px,calc(100vw - 24px));background:#1c2c44;color:#fff;border:2px solid #14100c;box-shadow:inset 2px 2px #4b6ea5,inset -2px -2px #101a29,4px 5px 0 #0004;font:18px/1.15 Tiny,sans-serif}
+#tv-bar[hidden]{display:none}#tv-bar i{font:22px/1 Big,sans-serif;background:#f5a12c;color:#2b1500;display:grid;place-items:center;width:58px;text-align:center;flex:none;margin:2px 0 2px 2px}
+#tv-bar div{flex:1;min-width:0;padding:7px 12px 8px}#tv-bar p{margin:0}.tv-who{display:flex;gap:10px;align-items:baseline;font:25px/1 Big,sans-serif}.tv-who b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tv-who em{font-style:normal;color:#ffe06a}.tv-who span{margin-left:auto;color:#bcd0ee}.tv-info{color:#bcd0ee}#tv-bar .tv-say{margin-top:4px;min-height:2.3em}.tv-say b{color:#ffc46b;font-weight:400}
+body.snapping #tv-bar{visibility:hidden}
+@media(max-width:700px){#tv-bar i{width:44px;font-size:18px}.tv-who{font-size:22px}#tv-bar{font-size:17px}#tv-bar .tv-say{min-height:3.45em}}
+
+.tv-prep{background:var(--wc,#0003);box-shadow:var(--down);padding:12px 14px;margin:0 0 16px}.tv-prep-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tv-prep h3{margin:0}.tv-prep-top b{color:#ffe88a;white-space:nowrap}.tv-prep p{margin:6px 0 10px}
+.tv-prep ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.tv-prep li{display:flex;gap:10px;align-items:flex-start}.tv-prep li i{flex:none;width:24px;height:24px;border:2px solid #14100c;background:#fff;color:#1d5a50;display:grid;place-items:center;font:20px/1 system-ui,sans-serif;font-style:normal}.tv-prep li.done i{background:#ffe88a}.tv-prep li b{display:block;font-weight:400}.tv-prep li small{display:block;opacity:.9}.tv-prep em{font-style:normal;color:#ffe88a}

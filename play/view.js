@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig176';
+(window.FairBuild||={})['view.js']='sig184';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1309,6 +1309,9 @@
         items.push({x:x.x,y:x.y,kind:'golfer',variant:x.variant,scale:M.guestScale,depth:d,anim:{action:'rest',phase:0,heading:(x.heading||0)+turn*Math.PI/2}});
         if(x.sign)items.push({x:x.x+.5,y:x.y+.1,kind:'site',depth:d+.02,paint:voteSign});
       }
+      // The televised open: trucks, towers, crews, galleries and the blimp's shadow (broadcast.js).
+      const tvNow=!A.own()&&window.FairBroadcast.live(s),tvSoon=!A.own()&&!tvNow?window.FairBroadcast.ahead(s):null,air=tvNow||tvSoon!=null&&tvSoon<2?{now,worldTime:this.worldTime,items,ground,depth,turn,cam,w,h,quiet:!!r||!!ed.hole||ed.armed&&!ed.pan}:null;let onAir=null;const flies=!s.night&&(tvNow||tvSoon===0);
+      if(air)try{onAir=window.FairBroadcast.scene(G,air);if(onAir&&flies&&!this.snapshotting)window.FairBroadcast.blimpShadow(G,c,ground,turn)}catch(e){console.error(e)}
       const watch=night&&window.FairGuard.now(s);
       if(watch)items.push({x:watch.x,y:watch.y,kind:'site',depth:depth(watch.x,watch.y)+.1,paint:(c,p)=>{c.globalAlpha=watch.show;window.FairGuard.draw(c,p.x,p.y,{...watch,heading:watch.heading+turn*Math.PI/2});c.globalAlpha=1}});
       const patrol=G.marshal.spot;
@@ -1487,6 +1490,7 @@
       }
       art.vacant(false);
       if(window.FairEggs&&!this.snapshotting)try{window.FairEggs.render(c,ground,this.worldTime)}catch(e){console.error(e)}
+      if(onAir&&flies&&!this.snapshotting)try{window.FairBroadcast.blimp(G,c,air);if(!r&&!ed.hole&&!this.vipQuote)this.vipQuote=window.FairBroadcast.quote(G,air)}catch(e){console.error(e)}
       if(night)try{window.FairNight.draw(c,G,this,cam,ground,now)}catch(e){console.error(e)}
       for(const hole of s.holes){
         if(this.site?.hides(hole))continue;
