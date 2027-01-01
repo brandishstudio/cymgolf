@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino-panel.js']='sig197';
+(window.FairBuild||={})['casino-panel.js']='sig198';
 /* Everything the player sees of the casino (casino.js has the rules): the Clubhouse tab, the full-screen
    decisions, opening night's picture and the morning note. */
 (() => {
@@ -40,10 +40,12 @@
     if(c.phase==='won')return head+'<h3>You won, '+c.result.yes+'% to '+c.result.no+'%</h3><p>Now settle the money. There’s no rush. The approval doesn’t expire.</p></div></div>'+money2(G)+'<p class="cz-foot">'+btn('walk','Walk away')+'</p>';
     if(c.phase==='signed'){
       const p=K.prop();
-      return head+(p?'<h3>Opening night is day '+K.opensOn()+'</h3><p>The crew is on it. The doors open when the course closes that day.</p>':'<h3>Pick the spot</h3><p>It’s paid for. It needs 5 × 5 dry tiles '+(c.site==='near'?'within '+RULES.near+' tiles of the clubhouse.':'at least '+RULES.edge+' tiles from the clubhouse and '+RULES.clear+' from any hole.')+' Building takes '+RULES.build+' full days, and you can still move it until it opens.</p><p>'+btn('place','Choose the spot','primary navy')+'</p>')+'</div></div>'+kept(G);
+      return head+(p?'<h3>Opening night is day '+K.opensOn()+'</h3><p>The crew is on it. The doors open when the course closes that day.</p>':'<h3>Pick the spot</h3><p>It’s paid for. It needs 5 × 5 dry tiles '+(c.site==='near'?'within '+RULES.near+' tiles of the clubhouse.':'at least '+RULES.edge+' tiles from the clubhouse and '+RULES.clear+' from any hole.')+' Building takes '+RULES.build+' full days, and you can still move it until it opens.</p><p>'+btn('place','Choose the spot','primary navy')+'</p>')+'</div></div>'+(p?way(G):'')+kept(G);
     }
     return openPanel(G,head);
   }
+  // The driveway, the parking lot and the golfer shuttle (casino-drive.js).
+  const way=G=>window.FairCasinoDrive.panel(G);
   // Promises that came with the vote.
   function kept(G){
     const K=G.casino,ids=Object.keys(K.book.promises);
@@ -62,6 +64,7 @@
       '<div class="dialog-stats">'+stat('Last night',last?signed(last.net,money):'–',last?last.net<0?'cz-down':'cz-up':'')+stat('Typical night lately',signed(avg,money),avg<0?'cz-down':'cz-up')+stat('Paid to the club so far',money(c.total||0))+'</div>'+
       chart(n,money)+
       '<section><h4>Bankroll <small>'+money(c.bankroll)+' of '+money(RULES.bankroll)+'</small></h4><div class="cz-bar cz-bank" role="img" aria-label="Bankroll '+full+'% full"><i style="width:'+full+'%"></i></div><p>Bad nights come out of here, never out of club funds. Good nights fill it back up first, then pay the club.'+(c.bankroll<RULES.bankroll?' You can also top it up now.':'')+'</p>'+(c.bankroll<RULES.bankroll?btn('refill',(c.dark?'Reopen for ':'Top up for ')+money(K.refillCost()),c.dark?'primary navy':'secondary',s.cash<K.refillCost()):'')+'</section>'+
+      way(G)+
       '<section><h4>Stakes</h4><div class="cz-stakes" role="group" aria-label="Stakes">'+Object.entries(RULES.stakes).map(([id,x])=>{const no=id==='high'&&c.promises.limit;return '<button data-casino="stakes:'+id+'" class="'+(c.stakes===id?'on':'')+'" aria-pressed="'+(c.stakes===id)+'"'+(no?' disabled':'')+'><b>'+x.name+'</b><small>'+(no?'You promised to cap the stakes.':x.line)+'</small></button>'}).join('')+'</div></section>'+
       '<section class="cz-kept"><h4>What it’s doing to the club</h4><ul>'+(K.noise()?'<li>Noise beside the clubhouse takes '+RULES.noise+' points off your course rating.</li>':'<li>It’s far enough out that nobody on the course hears it.</li>')+
         (K.private()?'<li>About '+-K.memberBonus()+' members have left over it.</li>':'<li>'+(c.dark?'While it’s dark, it brings in no extra golfers.':'About 8% more golfers are booking, because there’s something to do afterward.')+'</li>')+

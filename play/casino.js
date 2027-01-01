@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino.js']='sig197';
+(window.FairBuild||={})['casino.js']='sig198';
 /* The casino: a stretch goal for big, well-rated clubs. The player owns the house and never places a bet;
    golfers do the gambling. It starts as a campaign (site, promises, a vote, the money), then runs every night
    after the course closes and reports in the morning.
@@ -13,6 +13,7 @@
     cost:150000,partnerPays:75000,partnerCut:.4,
     bankroll:25000,build:7,        // starting bankroll, full days of construction
     staff:1500,sell:.4,            // nightly running costs, and what a sale pays back
+    shuttle:1.1,                   // more guests once a cart path joins it to the clubhouse or lodge
     near:14,edge:20,clear:4,       // tiles from the clubhouse, and from any hole for the edge site
     noise:2,crowd:1.08,resign:{near:5,edge:2},
     guests:{public:90,private:45},take:{public:1,private:1.9},swing:{public:1,private:1.3},
@@ -152,6 +153,8 @@
       let guests=RULES.guests[mode]*busy*liked*(c.site==='near'?1.25:1)*(.85+roll(day,4)*.3);
       if(c.promises.early)guests*=.85;
       if(c.promises.local&&priv())guests*=.85;
+      // A cart path to the clubhouse or lodge brings golfers over after their round (casino-drive.js).
+      if(window.FairCasinoDrive?.link(s))guests*=RULES.shuttle;
       if(first)guests=Math.max(guests*1.7,60);
       guests=Math.round(guests);
       const bell=Math.sqrt(-2*Math.log(Math.max(1e-6,roll(day,5))))*Math.cos(roll(day,6)*Math.PI*2);
@@ -215,6 +218,8 @@
     }
 
     function tick(){
+      // The golfer shuttle starts or stops with the cart path.
+      if(c.phase==='open'&&s.minutes%30===0){const way=!!window.FairCasinoDrive?.link(s);if(way!==!!c.shuttle){c.shuttle=way;api.note('Casino',way?'The golfer shuttle is running. It starts at four, and it does come back.':'The golfer shuttle stopped. Its cart path no longer reaches the clubhouse.')}}
       if(c.phase==='locked'){if(s.minutes%60===0)unlock();return}
       if(c.phase!=='campaign'||c.alert)return;
       const n=s.day-c.startDay;

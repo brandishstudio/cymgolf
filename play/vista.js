@@ -1,4 +1,4 @@
-(window.FairBuild||={})['vista.js']='sig197';
+(window.FairBuild||={})['vista.js']='sig198';
 /* Small pixel postcards of each landscape for the landscape picker. */
 (() => {
   'use strict';

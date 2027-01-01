@@ -1,4 +1,4 @@
-(window.FairBuild||={})['night.js']='sig197';
+(window.FairBuild||={})['night.js']='sig198';
 /* Night. The club closes at 6:00 PM and opens at 8:00 AM. The hours between take a minute of real time at any speed.
    engine.js keeps s.night = {left} (real seconds to go) and holds every game minute until it reaches zero. This file is
    what the night looks like: the light on the course, lamps that go out through the evening, fireflies, and the small
@@ -33,6 +33,7 @@
       const l = LAMPS[p.kind]; if (!l || p.kind === 'casino' && s.casino?.dark) continue; const n = HASH(p.x, p.y, 77);
       add(p.x, p.y, l[0] + (p.variant || 0) * 7, .95 * switched(t, 2.4 + n * 2.4, l[1] + n * 5) * down, p.kind === 'casino' ? GOLD : l[0] > 40 || p.kind === 'bar' ? WARM : COOL, 10);
     }
+    if (window.FairCasinoDrive?.find(s)) for (const l of window.FairCasinoDrive.lights(G, view)) add(l.x, l.y, l.r, l.k, GOLD, 2);
     const guard = window.FairGuard.light(s); if (guard) guard.old ? add(guard.x, guard.y, 34, guard.show, GOLD, 5) : add(guard.x, guard.y, 15, guard.show * .8, COOL, 5);
     // Anyone still out there can see what they're doing.
     const r = s.round, h = r && s.holes[r.hole]; if (h) { add(r.ball.x, r.ball.y, 74, dark(s), COOL); add(h.pin.x, h.pin.y, 50, dark(s) * .9, COOL) }
