@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig174';
+(window.FairBuild||={})['ui.js']='sig175';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -696,8 +696,9 @@
     resetBuild();editor.hole=true;setTip('Pick a grassy starting tile, then put the flag at least 95 yards away.');if(!crew())notify('Choose a tee location on the course.');update();
   }
   const houseHit=p=>{const b=view.houseBox(),q=view.forScreen(p);return !!b&&q.x>=b.x0&&q.x<=b.x1&&q.y>=b.y0&&q.y<=b.y1};
-  function openBuilding(p){sound('click');if(p.kind==='casino')casinoDialog();else facilitiesDialog(p.makes?'site:'+p.makes:p.kind)}
-  function openClubhouse(){sound('click');if(crew())crewToday();else clubDialog()}
+  function tapSound(kind){if(!window.FairEggs?.building(kind))sound('click')}
+  function openBuilding(p){if(p.makes)sound('click');else tapSound(p.kind);if(p.kind==='casino')casinoDialog();else facilitiesDialog(p.makes?'site:'+p.makes:p.kind)}
+  function openClubhouse(){tapSound('clubhouse');if(crew())crewToday();else clubDialog()}
   // A tool's hint, with the build time a superintendent would get.
   const buildHint=id=>{const t=A.toolHint(S.terrain,id);return A.buildDays[id]&&G.away?.book.super?t.replace(/ Takes [^.]* to build\./,' Takes '+(G.buildTime(id)<1?'less than a day':G.buildTime(id)+' days')+' to build.'):t};
   // Work has started: when it opens, and what it will do for the rating then.
@@ -1438,7 +1439,7 @@
     if(act)box.querySelector(act==='show'?'[data-facility-show]':'[data-facility-pick="'+act+'"]')?.focus({preventScroll:true});dlg.scrollTop=top;
   }
   dlg.addEventListener('click',e=>{
-    const pick=e.target.closest('[data-facility-pick]');if(pick){sound('click');facilityFocus=pick.dataset.facilityPick;refreshFacilities();$('#facilities-content .fc')?.scrollIntoView({block:'nearest'});return}
+    const pick=e.target.closest('[data-facility-pick]');if(pick){tapSound(pick.dataset.facilityPick);facilityFocus=pick.dataset.facilityPick;refreshFacilities();$('#facilities-content .fc')?.scrollIntoView({block:'nearest'});return}
     const buy=e.target.closest('[data-upgrade],[data-polish]');
     if(buy){
       const kind=buy.dataset.upgrade||buy.dataset.polish,done=buy.dataset.upgrade?G.upgrades.start(kind):G.upgrades.polish(kind);

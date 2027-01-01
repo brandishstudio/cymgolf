@@ -1,4 +1,4 @@
-(window.FairBuild||={})['icons.js']='sig174';
+(window.FairBuild||={})['icons.js']='sig175';
 (() => {
   'use strict';
   const dark='#294833',deep='#183b2b',leaf='#76a85c',light='#c3d880',cream='#fff3c7',gold='#f4bf5e',copper='#c17a42',coral='#e67e54';

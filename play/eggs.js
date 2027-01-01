@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig174';
+(window.FairBuild||={})['eggs.js']='sig175';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -36,13 +36,25 @@
   }
   // Recorded sounds for scenery (assets/sounds, volume beside each): once when it goes in, and every time it's tapped.
   // They're fetched when the game's sound is on and decoded at the first click. Until one is ready the old beep plays.
-  const VOICES = { coin: .45, gumball: .75, duck: .35, saucer: .38, foghorn: .16, leaves: .8 };
-  const VOICE = { piggy: 'coin', gumball: 'gumball', duckling: 'duck', saucer: 'saucer', beacon: 'foghorn' };
+  const VOICES = { coin: .45, gumball: .75, duck: .35, saucer: .38, foghorn: .16, leaves: .8, windmill: .28, flamingo: .38, waterfall: .37 };
+  const VOICE = { piggy: 'coin', gumball: 'gumball', duckling: 'duck', saucer: 'saucer', beacon: 'foghorn', windmill: 'windmill', flamingo: 'flamingo', waterfall: 'waterfall' };
+  // Buildings play theirs when they're tapped, in place of the click. Each is fetched once the club has that building.
+  const HOUSE = { clubhouse: 'clubhouse', kiosk: 'snackhut', restroom: 'restroom', bar: 'turnbar', drivingRange: 'drivingrange', ballroom: 'ballroom', spa: 'spa', pool: 'pool', courts: 'tennis', helipad: 'helicopter' };
+  Object.assign(VOICES, { clubhouse: .58, snackhut: .57, restroom: .59, turnbar: .75, drivingrange: .71, ballroom: .35, spa: .18, pool: .75, tennis: .75, helicopter: .6 });
+  const houses = new Set(Object.values(HOUSE)), asking = new Set();
   for (const k of [...TREES, 'bush', 'creosote', 'gorse', 'marram', 'reeds']) VOICE[k] = 'leaves';
   const clips = {}, playing = {}; let asked = false, planted = 0;
   function loadVoices() {
     if (asked || !G?.s.sound) return; asked = true;
-    for (const id of Object.keys(VOICES)) fetch('assets/sounds/' + id + '.mp3?v=' + (window.FairBuild?.['eggs.js'] || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { clips[id] = { raw: b } }).catch(() => { });
+    for (const id of Object.keys(VOICES)) if (!houses.has(id)) fetchClip(id);
+    houseClips();
+  }
+  function houseClips() {
+    for (const kind of new Set(['clubhouse', ...Object.values(G.s.props).map(p => p?.kind)])) if (HOUSE[kind]) fetchClip(HOUSE[kind]);
+  }
+  function fetchClip(id) {
+    if (asking.has(id)) return; asking.add(id);
+    fetch('assets/sounds/' + id + '.mp3?v=' + (window.FairBuild?.['eggs.js'] || '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { clips[id] = { raw: b } }).catch(() => asking.delete(id));
   }
   function context() { const AC = window.AudioContext || window.webkitAudioContext; const ctx = tone.ctx ||= new AC(); ctx.resume?.(); return ctx }
   function decode(id) { const c = clips[id]; return c.ready ||= new Promise((yes, no) => context().decodeAudioData(c.raw, yes, no)).then(b => { c.raw = null; return c.buffer = b }) }
@@ -56,6 +68,12 @@
     if (!G.s.sound) return; const id = VOICE[kind]; loadVoices();
     if (!id || !clips[id]) { if (freqs) tone(freqs, type); return }
     try { if (clips[id].buffer) start(id); else { const from = now(); decode(id).then(() => { if (now() - from < 500) start(id) }).catch(() => { }) } } catch { }
+  }
+  // True when the building's own sound plays; false means the caller should click as usual (no clip, or it isn't here yet).
+  function building(kind) {
+    const id = HOUSE[kind]; if (!id || !G?.s.sound) return false; loadVoices(); fetchClip(id); const c = clips[id]; if (!c) return false;
+    try { if (c.buffer) start(id); else { const from = now(); decode(id).then(() => { if (now() - from < 500) start(id) }).catch(() => { }) } } catch { return false }
+    return true;
   }
   // A new item makes its own sound in place of the building beep. Dragging out a row of plants rustles now and then.
   function placed(kind) {
@@ -111,9 +129,9 @@
         }
       }
     },
-    windmill(p) { add('spin', p, 2500); tone([500, 560, 620]); find('spin'); if (rnd() < .3) { add('roll', p, 1600); find('miniGolf') } },
-    flamingo(p) { add('arc', p, 1800); add('turn', p, 2200); tone([700, 950]); find('fountain') },
-    waterfall(p) { add('fish', p, 1300); tone([880, 660]); find('fish'); if (rnd() < .14) { add('rainbow', p, 5000); find('rainbow') } },
+    windmill(p) { add('spin', p, 2500); voice('windmill', [500, 560, 620]); find('spin'); if (rnd() < .3) { add('roll', p, 1600); find('miniGolf') } },
+    flamingo(p) { add('arc', p, 1800); add('turn', p, 2200); voice('flamingo', [700, 950]); find('fountain') },
+    waterfall(p) { add('fish', p, 1300); voice('waterfall', [880, 660]); find('fish'); if (rnd() < .14) { add('rainbow', p, 5000); find('rainbow') } },
     beacon(p) {
       add('sweep', p, 4000); voice('beacon', [392, 523]); find('lamp');
       const e = st(); if (rnd() < .35 && e.gulls[key(p)] !== G.s.day) { e.gulls[key(p)] = G.s.day; find('gull') }
@@ -220,10 +238,11 @@
       list: FINDS.map(([id, name]) => ({ id, name: e.found[id] ? name : '???', found: !!e.found[id] })) };
   }
   window.FairEggs = {
+    building,
     init(opts) {
       ({ G, view, notify } = opts); A = window.FairWorld; setTimeout(loadVoices, 1500);
       // Browsers only allow sound after a click, so that's when the clips get decoded.
-      document.addEventListener('pointerdown', () => { if (G.s.sound) { loadVoices(); for (const id in clips) if (clips[id].raw) decode(id).catch(() => { }) } }, true);
+      document.addEventListener('pointerdown', () => { if (G.s.sound) { loadVoices(); houseClips(); for (const id in clips) if (clips[id].raw) decode(id).catch(() => { }) } }, true);
     },
     placed, tap, adjust, render, curiosities, active: () => fx.length > 0, FINDS: FINDS.map(f => f[0])
   };
