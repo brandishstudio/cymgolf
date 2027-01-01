@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-panel.js']='sig163';
+(window.FairBuild||={})['disaster-panel.js']='sig164';
 (() => {
   'use strict';
   const {types,protection,count}=window.FairDisasters;
@@ -9,7 +9,7 @@
       const def=types[incident.id];
       const status=incident.closures.length?'Hole '+incident.hole+' is closed. Groups skip it and tournament bookings wait until it reopens.':'The hole stays open with temporary playing conditions.';
       const intro='<div class="incident-meta">Day '+incident.day+' · '+game.formatTime(incident.minute)+' · '+incident.severity+'</div><h3>'+def.headline+'</h3><p><b>'+safe(d.location(incident))+'</b></p>'+
-        (incident.filled?'<p>The hole is filled and the sod is down. Hole '+incident.hole+' stays closed for now.</p>':'<p>'+def.text+'</p><p>'+def.impact+' '+status+'</p>')+(window.FairIncidentStory.status(game,incident)?'<p><b>'+safe(window.FairIncidentStory.status(game,incident))+'</b></p>':'')+
+        (incident.story&&incident.id!=='sinkhole'?'<p>'+def.text+'</p>'+(incident.closures.length?'<p>Hole '+incident.hole+' is closed. Groups skip it.</p>':''):incident.filled?'<p>The hole is filled and the sod is down. Hole '+incident.hole+' stays closed for now.</p>':'<p>'+def.text+'</p><p>'+def.impact+' '+status+'</p>')+(window.FairIncidentStory.status(game,incident)?'<p><b>'+safe(window.FairIncidentStory.status(game,incident))+'</b></p>':'')+
         '<p>Estimated revenue lost so far <b>'+cash(incident.revenueLost)+'</b></p>'+
         '<button class="secondary" data-dialog="show-incident">Show damage on course</button>';
       const choices=['emergency','standard'].map(id=>{
@@ -20,8 +20,8 @@
           '<button class="secondary" data-repair="'+id+'" '+(game.s.cash<plan.cost?'disabled':'')+'>Schedule repairs</button></article>';
       }).join('');
       const repair=incident.repair;
-      const progress=repair?'<div class="incident-progress"><h4>'+(repair.mode==='emergency'?'Emergency crew on site':'Standard repairs in progress')+'</h4><p>'+
-        (incident.filled?'Filled and sodded on day '+incident.filled:(incident.story&&!incident.story.answer?'Ready':incident.closures.length?'Reopens':'Repairs finish')+' on day '+(game.s.day+repair.daysLeft)+' at 8:00 AM')+'. '+cash(repair.cost)+' paid.</p>'+
+      const progress=repair?'<div class="incident-progress"><h4>'+(incident.story&&incident.id!=='sinkhole'?'The crew’s progress':repair.mode==='emergency'?'Emergency crew on site':'Standard repairs in progress')+'</h4><p>'+
+        (incident.story&&incident.id!=='sinkhole'?(repair.daysLeft>0?'Finished on day '+(game.s.day+repair.daysLeft)+' at 8:00 AM':'Finished'):incident.filled?'Filled and sodded on day '+incident.filled:(incident.story&&!incident.story.answer?'Ready':incident.closures.length?'Reopens':'Repairs finish')+' on day '+(game.s.day+repair.daysLeft)+' at 8:00 AM')+'. '+cash(repair.cost)+' paid.</p>'+
         '<progress max="'+repair.days+'" value="'+(repair.days-repair.daysLeft)+'" aria-label="Repair progress"></progress></div>':
         '<div class="incident-choices">'+choices+'<article><h4>Defer repairs</h4><p>$0 now. Damage and any closure stay in effect.</p>'+
         '<button class="secondary" data-repair="defer" '+(incident.deferred?'disabled':'')+'>'+(incident.deferred?'Repairs deferred':'Defer for now')+'</button></article></div>';

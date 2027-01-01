@@ -1,4 +1,4 @@
-(window.FairBuild||={})['world.js']='sig163';
+(window.FairBuild||={})['world.js']='sig164';
 /* The course is simulated in tiles. The renderer projects these same coordinates. */
 (() => {
   'use strict';
@@ -131,7 +131,7 @@
   }
   function pinSurface(x,y,h) {
     if(own)return Math.abs(x-h.tee.x)<.6&&Math.abs(y-h.tee.y)<.5?'tee':null;
-    if(inOval(x,y,h.pin.x,h.pin.y,1.57,1.18,-.26,.09)) return 'green';
+    if(inOval(x,y,(h.home||h.pin).x,(h.home||h.pin).y,1.57,1.18,-.26,.09)) return 'green';
     if(Math.abs(x-h.tee.x)<.77 && Math.abs(y-h.tee.y)<.65) return 'tee';
     return null;
   }
@@ -685,6 +685,7 @@
   }
   function material(s,x,y) {
     if(!valid(x,y))return 'outside';
+    if(s.tempGreen&&inOval(x,y,s.tempGreen.x,s.tempGreen.y,.95,.72,-.26,.05))return 'green';
     for(let i=0;i<s.holes.length;i++){if(i<3&&!s.holes[i].rerouted)continue;const special=pinSurface(x,y,s.holes[i]);if(special)return special}
     const paint=smoothedMaterial(s,x,y);
     return paint || baseMaterial(x,y,s.holes);
@@ -728,7 +729,7 @@
   }
   function protectedArea(s,x,y) {
     if(houseArea(x,y)||practiceGreenAt(s,x,y)||amenityAt(s,x,y))return true;
-    return s.holes.some(h=>Math.hypot(x-h.pin.x,y-h.pin.y)<1.43 || Math.hypot(x-h.tee.x,y-h.tee.y)<.88);
+    return s.holes.some(h=>Math.hypot(x-h.pin.x,y-h.pin.y)<1.43 || h.home&&Math.hypot(x-h.home.x,y-h.home.y)<1.43 || Math.hypot(x-h.tee.x,y-h.tee.y)<.88);
   }
   const baseProps={};
   function add(x,y,kind,scale,variant=0) {

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disaster-view.js']='sig163';
+(window.FairBuild||={})['disaster-view.js']='sig164';
 (() => {
   'use strict';
   const A=window.FairWorld;
@@ -51,15 +51,35 @@
     strips.forEach((list,i)=>{if(!list.length)return;context.fillStyle=i?'#7cc257':'#69b04a';fillCells(context,ground,list);context.fill()});
     context.restore();
   }
+  // What the crew puts out for a disaster story: stakes round marked ground, the drop area and signs along a detour.
+  function sign(c,p,text,color){
+    const x=Math.round(p.x),y=Math.round(p.y),w=text.length*4+5;c.fillStyle='#14100c55';c.fillRect(x-3,y,8,2);c.fillStyle='#634839';c.fillRect(x-1,y-10,2,11);
+    c.fillStyle='#14100c';c.fillRect(x-Math.ceil(w/2)-1,y-19,w+2,11);c.fillStyle=color;c.fillRect(x-Math.ceil(w/2),y-18,w,9);window.FairDisasterView.tiny(c,text,x-Math.ceil(w/2)+3,y-16,'#14100c');
+  }
+  const FONT={A:'010101111101101',D:'110101101101110',E:'111100110100111',G:'011100101101011',N:'110101101101101',O:'111101101101111',P:'111101111100100',R:'110101110101101',T:'111010010010010',U:'101101101101111'};
+  function tiny(c,text,x,y,color){c.fillStyle=color;[...text].forEach((ch,k)=>{const bits=FONT[ch];if(bits)for(let i=0;i<15;i++)if(bits[i]==='1')c.fillRect(x+k*4+i%3,y+Math.floor(i/3),1,1)})}
+  function marks(c,game,ground,line,incident,items,depth){
+    const hole=game.s.holes.find(h=>h.id===incident.hole),put=(p,paint)=>items.push({kind:'incident-mark',x:p.x,y:p.y,depth:depth(p.x,p.y)+.05,paint});
+    if(incident.drop){
+      const live=incident.filled?incident.tiles:game.disasters.tiles().filter(t=>t.effect!=='dry'),near=live.length?live:[],m={x:near.reduce((n,t)=>n+t.x,0)/(near.length||1),y:near.reduce((n,t)=>n+t.y,0)/(near.length||1)},seen=new Set();
+      if(near.length)for(let k=0;k<12;k++){const a=k/12*Math.PI*2;let r=.4;for(const t of near){const d=Math.hypot(t.x-m.x,t.y-m.y),da=Math.abs(((Math.atan2(t.y-m.y,t.x-m.x)-a+Math.PI*3)%(Math.PI*2))-Math.PI);if(da<.5)r=Math.max(r,d)}const p={x:m.x+Math.cos(a)*(r+.75),y:m.y+Math.sin(a)*(r+.75)},key=Math.round(p.x*2)+','+Math.round(p.y*2);if(seen.has(key))continue;seen.add(key);put(p,(cc,q)=>{cc.fillStyle='#14100c55';cc.fillRect(q.x,q.y,3,1);cc.fillStyle='#fff';cc.fillRect(q.x-1,q.y-6,2,7);cc.fillStyle='#3f6fb0';cc.fillRect(q.x-1,q.y-6,2,2)})}
+      const d=incident.drop,box=[[-.62,-.45],[.62,-.45],[.62,.45],[-.62,.45]].map(([x,y])=>ground(d.x+x,d.y+y));box.forEach((a,i)=>line(c,a.x,a.y,box[(i+1)%4].x,box[(i+1)%4].y,'#fffbe8',1));
+      put({x:d.x-.55,y:d.y-.4},(cc,q)=>sign(cc,q,'DROP','#fffbe8'));
+    }
+    if(hole&&(incident.story?.choice==='around'&&hole.temp||incident.slow)){
+      put({x:hole.tee.x+.9,y:hole.tee.y-.5},(cc,q)=>sign(cc,q,'DETOUR','#f5a12c'));
+      const pts=(hole.points||[]).map(([x,y])=>({x,y}));if(incident.story?.choice==='around')for(let i=1;i<pts.length;i++)for(let t=.2;t<.95;t+=.27){const a=pts[i-1],b=pts[i],L=Math.hypot(b.x-a.x,b.y-a.y);if(L<2)continue;const p={x:a.x+(b.x-a.x)*t-(b.y-a.y)/L*.9,y:a.y+(b.y-a.y)*t+(b.x-a.x)/L*.9};if(Math.min(Math.hypot(p.x-hole.pin.x,p.y-hole.pin.y),Math.hypot(p.x-hole.tee.x,p.y-hole.tee.y))<1.6)continue;put(p,(cc,q)=>{cc.fillStyle='#14100c55';cc.fillRect(q.x-2,q.y,6,1);cc.fillStyle='#d9731c';cc.fillRect(q.x-2,q.y-1,5,2);cc.fillRect(q.x-1,q.y-4,3,3);cc.fillStyle='#fffbe8';cc.fillRect(q.x-1,q.y-3,3,1);cc.fillStyle='#f5a12c';cc.fillRect(q.x,q.y-6,1,2)})}
+    }
+  }
   function draw(context,game,ground,diamond,line,clock,items,depth,turn){
     const d=game.disasters, incident=d.book.active,fresh=d.sod();
     if(fresh.length)sod(context,ground,fresh,(incident?.filled?incident.day*7+incident.hole:d.book.turf.day*7+d.book.turf.hole));
     if(!incident)return;
     const cells=d.tiles(),def=window.FairDisasters.types[incident.id];
     // Soft patches, drawn once per color group (bridge water is its own color).
-    for(const [color,group] of [[def.color,cells.filter(t=>t.effect!=='droppings'&&t.effect!=='bridge')],['#549fa7',cells.filter(t=>t.effect==='bridge')]]){
+    for(const [color,group] of [[def.color,cells.filter(t=>!['droppings','bridge','dry'].includes(t.effect))],['#c9b264',cells.filter(t=>t.effect==='dry')],['#549fa7',cells.filter(t=>t.effect==='bridge')]]){
       if(!group.length)continue;
-      const shape=blob(group,incident.day*7+incident.hole+(color===def.color?0:50));
+      const shape=blob(group,incident.day*7+incident.hole+(color===def.color?0:color==='#c9b264'?90:50));
       context.save();context.fillStyle=color;
       context.globalAlpha=.5;fillCells(context,ground,shape.edge);context.fill();
       context.globalAlpha=1;fillCells(context,ground,shape.core);context.fill();
@@ -72,6 +92,8 @@
           const phase=(Math.floor(clock/260)+i)%4;
           line(context,p.x-6+i*3+phase,p.y-2+i*2,p.x-2+i*3+phase,p.y-2+i*2,'#86c7c0');
         }
+      }else if(effect==='dry'){
+        for(let i=0;i<6;i++){const q=ground(x+(A.hash(x*10,y*10,870+i)-.5)*.9,y+(A.hash(x*10,y*10,890+i)-.5)*.9);context.fillStyle=i%2?'#a98f4a':'#e0cd86';context.fillRect(Math.round(q.x),Math.round(q.y),1,2)}
       }else{
         for(let i=0;i<7;i++){
           const a=A.hash(x*10,y*10,850+i), b=A.hash(x*10,y*10,880+i);
@@ -91,6 +113,7 @@
       }
     }
     const center=ground(incident.center.x,incident.center.y);
+    marks(context,game,ground,line,incident,items,depth);
     if(incident.id==='prank'){
       context.save();
       const shape=blob(cells.filter(t=>t.effect!=='droppings'&&t.effect!=='bridge'),incident.day*7+incident.hole);
@@ -122,13 +145,15 @@
       for(const [dx,dy,r,col] of crown){context.fillStyle=col;context.fillRect(Math.round(b.x+dx-r),Math.round(b.y+dy-r*.7),r*2,Math.round(r*1.4))}
       context.fillStyle='#a8341e';context.fillRect(Math.round(b.x)+2,Math.round(b.y)-3,1,1);
     }
-    if(!incident.repair&&['boar','goose'].includes(incident.id)){
+    // Geese stay until somebody cleans up: all of today if the crew's been called, and for as long as the cup's been moved.
+    const geese=incident.id==='goose'&&incident.story&&!incident.filled&&!incident.story.answer;
+    if(cells.length&&(geese||!incident.repair&&['boar','goose'].includes(incident.id))){
       // Spread round the middle of the damage, so each one has room to turn.
       const mid=incident.center||cells[0],put=(g,kind,dx=0,dy=0)=>{const x=mid.x+dx+g.x,y=mid.y+dy+g.y;items.push({...g,kind,x,y,depth:depth(x,y)+.18,heading:g.heading+turn*Math.PI/2})};
       if(incident.id==='goose')for(let i=0;i<Math.min(3,cells.length);i++)put(window.FairGoose.stroll(clock,i),'incident-goose',Math.cos(i*2.1+.4)*1.05,Math.sin(i*2.1+.4)*1.05);
       else for(const g of window.FairBoar.family(clock))put(g,'incident-boar');
     }
-    if(incident.repair&&cells.length){
+    if(incident.repair&&cells.length&&!(incident.story&&!incident.story.answer&&['drop','around','detour','cup'].includes(incident.story.choice))){
       const tile=cells[Math.floor(clock/3100)%cells.length],t=clock/470;
       const x=tile.x+.4,y=tile.y+.18;
       items.push({kind:'incident-crew',x,y,depth:depth(x,y)+.18,phase:t,heading:turn*Math.PI/2});
@@ -143,6 +168,7 @@
   }
   function actor(c,p,item,art,line){
     const x=Math.round(p.x),y=Math.round(p.y),step=Math.sin(item.phase*5)>0?1:0;
+    if(item.kind==='incident-mark'){item.paint(c,{x,y});return}
     if(item.kind==='incident-crew'){
       art.draw(c,'golfer',x,y,1,6,{action:'rest',heading:item.heading,phase:0});
       c.fillStyle='#f3be58';c.fillRect(x-3,y-19,6,3);
@@ -227,5 +253,5 @@
   function protections(game,items,depth){
     for(const p of protectionSpots(game.s))items.push({...p,depth:depth(p.x,p.y)+(p.kind==='drain'?-.3:.05)});
   }
-  window.FairDisasterView={draw,actor,protections,protectionSpots};
+  window.FairDisasterView={draw,actor,tiny,protections,protectionSpots};
 })();

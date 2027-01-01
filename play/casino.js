@@ -1,4 +1,4 @@
-(window.FairBuild||={})['casino.js']='sig163';
+(window.FairBuild||={})['casino.js']='sig164';
 /* The casino: a stretch goal for big, well-rated clubs. The player owns the house and never places a bet;
    golfers do the gambling. It starts as a campaign (site, promises, a vote, the money), then runs every night
    after the course closes and reports in the morning.
