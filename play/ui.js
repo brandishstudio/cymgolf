@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig163';
+(window.FairBuild||={})['ui.js']='sig165';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -1160,7 +1160,7 @@
     let shot;try{shot=view.snapshot(incident.center,{scale:4.2,width:768})}finally{book.active=real}
     const cv=alertDlg.querySelector('.da-scene');cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!alertDlg.open)alertDlg.showModal();
-    if(window.FairIncidentStory.has(incident.id))gusOpens();
+    if(window.FairIncidentStory.has(incident.id,incident))gusOpens();
     else alertDlg.querySelector('.da-choice:not([disabled])')?.focus({preventScroll:true});
     sound('error');
   }
@@ -1175,8 +1175,8 @@
   function openFollowUp(){
     const incident=G.disasters.book.active;if(!G.disasters.followPending())return;
     view.feedbackSpot=null;alertPreview=null;alertDlg.innerHTML=window.FairIncidentStory.followUp(G,incident);
-    const at=incident.story.branch==='ready'?incident.center:S.holes.find(h=>h.id===incident.hole)?.tee||incident.center;
-    const shot=view.snapshot(at,{scale:incident.story.branch==='ready'?4.2:3.2,width:768}),cv=alertDlg.querySelector('.da-scene');
+    const hole=S.holes.find(h=>h.id===incident.hole),far=['event','till'].includes(incident.story.branch),at=far?hole?.tee||incident.center:['short','corner','newpin','clean'].includes(incident.story.branch)?hole.pin:incident.center;
+    const shot=view.snapshot(at,{scale:far?3.2:incident.story.branch==='short'||incident.story.branch==='route'?2.8:4.2,width:768}),cv=alertDlg.querySelector('.da-scene');
     cv.width=shot.width;cv.height=shot.height;cv.getContext('2d').drawImage(shot,0,0);
     if(!alertDlg.open)alertDlg.showModal();
     gusOpens();sound('click');
@@ -1187,7 +1187,7 @@
     if(error&&G.disasters.followPending()){const box=alertDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
     dropTaps();alertDlg.close();if(error)return;
     sound('click');setTip(id==='reopen'?window.FairIncidentStory.closing(incident):window.FairIncidentStory.after(id,facts,incident.hole));
-    if(!S.round)view.focusOn(id==='reopen'||id==='rest'?incident.center:S.holes.find(h=>h.id===incident.hole).tee,1.5);
+    if(!S.round)view.focusOn(!['shorten','postpone','fee','pause'].includes(id)?incident.center:S.holes.find(h=>h.id===incident.hole).tee,1.5);
     update();
   });
   alertDlg.addEventListener('click',e=>{
@@ -1199,7 +1199,7 @@
     if(error){const box=alertDlg.querySelector('.da-error');box.textContent=error;box.hidden=false;return}
     const gus=!!G.disasters.story();if(gus)dropTaps();
     G.announceDisaster();alertDlg.close();sound('click');
-    notify(gus?(mode==='defer'?'Repairs deferred.':mode==='emergency'?'Emergency crew booked.':'Standard repair booked.')+' Gus reports back at tomorrow’s opening.':mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
+    notify(gus?(mode==='defer'?'Repairs deferred.':mode==='emergency'?'Emergency crew booked.':mode==='standard'?'Standard repair booked.':(t=>t.charAt(0).toUpperCase()+t.slice(1)+'.')(window.FairIncidentStory.record(mode)))+' Gus will report back.':mode==='defer'?'Repairs deferred. You can schedule them any time in the Clubhouse.':mode==='emergency'?'Emergency crew booked. The damage will be fixed by the next opening.':'Standard repairs booked.');
     showIncident();
   });
   // Gus's report after real days away (away.js). The clock holds until the player picks what to do.
@@ -1377,7 +1377,7 @@
     if(!incident){disasterDialog();return}
     closeDialog();resetBuild();view.workAt(incident.center);
     view.feedbackSpot={...incident.center,until:performance.now()+11000};
-    setTip(window.FairDisasters.types[incident.id].headline+' '+G.disasters.location(incident)+'.');
+    setTip(incident.story&&!incident.story.answer&&window.FairIncidentStory.going(incident.story.choice)||window.FairDisasters.types[incident.id].headline.replace(/([^.!?])$/,'$1.')+' '+G.disasters.location(incident)+'.');
     el.focus({preventScroll:true});update();
   }
   function refreshCourseScore(){

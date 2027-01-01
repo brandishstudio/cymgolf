@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig163';
+(window.FairBuild||={})['feed.js']='sig165';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
@@ -210,7 +210,7 @@ window.FairFeed = (() => {
       if (D && a.announced !== false && (a.announced || a.repair)) {
         const d = { h: nth(a.hole), n: s.day - a.day + 1 }, w = anyone([], a.center) || GUS, base = { who: w, tag: 'TheFringe', extra: STORY[a.id], say: 'odd', at: a.center };
         if (m.dis !== key) { const old = m.dis === 'x'; m.dis = key; m.disDay = s.day; if (!old) add({ ...base, kind: 'disaster', love: .6, pic: true, zoom: 4, text: pick('dis-' + a.id, D[0], d) }) }
-        else if (m.disDay !== s.day && s.minutes > 600) { m.disDay = s.day; if (d.n > 1) offer({ ...base, kind: 'disaster-day', cool: 1, w: 2.2, hold: 300, text: pick('day-' + a.id, D[1], d) }) }
+        else if (m.disDay !== s.day && s.minutes > 600) { m.disDay = s.day; if (d.n > 1 && (a.id === 'sinkhole' || a.story?.due == null)) offer({ ...base, kind: 'disaster-day', cool: 1, w: 2.2, hold: 300, text: pick('day-' + a.id, D[1], d) }) }
       }
       // Rulings on the club's controversies.
       for (const id of decided()) if (!m.ruled.includes(id)) { m.ruled.push(id); const t = RULING[id]?.[s.controversy.stories[id].choice]; if (t) add({ kind: 'ruling', who: anyone([]) || CLUB, tag: id === 'affair' ? 'TeaTimeTea' : 'MotionCarried', love: .55, say: id === 'affair' ? 'tea' : 'vote', text: t }) }

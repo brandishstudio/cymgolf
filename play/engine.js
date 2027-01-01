@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig163';
+(window.FairBuild||={})['engine.js']='sig165';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -81,7 +81,7 @@
   function setBuilding(id){building=s.guests.some(g=>g.eventId)?null:id}
   const disasters=window.FairDisasters.create(s,{money,spend,notify:message,
     canStart:()=>!club.book.active&&requests.active!=='school'&&!(requests.booking?.id==='school'&&requests.booking.day===s.day)&&!contro?.recent(),
-    eventToday:hole=>eventToday(hole),changed:()=>{touch(true);redirectPlayer();save()},building:()=>building
+    eventToday:hole=>eventToday(hole),holeWork:id=>holeWork(id),changed:()=>{touch(true);redirectPlayer();save()},building:()=>building
   });
   const chatter=window.FairChatter.create(s,{
     disasters:()=>disasters.book.active,
@@ -450,10 +450,35 @@
     recordRequest(f.name+(accept?' booked for day '+(s.day+1)+'.':' declined.'));
     requests.offer=null;touch();save();return '';
   }
+  // ---------- A hole's flag and route during a disaster (incident-plans.js) ----------
+  // The hole keeps its own flag, line and yardage in h.temp until restore() puts them back.
+  function holeWork(id){
+    const h=s.holes.find(h=>h.id===id),keep=()=>{h.temp??={pin:{...h.pin},points:h.points?h.points.map(p=>[...p]):null,yards:h.yards}};
+    const changed=()=>{feedback.invalidate();const r=s.round;if(r&&s.holes[r.hole]===h&&r.status==='aim')recommend()},measure=line=>Math.max(1,Math.round(h.temp.yards+lineYards(line)-lineYards(h.temp.points?h.temp.points.map(([x,y])=>({x,y})):[h.tee,h.temp.pin])));
+    return {
+      pin(p,green){keep();h.home={...h.temp.pin};h.pin={x:p.x,y:p.y};if(h.points)h.points=[...h.points.slice(0,-1),[p.x,p.y]];if(green)s.tempGreen={x:p.x,y:p.y,hole:id};h.yards=measure(holeLine(h));changed()},
+      route(points){keep();h.points=points;h.yards=measure(holeLine(h));changed()},
+      restore(){if(!h?.temp)return;h.pin={...h.temp.pin};if(h.temp.points)h.points=h.temp.points;else delete h.points;h.yards=h.temp.yards;delete h.temp;delete h.home;delete s.tempGreen;changed()},
+      // The detour becomes the hole: mowed, measured and with a par of its own.
+      adopt(){
+        const line=holeLine(h);delete h.temp;h.yards=Math.round(lineYards(line));h.par=h.yards<226?3:h.yards<440?4:5;if(line.length===3){const turn=turnOf(line[0],line[1],line[2]);if(Math.abs(turn)>=20)h.dogleg=turn>0?'right':'left'}
+        h.fairwayCuts||={};for(let y=Math.floor(Math.min(...line.map(p=>p.y))-2);y<=Math.max(...line.map(p=>p.y))+2;y++)for(let x=Math.floor(Math.min(...line.map(p=>p.x))-2);x<=Math.max(...line.map(p=>p.x))+2;x++){
+          const p={x:x+.5,y:y+.5},k=A.key(p.x,p.y);if(lineGap(p,line)>=1.3||A.distance(p,h.tee)<1.6||!canBuild(p.x,p.y)||!['rough','fringe','fescue','heather'].includes(A.material(s,p.x,p.y)))continue;h.fairwayCuts[k]=s.tiles[k]??null;s.tiles[k]='fairway';if(lineGap(p,line)<.9)s.props[k]=null;
+        }
+        if(s.holeStats)delete s.holeStats[id];changed();
+      },
+      // Takes the fallen tree out for good. wide also mows where it stood.
+      fell(tree,wide){
+        if(!tree)return;s.props[A.key(tree.x,tree.y)]=null;if(!wide)return;h.fairwayCuts||={};
+        for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const p={x:Math.floor(tree.x)+i+.5,y:Math.floor(tree.y)+j+.5},k=A.key(p.x,p.y);if(A.distance(p,tree)<1.9&&canBuild(p.x,p.y)&&['rough','fringe','fescue','heather'].includes(A.material(s,p.x,p.y))){h.fairwayCuts[k]=s.tiles[k]??null;s.tiles[k]='fairway';if(A.distance(p,tree)<1.2)s.props[k]=null}}
+        changed();
+      }
+    };
+  }
   // ---------- Booked events and a closed hole (incident-story.js) ----------
   const EVENT_PAY={school:{club:300,cause:600},charity:{club:250,cause:900}},EVENT_HOLES=9,EVENT_AT=540,PAUSE_AT=600;
-  // The hole a story's incident has closed, or 0.
-  const storyHole=()=>disasters.story()&&disasters.book.active.closures[0]||0;
+  // The hole a disaster has closed, or 0.
+  const storyHole=()=>disasters.book.active?.closures[0]||0;
   // A postponed event waits for the first morning with every hole open.
   function bookingDue(){const b=requests.booking;return !!b&&(b.postponed?!disasters.book.active?.closures.length:b.day===s.day)}
   function eventToday(hole){const b=requests.booking;return b&&EVENT_PAY[b.id]&&bookingDue()&&hole<=EVENT_HOLES?{id:b.id,name:offers[b.id].name,at:EVENT_AT}:null}
@@ -497,7 +522,7 @@
     note('Grounds crew','Hole '+hole+': '+window.FairIncidentStory.record(t.choice)+', then '+window.FairIncidentStory.record(id,priv)+'.');
     if(id==='shorten'&&b){b.at=EVENT_AT}
     else if(id==='postpone'&&b){b.postponed=true;recordRequest(offers[b.id].name+' postponed until hole '+hole+' reopens.')}
-    else if(b&&bookingDue())startBooked();
+    else if(b&&bookingDue()){if(id==='late')b.at=window.FairIncidentPlans.LATE;else startBooked()}
     if(credit){spend(credit);marketing.lift(2,'The dues credit')}
     feedback.pricesChanged();bookTeeTime();touch(true);save();return '';
   }
@@ -1309,6 +1334,8 @@
         const rr=rollOut(g.ball,p,g.shotClub,Math.atan2(p.y-g.ball.y,p.x-g.ball.x),hole.pin);
         p=rr.to;if(rr.holed){p={...hole.pin};g.sunk=true}
       }
+      // Marked ground: the ball is dropped at Gus's spot, with no penalty.
+      const free=!g.sunk&&disasters.relief(p,g.relieved===hole.id);if(free){p=free;g.relieved=hole.id;disasters.dropped()}
       g.landing={...p};
       g.lastHeading=Math.atan2(p.y-g.ball.y,p.x-g.ball.x);g.travel=null;
       const land=disasters.wet(p)?'water':A.material(s,p.x,p.y);g.lastSplash=false;
@@ -1360,7 +1387,7 @@
       if(g.sunk&&g.star){visits.holed(g,hole);Object.assign(g,{sunk:false,pickedUp:false,fieldNotes:null,phase:'regroup',travel:null});g.legs++;return true}
       if(g.sunk){
         regulars.finished(g,hole,gameMinute(),note);chatter.holeDone(g,hole);
-        recordHoleScore(hole,g.swings+(g.fieldNotes?.penalties||0));post('holed',g,hole);
+        recordHoleScore(hole,g.swings+(g.fieldNotes?.penalties||0));delete g.relieved;disasters.through(g,hole,g.swings+(g.fieldNotes?.penalties||0));post('holed',g,hole);
         turnStop(g,hole);reviewAlert(feedback.finish(g,hole));g.legs++;g.sunk=false;g.pickedUp=false;
         const next=g.eventId?club.scoreHole(g,hole):g.hole+1;
         if(g.teeGroup!=null){
@@ -1370,7 +1397,7 @@
         return nextHole(g,next);
       }
       g.ball={x:g.x,y:g.y};if(g.star&&g.phase==='transfer')visits.queue(g);
-      if(g.teeGroup!=null&&g.phase==='transfer')g.wait=1;
+      if(g.teeGroup!=null&&g.phase==='transfer'){const long=disasters.slow(hole.id)&&!s.guests.some(o=>o!==g&&o.teeGroup===g.teeGroup&&o.longWay===hole.id&&o.hole===g.hole);if(long)g.longWay=hole.id;else delete g.longWay;g.wait=1+(long?disasters.slow(hole.id):0)}
       else g.wait=riding?(lieAt(g.ball)==='green'?1:1+g.id%2):2+g.id%3;
       g.phase='ready';
     }
@@ -1380,6 +1407,7 @@
   function bookTeeTime(){
     // Nothing is booked while Gus is waiting for an answer, or on a morning that belongs to a tournament teeing off later.
     if(disasters.followPending()||requests.booking?.id==='school'&&requests.booking.at&&requests.booking.day===s.day)return;
+    if(s.minutes<disasters.opensLate()||disasters.spaced()&&Math.round((s.minutes-FIRST_TEE)/TEE_INTERVAL)%3===2)return;
     if(requests.active==='school'||(requests.active==='wildlife'&&s.minutes<720))return;
     disasters.recordSlot();
     bookCourse(0);
@@ -1768,6 +1796,7 @@
       const rr=rollOut(from,landed,club,Math.atan2(landed.y-from.y,landed.x-from.x),h.pin,holeR);
       landed=rr.to;rollHoled=!!rr.holed;mat=A.material(s,landed.x,landed.y);
     }
+    const free=!putt&&!rollHoled&&disasters.relief(landed);if(free){landed=free;mat=A.material(s,landed.x,landed.y)}
     const rollEnd={...landed};let lipped=false,gimme=false;
     r.strokes++;
     const damagePenalty=disasters.wet(landed);
@@ -1812,6 +1841,7 @@
     const contact=mishit?(skew<0?'Topped it':'Hit it fat'):(hard?Math.abs(err)<.09:err===0)?'Square contact':err<0?'Pulled left':'Pushed right';
     if(lipped&&!holed)msg='Lipped out. '+msg;
     if(gimme)msg='Inside 3 ft, that\'s a gimme. '+msg;
+    if(free&&!holed)msg='Marked ground. Free drop at Gus’s spot. '+msg;
     if(faced&&!holed)msg='Caught the face of the pot bunker. '+msg;
     msg=Math.round(power*100)+'% power · '+contact+'. '+msg.replace('Clean strike. ','');
     r.message=msg;const prize=SIG&&!penalty?SIG.shot(h.id,gimme?r.strokes-1:r.strokes,lieAt(landed),holed):null;touch();save();try{window.FairTrack&&window.FairTrack.active('shot');if(r.hole===3)window.FairTrack&&window.FairTrack.hole4('first_shot')}catch{}return {gimme,from,to:lost?rollEnd:landed,land:putt?null:penalty&&!lost?landed:carryAt,path:putt?putted.pts:null,aim:aimAt,club,curve:(A.hash(r.strokes+r.hole*19,s.day+(s.mapSeed||0),223)-.5)*2,power:Math.round(power*100),penalty,holed,putt,prize,message:msg};
@@ -1860,6 +1890,8 @@
   if(Number.isFinite(lastSeen)){s.away.seen=lastSeen;try{away.check()}catch(e){console.error(e)}}
   checkingAway=false;
   function backFromAway(){checkingAway=true;let r=null;try{r=away.check()}catch(e){console.error(e)}checkingAway=false;save();return r}
+  // A flag or route left moved with no disaster to explain it goes back where it belongs.
+  if(!SIG)for(const h of s.holes)if(h.temp&&s.disasters?.active?.hole!==h.id)holeWork(h.id).restore();
   try{window.FairTrack&&window.FairTrack.init(s,save)}catch{}
   window.FairGame={feed,visits,upgrades,buildProgress,buildLeft,get s(){return s},get revision(){return revision},get changed(){return changed},get phaseProgress(){return elapsed},get saveOk(){return saveOk},get lastAdmission(){return lastAdmission},
     sunrise,get goingHome(){return goingHome},clubs,venues,weekly,marketing,casino,casinoPending,FAIR_FEE,advanceAward,YARDS:A.YARDS,routeNotes,fairFee,growing,duesInfo,setDues,membersAt,splitCourses,COURSE,MAX_HOLES,get roundDiversion(){return roundDiversion},setBuilding,get building(){return building},away,backFromAway,eggEarn,moveProp,holeRatings,lieAt,shrubAt,diff,setDifficulty,DIFFICULTY,toastNow,closeToast,celebrationNow,celebrate,ratingReached,controversy:contro,controversyPending,inbox,club,feedback,chatter,disasters,offers,requests,amenityStatus,assessments,assessmentProjects,assessmentOptions,projectFunds,assessmentSupport,proposeAssessment,marshal,marshalCost,marshalWages,hireMarshal,pathQuote,BRIDGE_COST,namePending,disasterAlertPending,announceDisaster,incidentFacts,answerIncident,feeOn,lowered,shortCourse,bookingPaused:paused,celebrationPending,closeCelebration,setName,logoPending,setLogo,CLUB_NAME,startOver,charterPending,chooseCharter,decideRequest,nextLand,LAND_TIERS,HOLE_COST,money,save,touch,onMapChange,expandLand,thought,guestClub,upkeep,rating,goal,objectives,beginEdit,place,endEdit,undo,validEndpoint,validBend,holeLine,holeTarget,lineYards,checkHole,makeHole,MIN_HOLE_YD,setFee,tick,clubRange,startRound,setClub,aim,aimOffset,nudgeAim,setPower,projected,hit,advance,stopRound,formatTime,clock,scoreName,startTerrain};
