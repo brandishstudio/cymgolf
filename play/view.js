@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig197';
+(window.FairBuild||={})['view.js']='sig198';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1225,6 +1225,7 @@
       const dense=cam.scale*this.dpr;this.close=dense>=art.FINE;art.zoom(dense);
       this.terrain.draw(c,cam,w,h,G.s.grid,this.close,!!this.snapshotting&&!this.hasty);
       this.drawSurf(c,cam,w,h);
+      const wayIn=window.FairCasinoDrive.find(G.s)?window.FairCasinoDrive:null;if(wayIn)try{wayIn.ground(c,G,this)}catch(e){console.error(e)}
       if(this.site)this.site.ground(c,now);
       for(const w of this.works)w.ground(c,now);
       if(!A.own())this.drawWear(c,cam,w,h);
@@ -1245,7 +1246,7 @@
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
       window.FairDisasterView.protections(G,items,depth);
       for(const p of this.objects){
-        if(G.disasters.fallenAt(p))continue;
+        if(G.disasters.fallenAt(p)||wayIn?.clears(p))continue;
         const x=p.projected.x*cam.scale+cam.tx,y=p.projected.y*cam.scale+cam.ty;
         if(x>=-32*cam.scale&&x<=w+32*cam.scale&&y>=-12*cam.scale&&y<=h+48*cam.scale){
           // Easter eggs can shake, spin, flip or hide a scenery item for a moment (eggs.js).
@@ -1259,6 +1260,7 @@
       // Leftovers and locals on a neglected course, and the mower putting it right.
       if(G.away)for(const it of window.FairAway.scene(G,this.worldTime))items.push(it.cart?{x:it.x,y:it.y,kind:'cart',scale:1,variant:1,depth:depth(it.x,it.y),heading:0}:{...it,kind:'away',depth:depth(it.x,it.y)+.12});
       if(G.away&&G.away.stageOf(G.away.drawnAverage())>=4)items.push({...A.HOUSE,kind:'vines',depth:depth(A.HOUSE.x,A.HOUSE.y)+.66});
+      if(wayIn)try{wayIn.items(G,this,items,depth)}catch(e){console.error(e)}
       if(this.site)this.site.items(items,depth);
       for(const w of this.works)w.items(items,depth);
       const drive=performance.now();if(this.mower||this.mowing)this.mowing=window.FairMower.follow(this.mowing,this.mower,drive);
