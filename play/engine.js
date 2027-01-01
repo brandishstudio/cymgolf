@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig168';
+(window.FairBuild||={})['engine.js']='sig169';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -196,7 +196,7 @@
   function chooseCharter(mode){
     if(!charterPending()||!['public','private'].includes(mode))return false;
     s.charter.mode=mode;s.charter.chosenDay=s.day;
-    memberDues();
+    memberDues();try{window.FairTrack?.did('club_choice','charter',mode)}catch{}
     const text=mode==='private'?'Your private club is open. Daily member dues replace regular green fees. Members expect better scenery and paths.':'Your course stays public. Visitors keep paying green fees at check-in.';
     note('Club committee',text);touch();save();return true;
   }
@@ -519,6 +519,7 @@
     const a=disasters.book.active,t=disasters.story(),hole=a?.hole,priv=s.charter.mode==='private',b=requests.booking;
     if(!a||!t)return 'This has already been decided.';
     const credit=priv&&id==='fee'?duesCredit()*s.charter.members:0,error=disasters.answer(id);if(error)return error;
+    try{window.FairTrack?.did('club_choice',a.id+'_followup',id)}catch{}
     note('Grounds crew','Hole '+hole+': '+window.FairIncidentStory.record(t.choice)+', then '+window.FairIncidentStory.record(id,priv)+'.');
     if(id==='shorten'&&b){b.at=EVENT_AT}
     else if(id==='postpone'&&b){b.postponed=true;recordRequest(offers[b.id].name+' postponed until hole '+hole+' reopens.')}
@@ -698,7 +699,7 @@
     if(s.holes.length>=18&&!Number.isFinite(s.eighteenSince))s.eighteenSince=s.day;
     refreshAmenityUnlocks();clubs?.check();
     if(s.holes.length>=9&&!Number.isFinite(s.ratingSince)){s.ratingSince=s.day;try{window.FairCourseScore?.snapshot?.(window.FairGame,{opening:true})}catch(e){console.error(e)}}
-    let award=0;const won=[];
+    let award=0;const won=[],ids=[];
     function credit(g){
       won.push(g.text);
       s.pendingAwards=(s.pendingAwards||0)+g.reward;
@@ -707,18 +708,19 @@
     for(const step of goals){
       if(goalDone(step))continue;
       const g=milestone(step);if(g.value<g.target)continue;
-      s.goalsDone.push(step.text);credit(g);
+      s.goalsDone.push(step.text);ids.push(step.stat+'_'+step.target);credit(g);
     }
     // Still kept as a count of the ones finished in a row, for an older copy of the game reading this save.
     s.milestones=goals.findIndex(g=>!goalDone(g));if(s.milestones<0)s.milestones=goals.length;
     for(const item of honors){
       if(earned[item[0]])continue;
       const g=honor(item);if(g.value<g.target)continue;
-      earned[g.id]=true;credit(g);
+      earned[g.id]=true;ids.push(g.id);credit(g);
     }
     // The smaller ones pay on the spot, even before nine holes.
     const quick=[];let paid=0;
-    for(const g of errands?.list||[]){if(earned[g.id]||(g.read()||0)<g.target)continue;earned[g.id]=true;quick.push(g.text);paid+=g.reward;note('Club committee',g.text+' complete. Club award '+money(g.reward)+'.')}
+    for(const g of errands?.list||[]){if(earned[g.id]||(g.read()||0)<g.target)continue;earned[g.id]=true;ids.push(g.id);quick.push(g.text);paid+=g.reward;note('Club committee',g.text+' complete. Club award '+money(g.reward)+'.')}
+    try{window.FairTrack?.objectives(ids)}catch{}
     if(paid){earn(paid);celebrate('award',{amount:paid,names:quick},{repeat:true})}
     if(club.unlocked()&&s.pendingAwards){award=s.pendingAwards;s.pendingAwards=0;earn(award);if(s.nineCelebration?.pending)s.nineCelebration.award+=award;else if(won.length)celebrate('award',{amount:award,names:won},{repeat:true})}
     return award;
@@ -777,6 +779,7 @@
         const id=A.key(p.x,p.y);group.seen.add(id);group.entries.push(entry(p));s.props[id]=null;
       }
       s.props[k]=amenity.campaign?{x,y,kind,scale:1,variant:1,builtDay:s.day,builtMinute:s.minutes}:worksite(kind,x,y,0);
+      try{window.FairTrack?.did('facility_built',kind)}catch{}
       s.amenityUnlocks[kind]=true;group.cost+=needed;
       const reserved=needed?spendOnProject(kind,needed):0;
       if(reserved)group.projectRefunds[kind]=reserved;
@@ -807,7 +810,7 @@
       s.tiles[k]=clear?(wasBridge?'water':'rough'):kind==='pot'?'bunker':kind;s.props[k]=null;
       if(kind==='pot')(s.pots ||= {})[k]=true;else if(s.pots)delete s.pots[k];
     }
-    else {const v=Math.floor(A.hash(x|0,y|0,25)*8);s.props[k]=A.buildDays[kind]?worksite(kind,x,y,v):{x,y,kind,scale:1,variant:v}}
+    else {const v=Math.floor(A.hash(x|0,y|0,25)*8);s.props[k]=A.buildDays[kind]?worksite(kind,x,y,v):{x,y,kind,scale:1,variant:v};if(A.buildDays[kind])try{window.FairTrack?.did('facility_built',kind)}catch{}}
     away.mow(x,y);
     spend(cost);if(refund)earn(refund,'other');touch(tileRegion(x,y,kind==='path'||group.entries[group.entries.length-1].tile==='path'?5:sandBeside(x,y)||group.entries[group.entries.length-1].tile==='bunker'?3:1));return {ok:true,refund};
   }
@@ -998,7 +1001,7 @@
     if(!redo&&s.holes.length===8)celebrate('eightHoles',{});
     unlockBusiness();s.undo=[];spend(price);const award=checkGoals();
     touch(refreshPracticeGreen()||redo?true:region);save();
-    try{window.FairTrack&&window.FairTrack.active('hole');window.FairTrack&&window.FairTrack.holes(s.holes.length)}catch{}
+    try{window.FairTrack&&window.FairTrack.active('hole');window.FairTrack&&window.FairTrack.holes(s.holes.length);if(!redo)window.FairTrack?.did('hole_built')}catch{}
     return {ok:true,h,award,fee:feeStep};
   }
   // What golfers will happily pay on a short course. New clubs start low and each hole up to nine adds a few

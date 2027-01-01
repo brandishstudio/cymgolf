@@ -465,6 +465,13 @@ CymFeed slowed down and mixed up (live since January 1, 2027, same branch; Brent
 - **Shapes:** `MORE` adds lines by group in three lengths: a word or two (24 characters or fewer), a remark, and a rant (over 170). `pick()` aims for about a third short and a sixth long, and never the same shape twice in a row if it has a choice. New lines shouldn't all be set-up and payoff. Offers pass `text` as a function so lines that never go up aren't used up. Very short posts show bigger (`.huge`).
 - Test: `/tmp/cfsim.py <save>:<days>:<mode>` prints every post.
 
+What players build and choose, in GA4 (January 1, 2027, Brent's yes, no release note since players don't see it): `did(name, item, choice)`, `objectives(ids)` and `feedOpened()` in `play/analytics.js`.
+- **Events:** `hole_built` (not reroutes), `facility_built` (ordered: buildings, huts, restrooms and clubhouse businesses), `facility_upgraded` (choice is the level), `club_choice` (item `charter`, a disaster id, a disaster id plus `_followup` or a controversy id), `objective_finished`, `cymfeed_opened` (once a session), `cymfeed_snapped` and `cymfeed_shared` (choice `phone` or `download`).
+- **Params:** `item`, `choice`, `club_day` and `hole_count`. Only ids from the code, never names or captions.
+- **Older saves:** the first objectives check after this shipped pays for things done long ago, so it sends nothing (`s.analytics.goalsReady`).
+- `item`, `choice` and `club_day` have to be registered as event-scoped custom dimensions in GA4 before reports can show them, and only count from that day on.
+- Test: `/home/claude/qa/track.py`.
+
 ## Next up
 
 QA pass on December 22, 2026 passed: a full round to the Round complete screen (desktop and phone), a reload mid-hole (ball, strokes and hole restored), and every disaster's effect (turf carry 0.77, droppings putt 0.91, lightning tree clips low shots and blocks carts, water penalty, sinkhole closure skipped by rounds and golfers, all cleared after repair). Scripts: /tmp/qa_round.py, /tmp/qa_dis.py with /tmp/qah.py. Both findings fixed the same day: on phones Play a round now floats above the dock whether the grounds kit sheet is open or collapsed (the `body.crew:not(.kit-collapsed)` hide rule in `crew.css` was removed; it still hides while routing, guiding or in a round), and the lightning's fallen tree is drawn in `disaster-view.js` as a stump, a lighter bark trunk at least 1.8 tiles long and a leafy crown at the far end.

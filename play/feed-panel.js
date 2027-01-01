@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig168';
+(window.FairBuild||={})['feed-panel.js']='sig169';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -81,7 +81,7 @@ window.FairFeedPanel = (() => {
     for (const c of root.querySelectorAll('canvas[data-face]')) { const p = c.dataset.who ? JSON.parse(c.dataset.who) : G.feed.book.posts.find(p => p.id === +c.dataset.face)?.who; if (p) try { face(c, p) } catch (e) { console.error(e) } }
     for (const d of root.querySelectorAll('[data-pic]')) if (!d.firstChild) picture(+d.dataset.pic).then(i => { if (!i || !d.isConnected || d.firstChild) return; const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Picture from the course'); d.append(c); d.hidden = false });
   }
-  function open(mount, first) { if (first) { html.fresh = G.feed.book.seen; G.feed.read(); G.save?.() } mount.innerHTML = html(); paint(mount) }
+  function open(mount, first) { if (first) { try { window.FairTrack?.feedOpened() } catch {} html.fresh = G.feed.book.seen; G.feed.read(); G.save?.() } mount.innerHTML = html(); paint(mount) }
   // Likes and comments creep up while it's open. The page only rebuilds when there's something new to show.
   function refresh(mount) {
     if (stamp() === shownStamp) return; const focus = document.activeElement?.closest?.('[data-post]')?.dataset.post, act = document.activeElement?.className; G.feed.read(); const pics = new Map([...mount.querySelectorAll('[data-pic]')].map(d => [d.dataset.pic, d.firstChild]));
@@ -139,7 +139,7 @@ window.FairFeedPanel = (() => {
       });
   }
   function post() {
-    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); G.tally('snaps'); filter = ''; ui.posted(p);
+    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); G.tally('snaps'); try { window.FairTrack?.did('cymfeed_snapped') } catch {} filter = ''; ui.posted(p);
   }
   function composeClick(e) {
     const t = e.target.closest('button'); if (!t || !draft) return; const d = t.dataset;
@@ -167,12 +167,13 @@ window.FairFeedPanel = (() => {
   // Something like cymfeed-the-mulligan-club-day-18-lou-quinn-47.png. The number at the end is the post's own, so no two match.
   const slug = t => String(t).normalize('NFD').replace(/[\u0300-\u036f'’“”"]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/, '');
   const fileName = p => ['cymfeed', slug(G.s.name || 'club'), 'day-' + Math.floor(p.t / 1440), slug(p.who.n), p.id].filter(Boolean).join('-') + '.png';
+  const track = how => { try { window.FairTrack?.did('cymfeed_shared', null, how) } catch {} };
   async function share(id, button) {
     const p = G.feed.book.posts.find(p => p.id === id); if (!p || busy) return; busy = true; button?.setAttribute('aria-busy', 'true'); const name = fileName(p);
     try {
       const c = await card(p), blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], name, { type: 'image/png' });
-      if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: caption(p) }); return } catch (e) { if (e.name === 'AbortError') return } }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: caption(p) }); track('phone'); return } catch (e) { if (e.name === 'AbortError') return } }
+      track('download'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
       let copied = false; try { await navigator.clipboard.writeText(caption(p)); copied = true } catch {} ui.told('The picture’s saved' + (copied ? ' and the caption’s copied' : '') + '. It’s ready to post anywhere.', button);
     } catch (e) { console.error(e); ui.told('That picture didn’t come out. Try again in a moment.', button) } finally { busy = false; button?.removeAttribute('aria-busy') }
   }

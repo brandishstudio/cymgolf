@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy.js']='sig168';
+(window.FairBuild||={})['controversy.js']='sig169';
 /* Clubhouse controversies. Each one interrupts play with a decision about how to run the club, then
    reports what happened after three completed game days. Everything lives in s.controversy so a reload
    keeps the decision, its dates and whether its costs were already charged. One appearance per story
@@ -361,7 +361,7 @@
       st.choice = choiceId; st.decided = s.day; st.decidedMinute = s.minutes; st.state = 'decided';
       if (upfront && !st.charged.upfront) { api.spend(upfront); st.charged.upfront = upfront }
       if (st.id === 'sponsor') settleSponsor(st);
-      more.decided(st);
+      more.decided(st);try { window.FairTrack?.did('club_choice', st.id, choiceId) } catch {}
       book.pending = null;
       book.next = st.decided + followOf(st.id) + 1 + GAP_MIN + Math.floor(A.hash(st.decided, Object.keys(book.stories).length, 731) * (GAP_MAX - GAP_MIN + 1));
       api.note('Club noticeboard', def.kicker + ': ' + choice.title.toLowerCase() + '. Results on day ' + (st.decided + followOf(st.id) + 1) + '.');

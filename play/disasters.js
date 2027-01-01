@@ -1,4 +1,4 @@
-(window.FairBuild||={})['disasters.js']='sig168';
+(window.FairBuild||={})['disasters.js']='sig169';
 /* Temporary damage lives outside the course design and is reconciled at opening. */
 (() => {
   'use strict';
@@ -299,6 +299,8 @@
       incident.repair={...plan,mode,daysLeft:plan.days,ordered:s.day};
       api.changed();return '';
     }
+    // What the player decided, for the gameplay numbers.
+    function settle(mode){const id=book.active?.id,error=repair(mode);if(!error)try{window.FairTrack?.did('club_choice',id,mode)}catch{}return error}
     function invest(id){
       const item=Object.hasOwn(protection,id)&&protection[id];
       if(!item)return 'This protection option is unavailable.';
@@ -362,7 +364,7 @@
       if(book.active||!types[id])return false;
       const hole=s.holes.find(h=>h.id===holeId)||s.holes[Math.min(3,s.holes.length-1)];begin(id,hole);return !!book.active;
     }
-    return {plans,priced,through,extraMinutes,relief,dropped,slow,spaced,opensLate,patrolling,book,force,story,followPending,answer,sod,tender,tick,previewIncident,quote,repair,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
+    return {plans,priced,through,extraMinutes,relief,dropped,slow,spaced,opensLate,patrolling,book,force,story,followPending,answer,sod,tender,tick,previewIncident,quote,repair:settle,invest,premium,recordSlot,location,tiles,at,wet,strike,fallenAt,carry,blocked,condition,closed,openIndex,remark,memory};
   }
   window.FairDisasters=Object.freeze({types,protection,create,count,QUIET,TENDER});
 })();

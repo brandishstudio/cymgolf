@@ -1,4 +1,4 @@
-(window.FairBuild||={})['analytics.js']='sig168';
+(window.FairBuild||={})['analytics.js']='sig169';
 /* Gameplay events for GA4. Reuses the Google tag already on the page; never blocks play or saves.
 
    Play session: activity in this browser with no gap longer than 30 minutes (GA's own session timeout).
@@ -12,6 +12,14 @@
      first_hole_completed     once per course, when the player holes out (or picks up) on their own round
      hole_milestone_reached   once per course at 4, 9, 18, 27 and 36 holes (hole_count)
      course_resumed           once per session, on the first meaningful action on a course made in an earlier session
+     hole_built               every new hole, not reroutes (hole_count is the hole's number)
+     facility_built           a building, snack hut, restroom or clubhouse business is ordered (item)
+     facility_upgraded        an upgrade is ordered (item, choice is the level)
+     club_choice              public or private, a disaster plan or its follow-up, a controversy (item, choice)
+     objective_finished       each club objective once per course (item)
+     cymfeed_opened           once per play session
+     cymfeed_snapped, cymfeed_shared   each time (choice: phone or download for a share)
+     The nine above also carry club_day and hole_count. Only ids from the game's own code are sent, never typed text.
      rating_milestone_reached once per course when the displayed rating first reaches 60, 80, 90, 100 (rating_threshold)
 
    Per-course markers live in the save (s.analytics). Older saves are marked from their current state on load,
@@ -80,7 +88,7 @@ window.FairTrack = (() => {
         courseId: rid(), created: !fresh, createdSession: null,
         firstHole: !fresh && Object.keys(S.best || {}).length > 0,
         holes: fresh ? [] : HOLES.filter(n => S.holes.length >= n),
-        ratings: [], ratingsReady: fresh
+        ratings: [], ratingsReady: fresh, goalsReady: fresh
       };
     } catch {}
   }
@@ -134,7 +142,28 @@ window.FairTrack = (() => {
       if (reached.length) persist();
     } catch {}
   }
+  // Everything a club does after that: what was built, chosen, finished or shared.
+  function did(name, item, choice) {
+    try {
+      if (!marks()) return;
+      const p = { club_day: S.day, hole_count: S.holes.length };
+      if (item != null) p.item = String(item);
+      if (choice != null) p.choice = String(choice);
+      send(name, p);
+    } catch {}
+  }
+  // Objectives just finished. The first check on an older save pays for things done long ago, so that one sends nothing.
+  function objectives(ids) {
+    try {
+      const a = marks(); if (!a) return;
+      if (!a.goalsReady) { a.goalsReady = true; return }
+      for (const id of ids) did('objective_finished', id);
+    } catch {}
+  }
+  function feedOpened() {
+    try { const m = session(true); if (m.feed) return; m.feed = true; store.set(KEY, JSON.stringify(m)); did('cymfeed_opened') } catch {}
+  }
   // Signature courses: signature_course_opened, signature_round_started and signature_round_finished.
   const signature = (name, extra) => { session(true); send(name, extra) };
-  return Object.freeze({ signature, init, courseCreated, active, firstHole, holes, hole4, rating, live, qa, VERSION, session });
+  return Object.freeze({ signature, init, courseCreated, active, firstHole, holes, hole4, rating, did, objectives, feedOpened, live, qa, VERSION, session });
 })();

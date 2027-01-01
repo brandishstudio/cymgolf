@@ -1,4 +1,4 @@
-(window.FairBuild||={})['club.js']='sig168';
+(window.FairBuild||={})['club.js']='sig169';
 /* Clubhouse receipts are posted to the same cash account as admissions and upkeep.
    Tournament scores come back from the regular golfer simulation, one hole at a time. */
 (() => {
@@ -96,7 +96,7 @@
       if(s.cash<cfg.setup)return {error:'Opening the '+outletName(id).toLowerCase()+' costs '+api.money(cfg.setup)+'.'};
       if(!unlocked()&&!book.firstBusiness)book.firstBusiness=id;
       api.spend(cfg.setup);o.owned=true;o.trading=true;o.staffDay=s.day;
-      api.note('Clubhouse',outletName(id)+' opened for business.');persist();return {ok:true};
+      api.note('Clubhouse',outletName(id)+' opened for business.');persist();try{window.FairTrack?.did('facility_built',id)}catch{}return {ok:true};
     }
     function setPrice(id,price){
       const o=book.outlets[id];if(!outletOpen(id)||!o?.owned||!outlets[id].prices.includes(price))return false;

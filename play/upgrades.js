@@ -1,4 +1,4 @@
-(window.FairBuild||={})['upgrades.js']='sig168';
+(window.FairBuild||={})['upgrades.js']='sig169';
 /* Facility upgrades and the critic. Every facility has two upgrades you can see on the course (assets/upgrades.js), and the
    clubhouse grill has a chef's table. Upgrades are bought from the Facilities page; the building stays open while the crew
    works. The critic from The Back Nine Review drops in unannounced every few days and hands out one award per facility. They
@@ -97,7 +97,7 @@
       const price = cost(kind); if (s.cash < price) return { error: 'You need ' + api.money(price) + ' in club funds for the ' + step.name.toLowerCase() + '.' };
       const p = find(kind), work = { kind, makes: kind, to: level(kind) + 1, startDay: s.day, startMinute: s.minutes, days: step.days };
       if (kind === 'grill') (up.grill ||= { level: 0 }).job = work; else { work.x = p.x; work.y = p.y; p.up = work }
-      api.spend(price); api.note('Club architect', 'Work started on the ' + step.name.toLowerCase() + '. It stays open while the crew is there.'); api.changed(); return { ok: true, step, price };
+      api.spend(price); api.note('Club architect', 'Work started on the ' + step.name.toLowerCase() + '. It stays open while the crew is there.'); api.changed(); try { window.FairTrack?.did('facility_upgraded', kind, work.to) } catch {} return { ok: true, step, price };
     }
     // Called every ten minutes with the other builds.
     function finish() {
