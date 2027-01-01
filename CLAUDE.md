@@ -469,7 +469,7 @@ What players build and choose, in GA4 (January 1, 2027, Brent's yes, no release 
 - **Events:** `hole_built` (not reroutes), `facility_built` (ordered: buildings, huts, restrooms and clubhouse businesses), `facility_upgraded` (choice is the level), `club_choice` (item `charter`, a disaster id, a disaster id plus `_followup` or a controversy id), `objective_finished`, `cymfeed_opened` (once a session), `cymfeed_snapped` and `cymfeed_shared` (choice `phone` or `download`).
 - **Params:** `item`, `choice`, `club_day` and `hole_count`. Only ids from the code, never names or captions.
 - **Older saves:** the first objectives check after this shipped pays for things done long ago, so it sends nothing (`s.analytics.goalsReady`).
-- `item`, `choice` and `club_day` have to be registered as event-scoped custom dimensions in GA4 before reports can show them, and only count from that day on.
+- Item, Choice and Club day were registered as event-scoped custom dimensions in GA4 on January 1, 2027. Reports only show them from that day on.
 - Test: `/home/claude/qa/track.py`.
 
 Superintendent builds faster (live since January 1, 2027, merged from `preview/super-builds`, Brent's idea): `buildTime(kind)` in `engine.js` is `A.buildDays` less 30% while `away.book.super` is set (one decimal, so worksites can have fractional `days`), and 5 days instead of 7 for the casino. `paceBuilds()` runs on hiring or letting go and every ten minutes: it keeps each site's share done and rescales only what's left, with `p.quick` marking sites at the faster pace. Upgrades to existing buildings keep their own times. Use `G.buildTime(id)` and `buildHint(id)` in text, not `A.buildDays` or `A.toolHint`. Tests: `/home/claude/qa/super.py`, `super2.py`.

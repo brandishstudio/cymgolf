@@ -1,4 +1,4 @@
-(window.FairBuild||={})['names.js']='sig170';
+(window.FairBuild||={})['names.js']='sig171';
 /* Club name ideas for the Random button. Mixes hand-written puns with names built from parts
    that suit the landscape. Famous real clubs are filtered out so we never suggest one. */
 (() => {
