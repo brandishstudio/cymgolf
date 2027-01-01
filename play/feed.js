@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig176';
+(window.FairBuild||={})['feed.js']='sig184';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
@@ -10,13 +10,13 @@ window.FairFeed = (() => {
   // The hashtags. The first ones are always offered as filters once they have a post.
   const TAGS = {
     TheFringe: 'Odd things seen just off the fairway', TeaTimeTea: 'Gossip, all of it true', The19thHole: 'Feelings after a round',
-    SnapAMoment: 'Pictures from around the course', BreakingGround: 'New holes and new buildings', MotionCarried: 'Votes, dues and rulings', ClubNews: 'The big days'
+    SnapAMoment: 'Pictures from around the course', BreakingGround: 'New holes and new buildings', MotionCarried: 'Votes, dues and rulings', ClubNews: 'The big days', LiveOn19: 'The televised open, before, during and after'
   };
   const STORY = { goose: 'GooseWatch', sinkhole: 'SinkholeSaga', boar: 'HogWild', prank: 'DonutGate', lightning: 'TimberTimes', flood: 'HighTide', irrigation: 'SprinklerGate' };
   const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || String(n), Word = n => word(n).replace(/^./, c => c.toUpperCase());
   const an = n => ([8, 11, 18].includes(n) || (n >= 80 && n < 90) ? 'an ' : 'a ') + n, yd = n => Math.round(n).toLocaleString('en-US');
-  const CREW = { n: 'The crew', s: 'crew' }, GUS = { n: 'Gus', s: 'gus' }, PENNY = { n: 'Penny', s: 'penny' }, CLUB = { n: 'Club committee', s: 'club' }, OWNER = { n: 'The owner', s: 'owner' };
+  const CREW = { n: 'The crew', s: 'crew' }, GUS = { n: 'Gus', s: 'gus' }, PENNY = { n: 'Penny', s: 'penny' }, TV = { n: 'Channel 19', s: 'tv' }, CLUB = { n: 'Club committee', s: 'club' }, OWNER = { n: 'The owner', s: 'owner' };
 
   // ---------- Lines. Each group runs through all of its lines before one comes back. ----------
   const WILD = {
@@ -217,6 +217,7 @@ window.FairFeed = (() => {
     }
     const lower = n => n.replace(/^(The )?/, '').replace(/^./, c => c.toLowerCase());
     function event(id, d) {
+      if (id === 'tvsoon') return tvDay(d.stage, d); if (['tournament', 'results'].includes(id) && d.name === 'Televised open' && d.winners?.length) return tvWon(d);
       const prop = k => Object.values(s.props).find(p => p?.kind === k), news = (text, more = {}) => (['rating100', 'eighteen', 'twentyseven', 'thirtysix', 'casino', 'rescued'].includes(id) ? add : later)({ kind: id, who: CLUB, tag: 'ClubNews', love: .6, say: 'news', text, ...more });
       if (id === 'ace' && d.hole) { const h = s.holes.find(h => h.id === d.hole); return add({ kind: 'owner-ace', who: anyone([], h?.pin) || CLUB, tag: 'ClubNews', extra: 'HoleInOne', love: .85, say: 'news', at: h?.pin, pic: true, text: 'The owner made a hole in one on the ' + nth(d.hole) + '. We checked. We checked again.' }) }
       if (id === 'eagle') { const h = s.holes.find(h => h.id === d.hole); return later({ kind: 'eagle', who: anyone([], h?.pin) || CLUB, tag: 'ClubNews', love: .6, say: 'owner', at: h?.pin, pic: true, text: 'The owner made ' + an(d.strokes) + ' on the ' + nth(d.hole) + ', a par ' + d.par + '. Nobody knows what to say, so we said well done.' }) }
@@ -248,6 +249,46 @@ window.FairFeed = (() => {
       if (id === 'verdict') { const h = s.holes.find(h => h.id === (d.holes || [])[0]); return later({ kind: 'verdict', who: { n: d.name, s: 'star', star: d.star }, tag: 'The19thHole', extra: 'StarWatch', love: d.result === 'loved' ? .8 : .55, say: 'news', quote: true, text: d.quote, at: h?.pin, pic: !!h }) }
     }
     function dues(was, to) { const w = anyone([]); offer({ kind: 'dues', cool: 1, w: 3, hold: 300, who: w || CLUB, tag: 'MotionCarried', say: 'vote', text: to > was ? 'Dues are $' + to + ' now. I’ve decided I love it here $' + (to - was) + ' more.' : 'Dues came down to $' + to + '. I’ve told my wallet and it cried a little.' }) }
+
+    /* ---------- The televised open (tvday.js and broadcast.js) ---------- */
+    // The one time the feed gets busy: a few posts on the day it's booked and the day before, and up to seven while it's on.
+    const TVTAG = 'LiveOn19', B = () => window.FairBroadcast, hole18 = () => s.holes[17] || s.holes.at(-1);
+    const fans = at => { const g = s.guests.filter(g => !g.star && !g.eventId); if (g.length) return who(g.slice().sort((a, b) => at ? A.distance(a, at) - A.distance(b, at) : roll(a.id) - roll(b.id))[0]); const old = f.posts.find(p => p.who.id != null && !p.who.s); return old ? old.who : CLUB };
+    const tvPost = p => add({ tag: 'ClubNews', extra: TVTAG, love: .6, say: 'news', kind: 'tv', ...p });
+    function tvDay(stage, d) {
+      if (stage === 'booked') { tvPost({ who: CLUB, love: .8, text: 'It’s official. The televised open is coming here on day ' + d.day + '. Channel 19 is bringing a blimp. Please start behaving now so it looks natural by then.' }); f.tv = { soon: d.day, n: 0, at: now() } }
+      if (stage === 'eve') { f.tv = { soon: d.day, n: 0, at: now() }; tvPost({ who: GUS, tag: 'TheFringe', say: 'odd', text: 'Two trucks came through the gate at sunrise. One of them asked me where the grass could take some weight. I said the parking lot.' }) }
+      if (stage === 'day') { f.tv = { soon: d.day, n: 0, at: now() }; tvPost({ who: TV, love: .8, text: 'Good morning from ' + (s.name || 'the club') + '. We’re live at nine. Bev’s already crying and nobody’s hit a ball yet.' }) }
+    }
+    const SOON = [
+      () => ({ who: fans(), tag: 'TeaTimeTea', say: 'tea', text: pick('tv-far', ['Two days until we’re on TV and my barber’s on vacation.', 'I’ve told everyone at work I’ll be on television. I didn’t say why. It’s because I’ll be standing behind a rope.', 'Does anyone know if the camera adds ten pounds or ten strokes?', 'TELEVISION.']) }),
+      () => ({ who: fans(), tag: 'TeaTimeTea', say: 'tea', text: pick('tv-far2', ['My mother has called four times to ask what time I’m on. I’m not on. I’m not in it. She’s setting the recorder anyway, and she’s invited the neighbors, and now I think I have to do something.', 'The pro shop has sold out of hats. We’ll be the best-dressed crowd in golf from the eyebrows up.', 'Somebody’s already put a towel on a good spot by the last green. It’s two days away.']) })
+    ];
+    const EVE = [
+      () => { const t = B()?.setup(window.FairGame)?.towers[0]; return { who: fans(t), tag: 'TheFringe', say: 'odd', at: t, pic: !!t, zoom: 4, text: pick('tv-eve', ['They’re building a tower next to the ' + nth(t?.hole.id || 18) + ' green. I asked if I could go up. I was told no before I’d finished asking.', 'There’s scaffolding on the ' + nth(t?.hole.id || 18) + '. My ball hit it. The ball’s fine. We’re all fine.']) } },
+      () => ({ who: fans(), tag: 'TeaTimeTea', say: 'tea', text: pick('tv-eve2', ['A woman with a clipboard asked me to walk past again “but more like a golfer.” I’ve been a golfer for thirty-one years.', 'They’ve mowed everything twice. I’ve never seen Gus comb a bunker before.', 'Lights, camera, divots.']) })
+    ];
+    // What's on the air right now. Scores, names and holes all come from the leaderboard.
+    function tvLive() {
+      const L = B()?.live(s), day = s.business?.tv; if (!f.tv && !L) return;
+      if (day) { const list = day.day - s.day >= 2 ? SOON : day.day - s.day === 1 ? EVE : []; if (f.tv && f.tv.n < list.length && now() - f.tv.at > 130) { f.tv.at = now(); tvPost(list[f.tv.n++]()) } return }
+      if (!L) return; const e = L.event; if (L.over) return;
+      if (f.tv?.id !== e.id) { f.tv = { id: e.id, n: 0, at: now(), day: s.day, lead: null, cards: {}, done: [] }; tvPost({ who: TV, at: B().setup(window.FairGame)?.boards[0], pic: true, zoom: 2.6, text: 'And they’re off. ' + Word(e.field.length) + ' golfers, one trophy and a gallery that won’t stop waving at us.' }); return }
+      const t = f.tv; if (t.day !== s.day) { t.day = s.day; t.n = 0; tvPost({ who: TV, text: 'Day two. ' + B().leadLine(s) + '. Everybody slept in their hats.' }); return }
+      const order = B().leaders(e), top = order[0], score = B().score, tied = order.filter(r => r.cards.length && score(r) === score(top)).length, out = r => s.guests.find(g => g.id === r.guest);
+      let news = null; for (const r of e.field) { for (const c of r.cards.slice(t.cards[r.guest] || 0)) { const d = c.strokes - c.par, w = c.strokes === 1 ? 10 : d <= -2 ? (t.eagles || 0) < 2 ? 9 : 0 : d >= 4 ? 5 : d === -1 && r.regular ? 4 : 0; if (w > (news?.w || 0)) news = { w, r, c, d } } t.cards[r.guest] = r.cards.length }
+      const gap = now() - t.at, room = t.n < 7; if (!room) return; const go = p => { t.at = now(); t.n++; tvPost(p) }, at = c => s.holes.find(h => h.id === c.hole)?.pin;
+      if (news && (gap > 20 && news.w > 8 || gap > 45)) { const { r, c, d } = news, h = nth(c.hole), n = r.name; if (d <= -2 && c.strokes > 1) t.eagles = (t.eagles || 0) + 1; return go(d <= -2 ? { who: TV, love: .9, at: at(c), pic: true, text: c.strokes === 1 ? 'A HOLE IN ONE. ' + n + ' on the ' + h + '. Bev has left the booth and we can’t find her.' : pick('tv-eagle', ['Eagle for ' + n + ' on the ' + h + '. You could hear it from the parking lot.', 'EAGLE. ' + n + '. The ' + h + '. Somebody threw a sandwich.', n + ' just made eagle on the ' + h + '. Bev is standing on her chair. Chip is holding the chair.']) } : d >= 4 ? { who: fans(at(c)), tag: 'TeaTimeTea', say: 'tea', at: at(c), text: pick('tv-blow', [n + ' just made ' + an(c.strokes) + ' on the ' + h + ' on live television. I have never felt closer to a professional.', Word(c.strokes) + ' shots on the ' + h + ' for ' + n + '. The whole gallery took its hats off.']) } : { who: TV, at: at(c), pic: true, text: pick('tv-birdie', ['Birdie for ' + n + ' on the ' + h + ', and the locals are losing their minds.', 'Hometown birdie on the ' + h + '. ' + n + ' waved at everyone by name.']) }) }
+      if (top?.cards.length >= 3 && tied === 1 && t.lead !== top.guest && gap > 50) { const was = t.lead; t.lead = top.guest; const g = out(top); return go({ who: TV, at: g && { x: g.x, y: g.y }, pic: !!g, zoom: 4, text: pick('tv-lead', was ? ['New leader. ' + top.name + ' is at ' + B().par(score(top)) + ' through ' + top.cards.length + '.', top.name + ' takes the lead at ' + B().par(score(top)) + '. The gallery just moved over like one big animal.'] : [top.name + ' leads at ' + B().par(score(top)) + ' through ' + top.cards.length + '. Chip says it’s early. Chip always says it’s early.']) }) }
+      const spot = [...(B().memory?.groups?.values() || [])].sort((a, b) => a.rank - b.rank)[0]?.pose, color = [
+        () => ({ who: fans(spot), tag: 'TeaTimeTea', say: 'tea', at: spot, pic: !!spot, zoom: 4, text: pick('tv-fan', ['If you see somebody in a hat behind ' + (top?.name || 'the leader') + ', that’s me. We’re all in hats. I’m the one waving.', 'I’ve followed ' + (top?.name || 'the leader') + ' for an hour. I don’t know the rules. I’m having the best day.']) }),
+        () => ({ who: GUS, tag: 'TheFringe', say: 'odd', text: pick('tv-gus', ['The blimp’s been over my greens all day. I waved it off twice. It doesn’t have a good sense of when it’s not wanted.', 'They asked me for an interview. I said the grass speaks for itself. They held the microphone down to it.']) }),
+        () => ({ who: fans(), tag: 'The19thHole', say: 'odd', text: pick('tv-fan2', ['A man with a paddle told me to be quiet and I’d only breathed.', 'Shouted “mashed potatoes” on television. I don’t know why. Nobody knows why. It’s just what comes out.', 'I’M ON TV.']) }),
+        () => ({ who: TV, say: 'news', text: pick('tv-booth', ['Chip has now described eleven shots as “a golf shot.” He’s right every time.', 'A reminder that the goose on the broadcast is not a member of our crew.'].slice(0, s.disasters?.active?.id === 'goose' ? 2 : 1)) })
+      ];
+      const next = color.findIndex((_, i) => !t.done.includes(i)); if (next >= 0 && gap > 70) { t.done.push(next); go(color[next]()) }
+    }
+    function tvWon(d) { const h = hole18(); add({ kind: 'results', who: TV, tag: 'ClubNews', extra: TVTAG, love: .92, say: 'news', at: B()?.setup(window.FairGame)?.boards[0] || h?.pin, pic: true, zoom: 3, text: d.winners.length > 1 ? d.winners.slice(0, -1).join(', ') + ' and ' + d.winners.at(-1) + ' share the televised open. There’s one trophy. We’ll let them sort it out.' : d.winners[0] + ' wins the televised open! Bev’s crying again. Chip has something in his eye and says it’s grass.' }) }
 
     /* ---------- Things the feed notices by itself ---------- */
     const eggs = () => Object.keys(s.eggs?.found || {}).length, decided = () => Object.values(s.controversy?.stories || {}).filter(x => x.choice).map(x => x.id);
@@ -286,7 +327,7 @@ window.FairFeed = (() => {
     }
     function tick() {
       if (f.first) { f.first = false; f.mark.sight = now(); add({ kind: 'hello', who: CLUB, tag: 'ClubNews', love: .3, say: 'news', text: 'CymFeed is live. If it happened at the club, it’s on here. Gus reads these, so be kind about the bunkers.' }) }
-      if (s.minutes % 5 === 0) { notice(); flush() }
+      if (s.minutes % 5 === 0) { try { tvLive() } catch (e) { console.error(e) } notice(); flush() }
     }
     function morning() {
       const m = s.marketing?.log?.[0]; queue = queue.filter(q => q.hold >= 200).map(q => q.news ? q : { ...q, due: now() + 400 });

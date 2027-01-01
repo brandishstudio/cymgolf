@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig176';
+(window.FairBuild||={})['venues.js']='sig184';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -116,7 +116,7 @@
       const seats=now('grandstand').cap*(e.kind==='televised'?3:1);
       e.gate=Math.round(seats*now('grandstand').rate*bonus('grandstand')*quality());pay('grandstand',e.gate);
       if(e.kind!=='televised'){api.note('Grandstand','Ticket sales brought in '+api.money(e.gate)+'.');return}
-      v.tvDay=s.day;e.tv=tvFee();pay('grandstand',e.tv);v.talkUntil=s.day+RULES.grandstand.talk;
+      v.tvDay=s.day;e.tv=tvFee()+(e.ready||0)*window.FairTvDay.RULES.each;pay('grandstand',e.tv);v.talkUntil=s.day+RULES.grandstand.talk;
       api.message('Broadcast crew','What a finish. The network paid '+api.money(e.tv)+' and tickets brought in '+api.money(e.gate)+'. Golfers will be talking about it for days.','events');
     }
     const buzz=()=>s.day<=(v.talkUntil??-1);

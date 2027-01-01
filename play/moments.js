@@ -1,4 +1,4 @@
-(window.FairBuild||={})['moments.js']='sig176';
+(window.FairBuild||={})['moments.js']='sig184';
 // Smaller celebrations. Cards pause the game in a compact centered panel; toasts slide in at the
 // top and go away by themselves. Each has a little animated pixel picture drawn here.
 (() => {
@@ -47,6 +47,7 @@
       line: d => '<span class="mc-critic">' + d.results.map(r => '<span class="' + (r.won ? 'won' : r.had ? 'lost' : '') + '"><b>' + esc(r.award) + '</b><em>' + r.mine + ' to ' + r.theirs + '</em><small>' + (!r.club ? r.won ? 'The first club ever to win it' : 'Nobody has ever won it' : (r.won ? r.had ? 'Kept it from ' : 'Beat ' : r.had ? 'Lost it to ' : 'Stays with ') + esc(r.club)) + '. “' + esc(r.says) + '”</small></span>').join('') + '</span>', button: 'See you next time' },
     criticPass: { title: () => 'The critic came by', line: d => { const w = d.results.filter(r => r.won).length; return w === d.results.length ? 'You kept ' + (w === 1 ? 'your award.' : 'all ' + w + ' awards he checked.') : w ? 'You kept ' + w + ' and missed ' + (d.results.length - w) + '. See Facilities for his notes.' : 'No awards this time. See Facilities for his notes.' } },
     starcoming: { title: d => esc(d.name) + (d.back ? ' is coming back' : ' is coming to play'), line: d => (d.back ? 'You fixed it. ' : '') + 'Three holes, ' + esc(d.when) + '. You can pick one of them.' },
+    tvsoon: { title: d => d.stage === 'booked' ? 'We’re going to be on television' : d.stage === 'eve' ? 'The trucks are here' : 'TV day', line: d => d.stage === 'booked' ? 'Channel 19 shows the open on day ' + d.day + '. You have two days to get the place ready.' : d.stage === 'eve' ? 'Channel 19 is setting up. ' + (d.ready >= 4 ? 'The club is ready.' : d.ready + ' of 4 jobs on your list are done.') : 'The open tees off at 9:00 AM, and the course is theirs until it’s over.' },
     verdict: { tag: d => esc(d.name) + '’s verdict', title: d => (d.before ? 'Second look: ' : '') + window.FairStarVisit.WORD[d.result],
       line: d => '<q class="mc-quote">' + esc(d.quote) + '</q><span class="mc-critic mc-verdict"><span class="won"><b>Best thing</b><small>' + esc(d.best) + '</small></span><span class="lost"><b>' + (d.result === 'loved' ? 'One small thing' : 'What hurt most') + '</b><small>' + esc(d.worst) + (d.result === 'loved' ? '' : ' ' + esc(d.fix)) + '</small></span></span>' +
         '<span class="mc-gain">' + (d.photo === 'new' ? 'A signed photo is going up in the clubhouse. ' : d.photo ? 'The photo in the clubhouse gets a new signature. ' : '') + (d.gain ? d.gain.members != null ? d.gain.members.n > 0 ? 'Word gets around. ' + (['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][d.gain.members.n] || d.gain.members.n) + (d.gain.members.n === 1 ? ' person wants' : ' people want') + ' to join the club.' : 'Word gets around, but your club is already drawing everyone it can.'
@@ -58,7 +59,7 @@
     results: { title: d => esc(d.name) + ' is over', line: d => esc(d.winners.join(' and ')) + (d.winners.length > 1 ? ' tied for first. ' : ' won. ') + 'The club ' + (d.net >= 0 ? 'made' : 'lost') + ' $' + yd(Math.abs(d.net)) + '.' },
     members50: { title: () => '50 members strong', line: () => 'Your private club just signed its 50th member.' }
   };
-  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', upgraded: 'wrench', verdict: 'star', starcoming: 'star', critic: 'trophy', criticPass: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
+  const ICON = { firstBusiness: 'coins', firstSponsor: 'land', secondBusiness: 'coins', eightHoles: 'land', thirteen: 'land', twentyseven: 'land', rating60: 'badge', rating80: 'badge', rating90: 'badge', tournament: 'trophy', vote: 'card', unlocked: 'coins', repaired: 'wrench', results: 'trophy', award: 'coins', weekly: 'trophy', rescueJob: 'trophy', upgraded: 'wrench', verdict: 'star', starcoming: 'star', tvsoon: 'star', critic: 'trophy', criticPass: 'trophy', weeklyDone: 'coins', paidoff: 'coins', opened: 'wrench', campaign: 'crowd', ace: 'ace',
     firstHole: 'cup', eagle: 'bird', profit: 'coins', visits100: 'crowd', visits1000: 'crowd', firstRepair: 'wrench', members50: 'card' };
 
   // Tiny pixel pictures, drawn each frame at logical size w × h.

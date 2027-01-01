@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig176';
+(window.FairBuild||={})['ui.js']='sig184';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -314,7 +314,7 @@
       const score=r.scores.reduce((n,v)=>n+v.strokes-v.par,0);
       e.innerHTML='<div class="goal-top">'+ico('score')+'<span>Your score</span><span class="reward">'+fmtScore(score)+'</span></div><h3>'+r.strokes+' '+(r.strokes===1?'stroke':'strokes')+' on this hole</h3><div class="progress-row"><div class="progress-track"><span style="width:'+100*r.scores.length/(r.end-r.start+1)+'%"></span></div><small>'+r.scores.length+' / '+(r.end-r.start+1)+' played</small></div>';
     }else if(g){
-      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">'+(g.plan?'':'+'+cash(g.reward)+(!G.club.unlocked()&&!g.now?' at 9 holes':''))+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
+      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">'+(g.plan?'':'+'+cash(g.reward)+(g.each?' each':!G.club.unlocked()&&!g.now?' at 9 holes':''))+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
     }else e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button></div><h3>Every objective complete</h3><div class="progress-row"><small>Your course is an 18-hole club.</small></div>';
     window.FairIcons.paint(e);
   }
@@ -1522,18 +1522,29 @@
   // A star from the helicopter who plays three holes (starvisit.js): the page, and a camera that stays with them.
   function starDialog(){const top=dlg.open&&activeDialog==='starvisit'?dlg.scrollTop:0;modal('starvisit','Visiting stars','trophy',window.FairStarPanel.html(G));window.FairStarPanel.paint(dlg);window.FairStarPhoto.paint(dlg,G,view);dlg.scrollTop=top}
   // Follow: the camera stays with a star ('star') or one of the regulars (their guest id) until it's stopped or dragged.
-  let following=false,trail='';
-  const followed=()=>following&&following!=='star'?S.guests.find(g=>g.id===following)||null:null;
+  let following=false,trail='',lastCut=0;
+  const followed=()=>following&&following!=='star'&&following!=='tv'?S.guests.find(g=>g.id===following)||null:null;
   function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.minuteProgress);return h?.play?h.pad:null}
-  function followSpot(){if(following==='star')return starSpot();const g=followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
-  function follow(who){following=who;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(g?.regular)G.tally('follows');if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
+  function followSpot(){if(following==='star')return starSpot();const g=following==='tv'?window.FairBroadcast.director(G,performance.now()):followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
+  function follow(who){following=who;lastCut=0;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(g?.regular)G.tally('follows');if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
   const followStar=()=>follow(following?false:'star');
   function whereabouts(g){const h=S.holes[g.hole],tee=!g.swings;return g.phase.startsWith('putt')?'On the putting green':g.phase.startsWith('range')?'Warming up on the range':!h?'Just arriving':g.phase==='transfer'?'On the way to hole '+h.id:g.phase==='regroup'?'Finished hole '+h.id:'Hole '+h.id+(tee?', on the tee':', '+g.swings+(g.swings===1?' shot':' shots')+' so far')}
+  // Watching the televised open: a strip along the bottom with the golfer, the score and the announcers.
+  const tvGolfer=()=>window.FairBroadcast.director(G,performance.now());let tvBar=null,tvStamp='';
+  function tvSync(hide){
+    const L=window.FairBroadcast.live(S),on=following==='tv'&&!hide,g=on&&tvGolfer(),t=g&&window.FairBroadcast.third(G,g);document.body.classList.toggle('on-air',!!t);
+    if(L&&!L.over&&S.seen?.tv!==L.event.id&&!hide&&!S.round){S.seen=S.seen||{};S.seen.tv=L.event.id;G.save();setTip('We’re on television. There’s a blimp over my course and a truck on my grass, and everybody keeps telling me to act natural.')}
+    if(!t){if(tvBar)tvBar.hidden=true;tvStamp='';return}
+    if(!tvBar){tvBar=document.createElement('div');tvBar.id='tv-bar';tvBar.setAttribute('role','region');tvBar.setAttribute('aria-label','Live broadcast');tvBar.innerHTML='<i>Live 19</i><div><p class="tv-who"><b></b><em></em><span></span></p><p class="tv-info"></p><p class="tv-say"></p></div>';document.body.append(tvBar)}
+    const say=window.FairBroadcast.commentary(G,g,performance.now()),stamp=[t.name,t.par,t.pos,t.info,say?.text].join('|');tvBar.hidden=false;if(stamp===tvStamp)return;tvStamp=stamp;
+    tvBar.querySelector('b').textContent=t.name;tvBar.querySelector('em').textContent=t.par;tvBar.querySelector('.tv-who span').textContent=t.pos;tvBar.querySelector('.tv-info').textContent=t.info;tvBar.querySelector('.tv-say').innerHTML=say?'<b>'+safe(say.who)+':</b> '+safe(say.text):'';
+  }
   function starSync(delta){
-    if(following){const p=followSpot(),gone=!p&&following!=='star'||S.night;if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else view.drift(p,1-Math.exp(-delta*5));if(!following)trail=''}
+    if(following){const p=followSpot(),tv=following==='tv',gone=!p&&following!=='star'||S.night;if(tv&&gone&&!S.round)setTip(S.night?'That’s it for today’s coverage. They’ll pick it up in the morning.':'The broadcast’s over. They’re handing out the trophy by the big board.');if(gone&&trail&&!S.round)setTip(trail+(S.night?' went home with everybody else.':' is done for the day.'));if(!p||S.round||view.overview||editor.hole||view.site||S.night)following=false;else if(tv&&window.FairBroadcast.third(G,tvGolfer())?.cut!==lastCut){lastCut=window.FairBroadcast.third(G,tvGolfer())?.cut;view.focusOn(p,narrow()?2.3:2)}else view.drift(p,1-Math.exp(-delta*(tv?7:5)));if(!following)trail=''}
     view.followed=followed()?.id??null;
-    const fan=followed();window.FairStarPanel.chip({G,following,golfer:fan&&{g:fan,text:whereabouts(fan)},hide:S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),
-      onOpen:()=>{sound('click');starDialog()},onFollow:()=>fan?follow(false):followStar(),onClose:()=>{const v=G.visits.book.visit;if(v)v.seen=true;sound('click');G.save()}});
+    const fan=followed(),hide=S.night||view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||document.body.classList.contains('guiding')||!!document.querySelector('dialog[open]'),tv=window.FairBroadcast.live(S);tvSync(hide);
+    window.FairStarPanel.chip({G,following,golfer:fan&&{g:fan,text:whereabouts(fan)},live:tv&&!tv.over?{text:window.FairBroadcast.leadLine(S,true)}:G.tv?.now()&&!G.tv.now().seen&&{soon:true,text:(w=>w[0].toUpperCase()+w.slice(1))(G.tv.when())+' · '+G.tv.ready()+'/4 ready'},hide,
+      onOpen:()=>{sound('click');if($('#star-chip').dataset.stage==='tvsoon')eventsDialog();else starDialog()},onFollow:()=>fan?follow(false):following==='tv'?follow(false):tv&&!tv.over&&!G.visits.golfer()?follow('tv'):followStar(),onClose:()=>{const v=G.visits.book.visit,t=G.tv?.now();if($('#star-chip').dataset.stage==='tvsoon'){if(t)t.seen=true}else if(v)v.seen=true;sound('click');G.save()}});
   }
   function golfersDialog(){
     const where=g=>g.phase.startsWith('putt')?'Putting green':g.phase.startsWith('range')?'Warming up':S.holes[g.hole]?'Hole '+S.holes[g.hole].id:'Arriving';
@@ -1641,13 +1652,15 @@
       case 'host-event':{
         const result=clubhouse.host();
         if(!result.ok){notify(result.error);refreshEvents(true);break}
-        sound('award');setTip(G.club.formats[result.event.kind].name+' is in play. Open the leaderboard on the course to follow the field.');
+        sound('award');if(result.tv){setTip('Television! In two days! I need to iron the flags.');refreshEvents(true);update();dlg.scrollTop=0;break}
+        setTip(G.club.formats[result.event.kind].name+' is in play. Open the leaderboard on the course to follow the field.');
         update();$('#watch-event')?.focus({preventScroll:true});break;
       }
       case 'plan-event':clubhouse.plan();refreshEvents(true);$('#event-format')?.focus({preventScroll:true});break;
       case 'event-resume':if(S.paused)G.clock('pause');update();break;
       case 'watch-event':{
         const g=clubhouse.watching();if(!g)break;
+        if(G.club.book.active.kind==='televised'&&!S.night){closeDialog();if(S.paused)G.clock('pause');follow('tv');update();break}
         closeDialog();const pose=window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime);
         view.workAt(pose||g);setTip(g.name+' is on hole '+(g.hole+1)+'. Gold markers identify the tournament field.');el.focus({preventScroll:true});update();break;
       }

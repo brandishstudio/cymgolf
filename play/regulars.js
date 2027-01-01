@@ -1,8 +1,10 @@
-(window.FairBuild||={})['regulars.js']='sig176';
+(window.FairBuild||={})['regulars.js']='sig184';
 /* Fictional club regulars. Their persistent identity lives on the guest, so
    you can save in mid-round without rerolling the cast or their decisions. */
 (() => {
   'use strict';
+  // Rick is a ringer at club events. On television the rest of the field can keep up with him.
+  const TOUR=.7;
   const A=window.FairWorld;
   const roster={
     bob:{name:'Bladder Bob',variant:1,
@@ -170,9 +172,9 @@
       if(g.legs>=11&&putt&&g.swings>=3)remark(g,character.putting,now);
     }
     if(id==='rick'){
-      result.spread=g.eventId?.10:1.45;
-      result.range=g.eventId?1.42:.79;
-      result.miss=g.eventId?.12:2.4;
+      result.spread=g.tour?TOUR:g.eventId?.10:1.45;
+      result.range=g.tour?1.1:g.eventId?1.42:.79;
+      result.miss=g.tour?TOUR:g.eventId?.12:2.4;
     }
     if(id==='steve'){result.spread=.07;result.range=1.31;result.miss=.07}
     if(id==='gordon'&&h.par===3&&!g.swings){result.spread=.5;result.range=1.12}
