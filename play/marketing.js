@@ -1,4 +1,4 @@
-(window.FairBuild||={})['marketing.js']='sig165';
+(window.FairBuild||={})['marketing.js']='sig166';
 /* Marketing: what decides how many members or golfers a club draws, and campaigns that bring in more for a while.
    State is in s.marketing. engine.js calls morning(), closeDay() and the booking hooks (crowd, fee, free, guests).
    Everything a campaign reports is measured from the club's own days, never made up. */
@@ -66,7 +66,7 @@
     }
 
     // Public golfers: what helps or hurts bookings right now, as a share of a plain nine-hole course.
-    function room() { const h = holes(); return Math.round(h <= 18 ? 72 + (h - 9) * .9 : 80 + (h - 18) * 4) }
+    function room() { const h = holes(); return Math.round(h <= 18 ? 135 : 135 + (h - 18) * 3.6) }
     const golfers = () => Math.round(mean(recent(), d => d.visits)) || s.visits || 0;
     function publicFactors() {
       const pct = n => Math.round(n / .31 * 100), list = [

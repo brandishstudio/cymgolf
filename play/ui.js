@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig165';
+(window.FairBuild||={})['ui.js']='sig166';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -312,7 +312,7 @@
       const score=r.scores.reduce((n,v)=>n+v.strokes-v.par,0);
       e.innerHTML='<div class="goal-top">'+ico('score')+'<span>Your score</span><span class="reward">'+fmtScore(score)+'</span></div><h3>'+r.strokes+' '+(r.strokes===1?'stroke':'strokes')+' on this hole</h3><div class="progress-row"><div class="progress-track"><span style="width:'+100*r.scores.length/(r.end-r.start+1)+'%"></span></div><small>'+r.scores.length+' / '+(r.end-r.start+1)+' played</small></div>';
     }else if(g){
-      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">'+(g.plan?'':'+'+cash(g.reward)+(!G.club.unlocked()?' at 9 holes':''))+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
+      e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button><span class="reward">'+(g.plan?'':'+'+cash(g.reward)+(!G.club.unlocked()&&!g.now?' at 9 holes':''))+'</span></div><h3>'+g.text+'</h3><div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Club objective progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>';
     }else e.innerHTML='<div class="goal-top">'+ico('trophy')+'<button class="plain-link" data-objectives>Club objectives</button></div><h3>Every objective complete</h3><div class="progress-row"><small>Your course is an 18-hole club.</small></div>';
     window.FairIcons.paint(e);
   }
@@ -323,14 +323,21 @@
     return '<section class="wk-card'+(g.done?' done':'')+'"><div class="wk-top"><span>This week’s goal</span><span>'+(g.done?'Next one on day '+g.next:g.left+(g.left===1?' day left':' days left'))+'</span></div><h3>'+safe(g.text)+'</h3>'+
       '<div class="wk-row"><div class="progress-track" role="progressbar" aria-label="Weekly goal progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small><b>'+(g.done?'Paid '+cash(g.reward):cash(g.reward))+'</b></div><p>'+(g.done?'Nice work. '+(g.count===1?'That’s your first weekly goal.':'That’s '+g.count+' weekly goals finished.'):safe(g.how))+'</p></section>';
   }
+  let goalTab='next';
+  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-goal-tab]');if(!b)return;goalTab=b.dataset.goalTab;refreshObjectives();$('[data-goal-tab="'+goalTab+'"]')?.focus({preventScroll:true});sound('click')});
   function refreshObjectives(){
     const wk=$('#objective-week'),html=weekHtml();if(wk&&wk.dataset.html!==html){wk.innerHTML=html;wk.dataset.html=html}
-    const rows=G.objectives().sort((a,b)=>!!a.done-!!b.done).map(g=>'<tr><td>'+safe(g.text)+'</td><td>'+(g.done?'Complete':goalCount(g))+'</td><td>'+cash(g.reward)+'</td></tr>').join('');
-    const table=$('#objective-rows');if(table.dataset.rows!==rows){table.innerHTML=rows;table.dataset.rows=rows}
+    const box=$('#objective-rows');if(!box)return;const all=G.objectives(),open=all.filter(g=>!g.done),done=all.filter(g=>g.done),groups=window.FairObjectives.GROUPS;
+    // Something from each group, nearest to done first, then the smallest award.
+    const near=(a,b)=>b.value/b.target-a.value/a.target||(a.reward||0)-(b.reward||0),next=groups.map(([id])=>open.filter(g=>g.group===id).sort(near)[0]).filter(Boolean);
+    const shelf=[['next','Try next',next],...groups.map(([id,name])=>[id,name,open.filter(g=>g.group===id||!g.group&&id==='run')]),['done','Done',done]],tab=shelf.find(x=>x[0]===goalTab)||shelf[0];
+    const page='<div class="cf-filter ob-tabs" role="group" aria-label="Kind of objective">'+shelf.map(([id,name,l])=>'<button data-goal-tab="'+id+'" aria-pressed="'+(id===tab[0])+'">'+name+(id==='next'?'':' <small>'+l.length+'</small>')+'</button>').join('')+'</div>'+
+      (tab[2].length?'<ul class="ob-list">'+tab[2].map(g=>'<li'+(g.done?' class="done"':'')+'><div><b>'+safe(g.text)+'</b>'+(g.how&&!g.done?'<p>'+safe(g.how)+'</p>':'')+(g.done?'':'<div class="progress-row"><div class="progress-track" role="progressbar" aria-label="Progress" aria-valuenow="'+g.value+'" aria-valuemin="0" aria-valuemax="'+g.target+'"><span style="width:'+100*g.value/g.target+'%"></span></div><small>'+goalCount(g)+'</small></div>')+'</div><span class="ob-pay">'+(g.reward?cash(g.reward):'')+'<small>'+(g.done?'Done':g.now||G.club.unlocked()||!g.reward?'':'at 9 holes')+'</small></span></li>').join('')+'</ul>':'<p>'+(tab[0]==='done'?'Nothing finished yet. It won’t take long.':'All done here.')+'</p>')+'<p class="ob-sum">'+done.length+' of '+all.length+' finished</p>';
+    if(box.dataset.rows!==page){const x=box.querySelector('.ob-tabs')?.scrollLeft||0;box.innerHTML=page;box.dataset.rows=page;const t=box.querySelector('.ob-tabs');t.scrollLeft=x}
   }
   $('#objective').addEventListener('click',e=>{
     if(!e.target.closest('[data-objectives]'))return;
-    modal('objectives','Club objectives','trophy',''+(S.rescue?'<div class="nx-link"><span><b>The rescue plan</b>'+(G.clubs.left()?G.clubs.left()+' of 4 jobs to go':'All four jobs done')+'</span><button class="primary yellow" data-next="plan">Open the plan</button></div>':'')+(S.next&&!G.clubs.finished()?'<div class="nx-link"><span><b>The road to the casino</b>'+G.clubs.road().filter(x=>!x.done).length+' steps to go</span><button class="secondary" data-next="road-open">See the steps</button></div>':'')+'<div id="objective-week"></div><p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'The club committee holds your awards and pays them all when you open nine holes.')+'</p><table class="score-table"><thead><tr><th>Objective</th><th>Progress</th><th>Award</th></tr></thead><tbody id="objective-rows"></tbody></table>');
+    modal('objectives','Club objectives','trophy',''+(S.rescue?'<div class="nx-link"><span><b>The rescue plan</b>'+(G.clubs.left()?G.clubs.left()+' of 4 jobs to go':'All four jobs done')+'</span><button class="primary yellow" data-next="plan">Open the plan</button></div>':'')+(S.next&&!G.clubs.finished()?'<div class="nx-link"><span><b>The road to the casino</b>'+G.clubs.road().filter(x=>!x.done).length+' steps to go</span><button class="secondary" data-next="road-open">See the steps</button></div>':'')+'<div id="objective-week"></div><p>Finish these in any order. '+(G.club.unlocked()?'Each award goes straight into club funds.':'Small awards pay right away. The committee holds the bigger ones until you open nine holes.')+'</p><div id="objective-rows"></div>');
     dlg.dataset.page='objectives';refreshObjectives();
   });
   let previewId=0,previewTimer=0,inboxVersion=-1;
@@ -1505,9 +1512,9 @@
   // Follow: the camera stays with a star ('star') or one of the regulars (their guest id) until it's stopped or dragged.
   let following=false,trail='';
   const followed=()=>following&&following!=='star'?S.guests.find(g=>g.id===following)||null:null;
-  function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.phaseProgress);return h?.play?h.pad:null}
+  function starSpot(){const g=G.visits.golfer();if(g)return window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g;const h=G.venues.helicopter(G.minuteProgress);return h?.play?h.pad:null}
   function followSpot(){if(following==='star')return starSpot();const g=followed();return g&&(window.FairMotion.guestAt(g,S,G.phaseProgress,view.worldTime)||g)}
-  function follow(who){following=who;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
+  function follow(who){following=who;const p=who&&followSpot();if(who&&!p){following=false;return}const g=followed();trail=g?.name||'';if(g?.regular)G.tally('follows');if(p){if(view.overview)view.setOverview(false);view.focusOn(p,Math.max(view.zoom,narrow()?2.4:1.5))}sound('click')}
   const followStar=()=>follow(following?false:'star');
   function whereabouts(g){const h=S.holes[g.hole],tee=!g.swings;return g.phase.startsWith('putt')?'On the putting green':g.phase.startsWith('range')?'Warming up on the range':!h?'Just arriving':g.phase==='transfer'?'On the way to hole '+h.id:g.phase==='regroup'?'Finished hole '+h.id:'Hole '+h.id+(tee?', on the tee':', '+g.swings+(g.swings===1?' shot':' shots')+' so far')}
   function starSync(delta){

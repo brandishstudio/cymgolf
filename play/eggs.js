@@ -1,4 +1,4 @@
-(window.FairBuild||={})['eggs.js']='sig165';
+(window.FairBuild||={})['eggs.js']='sig166';
 // Scenery easter eggs. In Move around mode, tapping a novelty item or a tree does something small
 // and silly. Discoveries are listed as Club curiosities on the noticeboard. Effects are drawn over
 // the course in the view's world space (one unit is one sprite pixel at camera scale 1).
@@ -21,7 +21,7 @@
   const key = p => A.key(p.x, p.y);
   function find(id) {
     const e = st(); if (e.found[id]) return;
-    e.found[id] = G.s.day; G.save();
+    e.found[id] = G.s.day; G.save(); G.goalsNow?.();
     const name = FINDS.find(f => f[0] === id)?.[1] || id, n = Object.keys(e.found).length;
     notify('★ Curiosity found: ' + name + ' (' + n + ' of ' + FINDS.length + ')');
   }
@@ -125,7 +125,7 @@
       const e = st(), k = key(p);
       if (p.kind === 'oak' && rnd() < .22) { add('squirrel', p, 2200); find('squirrel') }
       if (rnd() < .14 && e.day['ball' + k] !== G.s.day) {
-        e.day['ball' + k] = G.s.day; e.lostBalls++; add('drop', p, 1300); tone([1046, 784]); find('lostBall');
+        e.day['ball' + k] = G.s.day; e.lostBalls++; add('drop', p, 1300); tone([1046, 784]); find('lostBall'); G.goalsNow?.();
         const shop = G.club?.book?.outlets?.shop?.owned;
         if (shop) G.eggEarn(2, 'A lost ball shaken out of a tree sold in the pro shop for $2.');
         return 'You found a lost ball' + (shop ? ' and the pro shop sold it for $2.' : '. ' + e.lostBalls + ' found so far.');

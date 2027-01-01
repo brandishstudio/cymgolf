@@ -1,4 +1,4 @@
-(window.FairBuild||={})['actors.js']='sig165';
+(window.FairBuild||={})['actors.js']='sig166';
 /* Presentation of a golfer in world coordinates. One tile projects to an
    11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
 (() => {
@@ -262,9 +262,9 @@
   }
   // Per-golfer animation memory for the drawn view only (never saved, never read by the simulation):
   // when they arrived at the end of a walk, the heading they arrived on, and the last drawn heading.
-  const memory=new Map(),MINUTE_MS=1000/1.18,BEARING=2*Math.PI/bearings;
+  const memory=new Map(),MINUTE_MS=1000/1.77,BEARING=2*Math.PI/bearings;
   // The engine's travel pace in tiles per game minute (see normalSpeed in engine.js).
-  const pace=(state,route)=>{const riding=state.holes.length>=9&&state.terrain!=='links',transfer=route.stage==='transfer';return riding?(transfer?3.6:2.7):state.terrain==='links'&&state.holes.length>=9?(transfer?2.2:1.5):route.ride?1.26:transfer?.78:.5};
+  const pace=(state,route)=>{const riding=state.holes.length>=9&&state.terrain!=='links',transfer=route.stage==='transfer';return riding?(transfer?3.6:2.7):state.terrain==='links'&&state.holes.length>=9?(transfer?2.4:1.75):route.ride?2:transfer?1.5:1.05};
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
   function remember(g,clock){

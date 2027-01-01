@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig165';
+(window.FairBuild||={})['feed-panel.js']='sig166';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -139,7 +139,7 @@ window.FairFeedPanel = (() => {
       });
   }
   function post() {
-    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); filter = ''; ui.posted(p);
+    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); G.tally('snaps'); filter = ''; ui.posted(p);
   }
   function composeClick(e) {
     const t = e.target.closest('button'); if (!t || !draft) return; const d = t.dataset;

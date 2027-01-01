@@ -1,4 +1,4 @@
-(window.FairBuild||={})['goose.js']='sig165';
+(window.FairBuild||={})['goose.js']='sig166';
 /* The geese. Built from the same 3D model kit as the golfers, carts and mower (FairGolfArt in assets/golfers.js),
    so they turn, waddle and catch the light like everything else on the course. Drawing only.
    In the model, forward is f, sideways s and up z; GROW is how many course pixels one unit covers. */
