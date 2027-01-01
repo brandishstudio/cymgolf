@@ -1,4 +1,4 @@
-(window.FairBuild||={})['actors.js']='sig196';
+(window.FairBuild||={})['actors.js']='sig195';
 /* Presentation of a golfer in world coordinates. One tile projects to an
    11 × 5.5 half-diamond. Sprite distances are measured in ground pixels. */
 (() => {

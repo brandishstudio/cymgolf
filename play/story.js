@@ -1,4 +1,4 @@
-(window.FairBuild||={})['story.js']='sig196';
+(window.FairBuild||={})['story.js']='sig195';
 /* CymGolf opening: Gus the head groundskeeper welcomes the new owner. */
 (() => {
   'use strict';

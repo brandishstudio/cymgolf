@@ -1,4 +1,4 @@
-(window.FairBuild||={})['tour.js']='sig196';
+(window.FairBuild||={})['tour.js']='sig195';
 /* First-play tour: dims the screen and walks through one area at a time. */
 (() => {
   'use strict';

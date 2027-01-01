@@ -1,4 +1,4 @@
-(window.FairBuild||={})['finale.js']='sig196';
+(window.FairBuild||={})['finale.js']='sig195';
 /* How a televised open ends. When the last group is on its final green the clock stops and asks whether you want to watch;
    then the camera stays on the green until the last putt drops, and the clock stops again for the trophy. The rules for
    when it stops are in tvday.js and the people on the lawn are in broadcast.js (ceremony). Nothing here changes a score. */

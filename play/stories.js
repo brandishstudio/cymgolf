@@ -1,4 +1,4 @@
-(window.FairBuild||={})['stories.js']='sig196';
+(window.FairBuild||={})['stories.js']='sig195';
 /* Nine more clubhouse controversies (December 29, 2026). controversy.js decides when a story may open, saves it and
    shows it; this file has the copy, what each choice does to the club while it runs, and the follow-up. Every number
    in a follow-up is counted from golfers on this course. State lives in s.controversy (book.days for daily counts,

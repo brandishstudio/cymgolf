@@ -1,4 +1,4 @@
-(window.FairBuild||={})['starvisit-panel.js']='sig196';
+(window.FairBuild||={})['starvisit-panel.js']='sig195';
 /* What a playing visit looks like on screen: the chip at the top of the course, the page for choosing a hole and the
    last verdicts. The rules are in starvisit.js and the verdict card is in moments.js. */
 window.FairStarPanel = (() => {
@@ -21,8 +21,8 @@ window.FairStarPanel = (() => {
   }
   let act = {}, el = null, shown = '', followed = false;
   // hide is true whenever something else owns the screen.
-  function chip({ G, golfer, live, hide, following, onOpen, onFollow, onClose }) {
-    const star = G.visits.status(), v = golfer ? { stage: 'golfer', star: golfer.g.id, name: golfer.g.name, text: golfer.text } : live && (!star || star.stage === 'booked') ? { stage: live.soon ? 'tvsoon' : 'tv', star: 'tv', name: 'Televised open', text: live.text } : star, show = v && !hide && !(v.stage === 'booked' && v.seen);
+  function chip({ G, golfer, guest, live, hide, following, onOpen, onFollow, onClose }) {
+    const star = G.visits.status(), v = golfer ? { stage: 'golfer', star: golfer.g.id, name: golfer.g.name, text: golfer.text } : guest ? { stage: 'playing', ...guest } : live && (!star || star.stage === 'booked') ? { stage: live.soon ? 'tvsoon' : 'tv', star: 'tv', name: 'Televised open', text: live.text } : star, show = v && !hide && !(v.stage === 'booked' && v.seen);
     act = { onOpen, onFollow, onClose };
     document.body.classList.toggle('star-chip', !!show); if (!show) { if (el) el.hidden = true; return }
     if (!el) {

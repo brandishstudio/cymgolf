@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig196';
+(window.FairBuild||={})['venues.js']='sig195';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -147,7 +147,7 @@
       if(s.day>h.day){v.heliDay=h.day;v.heli=null;return}
       if(s.day!==h.day)return;
       const t=s.minutes-h.start;
-      if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip}}
+      if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip};api.arrived?.(h)}
       if(t>=R.fly+R.stay&&!h.paid){
         h.paid=true;const tip=Math.round(h.tip*bonus('helipad')*quality()/50)*50;pay('helipad',tip);
         api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip'+(h.play?h.quote?'. On the way out: “'+h.quote+'”':'.':' and one note: “'+h.gripe+'”'),h.play?'starvisit':'operations');
@@ -165,9 +165,11 @@
         out:t-R.fly-2,left:R.fly+R.stay-2-t,says:h.play?h.leave!=null&&h.quote&&t<R.fly+R.stay-3?h.quote:null:t>R.fly+8&&t<R.fly+20?STARS[h.star]?.lines[h.line]||h.gripe:t>R.fly+32&&t<R.fly+43?h.gripe:null};
     }
     // What each building took yesterday and has taken today, for Club operations.
+    // Which star is at the club this minute, from landing until the helicopter lifts off again.
+    const starHere=()=>{const h=v.heli,t=h?s.minutes-h.start:-1;return h&&STARS[h.star]&&h.day===s.day&&!s.night&&t>=RULES.helipad.fly&&t<RULES.helipad.fly+stayOf(h)?h.star:null};
     const vipToday=()=>v.guest?.day===s.day?v.guest.name:null;
     const report=()=>Object.keys(RULES).filter(has).map(kind=>({kind,name:A.amenities[kind].name,today:v.today?.[kind]||0,yesterday:v.last?.[kind]||0}));
-    return {tick,fly,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,vipToday,report,has,record,books,book:v,nextTv};
+    return {tick,fly,closeDay,overflow,memberBonus,tvReason,tvFee,eventDone,buzz,talk,helicopter,starHere,vipToday,report,has,record,books,book:v,nextTv};
   }
   window.FairVenues=Object.freeze({create,RULES,GRIPES,TALK});
 })();
