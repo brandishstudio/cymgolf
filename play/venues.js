@@ -1,4 +1,4 @@
-(window.FairBuild||={})['venues.js']='sig195';
+(window.FairBuild||={})['venues.js']='sig197';
 /* The big facilities that open with a full 18 (pool, courts, simulator) and ten days after it
    (par-3 course, grandstand, helipad). Each earns in its own way: see RULES and hour(). The older
    facilities still settle once at day's end in engine.js. */
@@ -117,7 +117,7 @@
       e.gate=Math.round(seats*now('grandstand').rate*bonus('grandstand')*quality());pay('grandstand',e.gate);
       if(e.kind!=='televised'){api.note('Grandstand','Ticket sales brought in '+api.money(e.gate)+'.');return}
       v.tvDay=s.day;e.tv=tvFee()+(e.ready||0)*window.FairTvDay.RULES.each;pay('grandstand',e.tv);v.talkUntil=s.day+RULES.grandstand.talk;
-      api.message('Broadcast crew','What a finish. The network paid '+api.money(e.tv)+' and tickets brought in '+api.money(e.gate)+'. Golfers will be talking about it for days.','events');
+      api.note('Broadcast crew','The network paid '+api.money(e.tv)+' and tickets brought in '+api.money(e.gate)+'.');
     }
     const buzz=()=>s.day<=(v.talkUntil??-1);
     const talk=t=>buzz()?TALK[Math.floor(A.hash(t,s.day,977)*TALK.length)]:null;
@@ -150,7 +150,7 @@
       if(t===R.fly){api.note('Helipad',h.vip+' has landed.');v.guest={day:s.day,name:h.vip};api.arrived?.(h)}
       if(t>=R.fly+R.stay&&!h.paid){
         h.paid=true;const tip=Math.round(h.tip*bonus('helipad')*quality()/50)*50;pay('helipad',tip);
-        api.message('Helipad',h.vip+' left a '+api.money(tip)+' tip'+(h.play?h.quote?'. On the way out: “'+h.quote+'”':'.':' and one note: “'+h.gripe+'”'),h.play?'starvisit':'operations');
+        api.note('Helipad',h.vip+' left a '+api.money(tip)+' tip.');api.departed?.(h,tip);
       }
       if(t>R.fly*2+R.stay){v.heliDay=h.day;v.heli=null}
     }

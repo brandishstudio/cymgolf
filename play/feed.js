@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig195';
+(window.FairBuild||={})['feed.js']='sig197';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
@@ -126,6 +126,8 @@ window.FairFeed = (() => {
     snap: ['Gorgeous.', 'Frame it.', 'Oh, I like that.', 'Send me this.', 'That’s going on the wall.', 'I’m in the background, probably.', 'You had to be there. I was nearly there.'], owner: ['Discuss what?', 'We’re behind them all the way. Well behind.', 'It’s their course. They can hit it how they like.', 'I saw nothing. I heard it, though.']
   };
 
+  // What the club says once they've gone and {m} is in the till.
+  const TIPS = ['{f} left {m}. We’re keeping the note and the money.', '{m} tip. Thank you, {f}.', 'That’s {m} in the tip jar. We need a bigger jar.', '{f} tipped {m}. Come back any time. Come back tomorrow.', '{m}! Gus counted it twice.'];
   // A star stepping off the helicopter: a short visit by the pad, or three holes starting at {h}.
   const LANDS = ['{n}!', '{f} is HERE.', '{n} just landed. I’ve never stood so casually in my life.', 'That’s {n} by the helipad. I waved. I’m going to say it was returned.', 'The helicopter’s down and {n} got out. Everybody is suddenly very interested in the helipad.', '{n} is standing in our grass. Our actual grass.', 'If you’re anywhere near the helipad, that’s {n}. Walk slowly. Look at a tree.', 'I told my group I had to tie my shoe. I don’t have laces. I wanted another look at {n}, who just got off a helicopter like it was a bus. I’ve now been tying this shoe for some time and nobody has said a word, because they’re all doing it too.'];
   const PLAYS = ['{n}. Three holes. Now.', '{f} brought clubs!', '{n} just landed and is headed for the {h}. I’m also headed for the {h}. Total coincidence.', '{n} is here to play three holes, starting at the {h}. If you’ve ever wanted to rake a bunker, today’s the day.', 'Clubs are coming off the helicopter. So is {n}. First tee shot’s on the {h}.', '{n} is about to play our {h}. I lost a ball there this morning. If it turns up, it isn’t mine.'];
@@ -194,6 +196,11 @@ window.FairFeed = (() => {
     function arrival(h) {
       const star = window.FairStars[h.star]; if (!star) return; const pad = Object.values(s.props).find(p => p?.kind === 'helipad'), at = pad && A.padSpot(s, pad), tee = h.play && s.starVisit?.visit?.route?.[0], d = { n: star.name, f: first(star.name), h: tee ? nth(tee) : '' };
       add({ kind: 'arrival', who: anyone([], at) || CLUB, tag: 'TeaTimeTea', extra: 'StarWatch', love: .7, say: 'tea', vip: h.star, at, pic: !!at, wait: 7, zoom: 3.8, text: tee ? pick('arrival-play', PLAYS, d) : pick('arrival', LANDS, d) });
+    }
+    // On the way out they tip and say what they thought, under the post about them landing.
+    function departure(h, tip) {
+      const star = window.FairStars[h.star], p = f.posts.find(p => p.vip === h.star && p.day === s.day), said = h.play ? h.quote : h.gripe; if (!star || !p) return; const d = Math.max(1, now() - p.t), who = { n: star.name, s: 'star', star: h.star };
+      p.c = [...(p.c || []).slice(0, 1), ...(said ? [{ who, x: said, d }] : []), { who: { ...CLUB }, x: pick('tip', TIPS, { f: first(star.name), m: '$' + tip.toLocaleString('en-US') }), d: d + 1 }]; api.touch?.();
     }
     const vipHere = p => !!p.vip && p.day === s.day && api.starHere?.() === p.vip;
 
@@ -312,7 +319,7 @@ window.FairFeed = (() => {
       ];
       const next = color.findIndex((_, i) => !t.done.includes(i)); if (next >= 0 && gap > 70) { t.done.push(next); go(color[next]()) }
     }
-    function tvWon(d) { const h = hole18(); add({ kind: 'results', who: TV, tag: 'ClubNews', extra: TVTAG, love: .92, say: 'news', at: B()?.setup(window.FairGame)?.boards[0] || h?.pin, pic: true, zoom: 3, text: d.winners.length > 1 ? d.winners.slice(0, -1).join(', ') + ' and ' + d.winners.at(-1) + ' share the televised open. There’s one trophy. We’ll let them sort it out.' : d.winners[0] + ' wins the televised open! Bev’s crying again. Chip has something in his eye and says it’s grass.' }) }
+    function tvWon(d) { const h = hole18(), p = add({ kind: 'results', who: TV, tag: 'ClubNews', extra: TVTAG, love: .92, say: 'news', at: B()?.setup(window.FairGame)?.boards[0] || h?.pin, pic: true, zoom: 3, text: d.winners.length > 1 ? d.winners.slice(0, -1).join(', ') + ' and ' + d.winners.at(-1) + ' share the televised open. There’s one trophy. We’ll let them sort it out.' : d.winners[0] + ' wins the televised open! Bev’s crying again. Chip has something in his eye and says it’s grass.' }); if (d.net > 0) p.c = [{ who: { ...CLUB }, x: 'The club cleared $' + d.net.toLocaleString('en-US') + '. We’re sending Bev tissues.', d: 2 }, ...(p.c || [])].slice(0, 2) }
 
     /* ---------- Things the feed notices by itself ---------- */
     const eggs = () => Object.keys(s.eggs?.found || {}).length, decided = () => Object.values(s.controversy?.stories || {}).filter(x => x.choice).map(x => x.id);
@@ -339,7 +346,6 @@ window.FairFeed = (() => {
       { const now = decided(); if (m.ruled.some(id => !now.includes(id))) m.ruled = m.ruled.filter(id => now.includes(id)) }
       for (const id of decided()) if (!m.ruled.includes(id)) { m.ruled.push(id); const t = RULING[id]?.[s.controversy.stories[id].choice]; if (t) later({ kind: 'ruling', who: anyone([]) || CLUB, tag: id === 'affair' ? 'TeaTimeTea' : 'MotionCarried', love: .55, say: id === 'affair' ? 'tea' : 'vote', text: t }) }
       // A visitor from the helicopter, on the way out.
-      const heli = s.venues?.heli || api.heli?.(); if (heli && heli.paid && heli.day === s.day && !heli.play && m.tip !== heli.day + heli.star) { m.tip = heli.day + heli.star; const w = anyone([]); if (w) offer(roll(43) < .3 ? { kind: 'heli', cool: 3, w: 2, who: w, tag: 'TeaTimeTea', extra: 'StarWatch', say: 'tea', text: 'A helicopter landed, complained, tipped and left. Five stars.' } : { kind: 'heli', cool: 3, w: 2, who: w, tag: 'TeaTimeTea', extra: 'StarWatch', say: 'tea', text: 'Heard by the helipad, word for word: “' + heli.gripe + '”' }) }
       // A long wait on a tee.
       for (const g of s.guests) { const w = g.teeWaitingSince != null && g.teeHold === 'clearance' ? now() - g.teeWaitingSince : 0, h = s.holes[g.hole]; if (w >= 11 && w < 90 && h) { offer({ kind: 'wait', cool: 4, w: 1.4, hold: 20, who: who(g), tag: 'TeaTimeTea', say: 'tea', mates: mates(g), at: h.tee, pic: true, zoom: 4, text: () => pick('wait', [Word(w) + ' minutes on the ' + nth(h.id) + ' tee. I’ve now met everyone.', 'We’ve been on the ' + nth(h.id) + ' tee for ' + word(w) + ' minutes. I know everyone’s middle name.', 'The view from the ' + nth(h.id) + ' tee is lovely. I’ve had ' + word(w) + ' minutes with it.', 'Still on the ' + nth(h.id) + ' tee. ' + Word(w) + ' minutes. Someone’s started stretching again.'], { h: nth(h.id), w: word(w) }) }); break } }
       // A regular who has just arrived.
@@ -391,7 +397,7 @@ window.FairFeed = (() => {
     const like = id => { const p = f.posts.find(p => p.id === id); if (p) { p.me = !p.me; api.save?.() } return p };
     const read = () => { f.seen = f.seq }, unread = () => f.posts.filter(p => p.id > f.seen).length;
     const tags = () => { const n = {}; for (const p of f.posts) for (const t of [p.tag, p.extra]) if (t) n[t] = (n[t] || 0) + 1; return [...Object.keys(TAGS).filter(t => n[t]), ...Object.keys(n).filter(t => !TAGS[t] && n[t] > 1).sort((a, b) => n[b] - n[a])] };
-    return { get book() { return f }, tick, holed, left, drone, mine, round, built, event, dues, morning, closing, captions, snap, likes, comments, when, like, read, unread, tags, who, near, holeAt, OWNER, arrival, vipHere, takeShot: () => { const i = shots.findIndex(x => ripe(x) && (x.signed || x.until < Infinity)), j = i < 0 ? shots.findIndex(ripe) : i; return j < 0 ? undefined : shots.splice(j, 1)[0] }, get urgent() { return shots.some(x => ripe(x) && (x.signed || x.until < Infinity)) }, get waiting() { shots = shots.filter(x => x.until >= now()); return shots.filter(ripe).length }, add, offer };
+    return { get book() { return f }, tick, holed, left, drone, mine, round, built, event, dues, morning, closing, captions, snap, likes, comments, when, like, read, unread, tags, who, near, holeAt, OWNER, arrival, departure, vipHere, takeShot: () => { const i = shots.findIndex(x => ripe(x) && (x.signed || x.until < Infinity)), j = i < 0 ? shots.findIndex(ripe) : i; return j < 0 ? undefined : shots.splice(j, 1)[0] }, get urgent() { return shots.some(x => ripe(x) && (x.signed || x.until < Infinity)) }, get waiting() { shots = shots.filter(x => x.until >= now()); return shots.filter(ripe).length }, add, offer };
   }
   return Object.freeze({ create, RULES, TAGS });
 })();

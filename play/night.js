@@ -1,4 +1,4 @@
-(window.FairBuild||={})['night.js']='sig195';
+(window.FairBuild||={})['night.js']='sig197';
 /* Night. The club closes at 6:00 PM and opens at 8:00 AM. The hours between take a minute of real time at any speed.
    engine.js keeps s.night = {left} (real seconds to go) and holds every game minute until it reaches zero. This file is
    what the night looks like: the light on the course, lamps that go out through the evening, fireflies, and the small

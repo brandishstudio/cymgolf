@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig195';
+(window.FairBuild||={})['engine.js']='sig197';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -102,7 +102,7 @@
   // Upgrades to each facility, and the critic who judges them (upgrades.js).
   upgrades=window.FairUpgrades.create(s,{money,spend,earn,note,rating:()=>rating(),demand:()=>facilityDemand(),unlocked:()=>club.unlocked(),grill:()=>club.book.outlets.grill,wear:()=>away.average(),trouble:()=>!!disasters.book.active,
     celebrate:(id,data)=>celebrate(id,data,{repeat:true}),changed:()=>{touch(true);checkGoals();save()}});
-  venues=window.FairVenues.create(s,{up:upgrades,arrived:h=>{try{feed?.arrival(h)}catch(e){console.error(e)}},visits:()=>visits,demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
+  venues=window.FairVenues.create(s,{up:upgrades,arrived:h=>{try{feed?.arrival(h)}catch(e){console.error(e)}},departed:(h,tip)=>{try{feed?.departure(h,tip)}catch(e){console.error(e)}},visits:()=>visits,demand:()=>facilityDemand(),settles:kind=>{const p=Object.values(s.props).find(p=>p?.kind===kind);return p&&club.unlocked()?settles(p):0},taken:key=>club.book.today[key]||0,lessons:()=>club.book.outlets.lessons?.owned,money,earn,message,note,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),rating:()=>rating(),trouble:()=>!!disasters.book.active,
     courseRating:()=>{try{return s.holes.length>=9?window.FairCourseScore.calculate(window.FairGame).total:0}catch{return 0}}});
   // Two days of getting ready for the televised open (tvday.js).
   tv=window.FairTvDay.create(s,{money,message,celebrate:(id,data)=>celebrate(id,data,{repeat:true}),closures:()=>!!disasters.book.active?.closures.length,damage:()=>!!disasters.book.active,wear:()=>away.average(),shine:k=>upgrades.shine(k),active:()=>!!club.book.active,
@@ -373,7 +373,8 @@
     if(any){
       touch(true);checkGoals();
       // After the map update, so the lodge's message knows which courses it just took over.
-      for(const made of opened)message('Club architect',A.tools[made].name+' is open.'+(made==='grandstand'?' You can host the televised open now.':made==='lodge'?lodgeNews():''),'operations',false);
+      // Openings are news, so they're on CymFeed. Only the two that change what you can do next get a message.
+      for(const made of opened){const more=made==='grandstand'?' You can host the televised open now.':made==='lodge'?lodgeNews():'',text=A.tools[made].name+' is open.'+more;if(more)message('Club architect',text,'operations',false);else note('Club architect',text)}
       save();
     }
   }

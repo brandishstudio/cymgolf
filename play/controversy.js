@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy.js']='sig195';
+(window.FairBuild||={})['controversy.js']='sig197';
 /* Clubhouse controversies. Each one interrupts play with a decision about how to run the club, then
    reports what happened after three completed game days. Everything lives in s.controversy so a reload
    keeps the decision, its dates and whether its costs were already charged. One appearance per story
