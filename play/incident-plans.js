@@ -1,4 +1,4 @@
-(window.FairBuild||={})['incident-plans.js']='sig172';
+(window.FairBuild||={})['incident-plans.js']='sig174';
 /* What each choice does in the disaster stories, apart from the sinkhole's (disasters.js). PLANS holds the first choices,
    ANSWERS the second ones. The words and the numbers on screen are in incident-story.js, and the changes to a hole's flag
    and route are made by engine.js (holeWork), which also puts them back when the story ends. */

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['controversy.js']='sig172';
+(window.FairBuild||={})['controversy.js']='sig174';
 /* Clubhouse controversies. Each one interrupts play with a decision about how to run the club, then
    reports what happened after three completed game days. Everything lives in s.controversy so a reload
    keeps the decision, its dates and whether its costs were already charged. One appearance per story
@@ -12,7 +12,7 @@
   const SUBSIDY = 36, CLERK = 20, RANGER = 45, PLAQUE = 120, FOLLOW = 3;
   // Pacing: the first story waits until nine holes have been open a few days, stories are 10 to 14 days apart,
   // and none comes within a few days of a disaster (disasters land about every 20 to 40 days).
-  const FIRST = 5, GAP_MIN = 3, GAP_MAX = 6, DISASTER_CLEAR = 4;
+  const FIRST = 5, GAP_MIN = 3, GAP_MAX = 6, DISASTER_CLEAR = 4, REST = 40, NEW_FIRST = 3, GIVE_UP = 5;
   const PRO = 'Trent Callahan', YOGI = 'Willow Park';
   const VINCENT = 'Vincent “The Closer” Marcello', WALTER = 'Walter “Sunup” Brannigan', RICK = 'Rick “The Ringer” Halloran', GORDON = 'Gordon “The Bookie” Feldman';
   const inWin = (m, w) => m >= w[0] && m < w[1];
@@ -100,12 +100,24 @@
     const TRIAL = { offpeak: true, starter: true, release: true };
     const policy = id => { const st = story(id); if (!st || !st.choice) return null; return TRIAL[st.choice] && s.day > st.decided + FOLLOW ? null : st.choice };
 
+    // Nothing stays settled for good. REST days after a decision the arrangement lapses, the story goes into book.past and it
+    // can come up again like a new one, a few days behind any story this club hasn't had yet.
+    const last = id => (book.past || []).find(x => x.id === id) || null;
+    function lapse() {
+      for (const st of Object.values(book.stories)) {
+        if (st.state !== 'reported' || s.day < st.decided + REST) continue;
+        (book.past ||= []).unshift({ id: st.id, day: st.day, decided: st.decided, choice: st.choice, report: st.report });
+        delete book.stories[st.id]; if (st.id === 'phantom') book.phantom = null;
+      }
+      if (book.past?.length > 40) book.past.length = 40;
+    }
+
     function pendingStory() { return book.pending ? story(book.pending) : null }
     function blocked() { return api.disasterPending() || api.celebrationPending() || api.charterPending() || !!book.pending }
     function canOpen(id) {
       // Each club gets its stories in its own order: every one waits its own few extra days after the gap.
       const turn = Math.floor(A.hash(s.mapSeed || 1, [...id].reduce((t, ch) => t * 31 + ch.charCodeAt(0) | 0, 7) & 4095, 733) * 4);
-      if (story(id) || blocked() || s.day < (book.next || 0) + (id === 'sponsor' ? 0 : turn)) return false;
+      if (story(id) || blocked() || s.day < (book.next || 0) + (id === 'sponsor' ? 0 : turn + (last(id) ? NEW_FIRST : 0))) return false;
       if (!Number.isFinite(s.ratingSince) || s.day < s.ratingSince + FIRST) return false;
       const lastDisaster = api.lastDisasterDay();
       if (api.disasterActive() || (lastDisaster != null && s.day < lastDisaster + DISASTER_CLEAR)) return false;
@@ -239,7 +251,7 @@
       const ph = book.phantom;
       const sold = story('soldout'); if (sold && (sold.decided == null || s.day - sold.decided <= 14)) return;
       if (!ph || ph.start == null || !canOpen('phantom')) return;
-      const past = [1, 2, 3].map(k => book.days[s.day - k]).filter(d => d?.prime);
+      const past = [1, 2, 3].map(k => book.days[s.day - k]).filter(d => d?.prime && d.prime.showed < d.prime.held);
       if (past.length < 2) return;
       const first = api.firstTee();
       open('phantom', { days: past.length, lost: past.reduce((t, d) => t + d.prime.held - d.prime.showed, 0) }, first);
@@ -323,6 +335,7 @@
 
     // ---------- Morning checks, decisions and follow-ups ----------
     function startDay() {
+      lapse();
       // Daily costs for the days a policy is in its three-day window, charged once per day.
       for (const st of Object.values(book.stories)) {
         if (!st.choice || s.day <= st.decided || s.day > st.decided + followOf(st.id) || st.charged[s.day]) continue;
@@ -385,8 +398,9 @@
       if (MORE.DEFS[st.id]) {
         // Nothing to measure yet: say so once and settle it on a later day.
         const out = more.report(st);
-        if (!out) { if (!st.waiting) { st.waiting = true; api.note('Club manager', title + ': not enough to go on yet. The results will follow.') } return }
-        lines.push(...out);
+        if (!out && s.day >= st.decided + followOf(st.id) + GIVE_UP) lines.push('It’s been too quiet out there to tell whether it made a difference.');
+        else if (!out) { if (!st.waiting) { st.waiting = true; api.note('Club manager', title + ': not enough to go on yet. The results will follow.') } return }
+        if (out) lines.push(...out);
       } else if (st.id === 'range') {
         const d = st.data, buckets = r1(avg(win.map(x => x.rangeBuckets))) ?? 0, queue = r1(avg(win.map(x => x.rangeQueue))) ?? 0;
         if (st.choice === 'split') {
@@ -450,15 +464,16 @@
       api.save();
     }
 
+    const before = id => { const x = last(id); return x && { day: x.decided, choice: STORIES[id].choices.find(c => c.id === x.choice)?.title } };
     // For the announcement screen.
     function view(id, preview) {
       const st = preview ? { id, state: 'pending', day: s.day, minute: s.minutes, data: SAMPLE[id] || MORE.SAMPLE[id] } : story(id);
       const def = STORIES[id], d = st.data, txt = v => typeof v === 'function' ? v(d) : v;
-      return { id, day: st.day, minute: st.minute, tag: def.tag, kicker: def.kicker, headline: txt(def.headline), text: def.text(d), ask: def.ask, follow: followOf(id),
+      return { id, day: st.day, minute: st.minute, tag: def.tag, kicker: def.kicker, headline: txt(def.headline), text: def.text(d), ask: def.ask, follow: followOf(id), before: preview ? null : before(id),
         choices: def.choices.map(c => ({ id: c.id, title: c.title, detail: txt(c.detail), price: txt(c.price), cost: c.cost(d), short: !preview && c.cost(d) > 0 && (c.upfront || id === 'sponsor') && s.cash < c.cost(d) })), where: st.where };
     }
     function log() {
-      return Object.values(book.stories).filter(st => st.state !== 'pending').sort((a, b) => b.day - a.day).map(st => {
+      return [...Object.values(book.stories).filter(st => st.state !== 'pending'), ...(book.past || [])].sort((a, b) => b.day - a.day).map(st => {
         const def = STORIES[st.id], choice = def.choices.find(c => c.id === st.choice);
         return { kicker: def.kicker, choice: choice?.title, day: st.decided, due: Math.max(s.day, st.decided + followOf(st.id) + 1), report: st.report };
       });
@@ -520,7 +535,7 @@
     return '<div class="da-banner ct-banner"><span class="da-flash">Clubhouse</span> Day ' + v.day + ' · ' + G.formatTime(v.minute) + (preview ? ' · Preview' : '') + '</div>' +
       '<canvas class="da-scene" role="img" aria-label="Where it happened on the course"></canvas>' +
       '<div class="da-body"><div class="da-tag ct-tag">' + v.tag + ' · ' + v.kicker + '</div>' +
-      '<h2 id="ct-heading"' + (v.headline.length > 105 ? ' class="long"' : '') + '>' + v.headline + '</h2><p>' + v.text + '</p>' +
+      '<h2 id="ct-heading"' + (v.headline.length > 105 ? ' class="long"' : '') + '>' + v.headline + '</h2><p>' + v.text + '</p>' + (v.before?.choice ? '<p class="ct-before">You’ve been here before. On day ' + v.before.day + ' you chose “' + v.before.choice + '.”</p>' : '') +
       '<h3 class="da-ask">' + v.ask + '</h3><div class="da-choices' + (v.choices.length > 2 ? ' n3' : '') + '">' + v.choices.map(card).join('') + '</div>' +
       '<p class="da-note">' + (preview ? 'This is a preview. Nothing changes in your game.' : 'The game is paused until you decide. You’ll see how it went ' + (v.follow === 2 ? 'two' : 'three') + ' game days later.') + '</p><p class="da-error" role="alert" hidden></p></div>';
   }

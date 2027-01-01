@@ -1,4 +1,4 @@
-(window.FairBuild||={})['facility-site.js']='sig172';
+(window.FairBuild||={})['facility-site.js']='sig174';
 /* Building a facility takes days. Placing one leaves a worksite in the save (kind 'worksite', engine.js), and this file
    draws the crew that works there until it opens: one person with a shovel and a hammer for a snack hut or restroom, a full
    crew with a foreman for a building, and the golf construction crew for the par-3 course. view.js calls ground(), items(),

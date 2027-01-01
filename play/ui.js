@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig172';
+(window.FairBuild||={})['ui.js']='sig174';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -48,8 +48,8 @@
   }
   // Recorded golf sounds (assets/sounds): one per club, four putts in turn, the ball dropping in the cup and a crowd's gasp when it stops in gimme range. They load
   // when a round starts. `wait` is how long until the ball is hit, so each clip's loudest moment lands on contact.
-  const CLIPS={driver:.5,iron:.5,wedge:.45,putt1:.35,putt2:.35,putt3:.35,putt4:.35,holed:.7,close:.5,gimme1:.75,gimme2:.75},clips={};let putts=0,gimmes=Math.floor(Math.random()*2);
-  // On a gimme the crowd moans, then a playing partner concedes it as the moan fades ("take it away", "that's good", in turn).
+  const CLIPS={driver:.5,iron:.5,wedge:.45,putt1:.35,putt2:.35,putt3:.35,putt4:.35,holed:.7,close:.5,gimme1:.75,gimme2:.75,gimme3:.75,gimme4:.75},clips={};let putts=0,gimmes=Math.floor(Math.random()*4);
+  // On a gimme the crowd moans, then a playing partner concedes it as the moan fades ("take it away", "that's good", "nice, pick it up", "that's good for me", in turn).
   const CONCEDE=1.55;
   function loadGolfSounds(){
     if(!S.sound||!S.round||clips.asked)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -456,7 +456,7 @@
     // Only what the panel really covers: it's hidden before a round on a signature course, and on phones the map already ends above it in a round.
     return {top:top+12,bottom:dock?.height?Math.max(28,el.getBoundingClientRect().bottom-dock.top)+12:40,left:16,right:document.body.classList.contains('m-layout')?16:66};
   },meterStart:()=>meterStart,swinging:(shot,wait)=>golfSound(shot.club==='putter'?'putt'+(1+putts++%4):shot.club,wait)||sound(shot.club==='putter'?'putt':'swing'),landed:shot=>{
-    if(shot.holed&&golfSound(shot.gimme?'close':'holed')){if(shot.gimme)golfSound('gimme'+(1+gimmes++%2),CONCEDE);if(shot.prize)sound('award')}
+    if(shot.holed&&golfSound(shot.gimme?'close':'holed')){if(shot.gimme)golfSound('gimme'+(1+gimmes++%4),CONCEDE);if(shot.prize)sound('award')}
     else if(shot.holed||shot.prize)sound('award');else if(shot.penalty)sound('error');notify(shot.prize?'You won the '+shot.prize.prizeName.toLowerCase()+'! '+shot.message:shot.message);update();
   }});
   window.FairEggs?.init({G,view,notify:t=>notify(t)});

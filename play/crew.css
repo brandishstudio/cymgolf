@@ -1,4 +1,4 @@
-:root{--build-crew:sig172}
+:root{--build-crew:sig174}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1142,3 +1142,4 @@ body.crew .crew-top #open-feed{padding:0 19px 0 12px}body.m-layout.night>#open-f
 body.m-layout>#open-feed{position:fixed;right:8px;top:calc(64px + env(safe-area-inset-top));z-index:5;width:42px;height:42px;min-height:0;padding:0;display:grid;place-items:center;border:1px solid #14100c;background:#8a5a17;box-shadow:inset 2px 2px 0 #e0b05a,inset -2px -2px 0 #4a2c07,3px 4px 0 #0005}body.m-layout>#open-feed .ico{--size:27px}body.m-layout>#open-feed .cf-new{right:-4px;top:-6px}
 body.m-layout.in-round>#open-feed,body.m-layout.guiding>#open-feed,body.m-layout.plan-view>#open-feed,body.m-layout.routing>#open-feed,body.m-layout.m-cam-open>#open-feed,body.signature>#open-feed,body.snapping>#open-feed{display:none}
 @media(prefers-reduced-motion:no-preference){#open-feed.buzz .ico{animation:feedBuzz .5s steps(6) 2}}@keyframes feedBuzz{0%,100%{transform:none}25%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}75%{transform:rotate(-6deg)}}
+.ct-before{margin:8px 0 0;padding:7px 10px;background:#d5e6f5;color:#16223a!important;font-size:18px}

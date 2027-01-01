@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig172';
+(window.FairBuild||={})['view.js']='sig174';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;

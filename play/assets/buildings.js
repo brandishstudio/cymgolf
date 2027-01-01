@@ -1,4 +1,4 @@
-(window.FairBuild||={})['assets/buildings.js']='sig172';
+(window.FairBuild||={})['assets/buildings.js']='sig174';
 /* Club buildings in full detail: real materials (stone, logs, shingles, columns), lit windows and people outside.
    Loaded before sprites.js, which passes in its isometric helpers and adds these painters to its own.
    Coordinates are tiles across (u runs down to the right, v down to the left) and course pixels up (z). A wall at a fixed v

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['objectives.js']='sig172';
+(window.FairBuild||={})['objectives.js']='sig174';
 /* The smaller club objectives: things to go and do on the course, with the club or with a golf club in hand.
    Each row is id, group, text, hint, target, award and how to read it. engine.js adds them to its own list, pays the
    award the moment one is met (they don't wait for nine holes) and keeps the finished ones in s.clubHonors by id,
@@ -68,7 +68,7 @@
       ['streak', 'run', 'Turn a profit five days in a row', 'What the club takes in against wages and upkeep.', 5, 1000, days],
       ['big5', 'run', 'Clear $5,000 from operations in one day', 'Facilities, a full tee sheet and a fair fee.', 5000, 5000, () => Math.max(0, ...(s.finished || []).map(d => Math.round((d.operatingIncome || 0) - (d.operatingCost || 0)))), null, true],
       ['campaign', 'run', 'Run a marketing campaign', 'Clubhouse, Marketing.', 1, 400, () => s.marketing?.now || s.marketing?.past?.length ? 1 : 0],
-      ['rulings3', 'run', 'Settle three clubhouse controversies', 'Somebody has to decide. It’s you.', 3, 1000, () => Object.values(s.controversy?.stories || {}).filter(x => x.decided != null).length],
+      ['rulings3', 'run', 'Settle three clubhouse controversies', 'Somebody has to decide. It’s you.', 3, 1000, () => Object.values(s.controversy?.stories || {}).filter(x => x.decided != null).length + (s.controversy?.past || []).length],
       ['repairs1', 'run', 'See a disaster through to the end', 'Gus will tell you when there’s one.', 1, 750, () => s.disasters?.history?.length || 0],
       ['repairs5', 'run', 'See five disasters through to the end', 'Gus hopes you never finish this one.', 5, 3000, () => s.disasters?.history?.length || 0],
       ['grill100', 'run', 'Serve 100 grill meals', 'Once the grill’s open.', 100, 2000, () => units('grill')],

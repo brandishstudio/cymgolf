@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed.js']='sig172';
+(window.FairBuild||={})['feed.js']='sig174';
 /* CymFeed: the club's own social feed. Every post reports something that really happened in the simulation, and nothing
    on it changes how the club plays. This file decides what gets posted, by whom, and how likes and comments come in.
    feed-panel.js draws it, takes the snaps and makes the share cards. State: s.feed. */
@@ -270,6 +270,8 @@ window.FairFeed = (() => {
         else if (m.disDay !== s.day && s.minutes > 600) { m.disDay = s.day; if (d.n > 1 && (a.id === 'sinkhole' || a.story?.due == null)) offer({ ...base, kind: 'disaster-day', cool: 1, w: 2.2, hold: 300, text: () => pick('day-' + a.id, D[1], d) }) }
       }
       // Rulings on the club's controversies.
+      // A story that has lapsed can be ruled on, and posted about, again.
+      { const now = decided(); if (m.ruled.some(id => !now.includes(id))) m.ruled = m.ruled.filter(id => now.includes(id)) }
       for (const id of decided()) if (!m.ruled.includes(id)) { m.ruled.push(id); const t = RULING[id]?.[s.controversy.stories[id].choice]; if (t) later({ kind: 'ruling', who: anyone([]) || CLUB, tag: id === 'affair' ? 'TeaTimeTea' : 'MotionCarried', love: .55, say: id === 'affair' ? 'tea' : 'vote', text: t }) }
       // A visitor from the helicopter, on the way out.
       const heli = s.venues?.heli || api.heli?.(); if (heli && heli.paid && heli.day === s.day && !heli.play && m.tip !== heli.day + heli.star) { m.tip = heli.day + heli.star; const w = anyone([]); if (w) offer(roll(43) < .3 ? { kind: 'heli', cool: 3, w: 2, who: w, tag: 'TeaTimeTea', extra: 'StarWatch', say: 'tea', text: 'A helicopter landed, complained, tipped and left. Five stars.' } : { kind: 'heli', cool: 3, w: 2, who: w, tag: 'TeaTimeTea', extra: 'StarWatch', say: 'tea', text: 'Heard by the helipad, word for word: “' + heli.gripe + '”' }) }
