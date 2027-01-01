@@ -1,4 +1,4 @@
-(window.FairBuild||={})['signature.js']='sig175';
+(window.FairBuild||={})['signature.js']='sig176';
 /* Signature courses: real routings to play, never to build on. Opening /play/?signature=<id> loads one in place of
    the player's club. It has its own storage, so the club's save is never read into it or written from it.
    Loaded after analytics.js and before engine.js, which asks for state() instead of reading the club save.
@@ -353,7 +353,7 @@ window.FairSignature = (() => {
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5), live = R.live && R.live.round ? R.live : null, own = book().prefs || {};
     return { signature: c.id, version: 1, name: c.name, namePending: false, terrainPending: false, welcomePending: false, terrain: c.terrain, mapSeed: c.seed, dunes: true, landSize: 18,
       cash: 0, fee: 0, day: live?.day || day, minutes: live?.minutes || 930, speed: 1, paused: false, grid: false,
-      sound: own.sound ?? !!prefs.sound, difficulty: own.difficulty || prefs.difficulty, swingMode: own.swingMode || prefs.swingMode, tourDone: true,
+      sound: own.sound ?? window.FairClubs?.soundOn() ?? true, difficulty: own.difficulty || prefs.difficulty, swingMode: own.swingMode || prefs.swingMode, tourDone: true,
       charter: { mode: 'public', members: 0, dues: 20, paidDay: day }, cameraTurn: c.turn || 0, logo: { ...c.logo, kept: true }, guests: [], nextGuest: 0,
       holes: D.lines.map((l, i) => ({ id: i + 1, name: c.names[i], par: c.par[i], tee: { x: l[0][0], y: l[0][1] }, pin: { x: l[l.length - 1][0], y: l[l.length - 1][1] }, points: l.map(p => [...p]), yards: Math.round(tilesLong(l) * A.YARDS), rerouted: true })),
       tiles: {}, props: {}, undo: [], best: { ...R.holes }, history: [], round: live?.round || null, ratingSince: day, income: 0, expenses: 0, visits: 0, rounds: 0, totalVisits: 0, totalRounds: 0, revenue: 0, milestones: 7, soldSnacks: 0, finished: [], log: [] };

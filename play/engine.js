@@ -1,4 +1,4 @@
-(window.FairBuild||={})['engine.js']='sig175';
+(window.FairBuild||={})['engine.js']='sig176';
 (() => {
   'use strict';
   const A=window.FairWorld,regulars=window.FairRegulars;
@@ -36,7 +36,7 @@
   function fresh(){
     const holes=copy(A.holes);
     const starters=[[0,8.7,10.7],[0,6.45,15.4],[1,11.3,21.7],[1,17.7,22.45],[2,23.7,16.15],[2,22.8,7.95]];
-    return {mapSeed:1+Math.floor(Math.random()*2147483646),terrainPending:true,namePending:true,welcomePending:true,version:1,name:'',cash:18500,fee:FAIR_FEE[3],feeGrows:true,day:1,minutes:480,speed:1,paused:false,grid:false,sound:false,
+    return {mapSeed:1+Math.floor(Math.random()*2147483646),terrainPending:true,namePending:true,welcomePending:true,version:1,name:'',cash:18500,fee:FAIR_FEE[3],feeGrows:true,day:1,minutes:480,speed:1,paused:false,grid:false,sound:window.FairClubs?.soundOn()??true,
       guests:starters.map(([i,x,y],n)=>guest(n,i,x,y,FAIR_FEE[3])),nextGuest:6,
       holes,tiles:{},props:{},undo:[],best:{},history:[],round:null,
       income:6*FAIR_FEE[3],expenses:0,visits:6,rounds:0,totalVisits:6,totalRounds:0,revenue:6*FAIR_FEE[3],

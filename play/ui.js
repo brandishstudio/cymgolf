@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig175';
+(window.FairBuild||={})['ui.js']='sig176';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -33,6 +33,8 @@
   window.FairSound=k=>sound(k);
   function sound(kind){
     if(!S.sound)return;
+    // Before the first tap the browser holds every sound back and would then play them all at once.
+    if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
     try{
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
       audioCtx??=new AC();audioCtx.resume().catch(()=>{});
@@ -1729,7 +1731,7 @@
   $('#manage-funds').onclick=operationsDialog;$('#see-golfers').onclick=golfersDialog;if($('#cm-golfers'))$('#cm-golfers').onclick=golfersDialog;$('#event-board').onclick=eventsDialog;
   $('#start-round').onclick=()=>playRound();
   $('#course-incident').onclick=disasterDialog;
-  $('#sound').onclick=()=>{S.sound=!S.sound;G.save();sound('click');update()};
+  $('#sound').onclick=()=>{S.sound=!S.sound;window.FairClubs?.pickSound(S.sound);G.save();sound('click');update()};
   $('#next-tip').onclick=()=>{tipIndex=(tipIndex+1)%tips.length;setTip(tips[tipIndex])};
   const CLOCK_TIP='The clock runs your club day. Pause any time, or speed it up to 2× or 4× when you’re waiting on golfers.';
   $('#pause').onclick=()=>{G.clock('pause');firstUse('clock',CLOCK_TIP);update()};

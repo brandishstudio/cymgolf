@@ -1,4 +1,4 @@
-(window.FairBuild||={})['clubs.js']='sig175';
+(window.FairBuild||={})['clubs.js']='sig176';
 /* More than one club. The first club keeps its own save, untouched. A rescue is a second club with a save of its
    own: somebody else's run-down course, a loan at the bank and four jobs that bring it back. Which club is open is
    kept in cymgolf.clubs, with a short summary of each one for the list and for the manager's daily share.
@@ -29,6 +29,16 @@ window.FairClubs = (() => {
   const start = book(), active = Object.hasOwn(RESCUES, start.active) ? start.active : 'home';
   const here = RESCUES[active] || null;
 
+  // Sound starts on. A player who mutes it stays muted in every later club, and someone with an older club keeps what that club has.
+  function soundOn() {
+    try {
+      const pick = localStorage.getItem('cymgolf.sound'); if (pick) return pick !== 'off';
+      const club = JSON.parse(localStorage.getItem('fairway-club.pine-hollow.v1')); if (club && 'sound' in club) return !!club.sound;
+    } catch {}
+    return true;
+  }
+  function pickSound(on) { try { localStorage.setItem('cymgolf.sound', on ? 'on' : 'off') } catch {} }
+
   // ---- A rescue the day you take it over. engine.js adds the ground heights.
   function fresh() {
     const c = here, holes = JSON.parse(JSON.stringify(A.holes)), tiles = {}, props = {};
@@ -41,7 +51,7 @@ window.FairClubs = (() => {
     const wear = {}; holes.forEach((h, i) => wear[h.id] = c.wear[i]);
     return {
       version: 1, mapSeed: c.seed, terrain: c.terrain, dunes: true, landSize: 9, name: c.name, terrainPending: false, namePending: false, welcomePending: false, tourDone: true, firstPraise: true,
-      logo: { seed: c.logo, kept: true }, cash: c.cash, fee: 28, feeGrows: true, day: 1, minutes: 480, speed: 1, paused: false, grid: false, sound: false,
+      logo: { seed: c.logo, kept: true }, cash: c.cash, fee: 28, feeGrows: true, day: 1, minutes: 480, speed: 1, paused: false, grid: false, sound: soundOn(),
       guests: [], nextGuest: 0, holes, tiles, props, undo: [], best: {}, history: [], round: null, income: 0, expenses: 0, visits: 0, rounds: 0, totalVisits: 0, totalRounds: 0, revenue: 0, soldSnacks: 0, finished: [], log: [],
       ratingSince: 1, milestones: 3, goalsDone: ['Open a fourth hole', 'Welcome 25 golfers', 'Open six holes', 'Build a nine-hole course', 'Welcome 100 golfers'], clubHonors: { sigPrize: true },
       inbox: { messages: [], sequence: 0, unlocked: true, low: false }, nineCelebration: { pending: false, day: 1, award: 0 },
@@ -210,5 +220,5 @@ window.FairClubs = (() => {
     const show = () => { const c = ui.G.clubs, s = ui.G.s; plan.hidden = !s.rescue; road.hidden = !(s.next && !c.finished()); clubs.hidden = !c.open };
     show(); new MutationObserver(show).observe(menu, { attributes: true, attributeFilter: ['hidden', 'class'] });
   }
-  return Object.freeze({ key: () => keyOf(active), KEYS: ['home', ...Object.keys(RESCUES)].map(keyOf).concat(BOOK), active, here, RESCUES, RULES, fresh, create, go, setup, choicesHtml, callHtml, roadHtml, planHtml, paint, taken, book });
+  return Object.freeze({ key: () => keyOf(active), KEYS: ['home', ...Object.keys(RESCUES)].map(keyOf).concat(BOOK), active, here, RESCUES, RULES, soundOn, pickSound, fresh, create, go, setup, choicesHtml, callHtml, roadHtml, planHtml, paint, taken, book });
 })();
