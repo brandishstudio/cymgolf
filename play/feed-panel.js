@@ -1,4 +1,4 @@
-(window.FairBuild||={})['feed-panel.js']='sig165';
+(window.FairBuild||={})['feed-panel.js']='sig168';
 /* CymFeed on screen: the page in the clubhouse, the pictures, Snap a moment and the card a player can share.
    Pictures live in this browser's IndexedDB, not in the save, so they never crowd it out. Nothing leaves the game until
    the player taps Share. */
@@ -66,7 +66,7 @@ window.FairFeedPanel = (() => {
   const count = n => Math.round(n).toLocaleString('en-US');
   function postHtml(p, fresh) {
     const F = G.feed, c = F.comments(p), n = F.likes(p);
-    return '<article class="cf-post' + (p.id > fresh ? ' new' : '') + '" data-post="' + p.id + '"><header><canvas class="cf-face" data-face="' + p.id + '" aria-hidden="true"></canvas><div><b>' + esc(p.who.n) + '</b><small>' + esc(F.when(p)) + '</small></div></header><p class="cf-text' + (p.text.length < 70 ? ' big' : '') + '">' + (p.quote ? '“' + esc(p.text) + '”' : esc(p.text)) + '</p>' +
+    return '<article class="cf-post' + (p.id > fresh ? ' new' : '') + '" data-post="' + p.id + '"><header><canvas class="cf-face" data-face="' + p.id + '" aria-hidden="true"></canvas><div><b>' + esc(p.who.n) + '</b><small>' + esc(F.when(p)) + '</small></div></header><p class="cf-text' + (p.text.length <= 24 ? ' big huge' : p.text.length < 70 ? ' big' : '') + '">' + (p.quote ? '“' + esc(p.text) + '”' : esc(p.text)) + '</p>' +
       '<div class="cf-pic" data-pic="' + p.id + '" hidden></div><div class="cf-tags">' + tagRow(p) + '</div><div class="cf-acts"><button class="cf-like" data-feed-like="' + p.id + '" aria-pressed="' + !!p.me + '" aria-label="' + (p.me ? 'Unlike' : 'Like') + ', ' + count(n) + ' likes">' + heart + '<span>' + count(n) + '</span></button>' + '<button data-feed-share="' + p.id + '">Share IRL</button></div>' +
       (c.length ? '<ul class="cf-says">' + c.map(x => '<li><b>' + esc(x.who.n) + '</b> ' + esc(x.x) + '</li>').join('') + '</ul>' : '') + '</article>';
   }
@@ -139,7 +139,7 @@ window.FairFeedPanel = (() => {
       });
   }
   function post() {
-    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); filter = ''; ui.posted(p);
+    const d = draft; if (!d) return; const text = d.own.trim() || three()[d.pick]; draft = null; const p = G.feed.snap({ who: d.posters[d.by], text, at: d.at, ace: d.ctx.ace }); keep(p.id, d.out); ui.sound('award'); G.tally('snaps'); filter = ''; ui.posted(p);
   }
   function composeClick(e) {
     const t = e.target.closest('button'); if (!t || !draft) return; const d = t.dataset;

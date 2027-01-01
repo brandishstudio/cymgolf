@@ -1,4 +1,4 @@
-(window.FairBuild||={})['stories.js']='sig165';
+(window.FairBuild||={})['stories.js']='sig168';
 /* Nine more clubhouse controversies (December 29, 2026). controversy.js decides when a story may open, saves it and
    shows it; this file has the copy, what each choice does to the club while it runs, and the follow-up. Every number
    in a follow-up is counted from golfers on this course. State lives in s.controversy (book.days for daily counts,
@@ -450,7 +450,7 @@
     // For the preview link that opens a story early: this club's own numbers where it has them, in place of the samples.
     function actual(id) {
       if (id === 'frost') {
-        const m = s.minutes, slots = [35, 28, 14, 7].map((k, i) => ({ slot: m - k, count: 4 - i % 2 })), golfers = slots.reduce((t, x) => t + x.count, 0);
+        const m = s.minutes, slots = [48, 36, 24, 12].map((k, i) => ({ slot: m - k, count: 4 - i % 2 })), golfers = slots.reduce((t, x) => t + x.count, 0);
         f.frost = { day: s.day, until: m, slots, queue: [], next: { slot: m, count: 4 }, res: { sent: 0, delay: 0, rebooked: 0, credits: 0, creditGolfers: 0, redeemed: 0, short: 0, shortGolfers: 0, full: 0, kept: 0, lost: 0 } };
         return { first: m - 35, onTime: m, closed: 35, groups: 4, golfers, light: Math.round((1080 - m) / 60), fee: s.fee, member: s.charter.mode === 'private', back: s.holes.length >= 18 ? 10 : null };
       }

@@ -1,4 +1,4 @@
-:root{--build-crew:sig165}
+:root{--build-crew:sig168}
 /* Grounds-crew interface. Cream survey paper, navy ink, orange for the active tool, selection or route. */
 body.crew{--cr-paper:#f7f0db;--cr-paper2:#efe4c4;--cr-navy:#1f3659;--cr-navy2:#2c4a78;--cr-orange:#e8722e;--cr-orange-soft:#fde6d4;--cr-line:#c9b98f;overflow:hidden;height:100dvh;background:#5f8a45}
 body.crew .mast,body.crew .course-heading{display:none}
@@ -1125,3 +1125,14 @@ body.m-cam-open #star-chip,body.m-cam-open .gb-bubble{display:none!important}
 .gs-opt ul{margin:0;padding:0 2px;list-style:none;font-size:17px;line-height:1.25}.gs-opt li{margin:0 0 7px;padding-left:13px;position:relative}.gs-opt li::before{content:"";position:absolute;left:1px;top:.5em;width:5px;height:5px;background:var(--wt)}
 #disaster-alert:has(.gs) .da-scene{height:clamp(150px,30vh,270px);object-fit:cover}
 @media(max-width:650px){.gs .da-choices.n2,.gs .da-choices.n3{grid-template-columns:1fr}.gs-say canvas{width:60px;height:60px}#disaster-alert:has(.gs) .da-scene{height:150px}}
+
+/* Club objectives: a tab per kind, one row each */
+.ob-tabs.cf-filter{flex-wrap:wrap;overflow:visible}.ob-tabs button small{opacity:.75;margin-left:3px}
+.ob-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ob-list li{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:start;padding:10px 12px;background:var(--wc);box-shadow:var(--down)}
+.ob-list li b{display:block;font-weight:400;font-size:18px;line-height:1.15}
+.ob-list li p{margin:3px 0 6px;color:var(--wt);font-size:15px;line-height:1.25}
+.ob-list li .progress-row{display:flex;align-items:center;gap:10px;margin-top:6px}.ob-list li .progress-track{flex:1}
+.ob-pay{font-family:Big,Tiny,sans-serif;font-size:19px;color:#ffe88a;text-align:right;white-space:nowrap}.ob-pay small{display:block;font-family:Tiny,sans-serif;font-size:13px;color:var(--wt)}
+.ob-list li.done{opacity:.85;align-items:center}.ob-sum{margin:12px 0 0;color:var(--wt)}
+#dialog .cf-text.huge{font-size:34px;line-height:1.05}

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['stars.js']='sig165';
+(window.FairBuild||={})['stars.js']='sig168';
 /* The visiting stars: original characters who will fly in by helicopter. Looks, builds, walks, swings and lines.
    None of them is a real golfer, and none should be made to look or sound like one.
    shirt, pants, cap, hat, vest, skin, hair and the rest are read by assets/golfers.js. tall and girth shape the body.

@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig165';
+(window.FairBuild||={})['view.js']='sig168';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1239,7 +1239,7 @@
       const faces=this.faces ||= {};
       const headed=p=>{if(Math.hypot(p.vx||0,p.vy||0)>1e-4)faces[p.key]=Math.atan2(p.vy,p.vx);return (faces[p.key]||0)+turn*Math.PI/2};
       let items=A.wildlifeAt(s,this.worldTime).map(p=>({...p,heading:headed(p),kind:'wildlife',depth:depth(p.x,p.y)+(p.height?12:0)}));
-      if(!s.night)for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.phaseProgress)))items.push({...p,heading:headed(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
+      if(!s.night)for(const p of G.chatter.sightingsAt(s.day*1440+s.minutes+Math.min(1,G.minuteProgress)))items.push({...p,heading:headed(p),height:0,kind:'wildlife',depth:depth(p.x,p.y)});
       window.FairDisasterView.draw(c,G,ground,diamond,line,this.worldTime,items,depth,turn);
       window.FairDisasterView.protections(G,items,depth);
       for(const p of this.objects){
@@ -1281,7 +1281,7 @@
       }
       const cart=G.club.book.cart;
       if(G.club.unlocked()&&G.club.book.outlets.cart.trading){
-        const t=G.phaseProgress,x=(cart.prevX??cart.x)*(1-t)+cart.x*t,y=(cart.prevY??cart.y)*(1-t)+cart.y*t;
+        const t=G.minuteProgress,x=(cart.prevX??cart.x)*(1-t)+cart.x*t,y=(cart.prevY??cart.y)*(1-t)+cart.y*t;
         // Maya shortens her first and last steps, so she stops on planted feet.
         const walking=!cart.stop&&!!cart.path,along=cart.distance+t*.55,amp=walking?Math.max(0,Math.min(1,.25+along/.45,((cart.stopAt??cart.path.length)-along)/.5)):0;
         if(s.terrain==='links')items.push({x,y,kind:'runner',scale:1,depth:depth(x,y)+.05,amp,heading:cart.heading+turn*Math.PI/2,phase:(cart.distance+t)/.7});
@@ -1317,7 +1317,7 @@
       }
       const drone=G.club.book.drone;
       if(G.club.book.outlets.drone.owned&&!s.night){
-        const t=G.phaseProgress,x=(drone.prevX??drone.x)*(1-t)+drone.x*t,y=(drone.prevY??drone.y)*(1-t)+drone.y*t;
+        const t=G.minuteProgress,x=(drone.prevX??drone.x)*(1-t)+drone.x*t,y=(drone.prevY??drone.y)*(1-t)+drone.y*t;
         const height=(drone.prevHeight??drone.height)*(1-t)+drone.height*t,at=ground(x,y);
         c.save();c.fillStyle='rgba(35,58,40,.25)';c.beginPath();c.ellipse(at.x,at.y,4,1.4,0,0,Math.PI*2);c.fill();c.restore();
         items.push({x,y,kind:'drone',variant:drone.job?.stage==='outbound'?0:1,height:height+(drone.job?Math.sin(this.worldTime/170)*.5:0),scale:.82,depth:Infinity});
@@ -1325,7 +1325,7 @@
       // Whatever holds an award from the critic has a gold plaque by its front corner.
       for(const kind of G.upgrades.held()){const p=Object.values(s.props).find(p=>p?.kind===kind),a=A.amenities[kind];if(!p||!a)continue;const u=a.width/2+.12,v=a.height/2-.5,g=-turn*Math.PI/2,x=p.x+u*Math.cos(g)-v*Math.sin(g),y=p.y+u*Math.sin(g)+v*Math.cos(g);items.push({x,y,kind:'rosette',scale:1,variant:0,depth:depth(p.x,p.y)+u+v})}
       // The helicopter comes in low from the north, and its passenger stands by the pad with opinions (venues.js).
-      const heli=s.night?null:G.venues.helicopter(G.phaseProgress);this.vipQuote=null;
+      const heli=s.night?null:G.venues.helicopter(G.minuteProgress);this.vipQuote=null;
       if(heli){
         const {pad,lift}=heli,way=window.FairHelicopter.flight(heli),at=ground(pad.x,pad.y),q=turn*Math.PI/2,ex=way.dx*Math.cos(q)-way.dy*Math.sin(q),ey=way.dx*Math.sin(q)+way.dy*Math.cos(q),sx=at.x+(ex-ey)*11,sy=at.y+(ex+ey)*5.5;
         c.save();c.fillStyle='rgba(35,58,40,'+(.3*(1-lift*.75))+')';c.beginPath();c.ellipse(sx,sy+1,20*(1-lift*.3),9*(1-lift*.3),0,0,Math.PI*2);c.fill();c.restore();
@@ -1350,7 +1350,7 @@
         const riding=pose.action==='ride';
         if(g.eventId&&!s.night){this.ring(c,gp.x,gp.y+1,riding?8:5,'#80643a');this.ring(c,gp.x,gp.y,riding?8:5,'#ffdb79')}
         // A visiting star out on the course: their own look, a celebration after a good hole, and their lines always show.
-        const t0=s.day*1440+s.minutes+G.phaseProgress,joy=g.star&&g.cheer&&t0<g.cheer.until&&t0>=g.cheer.from;
+        const t0=s.day*1440+s.minutes+G.minuteProgress,joy=g.star&&g.cheer&&t0<g.cheer.until&&t0>=g.cheer.from;
         if(joy){pose.action='cheer';pose.phase=Math.min(.99,(t0-g.cheer.from)/(g.cheer.until-g.cheer.from));pose.heading=.6-turn*Math.PI/2}
         if(g.star&&pose.action==='rest'){pose.action='walk';pose.amp=0;pose.phase=0}
         // Whoever the camera is following is never too quiet: their lines show when they say them.
