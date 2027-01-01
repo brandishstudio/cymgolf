@@ -472,7 +472,7 @@ What players build and choose, in GA4 (January 1, 2027, Brent's yes, no release 
 - `item`, `choice` and `club_day` have to be registered as event-scoped custom dimensions in GA4 before reports can show them, and only count from that day on.
 - Test: `/home/claude/qa/track.py`.
 
-Superintendent builds faster (January 1, 2027, on `preview/super-builds`, Brent's idea): `buildTime(kind)` in `engine.js` is `A.buildDays` less 30% while `away.book.super` is set (one decimal, so worksites can have fractional `days`), and 5 days instead of 7 for the casino. `paceBuilds()` runs on hiring or letting go and every ten minutes: it keeps each site's share done and rescales only what's left, with `p.quick` marking sites at the faster pace. Upgrades to existing buildings keep their own times. Use `G.buildTime(id)` and `buildHint(id)` in text, not `A.buildDays` or `A.toolHint`. Tests: `/home/claude/qa/super.py`, `super2.py`.
+Superintendent builds faster (live since January 1, 2027, merged from `preview/super-builds`, Brent's idea): `buildTime(kind)` in `engine.js` is `A.buildDays` less 30% while `away.book.super` is set (one decimal, so worksites can have fractional `days`), and 5 days instead of 7 for the casino. `paceBuilds()` runs on hiring or letting go and every ten minutes: it keeps each site's share done and rescales only what's left, with `p.quick` marking sites at the faster pace. Upgrades to existing buildings keep their own times. Use `G.buildTime(id)` and `buildHint(id)` in text, not `A.buildDays` or `A.toolHint`. Tests: `/home/claude/qa/super.py`, `super2.py`.
 
 ## Next up
 
