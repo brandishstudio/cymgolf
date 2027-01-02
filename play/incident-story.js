@@ -1,4 +1,4 @@
-(window.FairBuild||={})['incident-story.js']='sig199';
+(window.FairBuild||={})['incident-story.js']='sig200';
 /* Disasters told in two moments. Gus announces the damage and the player picks a repair plan. At the next opening he comes
    back once, with a second choice that depends on where things stand. The words and the numbers under each button are here,
    the rules are in disasters.js (opening, answer) and engine.js (answerIncident). To give another disaster a story, add it

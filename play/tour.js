@@ -1,4 +1,4 @@
-(window.FairBuild||={})['tour.js']='sig199';
+(window.FairBuild||={})['tour.js']='sig200';
 /* First-play tour: dims the screen and walks through one area at a time. */
 (() => {
   'use strict';
@@ -26,8 +26,14 @@
     { el: '.crew-top .metrics', phone: '.m-head', title: 'This is your money', text: 'Everything you build comes out of it. Every golfer who plays puts some back.' },
     { el: '.add-hole', title: 'This is your first job', text: 'Golfers pay more to play a longer course. Let\u2019s build hole 4.' }
   ];
+  // One stop at a time, for Gus's lessons: where a screen is, what it does, and a button that opens it.
+  const phone = () => matchMedia('(max-width:700px)').matches;
+  const SPOT = {
+    feed: { el: '#open-feed', title: 'Golfers talk about you here', text: 'On CymFeed they post what happens at your club, good or bad, and you can post pictures too. I\u2019ve been told not to read the comments.', go: 'Open CymFeed' },
+    goals: { get el() { return phone() ? '.m-gus' : '.gus-bar' }, title: 'Your goals live up here', text: 'Tap me any time for your Club objectives. Small ones pay as soon as you finish them, and the big ones pay out at nine holes.', go: 'See my objectives' }
+  };
   let short = false, stopFace = null;
-  let layer, hole, card, steps = [], i = 0, done = null, wasPaused = false;
+  let layer, hole, card, steps = [], i = 0, done = null;   // the clock waits while this is up (ui.js), without pausing the saved game
   function build() {
     layer = document.createElement('div');
     layer.className = 'tour';
@@ -74,29 +80,29 @@
     if (n >= steps.length) { finish(true); return }
     i = n;
     const s = steps[i];
-    card.querySelector('.tour-count').textContent = (i + 1) + ' of ' + steps.length;
+    card.querySelector('.tour-count').textContent = s.go ? 'Gus' : (i + 1) + ' of ' + steps.length;
+    card.querySelector('.tour-skip').textContent = s.go ? 'Not now' : 'Skip tour';
     card.querySelector('#tour-title').textContent = s.title;
     card.querySelector('.tour-text').textContent = s.text;
     card.querySelector('.tour-back').hidden = i === 0;
-    card.querySelector('.tour-next').textContent = i === steps.length - 1 ? (short ? 'Pick a spot' : 'Let\u2019s build') : 'Next';
+    card.querySelector('.tour-next').textContent = i === steps.length - 1 ? (s.go || (short ? 'Pick a spot' : 'Let\u2019s build')) : 'Next';
     place(); requestAnimationFrame(place);
     card.querySelector('.tour-next').focus();
   }
   function start(onDone, brief = false) {
     if (!layer) build();
     done = onDone || null;
-    short = brief; const face = layer.querySelector('.tour-face'); face.hidden = !brief; layer.classList.toggle('brief', brief);
+    short = brief; const face = layer.querySelector('.tour-face'); face.hidden = !brief; layer.classList.toggle('brief', !!brief);
     if (brief) { stopFace?.(); stopFace = window.FairStory?.live(face, 1200) }
-    steps = (brief ? SHORT : STEPS).filter(s => s.rect || visible($(s.el)));
+    steps = (SPOT[brief] ? [SPOT[brief]] : brief ? SHORT : STEPS).filter(s => s.rect || visible($(s.el)));
     if (!steps.length) { finish(); return }
-    const G = window.FairGame; wasPaused = !!G?.s?.paused; if (G?.s) G.s.paused = true;
     document.body.classList.add('touring');
     layer.classList.add('on'); go(0);
   }
   function finish(completed = false) {
     if (!layer) return;
     layer.classList.remove('on'); document.body.classList.remove('touring');
-    const G = window.FairGame; if (G?.s) { G.s.paused = wasPaused; G.s.tourDone = true; G.save?.() }
+    const G = window.FairGame; if (G?.s) { G.s.tourDone = true; G.save?.() }
     stopFace?.(); stopFace = null;
     const cb = done; done = null; if (cb) cb(completed === true);
   }

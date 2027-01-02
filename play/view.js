@@ -1,4 +1,4 @@
-(window.FairBuild||={})['view.js']='sig199';
+(window.FairBuild||={})['view.js']='sig200';
 (() => {
   'use strict';
   const HOUSE_RISE=1.25,QUOTE_MIN=4000,QUOTE_MAX=8000,QUOTE_GAP=60000;
@@ -1550,23 +1550,26 @@
       }
       art.zoom(null);
     }
-    dots(c,from,to,color){
-      if(!to)return;
-      const a=ground(from.x,from.y),b=ground(to.x,to.y),n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/6);
+    dots(c,from,to,color){if(to)aimDots(c,ground(from.x,from.y),ground(to.x,to.y),color)}
+    ring(c,x,y,r,col){aimRing(c,x,y,r,col)}
+    target(c,pt,color){if(pt)aimTarget(c,ground(pt.x,pt.y),color)}
+  }
+  // The aiming marks, from points already on screen, so the practice hole draws the very same ones.
+  function aimDots(c,a,b,color){
+      const n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/6);
       for(let i=1;i<n;i++){const t=i/n,x=Math.round(a.x+(b.x-a.x)*t),y=Math.round(a.y+(b.y-a.y)*t);c.fillStyle='#5b7856';c.fillRect(x,y,2,2);c.fillStyle=color;c.fillRect(x,y-1,2,2)}
     }
-    ring(c,x,y,r,col){
-      const v=[[x-r,y],[x-r/2,y-3],[x+r/2,y-3],[x+r,y],[x+r/2,y+3],[x-r/2,y+3]];
-      for(let i=0;i<6;i++)line(c,...v[i],...v[(i+1)%6],col);
-    }
-    target(c,pt,color){if(!pt)return;const p=ground(pt.x,pt.y);this.ring(c,p.x,p.y,5,color);line(c,p.x-2,p.y,p.x+2,p.y,'#5a784c');line(c,p.x,p.y-2,p.x,p.y+1,'#fff6bd');}
+  function aimRing(c,x,y,r,col){
+    const v=[[x-r,y],[x-r/2,y-3],[x+r/2,y-3],[x+r,y],[x+r/2,y+3],[x-r/2,y+3]];
+    for(let i=0;i<6;i++)line(c,...v[i],...v[(i+1)%6],col);
   }
+  function aimTarget(c,p,color){aimRing(c,p.x,p.y,5,color);line(c,p.x-2,p.y,p.x+2,p.y,'#5a784c');line(c,p.x,p.y-2,p.x,p.y+1,'#fff6bd')}
   // The course's own paint, for the practice hole and Gus's welcome (practice.js).
   // The sand station from the empty bottle story, and a candidate's sign.
   const px1=(c,p,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(p.x)+x,Math.round(p.y)+y,w,h)};
   function sandBox(c,p){px1(c,p,-5,-1,12,3,'#294e4533');px1(c,p,-5,-8,10,8,'#8a5a2f');px1(c,p,-5,-8,10,2,'#c08a4e');px1(c,p,-4,-7,8,1,'#efd9a2');px1(c,p,3,-6,2,6,'#6d4522');px1(c,p,-1,-17,1,9,'#6d4522');px1(c,p,-4,-20,8,5,'#f4efdc');px1(c,p,-3,-18,6,1,'#b08d53')}
   function voteSign(c,p){px1(c,p,0,-12,1,12,'#6d4522');px1(c,p,-9,-21,19,10,'#1f3a6a');px1(c,p,-8,-20,17,8,'#2f5a94');
     const F={V:'101101101101010',O:'111101101101111',T:'111010010010010',E:'111100110100111'};[...'VOTE'].forEach((ch,n)=>[...F[ch]].forEach((b,i)=>{if(b==='1')px1(c,p,-7+n*4+i%3,-19+Math.floor(i/3),1,1,'#ffe88a')}))}
-  window.FairPaint={palette,bayer,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
+  window.FairPaint={dots:aimDots,ring:aimRing,target:aimTarget,youMark,palette,bayer,rgb,line,cloud,quote:(c,p,text,w,h)=>drawGolferQuote(c,p,null,text,w,h)};
   window.CourseView=CourseView;
 })();

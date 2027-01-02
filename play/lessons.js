@@ -1,4 +1,4 @@
-(window.FairBuild||={})['lessons.js']='sig199';
+(window.FairBuild||={})['lessons.js']='sig200';
 /* Gus's lessons: the first holes of a new club, one small job at a time.
    Each lesson is a card in the middle of the screen (the clock stops while it's open), then a strip above
    the grounds kit that keeps saying what to do until it's done. Progress is s.lessons = {on, at, seen}.
@@ -8,9 +8,9 @@ window.FairLessons = (() => {
   'use strict';
   const HOUSE = { x: 8, y: 6.5 }, WATCH = 22000;
   let h = null, dlg = null, watching = null, holdUntil = 0, stopFace = null, last = null, editedAt = 0;
-  const ORDER = ['hello', 'hole4', 'fee', 'hole5', 'business', 'estimate', 'hole6', 'money', 'hole7', 'listen', 'plant', 'hole8', 'landmark', 'place', 'hole9', 'official'];
+  const ORDER = ['hello', 'hole4', 'fee', 'hole5', 'business', 'feed', 'estimate', 'hole6', 'money', 'hole7', 'listen', 'plant', 'hole8', 'goals', 'landmark', 'place', 'hole9', 'official'];
   // Someone who builds ahead skips to the first lesson for the course they have.
-  const FLOOR = { 4: 'fee', 5: 'business', 6: 'money', 7: 'listen', 8: 'landmark', 9: 'official' };
+  const FLOOR = { 4: 'fee', 5: 'business', 6: 'money', 7: 'listen', 8: 'goals', 9: 'official' };
   const PLANTS = 3, REWARD = 500;
   const S = () => h.G.s, L = () => S().lessons;
   const on = () => !!(h && L()?.on);
@@ -165,28 +165,38 @@ window.FairLessons = (() => {
     if (w.paid ? now - w.paid.at > 1900 : now - w.from > WATCH || s.day !== w.day) { watching = null; card(paidCard(w.paid)); h.sync() }
   }
 
+  // CymFeed after hole 5 and Club objectives after hole 8: Gus lights up the button, says what it's for, then opens it.
+  // Either button moves on, and the next card waits until the screen it opened is closed.
+  const SPOTS = { feed: { next: 'estimate', open: () => h.openFeed() }, goals: { next: 'landmark', open: () => h.openGoals() } };
+  function spot(s) {
+    const which = L().at; h.putAway();
+    window.FairTour.start(yes => { go(s.next); h.update(); if (yes) s.open() }, which);
+  }
+
   // Called every frame. `free` is true when no other window, crew or round has the screen.
   function frame(now, free) {
     if (!on() || dlg.open) return;
     const l = L(), n = S().holes.length;
     const floor = FLOOR[Math.min(9, n)];
     if (floor && ORDER.indexOf(l.at) < ORDER.indexOf(floor)) { watching = null; l.job = null; go(floor) }
-    if (!free || now < holdUntil) return;
+    if (!free) { holdUntil = Math.max(holdUntil, now + 450); return }
+    if (now < holdUntil) return;
     if (watching) { watchTick(now); return }
-    if (l.at === 'business') { if (h.G.celebrationNow()?.id !== 'firstBusiness') go('estimate'); return }
+    if (l.at === 'business') { if (h.G.celebrationNow()?.id !== 'firstBusiness') go('feed'); return }
+    if (SPOTS[l.at]) { if (!h.editing()) spot(SPOTS[l.at]); return }
     if (l.at === 'money' && l.seen) { if (h.G.celebrationNow()?.id !== 'firstSponsor') go('hole7'); return }
     if (l.at === 'plant' || l.at === 'place') { jobTick(); return }
     if (h.editing() || (l.at === 'official' && h.score().total == null)) return;
     if (CARDS[l.at] && !l.seen) card(CARDS[l.at]());
   }
   // True while one of Gus's cards goes ahead of a celebration for the same hole.
-  const first = () => on() && !L().seen && (L().at === 'money' || L().at === 'landmark');
+  const first = () => on() && !L().seen && (L().at === 'money' || L().at === 'goals' || L().at === 'landmark');
   // The next hole Gus is asking for, or 0.
   const building = () => { const m = on() && /^hole([4-9])$/.exec(L().at); return m && S().holes.length === m[1] - 1 && (m[1] < 8 || L().seen) ? +m[1] : 0 };
   // The first business card is one of Gus's while lessons are on.
   function business(choices, both, onPick) {
     card({ tag: 'Your first business', title: 'Let’s sell them something', text: 'Green fees only go so far. ' + (both ? 'Pick one to start with, and open the other any time.' : 'Pick one now, and the other can open at seven holes.'), choices,
-      buttons: [['x', 'Decide later']], then: id => { onPick(id === 'x' ? null : id); go('estimate') } });
+      buttons: [['x', 'Decide later']], then: id => { onPick(id === 'x' ? null : id); go('feed') } });
   }
 
   // What the strip above the grounds kit says. Routing steps come from the editor; null hides the strip.

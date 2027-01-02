@@ -1,4 +1,4 @@
-(window.FairBuild||={})['ui.js']='sig199';
+(window.FairBuild||={})['ui.js']='sig200';
 (() => {
   'use strict';
   const G=window.FairGame,A=window.FairWorld,S=G.s,$=s=>document.querySelector(s);
@@ -53,11 +53,13 @@
   const CLIPS={driver:.5,iron:.5,wedge:.45,putt1:.35,putt2:.35,putt3:.35,putt4:.35,holed:.7,close:.5,gimme1:.75,gimme2:.75,gimme3:.75,gimme4:.75},clips={};let putts=0,gimmes=Math.floor(Math.random()*4);
   // On a gimme the crowd moans, then a playing partner concedes it as the moan fades ("take it away", "that's good", "nice, pick it up", "that's good for me", in turn).
   const CONCEDE=1.55;
-  function loadGolfSounds(){
-    if(!S.sound||!S.round||clips.asked)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    clips.asked=true;
+  const clipAsked=new Set();
+  // The practice hole asks for its one club early; a round loads the rest.
+  function loadGolfSounds(only){
+    if(!S.sound||!only&&!S.round)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const want=(only||Object.keys(CLIPS)).filter(id=>!clipAsked.has(id));if(!want.length)return;want.forEach(id=>clipAsked.add(id));
     try{audioCtx??=new AC()}catch{return}
-    for(const id of Object.keys(CLIPS))fetch('assets/sounds/'+id+'.mp3?v='+(window.FairBuild?.['ui.js']||'')).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((yes,no)=>audioCtx.decodeAudioData(b,yes,no))).then(buffer=>{
+    for(const id of want)fetch('assets/sounds/'+id+'.mp3?v='+(window.FairBuild?.['ui.js']||'')).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((yes,no)=>audioCtx.decodeAudioData(b,yes,no))).then(buffer=>{
       const d=buffer.getChannelData(0);let peak=0;for(let i=1;i<d.length;i++)if(Math.abs(d[i])>Math.abs(d[peak]))peak=i;
       clips[id]={buffer,peak:/^(holed|close|gimme)/.test(id)?0:peak/buffer.sampleRate};
     }).catch(()=>{});
@@ -71,6 +73,8 @@
       source.start(audioCtx.currentTime+Math.max(0,early),Math.max(0,-early));return true;
     }catch{return false}
   }
+  // The round's own sounds, meter and timing, for the practice hole (practice.js).
+  window.FairSwing={load:ids=>loadGolfSounds(ids),hit:(id,wait)=>golfSound(id,wait)||sound('swing'),meter:()=>meterStyle(),half:()=>G.diff().zone*.5,sweep:()=>1200*G.diff().speed};
   function nav(which){
     for(const id of ['course','club','score']){
       const btn=$('#nav-'+id),selected=id===which;btn.classList.toggle('active',selected);
@@ -888,7 +892,7 @@
   // A short story screen before the landscape choice, once per new game.
   let storySeen=false;
   function storyScreen(){
-    if(window.FairStory){closeDialog();window.FairStory.open(()=>{storySeen=true;if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker()});return}
+    if(window.FairStory){closeDialog();for(const id of [...Object.keys(A.terrains),'random'])new Image().src=landPic(id);window.FairStory.open(()=>{storySeen=true;if(window.FairPractice)window.FairPractice.open(()=>terrainPicker());else terrainPicker()});return}
     modal('story','Welcome to CymGolf','flag','<div class="story"><p class="story-lead">You’re the new owner of a golf course.</p>'+
       '<p>You control everything about the club, even the course itself.</p>'+
       '<ol class="story-loop"><li>Delightful holes</li><li>More golfers</li><li>More money</li><li>Upgrades</li><li>Higher rating</li></ol>'+
@@ -897,12 +901,13 @@
     dlg.querySelector('.dialog-close').remove();
     dlg.querySelector('[data-story]').focus();
   }
+  // Real pictures of each landscape's opening holes, taken in the game. Fetched during Gus's welcome so they're there in time.
+  const landPic=id=>'assets/lands/'+id+'.webp?v='+(window.FairBuild?.['ui.js']||'');
   function terrainPicker(){
-    const card=(id,name,extra='')=>'<button class="land-card'+extra+'" data-terrain="'+id+'"><canvas data-vista="'+id+'" aria-hidden="true"></canvas><b>'+safe(name)+'</b></button>';
+    const card=(id,name,extra='')=>'<button class="land-card'+extra+'" data-terrain="'+id+'"><span class="land-pic"><img src="'+landPic(id)+'" alt="" width="720" height="360"></span><b>'+safe(name)+'</b></button>';
     const choices=Object.entries(A.terrains).map(([id,terrain])=>card(id,terrain.name)).join('')+card('random','Surprise me',' surprise');
     modal('terrain','Where are we building?','flag','<div class="land-grid">'+choices+'</div>');
     dlg.querySelector('.dialog-close').remove();
-    if(window.FairVista)dlg.querySelectorAll('[data-vista]').forEach(c=>window.FairVista.paint(c,c.dataset.vista));
     dlg.querySelector('[data-terrain]').focus();
   }
   function welcome(){
@@ -1887,7 +1892,7 @@
     sunset.style.setProperty('--sun-top',(7+progress*19)+'%');
     sunset.style.setProperty('--sun-left',(82+progress*8)+'%');
   }
-  lessons.setup({G,view,update,sync:guideSync,sound,tip:t=>setTip(t),notify,score:()=>currentCourseScore(),ratingDialog:()=>courseScoreDialog(),
+  lessons.setup({G,view,update,sync:guideSync,sound,tip:t=>setTip(t),notify,score:()=>currentCourseScore(),ratingDialog:()=>courseScoreDialog(),openFeed(){S.seen=S.seen||{};S.seen.cymfeed=1;feedDialog()},openGoals(){$('#objective [data-objectives]')?.click()},
     fullKit(){if(!editor.hole){editor.kitStep='cats';editor.sheet='open'}},
     // From hole 5 the camera starts at the last green, so the short walk is the easy choice.
     editing:()=>editor.hole,addHole(){closeDialog();newHole();editor.sheet='closed';if(editor.hole&&S.holes.length>3)view.workAt(S.holes.at(-1).pin);update()},
@@ -1945,7 +1950,7 @@
     if(!document.hidden){
       // Gus's lesson about the first green fee needs golfers, so it never waits for morning.
       if(S.night&&lessons.pace>1&&G.sunrise())update();
-      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairFeedPanel.snapping&&tickClock(delta))update();
+      if(activeDialog!=='welcome'&&!lessons.open&&!window.FairTour.active()&&!window.FairFeedPanel.snapping&&tickClock(delta))update();
       if(!SIG){finaleSync(now);starSync(delta);window.FairFeedPanel.develop(!view.moving&&!lastPointer&&!S.round&&!view.overview&&!view.site&&!editor.hole&&!window.FairFeedPanel.snapping,following);if(!S.seen?.cymfeed&&G.feed.unread()>=3&&S.holes.length>=4&&!S.round&&!editor.hole&&!lessons.on&&!document.querySelector('dialog[open]')){S.seen=S.seen||{};S.seen.cymfeed=1;G.save();setTip('The golfers have a feed now. It’s called CymFeed, it’s on the phone up top, and I’ve been told not to read the comments.')}}
       if(!SIG)window.FairNight.card({G,skip:()=>{sound('click');if(G.sunrise())update()},hide:view.overview||view.site||S.round||editor.hole||S.terrainPending||window.FairTour.active()||lessons.open||!!document.querySelector('dialog[open]')});
       if(S.night&&S.guideDone!==undefined&&!S.seen?.night&&!S.round&&!editor.hole&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('guiding'))firstUse('night','We close at six and open at eight. The golfers go home, but you can still build. New work starts in the morning.');
